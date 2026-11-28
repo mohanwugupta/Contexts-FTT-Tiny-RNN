@@ -1,0 +1,46 @@
+......FF                                                                 [100%]
+=================================== FAILURES ===================================
+__________ test_native_layout_active_veto_and_optional_target_archive __________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-5/test_native_layout_active_veto0')
+
+    def test_native_layout_active_veto_and_optional_target_archive(tmp_path):
+        root = run_root(tmp_path)
+        data = root / 'data'
+        data.mkdir()
+        done = trace(data, 'target')
+        active = trace(data, 'active')
+        states = done.parent / 'states.pt'
+        states.write_bytes(b'exact state archive' * 400)
+        for name in ['progress.pt', 'pretrained.pt']:
+            (done.parent / name).write_bytes(b'raw retained')
+        with sqlite3.connect(data / 'campaign.sqlite') as db:
+            db.execute('CREATE TABLE jobs(id TEXT,status TEXT,payload TEXT)')
+            db.executemany('INSERT INTO jobs VALUES(?,?,?)', [
+                ('target', 'completed', json.dumps(dict(kind='target'))),
+                ('active', 'running', json.dumps(dict(kind='prior')))])
+>       result = compact_completed(root, ['target', 'active'], include_target_states=True)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: compact_completed() got an unexpected keyword argument 'include_target_states'
+
+tests/cloud_development_search_v1/test_storage_audit.py:149: TypeError
+______ test_controller_event_wrapper_and_known_replay_are_not_new_results ______
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-5/test_controller_event_wrapper_0')
+
+    def test_controller_event_wrapper_and_known_replay_are_not_new_results(tmp_path):
+        root = run_root(tmp_path)
+        (root / 'state.json').write_text('{}')
+        events = [dict(kind='role_completed', value=dict(label='round-1-critic', phase='critic', usage=dict(total_tokens=4))),
+                  dict(kind='result', value=dict(id='old', useful=True, new_result=True, known_replay=True)),
+                  dict(kind='diagnostic_proposed', value=dict(id='not-tested'))]
+        (root / 'events.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in events) + '{bad\n')
+        report = generate_report(root)
+>       assert report['costs']['total_tokens'] == 4
+E       assert None == 4
+
+tests/cloud_development_search_v1/test_storage_audit.py:168: AssertionError
+=========================== short test summary info ============================
+FAILED tests/cloud_development_search_v1/test_storage_audit.py::test_native_layout_active_veto_and_optional_target_archive
+FAILED tests/cloud_development_search_v1/test_storage_audit.py::test_controller_event_wrapper_and_known_replay_are_not_new_results
+2 failed, 6 passed in 0.06s

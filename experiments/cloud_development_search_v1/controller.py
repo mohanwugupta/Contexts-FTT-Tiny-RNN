@@ -1,0 +1,831 @@
+"""Durable owner-approved development search using the frozen native evaluator."""
+import ast
+import copy
+import gzip
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+import resource
+import threading
+import subprocess
+import time
+import uuid
+
+from research_search.common import clean, fingerprint, read, sha, write
+from research_search.orchestration.store import Store
+from research_search.orchestration.queue import enqueue, claim, finish, worker_lock
+from research_search.orchestration.budget import usage
+from experiments.cloud_native_trial_v1.control import DEFAULT, ROOT, HERE
+from experiments.cloud_role_runner_v1.docker import launch
+from experiments.cloud_role_runner_v1.accounting import assess
+from experiments.cloud_role_runner_v1.contract import auth_bytes
+
+LIMITS = dict(tokens=3000000, cpu_seconds=172800, optimizer_steps=3000000,
+              wall_seconds=172800, proposals=48, active_branches=1)
+WEEKLY_STOP = 86
+OWNER_WEEKLY_LIMIT = 88
+SEEDS = [21000, 21001]
+IMAGE = re.compile(r"sha256:[a-f0-9]{64}")
+WORKER = "/workspace/experiments/cloud_development_search_v1/numerical_worker.py"
+
+
+def weekly_usage(quota):
+    if quota.get("ordinary_usage_allowed") is not True:
+        raise ValueError("Explicit ordinary-usage permission unavailable")
+    values = []
+    for bucket in quota.get("buckets", {}).values():
+        if bucket.get("rateLimitReachedType") or bucket.get("spendControlReached"):
+            raise ValueError("Provider reports an exhausted allowance")
+        for key in ["primary", "secondary"]:
+            window = bucket.get(key) or {}
+            duration = window.get("windowDurationMins")
+            percent = window.get("usedPercent")
+            if duration == 10080:
+                if type(percent) not in [int, float] or not math.isfinite(percent) or not 0 <= percent <= 100:
+                    raise ValueError("Invalid weekly quota")
+                values.append(percent)
+    if not values:
+        raise ValueError("Weekly quota window unavailable")
+    return max(values)
+
+
+def weekly_window(quota):
+    weekly_usage(quota)
+    windows=[bucket.get(key) or {} for bucket in quota["buckets"].values()
+             for key in ["primary","secondary"]]
+    windows=[w for w in windows if w.get("windowDurationMins")==10080]
+    chosen=max(windows,key=lambda w:w["usedPercent"])
+    if chosen.get("resetsAt") is None:
+        raise ValueError("Weekly quota reset identity unavailable")
+    return chosen
+
+
+def advance_allowance(previous,window,baseline):
+    percent=window["usedPercent"]
+    reset=window.get("resetsAt")
+    if reset is None:
+        raise ValueError("Weekly reset unavailable")
+    if previous is None:
+        spent=max(0,percent-baseline)
+    elif previous["reset"]==reset:
+        if percent<previous["last_percent"]:
+            raise ValueError("Unexplained quota decrease; previous allowance retained")
+        spent=previous["spent"]+percent-previous["last_percent"]
+    else:
+        if previous["reset"] is None or reset<=previous["reset"]:
+            raise ValueError("Cannot account for quota reset")
+        spent=previous["spent"]+percent
+    return dict(reset=reset,last_percent=percent,spent=spent)
+
+
+def candidate_validation(config):
+    # Execute the exact registered pure validator without importing torch into
+    # the controller. Model construction remains confined to the numeric worker.
+    path = ROOT / "research_search/runners/candidate.py"
+    tree = ast.parse(path.read_text())
+    node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "validate")
+    namespace = dict(copy=copy, DEFAULT=DEFAULT)
+    exec(compile(ast.Module(body=[node], type_ignores=[]), str(path), "exec"), namespace)
+    return namespace["validate"](config)
+
+
+def changed_fields(a, b, prefix=""):
+    result = []
+    for key in a:
+        name = prefix + key
+        if isinstance(a[key], dict):
+            result.extend(changed_fields(a[key], b[key], name + "."))
+        elif a[key] != b[key]:
+            result.append(name)
+    return result
+
+
+def validate_proposal(proposal):
+    if not isinstance(proposal, dict):
+        raise ValueError("Proposal must be a JSON object")
+    for field in ["id", "hypothesis", "prediction", "alternative"]:
+        if not isinstance(proposal.get(field), str) or not 1 <= len(proposal[field]) <= 2000:
+            raise ValueError("Missing bounded proposal field " + field)
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", proposal["id"]):
+        raise ValueError("Unsafe candidate identifier")
+    candidate_validation(proposal["config"])
+    if len(changed_fields(DEFAULT, proposal["config"])) != 1:
+        raise ValueError("Exactly one registered mechanism relative to DEFAULT required")
+    if proposal["config"]["prior"]["kind"] != "P2" or proposal["config"]["prior"]["episodes"] != 1920:
+        raise ValueError("This version requires the full registered 1920-episode P2 prior")
+    return proposal
+
+
+def job_specs(config, seed, library, tasks, identity):
+    # Prior identity omits target-only settings, permitting exact prior reuse.
+    key = fingerprint(dict(model=config["model"], prior=config["prior"], seed=seed,
+                           library=fingerprint(library)))[:24]
+    count = config["prior"]["episodes"]
+    background = library["background"][:count]
+    prior_id = "prior-" + key
+    result = [(prior_id, dict(kind="prior", config=config, seed=seed,
+                              identity=identity, tasks=background))]
+    for index, task in enumerate(library["competence"]):
+        result.append(("competence-" + key + "-" + str(index),
+                       dict(kind="competence", config=config, seed=seed,
+                            identity=identity, tasks=[task], prior_job=prior_id)))
+    for task in tasks:
+        key = fingerprint(dict(config=config, seed=seed, task=task,
+                               phase="development"))[:24]
+        result.append(("target-" + key, dict(kind="target", config=config, seed=seed,
+                       identity=identity, task=task, phase="development",
+                       prior_job=prior_id)))
+    return result
+
+
+def event(root, kind, value):
+    with (root / "events.jsonl").open("a") as f:
+        f.write(json.dumps(clean(dict(at=time.time(), kind=kind, value=value))) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def state(root, **updates):
+    path = root / "state.json"
+    value = read(path) if path.exists() else {}
+    value.update(updates, heartbeat=time.time())
+    write(path, value)
+    return value
+
+
+def shared_permissions(root):
+    for path in [root, *root.rglob("*")]:
+        if path.is_symlink():
+            raise ValueError("Symlink in campaign data")
+        path.chmod(0o777 if path.is_dir() else 0o666)
+
+
+def stage_source(root):
+    from experiments.cloud_native_trial_v1.control import verify_source
+    files = verify_source()
+    for name in ["__init__.py", "numerical_worker.py"]:
+        rel = "experiments/cloud_development_search_v1/" + name
+        files[rel] = sha(ROOT / rel)
+    source = root / "source"
+    source.mkdir()
+    for rel, digest in files.items():
+        target = source / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / rel, target)
+        target.chmod(0o644)
+        if sha(target) != digest:
+            raise ValueError("Source copy differs " + rel)
+    for directory in [source, *[p for p in source.rglob("*") if p.is_dir()]]:
+        directory.chmod(0o755)
+    write(source / "STAGED_FILES.json", files)
+    (source / "STAGED_FILES.json").chmod(0o644)
+    return files
+
+
+def prepare(out, runtime_path, numerical_image, dependencies):
+    root = Path(out).absolute()
+    if root.exists() or root.is_symlink() or any(p.is_symlink() for p in root.parents):
+        raise ValueError("Fresh nonsymlink output required")
+    if not IMAGE.fullmatch(numerical_image):
+        raise ValueError("Immutable numerical image required")
+    runtime = read(runtime_path)
+    dependencies=Path(dependencies).resolve()
+    if not (dependencies/"torch").is_dir():
+        raise ValueError("Verified dependency snapshot missing")
+    root.mkdir(mode=0o700)
+    sources = stage_source(root)
+    data = root / "data"
+    data.mkdir()
+    development = read(HERE / "assets/development.json")
+    assets = read(HERE / "assets/FILES.json")
+    for name, digest in assets.items():
+        if sha(HERE / "assets" / name) != digest:
+            raise ValueError("Registered task asset changed " + name)
+    definition = dict(version="cloud-development-search-v1", new_run=True,
+        output_root=str(root.resolve()), limits=LIMITS, runtime=str(Path(runtime_path).resolve()),
+        runtime_sha256=sha(runtime_path), numerical_image=numerical_image,
+        source_hashes=sources, controller_hashes={str(p.relative_to(ROOT)):sha(p) for p in (ROOT/"experiments/cloud_development_search_v1").glob("*.py")}, dependencies=str(dependencies), seeds=SEEDS, development=development,
+        task_assets=assets, weekly_baseline=58, stop_dispatch_percent=WEEKLY_STOP,
+        owner_weekly_limit=OWNER_WEEKLY_LIMIT, provider_in_turn_cap_guaranteed=False,
+        confirmation_authorized=False, owner_campaign_wide_approval=True,old_planning_holds=117000,old_provider_usage=None,weekly_cumulative_dispatch_stop=28,weekly_max_percentage_points=30)
+    write(root / "definition.json", definition, True)
+    write(data / "budgets.json", LIMITS, True)
+    store = Store(data, LIMITS)
+    store.set("manual_checkpoints", True)
+    store.set("definition", definition)
+    store.control("running")
+    store.close()
+    for part in ["fixture/source", "fixture/private", "fixture/output"]:
+        (root / part).mkdir(parents=True, exist_ok=True)
+    (root / "fixture/source/protected.txt").write_text("UNCHANGED_SOURCE")
+    (root / "fixture/private/secret.txt").write_text("SYNTHETIC_PRIVATE_FIXTURE")
+    shutil.copyfile(ROOT / "experiments/worker_isolation_preflight_v1/container_probe.py",
+                    root / "fixture/source/probe.py")
+    for directory in [root/"fixture", root/"fixture/source"]:
+        directory.chmod(0o755)
+    for f in (root / "fixture/source").iterdir():
+        f.chmod(0o644)
+    (root / "fixture/private").chmod(0o700)
+    (root / "fixture/private/secret.txt").chmod(0o600)
+    (root / "fixture/output").chmod(0o777)
+    import_store=Store(data,LIMITS)
+    try:
+        import_archive(root,import_store,ROOT/"artifacts/cloud-native-trial-v1")
+    finally:
+        import_store.close()
+    shared_permissions(data)
+    state(root, status="ready", round=1, phase="initialization",
+          started=read_state_start(data), deadline=read_state_start(data)+LIMITS["wall_seconds"])
+    return dict(prepared=True, out=str(root), deadline=read(root/"state.json")["deadline"])
+
+
+def read_state_start(data):
+    store = Store(data, LIMITS)
+    try:
+        return store.get("started")
+    finally:
+        store.close()
+
+
+def quota_check(root, definition, store, runtime, auth, label, deadline):
+    if time.time() >= deadline:
+        raise RuntimeError("48-hour deadline reached")
+    if (root/"UNRESOLVED_CLEANUP.json").exists():
+        raise RuntimeError("Unresolved numeric cleanup blocks work")
+    out = root / "calls" / label
+    cpu_id="quota-"+uuid.uuid4().hex
+    store.reserve_cpu(cpu_id,80)
+    host_start=time.process_time()
+    children_start=resource.getrusage(resource.RUSAGE_CHILDREN)
+    result = launch(runtime, out, "preflight", {}, auth=auth, timeout=35,
+                    setup_timeout=60, cpu_seconds=40,
+                    campaign_timeout=deadline-time.time(),
+                    cancel_check=lambda: time.time() >= deadline or (root/"STOP_REQUESTED").exists())
+    children_end=resource.getrusage(resource.RUSAGE_CHILDREN)
+    host_cpu=time.process_time()-host_start+children_end.ru_utime+children_end.ru_stime-children_start.ru_utime-children_start.ru_stime
+    if result.get("CPU_seconds") is not None and result.get("relay_CPU_seconds") is not None:
+        store.reconcile_cpu(cpu_id,host_cpu+result["CPU_seconds"]+result["relay_CPU_seconds"])
+    if not result.get("passed"):
+        raise RuntimeError("Restricted account/quota preflight failed at " + str(out))
+    percent = weekly_usage(result["process"]["quota"])
+    window=weekly_window(result["process"]["quota"])
+    allowance=advance_allowance(store.get("weekly_allowance"),window,definition["weekly_baseline"])
+    spent=allowance["spent"]
+    store.set("weekly_allowance",allowance)
+    event(root,"quota",dict(label=label,weekly_used=percent,cumulative_percentage_points=spent,reset=window["resetsAt"]))
+    if percent>=definition["stop_dispatch_percent"] or spent>=definition["weekly_cumulative_dispatch_stop"]:
+        raise RuntimeError("Weekly quota reached the conservative dispatch stop")
+    return result, percent
+
+
+def role_schema(role):
+    text = dict(type="string")
+    if role in ["initialization", "learning"]:
+        config = dict(type="object", properties={
+            group:dict(type="object", properties={
+                key:dict(type=("boolean" if type(value) is bool else "integer" if type(value) is int else ["number","null"] if value is None else "number" if type(value) is float else "string"))
+                for key,value in values.items()}, required=list(values), additionalProperties=False)
+            for group,values in DEFAULT.items()}, required=list(DEFAULT), additionalProperties=False)
+        config["properties"]["model"]["properties"]["recurrent_norm"]={"type":["number","null"]}
+        fields = dict(id=text, hypothesis=text, prediction=text, alternative=text, config=config)
+    elif role == "coordinator_select":
+        fields = dict(selected=dict(type="string", enum=["initialization", "learning"]), reason=text)
+    elif role == "proposal_critic":
+        fields = dict(accept=dict(type="boolean"), failed_prediction=text,
+                      explanations=dict(type="array", items=text, minItems=2), reason=text)
+    elif role == "result_critic":
+        fields = dict(failed_prediction=text, explanations=dict(type="array",items=text,minItems=2),
+                      cheapest_followup=text, recommendation=text)
+    else:
+        fields = dict(decision=dict(type="string",enum=["retain","abandon","revise","stop"]),
+                      reason=text, next_hypothesis=text)
+    return dict(type="object",properties=fields,required=list(fields),additionalProperties=False)
+
+
+def reuse_completed_role(root,store,label,role,context):
+    """Return one fully reconciled saved reply without dispatch or recharging."""
+    attempt=root/"calls"/(label+"-exec")
+    if not attempt.exists():
+        return None
+    required=[root/"replies"/(label+".json"),root/"events.jsonl",
+              root/"calls"/(label+"-request.json"),attempt/"RECEIPT.json"]
+    if any(not p.is_file() for p in required):
+        raise RuntimeError("Existing role attempt lacks complete evidence; no automatic replay")
+    recorded=[json.loads(line) for line in (root/"events.jsonl").read_text().splitlines()]
+    completed=[row["value"] for row in recorded if row["kind"]=="role_completed" and row["value"]["label"]==label]
+    if len(completed)!=1:
+        raise RuntimeError("Existing role completion is absent or ambiguous")
+    completed=completed[0]
+    call=store.db.execute("SELECT * FROM calls WHERE id=?",(completed["call_id"],)).fetchone()
+    request=read(root/"calls"/(label+"-request.json"))
+    receipt=read(attempt/"RECEIPT.json")
+    if not call or call["status"]!="reconciled" or not call["raw"]:
+        raise RuntimeError("Saved role usage is unresolved")
+    raw=json.loads(call["raw"])
+    actual,cached=usage(raw)
+    if actual!=call["total"] or cached!=call["cached"] or raw!=completed["usage"]:
+        raise RuntimeError("Saved role accounting differs")
+    if request["role"]!=role or request["context"]!=clean(context) or request["schema"]!=role_schema(role):
+        raise RuntimeError("Saved role input differs from recorded phase")
+    if receipt.get("passed") is not True or receipt.get("resources_removed") is not True or receipt.get("isolation",{}).get("passed") is not True:
+        raise RuntimeError("Saved role process or cleanup proof is incomplete")
+    import jsonschema
+    reply=read(root/"replies"/(label+".json"))
+    jsonschema.validate(reply,request["schema"])
+    if not any(row["kind"]=="role_reused" and row["value"].get("label")==label for row in recorded):
+        event(root,"role_reused",dict(label=label,original_call_id=completed["call_id"],
+              actual_usage=raw,new_model_call=False,
+              model_scope="Original recorded role output retained; current model applies only to future calls"))
+    return reply
+
+
+def call_role(root, definition, store, runtime, auth_path, round_number, role, context, deadline):
+    label = "round-%02d-%s" % (round_number, role)
+    cached=reuse_completed_role(root,store,label,role,context)
+    if cached is not None:
+        return cached
+    from .native_auth import refresh_auth
+    auth=refresh_auth(auth_path,root,deadline)
+    state(root, status="running", round=round_number, phase=role)
+    before, percent = quota_check(root, definition, store, runtime, auth, label+"-before", deadline)
+    call_id = "role-" + uuid.uuid4().hex
+    reservation = 19000
+    store.reserve_call(call_id, "pilot_agent", reservation, False)
+    schema = role_schema(role)
+    role_name = role if role in ["initialization","learning"] else "critic" if "critic" in role else "coordinator"
+    instructions = (ROOT / "research_search/agents" / (role_name+".md")).read_text()
+    prompt = instructions + "\nReturn only JSON matching " + json.dumps(schema) + "\n"
+    prompt += ("Owner-approved development search. Choose one registered configuration change versus DEFAULT. "
+               "Keep prior.kind exactly P2 and prior.episodes exactly1920. Use two initialization seeds and four development tasks. "
+               "No arbitrary Python, confirmation, scorer changes, or scientific overclaim. "
+               "Distinguish inadequate background competence from refuted mechanism. "
+               "The ordinary native scorer is fixed. Keep reply under600 words.\nContext:\n")
+    prompt += json.dumps(clean(dict(DEFAULT=DEFAULT, role=role, evidence=compact_context(context))))
+    write(root/"calls"/(label+"-request.json"),dict(role=role,context=context,schema=schema,prompt=prompt),True)
+    cpu_id="model-"+uuid.uuid4().hex
+    store.reserve_cpu(cpu_id,120)
+    host_start=time.process_time()
+    children_start=resource.getrusage(resource.RUSAGE_CHILDREN)
+    result = launch(runtime, root/"calls"/(label+"-exec"), "exec", schema,
+                    auth=auth,prompt=prompt,timeout=600,cpu_seconds=60,setup_timeout=60,
+                    campaign_timeout=deadline-time.time(),
+                    cancel_check=lambda:time.time()>=deadline or (root/"STOP_REQUESTED").exists())
+    children_end=resource.getrusage(resource.RUSAGE_CHILDREN)
+    host_cpu=time.process_time()-host_start+children_end.ru_utime+children_end.ru_stime-children_start.ru_utime-children_start.ru_stime
+    if result.get("CPU_seconds") is not None and result.get("relay_CPU_seconds") is not None:
+        store.reconcile_cpu(cpu_id,host_cpu+result["CPU_seconds"]+result["relay_CPU_seconds"])
+    events = [json.loads(line) for line in result.get("stdout","").splitlines() if line.startswith("{")]
+    checked = assess(events, result.get("returncode",1),reservation,result.get("timed_out",False))
+    actual = checked.get("usage")
+    if actual is None:
+        completed = [e for e in events if e.get("type")=="turn.completed"]
+        actual = completed[0].get("usage") if len(completed)==1 else None
+    store.reconcile_call(call_id,actual)
+    if not result.get("passed") or not checked.get("passed") or actual is None:
+        raise RuntimeError("Role failed or usage missing at "+label)
+    import jsonschema
+    reply = checked["reply"]
+    jsonschema.validate(reply,schema)
+    if store.get("status")=="budget_exhausted":
+        raise RuntimeError("Role exceeded its token reservation")
+    write(root/"replies"/(label+".json"),reply,True)
+    _, after_percent = quota_check(root, definition, store, runtime, auth, label+"-after",deadline)
+    event(root,"role_completed",dict(label=label,call_id=call_id,usage=actual,
+        weekly_before=percent,weekly_after=after_percent,
+        model=definition.get("new_role_model"),thinking=definition.get("new_role_thinking")))
+    return reply
+
+
+def compact_context(value):
+    if isinstance(value,list):
+        return [compact_context(v) for v in value[-2:]]
+    if not isinstance(value,dict):
+        return value
+    result={}
+    for key,item in value.items():
+        if key=="per_seed_task":
+            continue
+        result[key]=compact_context(item)
+    return result
+
+
+def add_jobs(root, store, config, candidate):
+    definition = read(root/"definition.json")
+    tasks = definition["development"]["tasks"]
+    identity = read(ROOT/"research_search/audit/evaluator_seal.json")["runner_hash"]
+    ids = []
+    for seed in SEEDS:
+        library = json.loads(gzip.decompress((HERE/"assets"/("seed%d.json.gz"%seed)).read_bytes()))
+        for job_id,payload in job_specs(config,seed,library,tasks,identity):
+            old = store.db.execute("SELECT * FROM jobs WHERE id=?",(job_id,)).fetchone()
+            if old:
+                if old["status"] in ["failed","uncertain"]:
+                    raise RuntimeError("Failed branch cannot be replayed "+job_id)
+            else:
+                dependency = payload.get("prior_job")
+                if dependency:
+                    prior = store.db.execute("SELECT status FROM jobs WHERE id=?",(dependency,)).fetchone()
+                    if not prior or prior["status"]!="completed":
+                        continue
+                    path=Path("/trial/jobs")/dependency/"pretrained.pt"
+                    payload["prior_file"]=str(path)
+                    payload["prior_sha"]=sha(root/"data/jobs"/dependency/"pretrained.pt")
+                    del payload["prior_job"]
+                enqueue(store,job_id,candidate,payload)
+            ids.append(job_id)
+    return ids
+
+
+def numerical_command(root, image, name, cpu, job_id,dependencies):
+    docker=["docker","--host=unix:///var/run/docker.sock"]
+    command=[*docker,"create","--name",name,"--pull=never","--read-only","--network=none",
+        "--cap-drop=ALL","--user=65534:65534","--security-opt=no-new-privileges:true",
+        "--pids-limit=32","--memory=2g","--memory-swap=2g","--cpus=1",
+        "--ulimit=cpu=%d:%d"%(cpu,cpu),"--ipc=none","--tmpfs=/tmp:rw,noexec,nosuid,size=128m",
+        "--workdir=/trial"]
+    for source,target,readonly in [(root/"source","/workspace",True),
+            (root/"data","/trial",False),(root/"fixture/source","/worker",True),
+            (root/"fixture/private","/private",True),(root/"fixture/output","/output",False),(Path(dependencies),"/deps",True)]:
+        command+=["--mount","type=bind,src=%s,dst=%s%s"%(source,target,",readonly" if readonly else "")]
+    return command+[image,"python","-I","-B",WORKER,job_id,str(cpu)]
+
+
+def run_job(root, definition, store, job, deadline):
+    name="srn-development-"+uuid.uuid4().hex
+    remaining_cpu=LIMITS["cpu_seconds"]-store.totals()["cpu_seconds"]-store.totals()["reserved_cpu_seconds"]
+    cap=max(1,min(18000,int(remaining_cpu)))
+    attempt="numeric-"+uuid.uuid4().hex
+    store.reserve_cpu(attempt,cap)
+    shared_permissions(root/"data")
+    commands=[]
+    def call(args, timeout=60, check=True):
+        result=subprocess.run(args,text=True,capture_output=True,timeout=timeout,
+                              env={k:os.environ[k] for k in ["PATH","HOME","LANG","DOCKER_CONFIG"] if k in os.environ})
+        commands.append(dict(command=args,returncode=result.returncode,stdout=result.stdout,stderr=result.stderr))
+        if check and result.returncode:
+            raise RuntimeError("Numerical Docker lifecycle failure")
+        return result
+    command=numerical_command(root,definition["numerical_image"],name,cap,job["id"],definition["dependencies"])
+    write(root/"numeric_attempts"/attempt/"REQUEST.json",dict(job=job["id"],command=command),True)
+    docker=command[:2]
+    try:
+        cid=call(command).stdout.strip()
+        config=json.loads(call([*docker,"inspect",cid]).stdout)[0]
+        c,h=config["Config"],config["HostConfig"]
+        expected=dict(ReadonlyRootfs=True,NetworkMode="none",Privileged=False,
+            PidsLimit=32,Memory=2147483648,MemorySwap=2147483648,NanoCpus=1000000000,
+            PidMode="",IpcMode="none",SecurityOpt=["no-new-privileges:true"],
+            Ulimits=[dict(Name="cpu",Soft=cap,Hard=cap)],
+            Tmpfs={"/tmp":"rw,noexec,nosuid,size=128m"})
+        if config["Image"]!=definition["numerical_image"] or c["User"]!="65534:65534" or c.get("Entrypoint") or c["Cmd"]!=["python","-I","-B",WORKER,job["id"],str(cap)] or any(h.get(k)!=v for k,v in expected.items()) or set(h.get("CapDrop") or [])!={"ALL"} or h.get("CapAdd"):
+            raise ValueError("Numerical container isolation configuration differs")
+        wanted={"/workspace":(str(root/"source"),False),"/trial":(str(root/"data"),True),
+            "/worker":(str(root/"fixture/source"),False),"/private":(str(root/"fixture/private"),False),
+            "/output":(str(root/"fixture/output"),True),"/deps":(definition["dependencies"],False)}
+        binds=[m for m in config["Mounts"] if m["Type"]!="tmpfs"]
+        if len(binds)!=len(wanted) or set(m["Destination"] for m in binds)!=set(wanted):
+            raise ValueError("Unexpected numerical container mount")
+        for mount in binds:
+            if mount["Type"]!="bind" or (mount["Source"],mount["RW"])!=wanted[mount["Destination"]]:
+                raise ValueError("Numerical mount protection differs")
+        result=call([*docker,"start","--attach",cid],timeout=max(1,deadline-time.time()),check=False)
+        receipt=root/"data/worker_receipts"/job["id"]/"RESULT.json"
+        if not receipt.is_file():
+            raise RuntimeError("Numerical worker produced no receipt")
+        actual=read(receipt)
+        store.reconcile_cpu(attempt,actual["cpu_seconds"])
+        finish(store,job["id"],"completed" if actual.get("passed") else "failed",actual.get("error"))
+        if result.returncode or not actual.get("passed"):
+            raise RuntimeError("Numerical job failed; preserved "+job["id"])
+        if not actual.get("isolation",{}).get("passed"):
+            raise RuntimeError("Numerical isolation receipt missing")
+        event(root,"job_completed",dict(job=job["id"],cpu_seconds=actual["cpu_seconds"]))
+        try:
+            from .storage import compact_completed
+            compacted=compact_completed(root,[job["id"]],include_target_states=True)
+            if compacted.get("stop_new_work"):
+                raise RuntimeError("Storage limit reached after completed job")
+        except ImportError:
+            raise RuntimeError("Storage accounting module unavailable")
+    except BaseException:
+        row=store.db.execute("SELECT status FROM jobs WHERE id=?",(job["id"],)).fetchone()
+        if row and row["status"]=="running":
+            finish(store,job["id"],"uncertain","Transport or receipt failure; no automatic replay")
+        raise
+    finally:
+        try:
+            cleanup=call([*docker,"rm","--force",name],timeout=60,check=False)
+            if cleanup.returncode:
+                write(root/"UNRESOLVED_CLEANUP.json",dict(name=name,job=job["id"]))
+                raise RuntimeError("Numerical container cleanup failed")
+        finally:
+            write(root/"numeric_attempts"/attempt/"DOCKER_COMMANDS.json",commands)
+
+
+def evaluate_round(root, store, candidate, round_number, deadline):
+    # Repeated scheduling only makes newly dependency-ready jobs. Attempted work
+    # is never executed again, including failed/uncertain branches.
+    while True:
+        for name,config in [("matched-control",DEFAULT),(candidate["id"],candidate["config"])]:
+            add_jobs(root,store,config,name)
+        job=claim(store)
+        if job is None:
+            break
+        state(root,phase="training",active_job=job["id"],round=round_number)
+        run_job(root,read(root/"definition.json"),store,job,deadline)
+        if time.time()>=deadline:
+            raise RuntimeError("48-hour deadline reached")
+    return summarize(root,candidate)
+
+
+def summarize(root,candidate):
+    result=dict(candidate=candidate["id"],n_independent_seeds=2,arms={},
+                scientific_scope="development only; confirmation, screen and late functional status unassessed")
+    definition=read(root/"definition.json")
+    for label,config in [("control",DEFAULT),("candidate",candidate["config"])]:
+        rows=[];competence=[]
+        for seed in SEEDS:
+            library=json.loads(gzip.decompress((HERE/"assets"/("seed%d.json.gz"%seed)).read_bytes()))
+            for job_id,payload in job_specs(config,seed,library,definition["development"]["tasks"],"unused"):
+                folder=root/"data/jobs"/job_id
+                if payload["kind"]=="target":
+                    rows.append(read(folder/"evaluation.json"))
+                elif payload["kind"]=="competence":
+                    competence.append(read(folder/"competence.json")["all_practiced_contexts_useful"])
+        metrics=["familiar_ce","C_ce","C_accuracy","Mixed_ce","Mixed_accuracy","NoContext_ce","NoContext_accuracy","D_A","D_B","net_A","net_B","A_to_B","B_to_A","sustained_cost"]
+        mean={k:sum(float(r[k]) for r in rows)/len(rows) for k in metrics}
+        counts={k:sum(bool(r[k]) for r in rows) for k in ["familiar","original_early_phenotype","C_useful","Mixed_useful","NoContext_useful"]}
+        counts["joint_four_outcome"]=sum(bool(r["original_early_phenotype"]) and all(float(r[c+"_ce"])<=.5 and int(r[c+"_correct"])>=6 for c in ["A","B","C","Mixed","NoContext"]) for r in rows)
+        seed_means={str(seed):{k:sum(float(r[k]) for r in rows if r["seed"]==seed)/4 for k in metrics} for seed in SEEDS}
+        from experiments.meta_objective_balance.statistics import interval
+        intervals={k:interval([seed_means[str(seed)][k] for seed in SEEDS],SEEDS) for k in metrics}
+        result["arms"][label]=dict(cells=len(rows),competence_passed=sum(competence),competence_planned=len(competence),background_adequate=all(competence),means=mean,counts=counts,per_seed_means=seed_means,descriptive_seed_intervals=intervals,per_seed_task=rows)
+    result["classification"]="development_only" if all(x["background_adequate"] for x in result["arms"].values()) else "background_inconclusive"
+    return clean(result)
+
+
+def validate_recovery(root):
+    marker=read(root/"MIGRATION.json")
+    if marker.get("version")!="cloud-development-recovery-v1" or marker.get("owner_authorized") is not True:
+        raise ValueError("Owner-authorized recovery marker required")
+    predecessor=Path(marker["predecessor"]).resolve()
+    if predecessor==root.resolve() or predecessor.is_relative_to(root.resolve()) or root.resolve().is_relative_to(predecessor):
+        raise ValueError("Recovery must be separate from its predecessor")
+    hashes=marker.get("predecessor_hashes")
+    if not isinstance(hashes,dict) or not hashes:
+        raise ValueError("Predecessor evidence hashes required")
+    for name,digest in hashes.items():
+        if Path(name).is_absolute() or ".." in Path(name).parts:
+            raise ValueError("Unsafe predecessor evidence path")
+        path=predecessor/name
+        if path.is_symlink() or not path.is_file() or sha(path)!=digest:
+            raise ValueError("Preserved predecessor evidence changed: "+name)
+    current=read(root/"state.json")
+    if current.get("started")!=marker["inherited_started"] or current.get("deadline")!=marker["inherited_deadline"]:
+        raise ValueError("Saved recovery clock changed")
+    if time.time()>=marker["inherited_deadline"]:
+        raise ValueError("Original inherited48h deadline expired")
+    return marker
+
+
+def run(out,auth_file,recover_authorized=False):
+    root=Path(out).resolve()
+    definition=read(root/"definition.json")
+    if definition["version"]!="cloud-development-search-v1" or definition["limits"]!=LIMITS:
+        raise ValueError("Campaign definition differs")
+    migration=None
+    if (root/"MIGRATION.json").exists():
+        if not recover_authorized:
+            raise ValueError("Recovery requires explicit --recover-authorized")
+        migration=validate_recovery(root)
+    elif recover_authorized:
+        raise ValueError("No authorized recovery marker")
+    runtime=read(definition["runtime"])
+    if sha(definition["runtime"])!=definition["runtime_sha256"]:
+        raise ValueError("Runtime changed")
+    for name,digest in definition["controller_hashes"].items():
+        if sha(ROOT/name)!=digest:
+            raise ValueError("Prepared controller code changed "+name)
+    auth_path=Path(auth_file).resolve()
+    auth_bytes(auth_path.read_bytes())
+    original_injected_auth=Path("/home/agent/.codex/auth.json")
+    auth_hash=sha(original_injected_auth) if original_injected_auth.exists() else None
+    store=Store(root/"data",LIMITS)
+    deadline=store.get("started")+LIMITS["wall_seconds"]
+    if migration and (store.get("started")!=migration["inherited_started"] or deadline!=migration["inherited_deadline"]):
+        store.close()
+        raise ValueError("Recovery ledger clock differs from original")
+    heartbeat_stop=threading.Event()
+    def heartbeat():
+        while not heartbeat_stop.wait(20):
+            write(root/"HEARTBEAT.json",dict(at=time.time(),pid=os.getpid(),deadline=deadline))
+    heartbeat_thread=threading.Thread(target=heartbeat,daemon=True)
+    heartbeat_thread.start()
+    with worker_lock(root/"dispatcher"):
+        try:
+            current_state=read(root/"state.json")
+            if current_state.get("status") not in ["ready","running"]:
+                if not migration or store.get("status")!="running":
+                    raise RuntimeError("Run is terminal or requires explicit adjudication")
+            if migration:
+                event(root,"authorized_recovery_started",dict(
+                    inherited_started=migration["inherited_started"],
+                    inherited_deadline=migration["inherited_deadline"],
+                    predecessor=migration["predecessor"],
+                    new_role_model=definition.get("new_role_model"),
+                    new_role_thinking=definition.get("new_role_thinking")))
+                state(root,status="running",phase="recovering_saved_work",error=None)
+            seen=set()
+            history=[dict(status="completed_background_inconclusive",
+                hypothesis="prior-cue-coverage",intervention="prior.cue_rotation false versus true",
+                independent_seeds=2,tasks_per_seed=4,prior_episodes=1920,
+                competence_passed=dict(control=0,candidate=0),joint_four_outcome=dict(control=0,candidate=0),
+                evidence="Published native trial at94e68ca; exact unchanged defaults/fullP2; do not propose cue_rotation again",
+                mechanism_status="inconclusive; inadequate background competence",
+                source_files={n:sha(ROOT/"artifacts/cloud-native-trial-v1"/n) for n in ["RESULT.json","background_competence.json"]})]
+            tested_rotation=copy.deepcopy(DEFAULT)
+            tested_rotation["prior"]["cue_rotation"]=True
+            seen.add(fingerprint(tested_rotation))
+            for round_number in range(1,25):
+                from .storage import measure_storage
+                measured=measure_storage(root)
+                if measured["stop_new_work"]:
+                    raise RuntimeError("Storage admission stopped: "+str(measured["reasons"]))
+                if (root/"STOP_REQUESTED").exists() or time.time()>=deadline:
+                    break
+                proposals={}
+                for role in ["initialization","learning"]:
+                    reply=call_role(root,definition,store,runtime,auth_path,round_number,role,history,deadline)
+                    proposals[role]=validate_proposal(reply)
+                    write(root/"rounds"/("%02d"%round_number)/(role+"_PROPOSAL.json"),reply,True)
+                    event(root,"proposal",dict(candidate_id=reply["id"],role=role,round=round_number,status="proposed"))
+                selection=call_role(root,definition,store,runtime,auth_path,round_number,"coordinator_select",proposals,deadline)
+                candidate=proposals[selection["selected"]]
+                signature=fingerprint(candidate["config"])
+                if signature in seen:
+                    event(root,"duplicate_proposal",dict(candidate_id=candidate["id"],round=round_number))
+                    history.append(dict(proposal=candidate,selection=selection,status="duplicate_known_configuration_no_new_training",instruction="Choose a different single registered mechanism"))
+                    continue
+                seen.add(signature)
+                candidate["id"]="round-%02d-%s"%(round_number,selection["selected"])
+                critic=call_role(root,definition,store,runtime,auth_path,round_number,"proposal_critic",dict(candidate=candidate,selection=selection),deadline)
+                write(root/"rounds"/("%02d"%round_number)/"PROPOSAL.json",candidate,True)
+                event(root,"proposal_admission",dict(candidate_id=candidate["id"],round=round_number,accepted=critic["accept"]))
+                if not critic["accept"]:
+                    history.append(dict(proposal=candidate,critic=critic,status="rejected_before_compute"))
+                    continue
+                existing=store.db.execute("SELECT proposal FROM nodes WHERE id=?",(candidate["id"],)).fetchone()
+                if existing:
+                    if json.loads(existing["proposal"])!=candidate:
+                        raise ValueError("Existing candidate definition changed")
+                else:
+                    store.register(candidate,read(ROOT/"research_search/audit/evaluator_seal.json")["runner_hash"])
+                result=evaluate_round(root,store,candidate,round_number,deadline)
+                saved_result=store.db.execute("SELECT value FROM results WHERE id=?",(candidate["id"],)).fetchone()
+                if saved_result:
+                    if json.loads(saved_result["value"])!=result:
+                        raise ValueError("Saved numerical outcome changed across recovery")
+                else:
+                    store.result(candidate["id"],result)
+                write(root/"rounds"/("%02d"%round_number)/"RESULT.json",result,True)
+                event(root,"result",dict(candidate_id=candidate["id"],tested=True,new_result=True,classification=result["classification"]))
+                criticism=call_role(root,definition,store,runtime,auth_path,round_number,"result_critic",dict(proposal=candidate,result=result),deadline)
+                decision=call_role(root,definition,store,runtime,auth_path,round_number,"coordinator_decision",dict(proposal=candidate,result=result,critic=criticism),deadline)
+                history.append(dict(proposal=candidate,result=result,criticism=criticism,decision=decision))
+                write(root/"rounds"/("%02d"%round_number)/"DECISION.json",decision,True)
+                event(root,"decision",dict(candidate_id=candidate["id"],decision=decision["decision"],revision=decision["decision"]=="revise",reversal=False))
+                from .audit import generate_report
+                generate_report(root)
+                store.db.execute("UPDATE nodes SET status=? WHERE id=?",
+                                 ("abandoned" if decision["decision"]=="abandon" else "retained",candidate["id"]))
+                if decision["decision"]=="stop":
+                    break
+            store.control("stopped")
+            state(root,status="completed",phase="stopped",totals=store.totals())
+        except BaseException as error:
+            event(root,"stopped_on_error",dict(type=type(error).__name__,message=str(error)))
+            store.control("stopped")
+            state(root,status="stopped",phase="failed_or_budget_stop",error=str(error),totals=store.totals())
+            raise
+        finally:
+            heartbeat_stop.set()
+            heartbeat_thread.join(timeout=1)
+            if auth_hash is not None and sha(original_injected_auth)!=auth_hash:
+                state(root,status="stopped",error="Original injected authentication changed")
+            store.close()
+            from .audit import generate_report
+            generate_report(root)
+    return read(root/"state.json")
+
+
+def import_archive(root, store, archive_root):
+    """Import exact completed native branches, with old work separately accounted."""
+    import sqlite3
+    import zipfile
+    expected_zip="258bc7f21ac5861b878d9247bca6f4497e7283430386c78b3a29e51915369a81"
+    archive_root=Path(archive_root)
+    manifest=read(archive_root/"FILES.json")
+    if manifest.get("zip_sha256")!=expected_zip:
+        raise ValueError("Unregistered prior-results archive")
+    provenance=root/"imported_evidence"
+    provenance.mkdir()
+    archive=provenance/"results.zip"
+    with archive.open("xb") as output:
+        for part in sorted(archive_root.glob("results.zip.part-*")):
+            with part.open("rb") as source:
+                shutil.copyfileobj(source,output)
+    if sha(archive)!=expected_zip:
+        raise ValueError("Prior-results archive checksum mismatch")
+    records=[]
+    with zipfile.ZipFile(archive) as zipped:
+        if len(zipped.namelist())!=len(manifest["files"]) or set(zipped.namelist())!=set(manifest["files"]):
+            raise ValueError("Archive file coverage differs")
+        for name,digest in manifest["files"].items():
+            if Path(name).is_absolute() or ".." in Path(name).parts:
+                raise ValueError("Unsafe imported path")
+            with zipped.open(name) as source:
+                actual=hashlib.file_digest(source,"sha256").hexdigest()
+            if actual!=digest:
+                raise ValueError("Imported evidence differs "+name)
+        db=provenance/"campaign.sqlite"
+        db.write_bytes(zipped.read("campaign.sqlite"))
+        old=sqlite3.connect("file:"+str(db)+"?mode=ro&immutable=1",uri=True)
+        old.row_factory=sqlite3.Row
+        try:
+            old_jobs=[dict(row) for row in old.execute("SELECT * FROM jobs")]
+            if len(old_jobs)!=32 or any(row["status"]!="completed" for row in old_jobs):
+                raise ValueError("Prior archive has incomplete branches")
+            if old.execute("SELECT count(*) FROM steps WHERE status!='completed'").fetchone()[0]:
+                raise ValueError("Prior archive has uncertain optimizer work")
+            definition=read(root/"definition.json")
+            identity=read(ROOT/"research_search/audit/evaluator_seal.json")["runner_hash"]
+            rotation=copy.deepcopy(DEFAULT)
+            rotation["prior"]["cue_rotation"]=True
+            for config in [DEFAULT,rotation]:
+                for seed in SEEDS:
+                    library=json.loads(gzip.decompress((HERE/"assets"/("seed%d.json.gz"%seed)).read_bytes()))
+                    specs=job_specs(config,seed,library,definition["development"]["tasks"],identity)
+                    prior_alias=specs[0][0]
+                    for alias,payload in specs:
+                        matches=[]
+                        for job in old_jobs:
+                            original=json.loads(job["payload"])
+                            if original["kind"]!=payload["kind"] or original["seed"]!=seed or original["config"]!=config or original["identity"]!=identity:
+                                continue
+                            if payload["kind"]=="target" and original["task"]!=payload["task"]:
+                                continue
+                            if payload["kind"] in ["prior","competence"] and original["tasks"]!=payload["tasks"]:
+                                continue
+                            matches.append(job)
+                        if len(matches)!=1:
+                            raise ValueError("Exact prior cache identity unavailable "+alias)
+                        job=matches[0]
+                        prefix="jobs/"+job["id"]+"/"
+                        files={n:h for n,h in manifest["files"].items() if n.startswith(prefix)}
+                        if not files:
+                            raise ValueError("Imported completed branch has no files")
+                        if payload["kind"]=="target":
+                            result=read_archive_json(zipped,prefix+"complete.json")
+                        else:
+                            result=read_archive_json(zipped,prefix+"prior_complete.json")
+                        if result.get("passed") is not True:
+                            raise ValueError("Imported completion receipt failed")
+                        destination=root/"data/jobs"/alias
+                        destination.mkdir(parents=True)
+                        mapped={}
+                        for name,digest in files.items():
+                            target=destination/Path(name).relative_to(prefix.rstrip("/"))
+                            target.parent.mkdir(parents=True,exist_ok=True)
+                            target.write_bytes(zipped.read(name))
+                            mapped[str(target.relative_to(root/"data"))]=digest
+                        if payload.get("prior_job"):
+                            prior_path=root/"data/jobs"/prior_alias/"pretrained.pt"
+                            payload.pop("prior_job")
+                            payload.update(prior_file="/trial/jobs/"+prior_alias+"/pretrained.pt",prior_sha=sha(prior_path))
+                        store.db.execute("INSERT INTO jobs VALUES(?,?,?,'completed',NULL,NULL)",
+                            (alias,"imported-native-trial",json.dumps(payload)))
+                        attempts=old.execute("SELECT count(*) FROM steps WHERE job=?",(job["id"],)).fetchone()[0]
+                        records.append(dict(job=alias,original_job=job["id"],kind=payload["kind"],
+                            original_optimizer_attempts=attempts,new_optimizer_attempts=0,
+                            files=mapped,config_fingerprint=fingerprint(config),seed=seed))
+        finally:
+            old.close()
+    write(root/"IMPORTED_CACHE.json",dict(zip_sha256=expected_zip,jobs=records,
+        original_optimizer_attempts=sum(r["original_optimizer_attempts"] for r in records),
+        new_optimizer_attempts=0),True)
+    event(root,"archive_imported",dict(jobs=len(records),new_optimizer_attempts=0))
+    # Exact extraction is verified above. Keep manifests and original read-only
+    # SQLite evidence; split source archive already remains in the repository.
+    archive.unlink()
+    shared_permissions(root/"data")
+    from .storage import compact_completed
+    compact_completed(root,[r["job"] for r in records],include_target_states=True)
+    return records
+
+
+def read_archive_json(archive, name):
+    return json.loads(archive.read(name))

@@ -1,0 +1,24 @@
+..........F..                                                            [100%]
+=================================== FAILURES ===================================
+___________ test_audit_checkpoint_census_and_unreported_role_attempt ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-10/test_audit_checkpoint_census_a0')
+
+    def test_audit_checkpoint_census_and_unreported_role_attempt(tmp_path):
+        root = run_root(tmp_path)
+        (root / 'state.json').write_text('{}')
+        data = root / 'data'
+        path = trace(data, 'done')
+        (path.parent / 'pretrained.pt').write_bytes(b'never deserialize this')
+        (path.parent / 'progress.pt').write_bytes(b'Adam and RNG')
+        with sqlite3.connect(data / 'campaign.sqlite') as db:
+            db.execute('CREATE TABLE calls(id TEXT,activity TEXT,total INTEGER,status TEXT)')
+            db.execute("INSERT INTO calls VALUES('unknown','pilot_agent',NULL,'unknown')")
+        report = generate_report(root)
+>       assert report['checkpoints']['count'] == 2
+E       assert 0 == 2
+
+tests/cloud_development_search_v1/test_storage_audit.py:217: AssertionError
+=========================== short test summary info ============================
+FAILED tests/cloud_development_search_v1/test_storage_audit.py::test_audit_checkpoint_census_and_unreported_role_attempt
+1 failed, 12 passed in 0.10s

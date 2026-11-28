@@ -1,0 +1,44 @@
+........FF                                                               [100%]
+=================================== FAILURES ===================================
+_____ test_controller_proposals_admission_decisions_and_phase_attribution ______
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-7/test_controller_proposals_admi0')
+
+    def test_controller_proposals_admission_decisions_and_phase_attribution(tmp_path):
+        root = run_root(tmp_path)
+        (root / 'state.json').write_text('{}')
+        events = [
+            ('proposal', dict(candidate_id='a', status='proposed', role='learning', round=1)),
+            ('proposal', dict(candidate_id='b', status='proposed', role='initialization', round=1)),
+            ('proposal_admission', dict(candidate_id='a', accepted=True)),
+            ('proposal_admission', dict(candidate_id='b', accepted=False)),
+            ('role_completed', dict(call_id='c1', label='round-01-result_critic', usage=dict(total_tokens=5))),
+            ('decision', dict(candidate_id='a', revision=True, reversal=True)),
+            ('result', dict(candidate_id='a', tested=True, new_result=True, classification='background_inconclusive'))]
+        (root / 'events.jsonl').write_text(''.join(json.dumps(dict(kind=k, value=v)) + '\n' for k, v in events))
+        report = generate_report(root)
+>       assert report['proposals']['admitted'] == 1
+E       assert 0 == 1
+
+tests/cloud_development_search_v1/test_storage_audit.py:188: AssertionError
+_________________ test_catalog_failure_never_removes_original __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-7/test_catalog_failure_never_rem0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2bc10977a0>
+
+    def test_catalog_failure_never_removes_original(tmp_path, monkeypatch):
+        root = run_root(tmp_path)
+        path = trace(root, 'done')
+        (root / 'STORAGE_CATALOG.json').write_text('malformed existing catalog')
+        with pytest.raises(ValueError):
+            compact_completed(root, ['done'])
+>       assert path.exists()
+E       AssertionError: assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-agent/pytest-7/test_catalog_failure_never_rem0/newrun/jobs/done/prior_practice.jsonl').exists
+
+tests/cloud_development_search_v1/test_storage_audit.py:203: AssertionError
+=========================== short test summary info ============================
+FAILED tests/cloud_development_search_v1/test_storage_audit.py::test_controller_proposals_admission_decisions_and_phase_attribution
+FAILED tests/cloud_development_search_v1/test_storage_audit.py::test_catalog_failure_never_removes_original
+2 failed, 8 passed in 0.08s

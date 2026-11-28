@@ -40,7 +40,9 @@ def redact(text,data):
 def codex_argv(mode):
  values={'forced_login_method':'chatgpt','cli_auth_credentials_store':'file','model_provider':'openai','sqlite_home':'/tmp/state','log_dir':'/tmp/logs','analytics.enabled':False,'feedback.enabled':False,'check_for_update_on_startup':False,'mcp_servers':{},'project_doc_max_bytes':0,'model_reasoning_effort':'low','web_search':'disabled'}
  args=['/runtime/codex']
- if mode=='exec':args+=['exec','--ignore-user-config','--ignore-rules','--ephemeral','--skip-git-repo-check','--sandbox','read-only','--json','-C','/work','--output-schema','/request/schema.json']
+ if mode=='exec':
+  values.update(model='gpt-6.1-sol',model_reasoning_effort='medium')
+  args+=['exec','--ignore-user-config','--ignore-rules','--ephemeral','--skip-git-repo-check','--sandbox','read-only','--json','-C','/work','--output-schema','/request/schema.json']
  elif mode in ['quota','preflight']:args+=['app-server','--stdio']
  elif mode=='login':args+=['login','status']
  else:raise ValueError('Unregistered CLI mode')
