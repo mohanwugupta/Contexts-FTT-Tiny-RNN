@@ -161,7 +161,12 @@ def shared_permissions(root):
     for path in [root, *root.rglob("*")]:
         if path.is_symlink():
             raise ValueError("Symlink in campaign data")
-        path.chmod(0o777 if path.is_dir() else 0o666)
+        wanted = 0o777 if path.is_dir() else 0o666
+        info = path.stat()
+        if info.st_uid == os.geteuid():
+            path.chmod(wanted)
+        elif info.st_mode & wanted != wanted:
+            raise PermissionError("Foreign-owned output is not shared: " + str(path))
 
 
 def stage_source(root):

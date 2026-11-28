@@ -30,3 +30,16 @@ def test_existing_host_owned_receipt_is_written_without_chmod():
         write_result_receipt(receipt,{'passed':True})
     receipt.write_text.assert_called_once()
     receipt.chmod.assert_not_called()
+
+
+def test_controller_accepts_foreign_owned_already_shared_outputs():
+    from experiments.cloud_development_search_v1.controller import shared_permissions
+    root=Mock()
+    root.is_symlink.return_value=False
+    root.stat.return_value.st_uid=65534
+    root.stat.return_value.st_mode=0o40777
+    root.is_dir.return_value=True
+    root.rglob.return_value=[]
+    with patch('os.geteuid',return_value=1000):
+        shared_permissions(root)
+    root.chmod.assert_not_called()

@@ -1,0 +1,41 @@
+{
+  "command": [
+    "docker",
+    "--host=unix:///var/run/docker.sock",
+    "run",
+    "--rm",
+    "--network=none",
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges:true",
+    "--user=65534:65534",
+    "--pids-limit=32",
+    "--mount",
+    "type=bind,src=/workspace/work/srn-sharing-cycle-4m4dqrhk/worker.py,dst=/worker.py,readonly",
+    "--mount",
+    "type=bind,src=/workspace/work/srn-sharing-cycle-4m4dqrhk/work,dst=/output",
+    "sha256:d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+    "python",
+    "-I",
+    "-B",
+    "-c",
+    "import runpy; from pathlib import Path; m=runpy.run_path('/worker.py'); r=Path('/output'); (r/'owned_dir').mkdir(exist_ok=True); (r/'owned_dir/file').write_text('worker'); m['make_outputs_readable'](r); m['write_result_receipt'](r/'existing.json',{'passed':True}); m['write_result_receipt'](r/'new.json',{'passed':True}); print('PASS')"
+  ],
+  "cycles": [
+    {
+      "returncode": 0,
+      "stdout": "PASS\n",
+      "stderr": ""
+    },
+    {
+      "returncode": 0,
+      "stdout": "PASS\n",
+      "stderr": ""
+    }
+  ],
+  "host_preparation_passed": true,
+  "worker_file_uid": 65534,
+  "new_receipt_uid": 65534,
+  "model_requests": 0,
+  "optimizer_updates": 0
+}
