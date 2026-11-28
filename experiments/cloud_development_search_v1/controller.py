@@ -120,6 +120,60 @@ def validate_proposal(proposal):
     return proposal
 
 
+def classify_proposal(reply):
+    """A metered model abstention/invalid proposal is data, not a dispatcher crash."""
+    if isinstance(reply,dict) and reply.get("config")==DEFAULT:
+        return dict(status="abstained",proposal=None,reason="No changed mechanism; baseline retained as reference",reply=reply)
+    try:
+        proposal=validate_proposal(reply)
+    except (ValueError,KeyError,TypeError) as error:
+        return dict(status="invalid",proposal=None,reason=str(error),reply=reply)
+    return dict(status="eligible",proposal=proposal,reason=None)
+
+
+def resolve_selection(selection, proposals):
+    role=selection.get("selected") if isinstance(selection,dict) else None
+    if role not in proposals:
+        raise ValueError("Coordinator selected an unavailable or ineligible proposal")
+    return copy.deepcopy(proposals[role])
+
+
+def registered_operators():
+    return {
+        "model.hidden_dim":[8,32], "model.activation":["linear","tanh"],
+        "model.nominal_scale":{"minimum":0.1,"maximum":10},
+        "model.recurrent_norm":{"minimum":0.1,"maximum":2,"null_allowed":True},
+        "model.centered":[False,True],"model.cue_timing":["continuous","onset"],
+        "model.gate":[False,True],"prior.kind":["P2"],"prior.episodes":[1920],
+        "prior.cue_rotation":[False,True],"target.steps":[330],
+        "target.readout_initial_multiplier":{"minimum":0.01,"maximum":4},
+        "target.update_rule":["native","slow_recurrence","reset_first_moment","freeze_context","readout_only"],
+        "constraints":"Exactly one field differs from DEFAULT; frozen validator remains authoritative. Avoid already tested configurations."}
+
+
+class RecoverableRoleError(RuntimeError):
+    """Output failure with reconciled usage and verified isolation/cleanup."""
+
+
+class RecoverableNumericalError(RuntimeError):
+    """Completed accounting and containment permit abandoning, never replaying, a job."""
+
+
+def can_quarantine_numeric_failure(store, job_id, receipt):
+    return (receipt.get("passed") is False and receipt.get("isolation",{}).get("passed") is True
+            and type(receipt.get("cpu_seconds")) in [int,float] and math.isfinite(receipt["cpu_seconds"]) and receipt["cpu_seconds"]>=0
+            and store.get("status")=="running"
+            and not store.db.execute("SELECT 1 FROM steps WHERE status!='completed'").fetchone()
+            and not store.db.execute("SELECT 1 FROM calls WHERE status!='reconciled'").fetchone()
+            and not store.db.execute("SELECT 1 FROM cpu WHERE status!='reconciled'").fetchone())
+
+
+def remember_round(root, number, history, entry, seen_configs=None):
+    history.append(entry)
+    write(root/"rounds"/("%02d"%number)/"CONTINUATION.json",
+          dict(history_entry=entry,seen_configs=seen_configs or []),True)
+
+
 def job_specs(config, seed, library, tasks, identity):
     # Prior identity omits target-only settings, permitting exact prior reuse.
     key = fingerprint(dict(model=config["model"], prior=config["prior"], seed=seed,
@@ -297,6 +351,9 @@ def role_schema(role):
             for group,values in DEFAULT.items()}, required=list(DEFAULT), additionalProperties=False)
         config["properties"]["model"]["properties"]["recurrent_norm"]={"type":["number","null"]}
         fields = dict(id=text, hypothesis=text, prediction=text, alternative=text, config=config)
+    elif role == "coordinator_recovery":
+        fields=dict(action=dict(type="string",enum=["continue","next_round","stop"]),
+                    selected=dict(type="string",enum=["initialization","learning","none"]),reason=text,next_hypothesis=text)
     elif role == "coordinator_select":
         fields = dict(selected=dict(type="string", enum=["initialization", "learning"]), reason=text)
     elif role == "proposal_critic":
@@ -316,6 +373,18 @@ def reuse_completed_role(root,store,label,role,context):
     attempt=root/"calls"/(label+"-exec")
     if not attempt.exists():
         return None
+    rejected=[json.loads(line)["value"] for line in (root/"events.jsonl").read_text().splitlines()
+              if json.loads(line).get("kind")=="role_output_rejected" and json.loads(line)["value"].get("label")==label] if (root/"events.jsonl").exists() else []
+    if rejected:
+        if len(rejected)!=1:raise RuntimeError("Ambiguous rejected role receipt")
+        saved=rejected[0]
+        row=store.db.execute("SELECT * FROM calls WHERE id=?",(saved["call_id"],)).fetchone()
+        request=read(root/"calls"/(label+"-request.json"));receipt=read(attempt/"RECEIPT.json")
+        if (not row or row["status"]!="reconciled" or json.loads(row["raw"])!=saved["usage"]
+            or request["role"]!=role or request["context"]!=clean(context) or request["schema"]!=role_schema(role)
+            or receipt.get("resources_removed") is not True or receipt.get("isolation",{}).get("passed") is not True):
+            raise RuntimeError("Rejected role accounting or containment evidence differs")
+        raise RecoverableRoleError("Saved metered role output rejected at "+label)
     required=[root/"replies"/(label+".json"),root/"events.jsonl",
               root/"calls"/(label+"-request.json"),attempt/"RECEIPT.json"]
     if any(not p.is_file() for p in required):
@@ -369,7 +438,21 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
                "No arbitrary Python, confirmation, scorer changes, or scientific overclaim. "
                "Distinguish inadequate background competence from refuted mechanism. "
                "The ordinary native scorer is fixed. Keep reply under600 words.\nContext:\n")
-    prompt += json.dumps(clean(dict(DEFAULT=DEFAULT, role=role, evidence=compact_context(context))))
+    prompt += ("The trusted numerical worker is authorized to train proposed registered configurations. You only propose/review; do not run tools yourself. "
+               "Proposals are for new experiments, not limited to existing records. Use the supplied operator grammar. "
+               "If abstaining, set id to abstain and config to DEFAULT; explain why in hypothesis. "
+               "Coordinators must select only eligible supplied proposals. Treat _recoverable_errors as feedback, not candidates. "
+               "Recovery coordinator: continue with an eligible role, next_round with adjusted instructions, or stop with a reason.\n")
+    tested=[{"prior.cue_rotation":True}]
+    for saved_path in sorted((root/"rounds").glob("*/PROPOSAL.json")):
+        saved_config=read(saved_path)["config"]
+        differences={}
+        for field in changed_fields(DEFAULT,saved_config):
+            group,key=field.split(".")
+            differences[field]=saved_config[group][key]
+        if differences and differences not in tested:tested.append(differences)
+    prompt += json.dumps(clean(dict(DEFAULT=DEFAULT, registered_operators=registered_operators(),
+        already_tested_or_screened_changes=tested,role=role,evidence=compact_context(context))))
     write(root/"calls"/(label+"-request.json"),dict(role=role,context=context,schema=schema,prompt=prompt),True)
     cpu_id="model-"+uuid.uuid4().hex
     store.reserve_cpu(cpu_id,120)
@@ -390,13 +473,29 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
         completed = [e for e in events if e.get("type")=="turn.completed"]
         actual = completed[0].get("usage") if len(completed)==1 else None
     store.reconcile_call(call_id,actual)
+    cpu=store.db.execute("SELECT status FROM cpu WHERE id=?",(cpu_id,)).fetchone()
+    safe=(actual is not None and store.get("status")=="running" and cpu and cpu["status"]=="reconciled"
+          and result.get("resources_removed") is True and result.get("isolation",{}).get("passed") is True
+          and not result.get("timed_out") and not result.get("cancelled")
+          and not (root/"STOP_REQUESTED").exists() and time.time()<deadline)
+    def reject_metered_output(reason,reply=None):
+        if not safe:
+            raise RuntimeError("Role failed or usage/containment incomplete at "+label)
+        if reply is not None:
+            write(root/"calls"/(label+"-REJECTED_REPLY.json"),reply,True)
+        _,after_percent=quota_check(root,definition,store,runtime,auth,label+"-after",deadline)
+        event(root,"role_output_rejected",dict(label=label,call_id=call_id,usage=actual,
+            reason=reason,weekly_before=percent,weekly_after=after_percent))
+        raise RecoverableRoleError(reason+" at "+label)
     if not result.get("passed") or not checked.get("passed") or actual is None:
-        raise RuntimeError("Role failed or usage missing at "+label)
+        reject_metered_output("Metered output failed validation; not retried")
+    if not safe:
+        raise RuntimeError("Role accounting, containment, cancellation or deadline check failed at "+label)
     import jsonschema
     reply = checked["reply"]
-    jsonschema.validate(reply,schema)
-    if store.get("status")=="budget_exhausted":
-        raise RuntimeError("Role exceeded its token reservation")
+    try:jsonschema.validate(reply,schema)
+    except jsonschema.ValidationError:
+        reject_metered_output("Metered reply failed role schema; not retried",reply)
     write(root/"replies"/(label+".json"),reply,True)
     _, after_percent = quota_check(root, definition, store, runtime, auth, label+"-after",deadline)
     event(root,"role_completed",dict(label=label,call_id=call_id,usage=actual,
@@ -505,6 +604,8 @@ def run_job(root, definition, store, job, deadline):
         store.reconcile_cpu(attempt,actual["cpu_seconds"])
         finish(store,job["id"],"completed" if actual.get("passed") else "failed",actual.get("error"))
         if result.returncode or not actual.get("passed"):
+            if can_quarantine_numeric_failure(store,job["id"],actual):
+                raise RecoverableNumericalError("Known failed numerical job quarantined without replay: "+job["id"])
             raise RuntimeError("Numerical job failed; preserved "+job["id"])
         if not actual.get("isolation",{}).get("passed"):
             raise RuntimeError("Numerical isolation receipt missing")
@@ -592,6 +693,11 @@ def validate_recovery(root):
     current=read(root/"state.json")
     if current.get("started")!=marker["inherited_started"] or current.get("deadline")!=marker["inherited_deadline"]:
         raise ValueError("Saved recovery clock changed")
+    if "resume_round" in marker:
+        cursor=marker["resume_round"]
+        previous_state=read(predecessor/"state.json")
+        if type(cursor) is not int or not 1<=cursor<=24 or cursor!=previous_state.get("round"):
+            raise ValueError("Recovery cursor must match the preserved stopped round")
     if time.time()>=marker["inherited_deadline"]:
         raise ValueError("Original inherited48h deadline expired")
     return marker
@@ -655,7 +761,13 @@ def run(out,auth_file,recover_authorized=False):
             tested_rotation=copy.deepcopy(DEFAULT)
             tested_rotation["prior"]["cue_rotation"]=True
             seen.add(fingerprint(tested_rotation))
-            for round_number in range(1,25):
+            resume_round=migration.get("resume_round",1) if migration else 1
+            if resume_round>1:
+                from .continuation import restore_saved_rounds
+                restored=restore_saved_rounds(root,resume_round)
+                history.extend(restored["history"])
+                seen.update(restored["seen"])
+            for round_number in range(resume_round,25):
                 from .storage import measure_storage
                 measured=measure_storage(root)
                 if measured["stop_new_work"]:
@@ -663,13 +775,54 @@ def run(out,auth_file,recover_authorized=False):
                 if (root/"STOP_REQUESTED").exists() or time.time()>=deadline:
                     break
                 proposals={}
+                issues={}
                 for role in ["initialization","learning"]:
-                    reply=call_role(root,definition,store,runtime,auth_path,round_number,role,history,deadline)
-                    proposals[role]=validate_proposal(reply)
+                    try:
+                        reply=call_role(root,definition,store,runtime,auth_path,round_number,role,history,deadline)
+                    except RecoverableRoleError as error:
+                        issues[role]=dict(status="rejected_output",reason=str(error))
+                        continue
+                    assessment=classify_proposal(reply)
+                    if assessment["status"]!="eligible":
+                        issues[role]=assessment
+                        write(root/"rounds"/("%02d"%round_number)/(role+"_ASSESSMENT.json"),assessment,True)
+                        event(root,"proposal_unavailable",dict(role=role,round=round_number,**assessment))
+                        continue
+                    proposals[role]=assessment["proposal"]
                     write(root/"rounds"/("%02d"%round_number)/(role+"_PROPOSAL.json"),reply,True)
                     event(root,"proposal",dict(candidate_id=reply["id"],role=role,round=round_number,status="proposed"))
-                selection=call_role(root,definition,store,runtime,auth_path,round_number,"coordinator_select",proposals,deadline)
-                candidate=proposals[selection["selected"]]
+                candidate=None
+                recovery_reason=None
+                if proposals:
+                    selection_context=dict(proposals)
+                    if issues:selection_context["_recoverable_errors"]=issues
+                    try:
+                        selection=call_role(root,definition,store,runtime,auth_path,round_number,"coordinator_select",selection_context,deadline)
+                    except RecoverableRoleError as error:
+                        recovery_reason=str(error)
+                    else:
+                        try:candidate=resolve_selection(selection,proposals)
+                        except ValueError as error:recovery_reason=str(error)
+                else:
+                    recovery_reason="No eligible proposals in this round"
+                if recovery_reason:
+                    feedback=dict(proposals=proposals,issues=issues,error=recovery_reason,
+                                  instruction="Select an eligible proposal, or adjust next-round instructions. Do not retry an attempted role or training job.")
+                    try:
+                        recovery=call_role(root,definition,store,runtime,auth_path,round_number,"coordinator_recovery",feedback,deadline)
+                    except RecoverableRoleError as error:
+                        remember_round(root,round_number,history,dict(status="recoverable_round_failure",feedback=feedback,reason=str(error)))
+                        continue
+                    write(root/"rounds"/("%02d"%round_number)/"RECOVERY.json",recovery,True)
+                    event(root,"coordinator_recovery",dict(round=round_number,**recovery))
+                    if recovery["action"]=="stop":break
+                    if recovery["action"]=="continue":
+                        try:candidate=resolve_selection(recovery,proposals);selection=recovery
+                        except ValueError:
+                            candidate=None
+                    if candidate is None:
+                        remember_round(root,round_number,history,dict(status="recoverable_round_failure",feedback=feedback,decision=recovery))
+                        continue
                 signature=fingerprint(candidate["config"])
                 if signature in seen:
                     event(root,"duplicate_proposal",dict(candidate_id=candidate["id"],round=round_number))
@@ -677,7 +830,11 @@ def run(out,auth_file,recover_authorized=False):
                     continue
                 seen.add(signature)
                 candidate["id"]="round-%02d-%s"%(round_number,selection["selected"])
-                critic=call_role(root,definition,store,runtime,auth_path,round_number,"proposal_critic",dict(candidate=candidate,selection=selection),deadline)
+                try:
+                    critic=call_role(root,definition,store,runtime,auth_path,round_number,"proposal_critic",dict(candidate=candidate,selection=selection),deadline)
+                except RecoverableRoleError as error:
+                    remember_round(root,round_number,history,dict(proposal=candidate,status="critic_output_unavailable",error=str(error)),[candidate["config"]])
+                    continue
                 write(root/"rounds"/("%02d"%round_number)/"PROPOSAL.json",candidate,True)
                 event(root,"proposal_admission",dict(candidate_id=candidate["id"],round=round_number,accepted=critic["accept"]))
                 if not critic["accept"]:
@@ -689,7 +846,13 @@ def run(out,auth_file,recover_authorized=False):
                         raise ValueError("Existing candidate definition changed")
                 else:
                     store.register(candidate,read(ROOT/"research_search/audit/evaluator_seal.json")["runner_hash"])
-                result=evaluate_round(root,store,candidate,round_number,deadline)
+                try:
+                    result=evaluate_round(root,store,candidate,round_number,deadline)
+                except RecoverableNumericalError as error:
+                    cancelled=[row["id"] for row in store.db.execute("SELECT id FROM jobs WHERE candidate=? AND status='queued'",(candidate["id"],))]
+                    store.db.execute("UPDATE jobs SET status='cancelled',error=? WHERE candidate=? AND status='queued'",("Branch quarantined after known failure",candidate["id"]))
+                    result=dict(candidate=candidate["id"],classification="execution_incomplete",scientific_conclusion="unassessed",error=str(error),cancelled_unattempted_jobs=cancelled)
+                    event(root,"numerical_branch_quarantined",result)
                 saved_result=store.db.execute("SELECT value FROM results WHERE id=?",(candidate["id"],)).fetchone()
                 if saved_result:
                     if json.loads(saved_result["value"])!=result:
@@ -698,15 +861,22 @@ def run(out,auth_file,recover_authorized=False):
                     store.result(candidate["id"],result)
                 write(root/"rounds"/("%02d"%round_number)/"RESULT.json",result,True)
                 event(root,"result",dict(candidate_id=candidate["id"],tested=True,new_result=True,classification=result["classification"]))
-                criticism=call_role(root,definition,store,runtime,auth_path,round_number,"result_critic",dict(proposal=candidate,result=result),deadline)
-                decision=call_role(root,definition,store,runtime,auth_path,round_number,"coordinator_decision",dict(proposal=candidate,result=result,critic=criticism),deadline)
+                try:
+                    criticism=call_role(root,definition,store,runtime,auth_path,round_number,"result_critic",dict(proposal=candidate,result=result),deadline)
+                except RecoverableRoleError as error:
+                    criticism=dict(status="unavailable",error=str(error),instruction="Do not promote without critique; adjust next round")
+                write(root/"rounds"/("%02d"%round_number)/"CRITIC_ASSESSMENT.json",criticism,True)
+                try:
+                    decision=call_role(root,definition,store,runtime,auth_path,round_number,"coordinator_decision",dict(proposal=candidate,result=result,critic=criticism),deadline)
+                except RecoverableRoleError as error:
+                    decision=dict(decision="revise",reason="Coordinator output unavailable; preserve result without promotion: "+str(error),next_hypothesis="Review saved result and errors before selecting a new registered mechanism")
                 history.append(dict(proposal=candidate,result=result,criticism=criticism,decision=decision))
                 write(root/"rounds"/("%02d"%round_number)/"DECISION.json",decision,True)
                 event(root,"decision",dict(candidate_id=candidate["id"],decision=decision["decision"],revision=decision["decision"]=="revise",reversal=False))
                 from .audit import generate_report
                 generate_report(root)
                 store.db.execute("UPDATE nodes SET status=? WHERE id=?",
-                                 ("abandoned" if decision["decision"]=="abandon" else "retained",candidate["id"]))
+                                 ("abandoned" if decision["decision"]=="abandon" or result.get("classification")=="execution_incomplete" else "retained",candidate["id"]))
                 if decision["decision"]=="stop":
                     break
             store.control("stopped")

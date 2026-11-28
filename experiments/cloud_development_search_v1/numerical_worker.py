@@ -46,6 +46,7 @@ def main():
             probe()
         proof=json.loads(stream.getvalue())
         verify_checks(proof["checks"])
+        result["isolation"]=proof
         try:Path("/workspace/STAGED_FILES.json").write_text("DENIED")
         except OSError as error:
             if error.errno not in [13,30]:raise

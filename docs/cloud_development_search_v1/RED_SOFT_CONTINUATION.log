@@ -1,0 +1,130 @@
+....F....F..                                                             [100%]
+=================================== FAILURES ===================================
+_ SoftRoundRestoration.test_completed_result_uses_saved_critic_assessment_fallback _
+
+self = <test_resilient_saved_recovery.SoftRoundRestoration testMethod=test_completed_result_uses_saved_critic_assessment_fallback>
+
+    def test_completed_result_uses_saved_critic_assessment_fallback(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            expected=self.write_completed(root)
+            (root/'replies/round-01-result_critic.json').unlink()
+            fallback=dict(status='unavailable',error='schema rejected',instruction='No promotion')
+            write(root/'rounds/01/CRITIC_ASSESSMENT.json',fallback)
+>           restored=restore_saved_rounds(root,2)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/cloud_development_search_v1/test_resilient_saved_recovery.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/tmpkmpox0fs'), current_round = 2
+
+    def restore_saved_rounds(root, current_round):
+        root=Path(root)
+        if type(current_round) is not int or not 1<=current_round<=24:
+            raise ValueError("Invalid saved round cursor")
+        rotation=copy.deepcopy(DEFAULT)
+        rotation["prior"]["cue_rotation"]=True
+        known={fingerprint(DEFAULT),fingerprint(rotation)}
+        seen=set()
+        history=[]
+        for number in range(1,current_round):
+            directory=root/"rounds"/("%02d"%number)
+            proposal_path=directory/"PROPOSAL.json"
+            result_path=directory/"RESULT.json"
+            decision_path=directory/"DECISION.json"
+            critic_path=root/"replies"/("round-%02d-result_critic.json"%number)
+            if all(p.is_file() for p in [proposal_path,result_path,decision_path,critic_path]):
+                proposal=read(proposal_path)
+                result=read(result_path)
+                criticism=read(critic_path)
+                decision=read(decision_path)
+                if result.get("candidate")!=proposal.get("id"):
+                    raise ValueError("Saved round outcome belongs to another proposal")
+                if decision.get("decision")=="stop":
+                    raise ValueError("A prior PI decision stopped this run")
+                signature=fingerprint(proposal["config"])
+                seen.add(signature)
+                known.add(signature)
+                history.append(dict(proposal=proposal,result=result,
+                                    criticism=criticism,decision=decision))
+                continue
+            if proposal_path.is_file():
+                critic_path=root/"replies"/("round-%02d-proposal_critic.json"%number)
+                if not critic_path.is_file():
+>                   raise ValueError("Prior round has no completed proposal critic")
+E                   ValueError: Prior round has no completed proposal critic
+
+experiments/cloud_development_search_v1/continuation.py:42: ValueError
+__ SoftRoundRestoration.test_soft_round_continuation_restores_saved_feedback ___
+
+self = <test_resilient_saved_recovery.SoftRoundRestoration testMethod=test_soft_round_continuation_restores_saved_feedback>
+
+    def test_soft_round_continuation_restores_saved_feedback(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            config=copy.deepcopy(DEFAULT)
+            config['model']['centered']=True
+            entry=dict(status='recoverable_round_failure',feedback={'reason':'no eligible proposals'},decision={'action':'next_round'})
+            write(root/'rounds/01/CONTINUATION.json',dict(history_entry=entry,seen_configs=[config]))
+>           restored=restore_saved_rounds(root,2)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/cloud_development_search_v1/test_resilient_saved_recovery.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/tmpp_d8sw_b'), current_round = 2
+
+    def restore_saved_rounds(root, current_round):
+        root=Path(root)
+        if type(current_round) is not int or not 1<=current_round<=24:
+            raise ValueError("Invalid saved round cursor")
+        rotation=copy.deepcopy(DEFAULT)
+        rotation["prior"]["cue_rotation"]=True
+        known={fingerprint(DEFAULT),fingerprint(rotation)}
+        seen=set()
+        history=[]
+        for number in range(1,current_round):
+            directory=root/"rounds"/("%02d"%number)
+            proposal_path=directory/"PROPOSAL.json"
+            result_path=directory/"RESULT.json"
+            decision_path=directory/"DECISION.json"
+            critic_path=root/"replies"/("round-%02d-result_critic.json"%number)
+            if all(p.is_file() for p in [proposal_path,result_path,decision_path,critic_path]):
+                proposal=read(proposal_path)
+                result=read(result_path)
+                criticism=read(critic_path)
+                decision=read(decision_path)
+                if result.get("candidate")!=proposal.get("id"):
+                    raise ValueError("Saved round outcome belongs to another proposal")
+                if decision.get("decision")=="stop":
+                    raise ValueError("A prior PI decision stopped this run")
+                signature=fingerprint(proposal["config"])
+                seen.add(signature)
+                known.add(signature)
+                history.append(dict(proposal=proposal,result=result,
+                                    criticism=criticism,decision=decision))
+                continue
+            if proposal_path.is_file():
+                critic_path=root/"replies"/("round-%02d-proposal_critic.json"%number)
+                if not critic_path.is_file():
+                    raise ValueError("Prior round has no completed proposal critic")
+                proposal=read(proposal_path)
+                critic=read(critic_path)
+                if critic.get("accept") is not False:
+                    raise ValueError("Prior accepted round has no complete saved outcome")
+                signature=fingerprint(proposal["config"])
+                seen.add(signature)
+                known.add(signature)
+                history.append(dict(proposal=proposal,critic=critic,status="rejected_before_compute"))
+                continue
+            selection_path=root/"replies"/("round-%02d-coordinator_select.json"%number)
+            if not selection_path.is_file():
+>               raise ValueError("Prior round is incomplete; cannot skip its cursor")
+E               ValueError: Prior round is incomplete; cannot skip its cursor
+
+experiments/cloud_development_search_v1/continuation.py:54: ValueError
+=========================== short test summary info ============================
+FAILED tests/cloud_development_search_v1/test_resilient_saved_recovery.py::SoftRoundRestoration::test_completed_result_uses_saved_critic_assessment_fallback
+FAILED tests/cloud_development_search_v1/test_resilient_saved_recovery.py::SoftRoundRestoration::test_soft_round_continuation_restores_saved_feedback
+2 failed, 10 passed in 0.05s
