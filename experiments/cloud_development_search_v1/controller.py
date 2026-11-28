@@ -104,6 +104,11 @@ def changed_fields(a, b, prefix=""):
     return result
 
 
+def require_linear(config):
+    if config.get("model",{}).get("activation") != "linear":
+        raise ValueError("This run is restricted to linear recurrent models")
+
+
 def validate_proposal(proposal):
     if not isinstance(proposal, dict):
         raise ValueError("Proposal must be a JSON object")
@@ -112,6 +117,7 @@ def validate_proposal(proposal):
             raise ValueError("Missing bounded proposal field " + field)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", proposal["id"]):
         raise ValueError("Unsafe candidate identifier")
+    require_linear(proposal["config"])
     candidate_validation(proposal["config"])
     if len(changed_fields(DEFAULT, proposal["config"])) != 1:
         raise ValueError("Exactly one registered mechanism relative to DEFAULT required")
@@ -140,7 +146,7 @@ def resolve_selection(selection, proposals):
 
 def registered_operators():
     return {
-        "model.hidden_dim":[8,32], "model.activation":["linear","tanh"],
+        "model.hidden_dim":[8,32], "model.activation":["linear"],
         "model.nominal_scale":{"minimum":0.1,"maximum":10},
         "model.recurrent_norm":{"minimum":0.1,"maximum":2,"null_allowed":True},
         "model.centered":[False,True],"model.cue_timing":["continuous","onset"],
@@ -434,7 +440,7 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     instructions = (ROOT / "research_search/agents" / (role_name+".md")).read_text()
     prompt = instructions + "\nReturn only JSON matching " + json.dumps(schema) + "\n"
     prompt += ("Owner-approved development search. Choose one registered configuration change versus DEFAULT. "
-               "Keep prior.kind exactly P2 and prior.episodes exactly1920. Use two initialization seeds and four development tasks. "
+               "Keep model.activation exactly linear; tanh recurrence is forbidden in this run. Keep prior.kind exactly P2 and prior.episodes exactly1920. Use two initialization seeds and four development tasks. "
                "No arbitrary Python, confirmation, scorer changes, or scientific overclaim. "
                "Distinguish inadequate background competence from refuted mechanism. "
                "The ordinary native scorer is fixed. Keep reply under600 words.\nContext:\n")
@@ -559,6 +565,7 @@ def numerical_command(root, image, name, cpu, job_id,dependencies):
 
 
 def run_job(root, definition, store, job, deadline):
+    require_linear(json.loads(job["payload"])["config"])
     name="srn-development-"+uuid.uuid4().hex
     remaining_cpu=LIMITS["cpu_seconds"]-store.totals()["cpu_seconds"]-store.totals()["reserved_cpu_seconds"]
     cap=max(1,min(18000,int(remaining_cpu)))

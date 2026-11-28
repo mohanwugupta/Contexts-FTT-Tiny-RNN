@@ -66,6 +66,8 @@ def main():
         store=Store(root,read(root/"budgets.json"))
         job=dict(store.db.execute("SELECT * FROM jobs WHERE id=?",(job_id,)).fetchone())
         store.close()
+        if json.loads(job["payload"])["config"]["model"]["activation"]!="linear":
+            raise ValueError("This run is restricted to linear recurrent models")
         output=evaluate.execute(root,job)
         result.update(output,isolation=proof)
         if output.get("passed") is not True:
