@@ -1,0 +1,30 @@
+{
+  "command": [
+    "docker",
+    "--host=unix:///var/run/docker.sock",
+    "run",
+    "--rm",
+    "--network=none",
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges:true",
+    "--user=65534:65534",
+    "--pids-limit=32",
+    "--mount",
+    "type=bind,src=/workspace/work/srn-receipt-boundary-33vw7qbo/worker.py,dst=/worker.py,readonly",
+    "--mount",
+    "type=bind,src=/workspace/work/srn-receipt-boundary-33vw7qbo,dst=/output",
+    "sha256:d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+    "python",
+    "-I",
+    "-B",
+    "-c",
+    "import runpy; from pathlib import Path; m=runpy.run_path('/worker.py'); r=Path('/output'); m['make_outputs_readable'](r); m['write_result_receipt'](r/'existing.json',{'passed':True}); m['write_result_receipt'](r/'new.json',{'passed':True}); print('host_owned_root_and_receipt_preserved; new_worker_receipt_shared')"
+  ],
+  "returncode": 0,
+  "stdout": "host_owned_root_and_receipt_preserved; new_worker_receipt_shared\n",
+  "stderr": "",
+  "existing_uid": 1000,
+  "existing_mode": "0o666",
+  "new_mode": "0o666"
+}

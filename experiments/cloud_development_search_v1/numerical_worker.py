@@ -19,6 +19,12 @@ def make_outputs_readable(root):
             path.chmod(0o777 if path.is_dir() else 0o666)
 
 
+def write_result_receipt(receipt, result):
+    receipt.write_text(json.dumps(result,indent=2)+"\n")
+    if receipt.stat().st_uid == os.geteuid():
+        receipt.chmod(0o666)
+
+
 def main():
     job_id=sys.argv[1]
     cap=int(sys.argv[2])
@@ -71,8 +77,7 @@ def main():
             make_outputs_readable(root)
         except BaseException as error:
             result.update(passed=False,cleanup_error=repr(error),cleanup_traceback=traceback.format_exc())
-        receipt.write_text(json.dumps(result,indent=2)+"\n")
-        receipt.chmod(0o666)
+        write_result_receipt(receipt,result)
     return 0 if result["passed"] else 3
 
 

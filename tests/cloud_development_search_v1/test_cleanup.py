@@ -20,3 +20,13 @@ def test_live_role_command_pins_model_and_reasoning():
     args=codex_argv('exec')
     assert 'model="gpt-6.1-sol"' in args
     assert 'model_reasoning_effort="medium"' in args
+
+
+def test_existing_host_owned_receipt_is_written_without_chmod():
+    from experiments.cloud_development_search_v1.numerical_worker import write_result_receipt
+    receipt=Mock()
+    receipt.stat.return_value.st_uid=1000
+    with patch('os.geteuid',return_value=65534):
+        write_result_receipt(receipt,{'passed':True})
+    receipt.write_text.assert_called_once()
+    receipt.chmod.assert_not_called()
