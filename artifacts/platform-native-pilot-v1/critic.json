@@ -1,0 +1,10 @@
+{
+  "failed_prediction": "No diagnostic prediction has yet failed: it remains untested whether incorrect positions contribute more than half of total cross-entropy at each of the four endpoints achieving \u22656/7 correct while exceeding CE 0.5. Replaying archived evaluation flags does not test that decomposition.",
+  "alternatives": [
+    "A few confidently incorrect positions dominate CE despite high accuracy.",
+    "Correct positions have low target probabilities, producing substantial CE despite correct argmax predictions.",
+    "Checkpoint/load/reset or evaluation-context mismatches explain apparent endpoint behavior; missing handoff metadata prevents exclusion."
+  ],
+  "cheapest_discriminating_test": "Design an archive-only audit, without new forwards or updates. First verify checkpoint, input, target, mask, reduction, and handoff identities. If saved logits exist, compute per-position negative log target probability and sum separately over correct and incorrect positions at all four endpoints. Report incorrect-position CE divided by total CE, alongside correct/total counts and mean CE. Compare checkpoint changes in CE and accuracy separately; nats per evaluated position and accuracy percentage points are different units. If logits or provenance are absent, report the diagnostic as unavailable rather than infer its result from flags.",
+  "recommendation": "Retain background_inconclusive. Report seed-level results: two seeds provide weak uncertainty estimates, and tasks or histories must not be treated as independent seed replicates. The 1/8 versus 2/8 NoContext counts do not establish improvement. Null per-call token telemetry limits resource accounting, while instruction-level separation does not certify kernel role isolation. Neither the replay nor the unexecuted diagnostic supports 72-hour launch readiness."
+}
