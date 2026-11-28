@@ -1,6 +1,6 @@
 # Docker setup timeout repair and approval-only recovery preparation
 
-The supplied saved receipts now establish the failure stage: setup consumed the login transport's old 20-second total allowance before any agent-start operation. Every recorded Docker command succeeded. PROCESS.json and ISOLATION.json are absent; this is missing execution evidence, not a failed isolation test. TRANSPORT.json was empty because of the separately repaired duplicate-mode error. Individual command durations were not saved, so the slowest Docker operation remains unknown. This does not establish a CLI/authentication/provider failure.
+The supplied saved receipts now establish the failure stage: setup left insufficient time in the login transport's old 20-second total allowance before any agent-start operation. The reported 21.535-second total includes cleanup; the old one-second startup guard could stop work before all 20 seconds elapsed. Every recorded Docker command succeeded. PROCESS.json and ISOLATION.json are absent; this is missing execution evidence, not a failed isolation test. TRANSPORT.json was empty because of the separately repaired duplicate-mode error. Individual command durations were not saved, so the slowest Docker operation remains unknown. This does not establish a CLI/authentication/provider failure.
 
 ## Implemented correction
 
@@ -11,6 +11,8 @@ The supplied saved receipts now establish the failure stage: setup consumed the 
 - Mount, seccomp, image, TLS, network, provider-use and scientific evaluator rules are unchanged. The duplicate-mode fix remains in place.
 
 RED30/GREEN31 demonstrate that 21 seconds of successful setup leaves the full 20-second login execution allowance, while setup/outer/execution exhaustion and cancellation still stop work. GREEN38 passes all 43 tests, including a newly approved mocked native call from inherited-clock recovery. The existing 18 regressions and scientific seal are recorded separately. Synthetic success does not certify live authentication, usage or enclosing-parent isolation.
+
+Independent Linux acceptance for source085f958e3137c5dee433713c49f32ce467c625c3 passed all43 tests and20 actual container checks in [run46165810601](https://github.com/mohanwugupta/Contexts-FTT-Tiny-RNN/actions/runs/46165810601). Exact versioned proof is [SETUP_RECOVERY_LINUX_ACCEPTANCE.json](SETUP_RECOVERY_LINUX_ACCEPTANCE.json). No Codex credentials, real model or training were used in that fixture.
 
 ## Existing failed rehearsal remains untouched
 
