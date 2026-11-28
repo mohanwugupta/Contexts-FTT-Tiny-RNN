@@ -8,6 +8,7 @@ from pathlib import Path
 from .contract import ROOT,remaining,save,sha
 from .docker import launch
 from .accounting import assess
+from .timing import SETUP_SECONDS
 _CURRENT=contextvars.ContextVar('linux_native_role',default=None)
 _MUTEX=threading.RLock()
 
@@ -20,9 +21,9 @@ def state():
  return value
 
 def _operation(mode,prompt='',timeout=20,cpu_seconds=20,cancel_check=None):
- s=state();left=min(timeout,remaining(s['store'].get('started'),s['store'].limits['wall_seconds']))
+ s=state();left=remaining(s['store'].get('started'),s['store'].limits['wall_seconds'])
  out=s['out']/mode
- result=launch(s['runtime'],out,mode,s['schema'],s['auth'],prompt,left,cancel_check,cpu_seconds=cpu_seconds)
+ result=launch(s['runtime'],out,mode,s['schema'],s['auth'],prompt,timeout,cancel_check,cpu_seconds=cpu_seconds,setup_timeout=SETUP_SECONDS,campaign_timeout=left)
  receipt={k:v for k,v in result.items() if k not in ['stdout','stderr']}
  receipt.setdefault('mode',mode)
  s['receipts'].append(receipt)

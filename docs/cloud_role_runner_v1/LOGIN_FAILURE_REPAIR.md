@@ -1,5 +1,7 @@
 # First approved login attempt: receipt repair and remaining diagnosis
 
+Update: the requested saved receipts now locate the timeout in Docker setup before role start. See [SETUP_TIMING_REPAIR.md](SETUP_TIMING_REPAIR.md) for the timer correction and offline, inherited-clock recovery preparation. The earlier uncertainty below is retained as diagnosis history; no further receipt collection is needed for this stage classification.
+
 The owner reports the approved initialization-specialist attempt at `b268ca0` exited 3 before model dispatch. Login setup took 21.54 seconds; the ledger charged 2.84 CPU seconds. No reply or call ID exists, provider usage is null, and login resources were removed. The existing rehearsal is terminally stopped in phase `failed`. Its reported start/deadline are 11:05/17:05 Eastern; use the actual saved absolute timestamps, not an inferred calendar date.
 
 ## Confirmed defect and repair

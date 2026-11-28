@@ -1,5 +1,7 @@
 # Fresh native-caller Linux rehearsal
 
+If the first approved attempt already stopped during Docker login setup, use [SETUP_TIMING_REPAIR.md](SETUP_TIMING_REPAIR.md) instead of preparing another fresh campaign. Its offline recovery inherits the original deadline and requires a new exact approval before any live call.
+
 The owner clarified, as recorded on resumption November28: **no rehearsal started, no new driver or18-test suite was created, and no deadline/state exists**. The18 tests were existing cloud/integration tests. Earlier references to an unpublished driver and saved deadline were mistaken and are retained only in the append-only correction history.
 
 The implementation now provides the published `isolation.run(command, workspace, protected=None, timeout=60, cpu_seconds=30, network=False, executable=None, env=None, stdin=None, cancel_check=None)` interface in `experiments.cloud_role_runner_v1.native`. It requires an explicit approved binding; unbound calls cannot dispatch. The native `research_search.orchestration.agent_backend.invoke` still constructs role inputs, reserves/reconciles usage, records raw events and stops at manual checkpoints. A scoped binding changes only its run/login/quota function references and registered rehearsal call reservations, restoring them afterwards. No sealed source file is edited. Native caller integration is covered by a mocked end-to-end test, in addition to actual Linux isolation fixtures.

@@ -42,6 +42,10 @@ def open_store(out):
  if d.get('version')!='linux-native-rehearsal-v1' or d.get('code')!=code() or limits!=LIMITS:raise ValueError('Foreign or changed rehearsal definition; ledger not opened')
  for name,h in d['inputs'].items():
   if sha(Path(d['evidence'])/name)!=h:raise ValueError('Evidence changed')
+ if d.get('recovery'):
+  from .recovery import manifest
+  source=d['recovery']
+  if manifest(Path(source['predecessor']))!=source['predecessor_hashes']:raise ValueError('Predecessor changed; recovery ledger not opened')
  return RehearsalStore(out,limits)
 
 
@@ -104,7 +108,8 @@ def call(store,runtime,approval,auth_file=None):
   if attempt.exists():raise RuntimeError('Role already attempted; no automatic retry')
   if store.get('started') is not None:remaining(store.get('started'),LIMITS['wall_seconds'])
   source=Path(auth_file or Path.home()/'.codex/auth.json').resolve();auth=auth_bytes(source.read_bytes());auth_hash=sha(source)
-  store.control('running');cpu_id='owner-'+phase;store.reserve_cpu(cpu_id,120)
+  recovery=bool(json.loads((store.directory/'definition.json').read_text()).get('recovery'))
+  store.control('running');cpu_id=('owner-recovery-' if recovery else 'owner-')+phase;store.reserve_cpu(cpu_id,120)
   start=time.process_time();before=resource.getrusage(resource.RUSAGE_CHILDREN);bound=None;result=None
   try:
    with binding(runtime,auth,attempt,store,native_input(req['role'],req['prompt'],req['context']),req['schema'],req['reservation']) as bound:

@@ -2,6 +2,7 @@
 import base64,fcntl,json,os,re,selectors,shutil,signal,socket,subprocess,time,uuid
 from pathlib import Path
 from .contract import ROOT,sha,save,redact
+from .timing import OperationClock,SETUP_SECONDS
 SOCKETS=['/var/run/docker.sock','/run/codex-docker/docker.sock']
 IMAGE=re.compile(r'sha256:[a-f0-9]{64}')
 
@@ -43,7 +44,8 @@ def verify(configuration,argv,kind,image,network,job,cpu_limit=None):
  if kind=='role' and set(configuration['NetworkSettings']['Networks'])!={network}:raise ValueError('Role has extra network')
 
 
-def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check=None,cpu_seconds=None):
+def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check=None,cpu_seconds=None,setup_timeout=SETUP_SECONDS,campaign_timeout=None):
+ clock=OperationClock(timeout,setup_timeout,campaign_timeout)
  out=Path(out).absolute()
  if out.exists() or out.is_symlink() or any(p.is_symlink() for p in out.parents):raise ValueError('New canonical attempt path required; no retry')
  validate_mode(runtime,mode)
@@ -58,15 +60,21 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
  for p in [job,job/'source',job/'request']:p.chmod(0o755)
  for name in ['output','relay']:(job/name).mkdir(mode=0o777);(job/name).chmod(0o777)
  docker=[shutil.which('docker') or 'docker','--host=unix://'+runtime['socket']];env={k:os.environ[k] for k in ['PATH','HOME','LANG','DOCKER_CONFIG'] if k in os.environ}
- tag='srn-role-'+uuid.uuid4().hex;net=tag+'-net';role=tag+'-agent';relay=tag+'-relay';calls=[];relay_process=None;start=time.monotonic();receipt=dict(passed=False,mode=mode,parent_agent_isolation_certified=False,live_usage_verified=False)
+ tag='srn-role-'+uuid.uuid4().hex;net=tag+'-net';role=tag+'-agent';relay=tag+'-relay';calls=[];relay_process=None;start=clock.started;phase='setup'
+ receipt=dict(passed=False,mode=mode,parent_agent_isolation_certified=False,live_usage_verified=False,role_start_requested=False,timing_contract=dict(setup_seconds=setup_timeout,execution_seconds=timeout,outer_seconds=timeout if campaign_timeout is None else campaign_timeout))
  marker=Path(runtime['directory'])/'UNRESOLVED_CLEANUP.json'
  if marker.exists():raise RuntimeError('Prior role resources require cleanup adjudication')
  lock=(Path(runtime['directory'])/'worker.lock').open('a+')
- def call(args,cap=60,check=True):
+ def call(args,cap=60,check=True,cleanup=False):
+  if not cleanup:
+   if cancel_check and cancel_check():raise TimeoutError('Call cancelled during '+phase)
+   cap=clock.setup_remaining(cap) if phase=='setup' else clock.execution_remaining(cap)
+  began=time.monotonic();entry=dict(command=args,timeout=cap,phase='cleanup' if cleanup else phase,started_after_seconds=began-start);calls.append(entry)
   try:r=subprocess.run(args,env=env,capture_output=True,timeout=cap,close_fds=True)
-  except subprocess.TimeoutExpired:calls.append(dict(command=args,timeout=cap));raise
+  except subprocess.TimeoutExpired:entry['timed_out']=True;raise
+  finally:entry['wall_seconds']=time.monotonic()-began
   # Never persist inspect environments, stdin, authentication or proxy URLs.
-  calls.append(dict(command=args,returncode=r.returncode))
+  entry['returncode']=r.returncode
   if check and r.returncode:raise RuntimeError('Docker lifecycle command failed: '+args[len(docker)])
   return r
  try:
@@ -75,15 +83,20 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
   nc=json.loads(call([*docker,'network','inspect',net]).stdout)[0]
   if nc['Internal'] is not True or nc['Driver']!='bridge':raise ValueError('Internal network not enforced')
   pc=command(docker,runtime['image'],job,'proxy',relay,'bridge',cpu_limit=cpu_limit);call(pc)
-  relay_process=subprocess.Popen([*docker,'start','--attach','--interactive',relay],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
+  relay_args=[*docker,'start','--attach','--interactive',relay];relay_began=time.monotonic()
+  relay_entry=dict(command=relay_args,phase='setup',started_after_seconds=relay_began-start);calls.append(relay_entry)
+  relay_process=subprocess.Popen(relay_args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
   proxy_url=upstream();address=None
   if proxy_url and mode!='fixture':
    from urllib.parse import urlsplit
    u=urlsplit(proxy_url);address=socket.getaddrinfo(u.hostname,u.port or (443 if u.scheme=='https' else 80),socket.AF_INET,socket.SOCK_STREAM)[0][4][0]
   relay_process.stdin.write(frame(dict(synthetic=mode=='fixture',upstream=proxy_url,upstream_connect_host=address)));relay_process.stdin.flush()
   selector=selectors.DefaultSelector();selector.register(relay_process.stdout,selectors.EVENT_READ)
-  if not selector.select(10):raise TimeoutError('Restricted relay did not start')
-  ready=json.loads(relay_process.stdout.readline());selector.close()
+  try:
+   relay_entry['timeout']=clock.setup_remaining(10)
+   if not selector.select(relay_entry['timeout']):raise TimeoutError('Restricted relay did not start')
+   ready=json.loads(relay_process.stdout.readline())
+  finally:selector.close();relay_entry['wall_seconds']=time.monotonic()-relay_began
   if ready.get('ready') is not True:raise RuntimeError('Restricted relay startup failed')
   call([*docker,'network','connect',net,relay])
   conf=json.loads(call([*docker,'inspect',relay]).stdout)[0];verify(conf,pc,'proxy',runtime['image'],'bridge',job,cpu_limit)
@@ -92,43 +105,55 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
   if not re.fullmatch(r'\d+\.\d+\.\d+\.\d+',ip):raise ValueError('Internal relay address absent')
   rc=command(docker,runtime['image'],job,'role',role,net,ip,cpu_limit);call(rc)
   conf=json.loads(call([*docker,'inspect',role]).stdout)[0];verify(conf,rc,'role',runtime['image'],net,job,cpu_limit)
-  if timeout-(time.monotonic()-start)<=1 or cancel_check and cancel_check():raise TimeoutError('Call deadline/cancellation reached during setup; no model dispatched')
-  value=dict(mode=mode,proxy=ip,auth=base64.b64encode(auth).decode() if mode!='fixture' else '',no_proxy=os.environ.get('NO_PROXY',os.environ.get('no_proxy','')),cpu_seconds=min(cpu_limit or 60,60 if mode=='exec' else 10),wall_seconds=max(1,timeout-(time.monotonic()-start)))
-  proc=subprocess.Popen([*docker,'start','--attach','--interactive',role],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
+  if cancel_check and cancel_check():raise TimeoutError('Call cancelled during setup; no role start requested')
+  clock.begin_execution();phase='execution';receipt['setup_wall_seconds']=clock.execution_started-start
+  value=dict(mode=mode,proxy=ip,auth=base64.b64encode(auth).decode() if mode!='fixture' else '',no_proxy=os.environ.get('NO_PROXY',os.environ.get('no_proxy','')),cpu_seconds=min(cpu_limit or 60,60 if mode=='exec' else 10),wall_seconds=clock.execution_remaining())
+  role_args=[*docker,'start','--attach','--interactive',role];role_began=time.monotonic()
+  role_entry=dict(command=role_args,phase='execution',started_after_seconds=role_began-start,timeout=value['wall_seconds']);calls.append(role_entry);receipt['role_start_requested']=True
+  proc=subprocess.Popen(role_args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
   timed=False;cancelled=False;first=True
   try:
    while True:
-    left=timeout+5-(time.monotonic()-start)
-    if left<=0 or cancel_check and cancel_check():timed=left<=0;cancelled=not timed;break
+    try:left=clock.execution_remaining()
+    except TimeoutError:timed=True;break
+    if cancel_check and cancel_check():cancelled=True;break
     try:stdout,stderr=proc.communicate(frame(value)+prompt.encode() if first else None,timeout=min(.5,left));break
     except subprocess.TimeoutExpired:first=False
-   if timed or cancelled:call([*docker,'kill',role],check=False);proc.kill();stdout,stderr=proc.communicate()
+   if timed or cancelled:call([*docker,'kill',role],check=False,cleanup=True);proc.kill();stdout,stderr=proc.communicate()
   finally:
    if proc.poll() is None:proc.kill();proc.wait(timeout=3)
+   role_entry.update(wall_seconds=time.monotonic()-role_began,returncode=proc.returncode,timed_out=timed,cancelled=cancelled)
   receipt.update(returncode=proc.returncode,timed_out=timed,cancelled=cancelled,effective_configuration_verified=True,image=runtime['image'])
-  process=json.loads((job/'output/PROCESS.json').read_text());proof=json.loads((job/'output/ISOLATION.json').read_text())
+  process=json.loads((job/'output/PROCESS.json').read_text());receipt.update(CPU_seconds=process['CPU_seconds'],process=process)
+  proof=json.loads((job/'output/ISOLATION.json').read_text());receipt['isolation']=proof
   if process['returncode'] or process['timed_out'] or proof['passed'] is not True:raise RuntimeError('CLI, resource guard or actual role restrictions failed')
   receipt.update(passed=not timed and not cancelled,CPU_seconds=process['CPU_seconds'],process=process,isolation=proof,stdout=redact((job/'output/events.jsonl').read_text(),auth),stderr=redact((job/'output/stderr.log').read_text(),auth))
- except Exception as e:receipt.update(error_type=type(e).__name__,reason=str(e),returncode=receipt.get('returncode',1))
+ except Exception as e:receipt.update(error_type=type(e).__name__,reason=str(e),returncode=receipt.get('returncode',1),failure_stage=phase)
  finally:
-  try:call([*docker,'stop','--time','2',relay],cap=10,check=False)
+  cleanup_start=time.monotonic();receipt.setdefault('setup_wall_seconds',(clock.execution_started or cleanup_start)-start)
+  receipt['execution_wall_seconds']=0 if clock.execution_started is None else cleanup_start-clock.execution_started
+  try:call([*docker,'stop','--time','2',relay],cap=10,check=False,cleanup=True)
   except Exception:pass
   if relay_process:
    try:relay_process.communicate(timeout=5)
    except subprocess.TimeoutExpired:relay_process.kill();relay_process.wait(timeout=3)
+   relay_entry.setdefault('wall_seconds',time.monotonic()-relay_began);relay_entry['returncode']=relay_process.returncode
+  for entry in calls:
+   entry.setdefault('wall_seconds',time.monotonic()-start-entry['started_after_seconds'])
   removed=[]
   for name in [role,relay]:
    try:
-    r=call([*docker,'rm','--force',name],check=False);removed.append(r.returncode==0 or b'No such container' in r.stderr)
+    r=call([*docker,'rm','--force',name],check=False,cleanup=True);removed.append(r.returncode==0 or b'No such container' in r.stderr)
    except Exception:removed.append(False)
   try:
-   r=call([*docker,'network','rm',net],check=False);removed.append(r.returncode==0 or b'not found' in r.stderr)
+   r=call([*docker,'network','rm',net],check=False,cleanup=True);removed.append(r.returncode==0 or b'not found' in r.stderr)
   except Exception:removed.append(False)
   receipt['resources_removed']=all(removed)
   if not all(removed):save(marker,dict(network=net,containers=[role,relay]));receipt['passed']=False
   if (job/'relay/PROXY_USAGE.json').exists():receipt['relay_CPU_seconds']=json.loads((job/'relay/PROXY_USAGE.json').read_text())['CPU_seconds']
   elif receipt['passed']:receipt.update(passed=False,reason='Relay CPU receipt missing')
   receipt['wall_seconds']=time.monotonic()-start
+  receipt['cleanup_wall_seconds']=time.monotonic()-cleanup_start
   save(out/'RECEIPT.json',{k:v for k,v in receipt.items() if k not in ['stdout','stderr']});save(out/'DOCKER_COMMANDS.json',calls);lock.close()
  return receipt
 

@@ -5,8 +5,12 @@ from . import rehearsal as r
 
 def main():
  p=argparse.ArgumentParser(description=__doc__)
- p.add_argument('action',choices=['prepare','request','call','compute','status','stop']);p.add_argument('--out',required=True,type=Path);p.add_argument('--runtime',type=Path);p.add_argument('--evidence',type=Path);p.add_argument('--approval');p.add_argument('--auth-file',type=Path);a=p.parse_args()
- if a.action=='prepare':
+ p.add_argument('action',choices=['prepare','recover-prepare','request','call','compute','status','stop']);p.add_argument('--out',required=True,type=Path);p.add_argument('--runtime',type=Path);p.add_argument('--evidence',type=Path);p.add_argument('--approval');p.add_argument('--auth-file',type=Path);p.add_argument('--from-out',type=Path);p.add_argument('--previous-runtime',type=Path);a=p.parse_args()
+ if a.action=='recover-prepare':
+  if not a.runtime or not a.from_out or not a.previous_runtime:p.error('recover-prepare requires runtime, from-out and previous-runtime')
+  from .recovery import prepare_recovery
+  result=prepare_recovery(a.from_out,a.out,json.loads(a.previous_runtime.read_text()),json.loads(a.runtime.read_text()))
+ elif a.action=='prepare':
   if not a.runtime or not a.evidence:p.error('prepare requires runtime and pinned public evidence directory')
   result=r.prepare(a.out,json.loads(a.runtime.read_text()),a.evidence)
  else:
