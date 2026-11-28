@@ -1,7 +1,7 @@
 """Fresh internal network, trusted CONNECT relay and nonroot per-role container."""
 import base64,fcntl,json,os,re,selectors,shutil,signal,socket,subprocess,time,uuid
 from pathlib import Path
-from .contract import ROOT,sha,save,redact
+from .contract import ROOT,sha,save,redact,FIXTURE_MODES
 from .timing import OperationClock,SETUP_SECONDS
 SOCKETS=['/var/run/docker.sock','/run/codex-docker/docker.sock']
 IMAGE=re.compile(r'sha256:[a-f0-9]{64}')
@@ -12,7 +12,7 @@ def frame(value):
  return len(b).to_bytes(4,'big')+b
 
 def validate_mode(runtime,mode):
- if runtime.get('synthetic') and mode!='fixture':raise ValueError('Synthetic runtime cannot make live calls')
+ if runtime.get('synthetic') and mode not in FIXTURE_MODES:raise ValueError('Synthetic runtime cannot make live calls')
 
 def command(docker,image,job,kind,name,network,proxy_ip=None,cpu_limit=None):
  if kind not in ['role','proxy'] or not IMAGE.fullmatch(image):raise ValueError('Immutable reviewed role runtime required')
@@ -87,10 +87,10 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
   relay_entry=dict(command=relay_args,phase='setup',started_after_seconds=relay_began-start);calls.append(relay_entry)
   relay_process=subprocess.Popen(relay_args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
   proxy_url=upstream();address=None
-  if proxy_url and mode!='fixture':
+  if proxy_url and mode not in FIXTURE_MODES:
    from urllib.parse import urlsplit
    u=urlsplit(proxy_url);address=socket.getaddrinfo(u.hostname,u.port or (443 if u.scheme=='https' else 80),socket.AF_INET,socket.SOCK_STREAM)[0][4][0]
-  relay_process.stdin.write(frame(dict(synthetic=mode=='fixture',upstream=proxy_url,upstream_connect_host=address)));relay_process.stdin.flush()
+  relay_process.stdin.write(frame(dict(synthetic=mode in FIXTURE_MODES,upstream=proxy_url,upstream_connect_host=address)));relay_process.stdin.flush()
   selector=selectors.DefaultSelector();selector.register(relay_process.stdout,selectors.EVENT_READ)
   try:
    relay_entry['timeout']=clock.setup_remaining(10)
@@ -107,7 +107,7 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
   conf=json.loads(call([*docker,'inspect',role]).stdout)[0];verify(conf,rc,'role',runtime['image'],net,job,cpu_limit)
   if cancel_check and cancel_check():raise TimeoutError('Call cancelled during setup; no role start requested')
   clock.begin_execution();phase='execution';receipt['setup_wall_seconds']=clock.execution_started-start
-  value=dict(mode=mode,proxy=ip,auth=base64.b64encode(auth).decode() if mode!='fixture' else '',no_proxy=os.environ.get('NO_PROXY',os.environ.get('no_proxy','')),cpu_seconds=min(cpu_limit or 60,60 if mode=='exec' else 10),wall_seconds=clock.execution_remaining())
+  value=dict(mode=mode,proxy=ip,auth=base64.b64encode(auth).decode() if mode not in FIXTURE_MODES else '',no_proxy=os.environ.get('NO_PROXY',os.environ.get('no_proxy','')),cpu_seconds=min(cpu_limit or 60,60 if mode=='exec' else 10),wall_seconds=clock.execution_remaining())
   role_args=[*docker,'start','--attach','--interactive',role];role_began=time.monotonic()
   role_entry=dict(command=role_args,phase='execution',started_after_seconds=role_began-start,timeout=value['wall_seconds']);calls.append(role_entry);receipt['role_start_requested']=True
   proc=subprocess.Popen(role_args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)

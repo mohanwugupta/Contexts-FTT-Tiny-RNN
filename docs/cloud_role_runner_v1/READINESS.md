@@ -1,5 +1,7 @@
 # Linux native-role rehearsal readiness — November 28, 2026
 
+Latest quota-stage update: login and19 per-process restrictions passed, then quota CLI exited1 without timeout. No model call. Streamlined new runtimes use one account/quota preflight; actual Cloud exit cause remains unverified pending saved stderr. Follow [STREAMLINED_PREFLIGHT.md](STREAMLINED_PREFLIGHT.md) for one offline diagnostic, not another recovery launch. Neither failed ledger or the original deadline is changed.
+
 Update after the first approved Cloud attempt: Docker setup exhausted the login allowance before role start. The duplicate-mode defect and setup/execution timing contract are repaired. See [SETUP_TIMING_REPAIR.md](SETUP_TIMING_REPAIR.md) for offline recovery preparation under the original clock. The existing failed rehearsal must not be restarted with the old approval or a reset clock. The acceptance results below describe earlier synthetic checks, not a successful live call.
 
 The Linux adapter and fresh bounded rehearsal are implemented and published. Start with [CLOUD_HANDOFF.md](CLOUD_HANDOFF.md); complete commands and scope are in [NATIVE_REHEARSAL.md](NATIVE_REHEARSAL.md).

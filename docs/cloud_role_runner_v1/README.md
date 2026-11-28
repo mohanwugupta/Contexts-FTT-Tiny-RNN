@@ -1,5 +1,7 @@
 # Linux Codex role transport v1
 
+Current prepared runtimes consolidate account+quota checks into one preflight and keep CLI metadata writable only in disposable private memory. See [STREAMLINED_PREFLIGHT.md](STREAMLINED_PREFLIGHT.md) for current behavior and the single offline diagnostic after the quota failure. The historical three-container/read-only-home description below applies to earlier pinned runtime contracts and remains as implementation history.
+
 This replaces the macOS-only role **transport** in a separately versioned rehearsal. It does not change scientific scoring, the numerical worker, historical results, the72h campaign or any campaign budget. No live model call has been made by this implementation.
 
 ## What it enforces

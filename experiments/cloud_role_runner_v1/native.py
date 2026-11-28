@@ -9,6 +9,7 @@ from .contract import ROOT,remaining,save,sha
 from .docker import launch
 from .accounting import assess
 from .timing import SETUP_SECONDS
+from .preflight import CONTRACT
 _CURRENT=contextvars.ContextVar('linux_native_role',default=None)
 _MUTEX=threading.RLock()
 
@@ -53,11 +54,22 @@ def run(command,workspace,protected=None,timeout=60,cpu_seconds=30,network=False
  return dict(returncode=0 if checked['passed'] else 3,stdout=r.get('stdout',''),stderr=r.get('stderr',''),timed_out=r.get('timed_out',False),cancelled=r.get('cancelled',False),wall_seconds=r['wall_seconds'],cpu_seconds=total,policy_sha=sha(Path(s['runtime']['directory'])/'RUNTIME.json'),network_allowed=True)
 
 def _authenticated():
+ s=state()
+ if s['runtime'].get('preflight_contract')==CONTRACT:
+  r=_operation('preflight',timeout=35,cpu_seconds=40)
+  process=r.get('process',{})
+  if process.get('account_type')!='chatgpt' or not isinstance(process.get('quota'),dict):raise RuntimeError('Combined preflight did not verify ChatGPT account and quota')
+  s['verified_preflight_quota']=process['quota']
+  return s['runtime'].get('launcher_path') or s['runtime']['codex_path']
  r=_operation('login')
  if 'Logged in using ChatGPT' not in r.get('stdout','')+r.get('stderr',''):raise RuntimeError('Restricted subscription login unavailable')
  return state()['runtime'].get('launcher_path') or state()['runtime']['codex_path']
 
 def _quota(codex,env,timeout=15):
+ s=state()
+ if s['runtime'].get('preflight_contract')==CONTRACT:
+  if 'verified_preflight_quota' not in s:raise RuntimeError('Combined preflight required before reading quota')
+  return s['verified_preflight_quota']
  r=_operation('quota',timeout=timeout)
  return r.get('process',{}).get('quota',dict(available=False,ordinary_usage_allowed=None))
 

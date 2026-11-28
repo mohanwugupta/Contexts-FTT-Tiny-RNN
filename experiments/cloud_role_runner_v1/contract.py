@@ -3,6 +3,7 @@ from pathlib import Path
 _parents=Path(__file__).resolve().parents
 ROOT=_parents[min(2,len(_parents)-1)]
 HOSTS={'chatgpt.com','auth.openai.com'}
+FIXTURE_MODES={'fixture','fixture_preflight','fixture_preflight_error'}
 ROLES={'coordinator','architecture','learning','experience','initialization','critic','specialist_initialization','specialist_learning','coordinator_select','coordinator_review'}
 DISABLED=['multi_agent','multi_agent_v2','apps','plugins','hooks','browser_use','browser_use_external','browser_use_full_cdp_access','computer_use','image_generation','in_app_browser','in_app_local_automation','shell_tool','unified_exec','workspace_dependencies','memories','skill_search','skill_mcp_dependency_install','remote_plugin','code_mode_host','code_mode','sleep_tool','view_image','unbounded_connection_retries']
 
@@ -40,7 +41,7 @@ def codex_argv(mode):
  values={'forced_login_method':'chatgpt','cli_auth_credentials_store':'file','model_provider':'openai','sqlite_home':'/tmp/state','log_dir':'/tmp/logs','analytics.enabled':False,'feedback.enabled':False,'check_for_update_on_startup':False,'mcp_servers':{},'project_doc_max_bytes':0,'model_reasoning_effort':'low','web_search':'disabled'}
  args=['/runtime/codex']
  if mode=='exec':args+=['exec','--ignore-user-config','--ignore-rules','--ephemeral','--skip-git-repo-check','--sandbox','read-only','--json','-C','/work','--output-schema','/request/schema.json']
- elif mode=='quota':args+=['app-server','--stdio']
+ elif mode in ['quota','preflight']:args+=['app-server','--stdio']
  elif mode=='login':args+=['login','status']
  else:raise ValueError('Unregistered CLI mode')
  for k,v in values.items():args+=['-c',k+'='+('{}' if v=={} else json.dumps(v,separators=(',',':')))]

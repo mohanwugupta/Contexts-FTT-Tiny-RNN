@@ -2,8 +2,10 @@
 import base64,ctypes,errno,io,json,os,platform,resource,selectors,signal,socket,subprocess,sys,threading,time
 from pathlib import Path
 sys.path.insert(0,'/runtime')
-try:from contract import auth_bytes,codex_argv,redact,save
-except ImportError:from .contract import auth_bytes,codex_argv,redact,save
+try:from contract import auth_bytes,codex_argv,redact,save,FIXTURE_MODES
+except ImportError:from .contract import auth_bytes,codex_argv,redact,save,FIXTURE_MODES
+try:from preflight import PreflightSession,PreflightError,private_home,redaction_credentials,fixture_rpc
+except ImportError:from .preflight import PreflightSession,PreflightError,private_home,redaction_credentials,fixture_rpc
 RULES={'fork':57,'vfork':58,'clone':56,'clone3':435}
 
 def restrict_processes():
@@ -70,6 +72,7 @@ def proof(proxy,synthetic):
 def child(mode,proxy,synthetic):
  proof(proxy,synthetic)
  if synthetic:
+  if mode in ['fixture_preflight','fixture_preflight_error']:return fixture_rpc(mode=='fixture_preflight_error')
   print(json.dumps(dict(type='turn.started')))
   print(json.dumps(dict(type='item.completed',item=dict(type='agent_message',text='{"ok":true}'))))
   print(json.dumps(dict(type='turn.completed',usage=dict(input_tokens=100,output_tokens=20,cached_input_tokens=80))))
@@ -81,28 +84,25 @@ def child(mode,proxy,synthetic):
 
 def main():
  if len(sys.argv)>1 and sys.argv[1]=='child':return child(sys.argv[2],sys.argv[3],sys.argv[4]=='fixture')
- frame=read_frame();mode=frame['mode'];synthetic=mode=='fixture';proxy=frame['proxy'];auth=base64.b64decode(frame.get('auth','')) if not synthetic else b'{}'
+ frame=read_frame();mode=frame['mode'];synthetic=mode in FIXTURE_MODES;proxy=frame['proxy'];auth=base64.b64decode(frame.get('auth','')) if not synthetic else b'{}'
  if not synthetic:auth_bytes(auth)
  os.environ.clear();os.environ.update(PATH='/usr/local/bin:/usr/bin:/bin',HOME='/run/private',CODEX_HOME='/run/private/codex',CODEX_SQLITE_HOME='/tmp/state',TMPDIR='/tmp',LANG='C.UTF-8',HTTP_PROXY='http://'+proxy+':3128',HTTPS_PROXY='http://'+proxy+':3128',NO_PROXY=frame.get('no_proxy',''),SSL_CERT_FILE='/runtime/ca.pem',REQUESTS_CA_BUNDLE='/runtime/ca.pem',RUST_LOG='error')
- home=Path(os.environ['CODEX_HOME']);home.mkdir(mode=0o700)
- if not synthetic:
-  p=home/'auth.json';p.write_bytes(auth);p.chmod(0o400);home.chmod(0o500)
+ home=private_home(os.environ['CODEX_HOME'],None if synthetic else auth)
  start=time.monotonic();cpu=time.process_time();before=resource.getrusage(resource.RUSAGE_CHILDREN);cap=frame['cpu_seconds']
  def limits():resource.setrlimit(resource.RLIMIT_CPU,(cap,cap));restrict_processes()
  argv=[sys.executable,'-I','-B','/runtime/bootstrap.py','child',mode,proxy,'fixture' if synthetic else 'live']
  p=subprocess.Popen(argv,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True,preexec_fn=limits)
  # Frame is consumed with unbuffered os.read: all remaining stdin belongs to CLI.
- if mode=='quota':
-  # Trusted RPC bridge: only initialize and one account/rateLimits/read; never turn/start.
-  rpc=[dict(id=0,method='initialize',params=dict(clientInfo=dict(name='srn-linux-role',version='1'),capabilities=dict(experimentalApi=False))),dict(method='initialized',params={}),dict(id=1,method='account/rateLimits/read',params=dict(supportsLunaReserve=False,excludeResetCreditDetails=True))]
-  # Kept interactive below: initialize first, then send initialized/read after acknowledgement.
-  payload=(json.dumps(rpc[0])+'\n').encode()
+ session=PreflightSession('preflight' if mode.startswith('fixture_preflight') else mode) if mode in ['quota','preflight','fixture_preflight','fixture_preflight_error'] else None
+ if session:
+  # Fixed read-only RPC sequence; no turn, thread, purchase or credit method.
+  payload=(json.dumps(session.initial())+'\n').encode()
  else:payload=sys.stdin.buffer.read(65537)
  if len(payload)>65536:raise ValueError('Prompt bound')
- p.stdin.write(payload);p.stdin.flush()
- if mode!='quota':p.stdin.close()
- sel=selectors.DefaultSelector();sel.register(p.stdout,selectors.EVENT_READ);sel.register(p.stderr,selectors.EVENT_READ);out=bytearray();err=bytearray();timed=False;rpc_sent=False;quota=None
+ sel=selectors.DefaultSelector();sel.register(p.stdout,selectors.EVENT_READ);sel.register(p.stderr,selectors.EVENT_READ);out=bytearray();err=bytearray();timed=False;protocol_error=None
  try:
+  p.stdin.write(payload);p.stdin.flush()
+  if not session:p.stdin.close()
   while sel.get_map():
    if time.monotonic()-start>frame['wall_seconds']:timed=True;break
    for key,_ in sel.select(.1):
@@ -110,32 +110,30 @@ def main():
     if not b:sel.unregister(key.fileobj);continue
     target=out if key.fileobj is p.stdout else err;target.extend(b)
     if len(out)>4194304 or len(err)>1048576:raise ValueError('Event stream bound')
-   if mode=='quota':
-    for line in out.splitlines():
-     try:r=json.loads(line)
-     except ValueError:continue
-     if r.get('id')==0 and not rpc_sent:
-      if 'error' in r:raise ValueError('Quota initialize rejected')
-      p.stdin.write(('\n'.join(json.dumps(q) for q in rpc[1:])+'\n').encode());p.stdin.flush();rpc_sent=True
-     if r.get('id')==1:
-      if 'error' in r:raise ValueError('Quota read rejected')
-      quota=r['result'];break
-    if quota is not None:break
-  if mode=='quota' or timed:
+    if session and key.fileobj is p.stdout:
+     for q in session.feed(b):p.stdin.write((json.dumps(q)+'\n').encode());p.stdin.flush()
+   if session and session.done:break
+  if session and not timed:session.eof()
+  if session or timed:
    try:os.killpg(p.pid,signal.SIGKILL)
    except ProcessLookupError:pass
   p.wait(timeout=3)
+ except Exception as e:
+  protocol_error=dict(stage=session.stage if session else mode,error_type=type(e).__name__,message=redact(str(e),auth)[:2000])
  finally:
   sel.close()
   try:os.killpg(p.pid,signal.SIGKILL)
   except ProcessLookupError:pass
   p.wait(timeout=3)
- after=resource.getrusage(resource.RUSAGE_CHILDREN);r=dict(returncode=0 if quota is not None else p.returncode,timed_out=timed,CPU_seconds=time.process_time()+after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,wall_seconds=time.monotonic()-start,synthetic=synthetic)
- if quota is not None:
-  buckets=quota.get('rateLimitsByLimitId') or {'default':quota.get('rateLimits',{})}
-  r['quota']=dict(available=True,ordinary_usage_allowed=quota.get('ordinaryUsageAllowed'),buckets={k:{f:b.get(f) for f in ['primary','secondary','rateLimitReachedType','spendControlReached','individualLimit']} for k,b in buckets.items()})
+ # Capture any final bounded startup errors after process termination.
+ out.extend(p.stdout.read(max(0,4194304-len(out))));err.extend(p.stderr.read(max(0,1048576-len(err))))
+ masks=redaction_credentials(auth,home)
+ after=resource.getrusage(resource.RUSAGE_CHILDREN);ok=session is not None and session.done and protocol_error is None
+ r=dict(returncode=0 if ok else (p.returncode or (3 if protocol_error else 0)),CLI_returncode=p.returncode,timed_out=timed,CPU_seconds=time.process_time()+after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,wall_seconds=time.monotonic()-start,synthetic=synthetic)
+ if session:r.update(session.summary())
+ if protocol_error:r['protocol_error']=protocol_error|dict(message=redact(protocol_error['message'],masks))
  save('/work/PROCESS.json',r)
- (Path('/work')/'events.jsonl').write_text(redact(out.decode(errors='replace'),auth));(Path('/work')/'stderr.log').write_text(redact(err.decode(errors='replace'),auth))
+ (Path('/work')/'events.jsonl').write_text(redact(out.decode(errors='replace'),masks));(Path('/work')/'stderr.log').write_text(redact(err.decode(errors='replace'),masks))
  print(json.dumps(r))
  if r['returncode'] or timed:raise SystemExit(3)
 if __name__=='__main__':main()

@@ -32,14 +32,34 @@ jobs:
           image="$(docker image inspect --format '{{.Id}}' python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b)"
           python3 -m experiments.cloud_role_runner_v1 prepare --synthetic --out "$RUNNER_TEMP/role-runtime" --image "$image"
           python3 -m experiments.cloud_role_runner_v1 fixture --runtime "$RUNNER_TEMP/role-runtime/RUNTIME.json" --out "$RUNNER_TEMP/role-fixture" --cpu-seconds 60
+      - name: Actual bounded RPC success and failure receipts (synthetic only)
+        run: |
+          python3 -m experiments.cloud_role_runner_v1 rpc-fixture --runtime "$RUNNER_TEMP/role-runtime/RUNTIME.json" --out "$RUNNER_TEMP/role-rpc-fixture" --cpu-seconds 60
+          if python3 -m experiments.cloud_role_runner_v1 rpc-error-fixture --runtime "$RUNNER_TEMP/role-runtime/RUNTIME.json" --out "$RUNNER_TEMP/role-rpc-error-fixture" --cpu-seconds 60; then
+            exit 1
+          else
+            code=$?
+            test "$code" -eq 3
+          fi
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'role-rpc-error-fixture'
+          r=json.loads((root/'RECEIPT.json').read_text())
+          assert r['passed'] is False and r['resources_removed'] is True
+          assert r['process']['protocol_error']['stage']=='initialize'
+          assert 'Synthetic initialize rejection' in r['process']['protocol_error']['message']
+          assert r['process']['CPU_seconds']>=0 and r['isolation']['passed'] is True
+          PY
       - name: Preserve bounded synthetic diagnostics
         if: always()
         run: |
           python3 - <<'PY'
           import os
           from pathlib import Path
-          root=Path(os.environ['RUNNER_TEMP'])/'role-fixture'
-          for name in ['RECEIPT.json','DOCKER_COMMANDS.json','stage/output/ISOLATION.json','stage/output/PROCESS.json','stage/output/stderr.log','stage/relay/PROXY_USAGE.json']:
-              p=root/name
-              if p.exists():print(name);print(p.read_text())
+          for label in ['role-fixture','role-rpc-fixture','role-rpc-error-fixture']:
+              root=Path(os.environ['RUNNER_TEMP'])/label
+              for name in ['RECEIPT.json','DOCKER_COMMANDS.json','stage/output/ISOLATION.json','stage/output/PROCESS.json','stage/output/stderr.log','stage/output/RPC_METHODS.json','stage/relay/PROXY_USAGE.json']:
+                  p=root/name
+                  if p.exists():print(label+'/'+name);print(p.read_text())
           PY

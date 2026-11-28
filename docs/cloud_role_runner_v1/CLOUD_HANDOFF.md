@@ -1,5 +1,7 @@
 # Current handoff
 
+Latest: if login passed and the recovery quota CLI exited1, use [STREAMLINED_PREFLIGHT.md](STREAMLINED_PREFLIGHT.md) for one offline diagnostic only. Do not repeat fixture/setup/recovery or ask for a third research call before the actual quota error is understood.
+
 If the first approved attempt has already failed during login setup, follow [SETUP_TIMING_REPAIR.md](SETUP_TIMING_REPAIR.md) through offline recovery preparation only. The saved receipts already establish the failure stage; no repeated inspection is needed. Do not restart the stopped ledger, reset its deadline or reuse the old approval with changed source. The preparation instructions below are for an environment with no attempted rehearsal.
 
 Use [NATIVE_REHEARSAL.md](NATIVE_REHEARSAL.md). It contains the complete fresh-runtime, role fixture, rehearsal prepare/request and individually approved call commands.
