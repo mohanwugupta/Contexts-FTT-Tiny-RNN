@@ -36,3 +36,12 @@ class RehearsalTests(unittest.TestCase):
     self.assertTrue(result['passed'],result)
     if s.get('phase')=='compute_ready':compute(s)
    self.assertEqual(s.get('phase'),'complete');self.assertEqual(s.get('status'),'stopped');self.assertEqual(s.totals()['optimizer_steps'],0);self.assertEqual(s.totals()['tokens'],600);self.assertIsNotNone(s.get('started'));self.assertEqual(len(s.nodes()),1);s.close()
+
+class ProtectedLedgerTests(unittest.TestCase):
+ def test_foreign_ledger_rejected_before_open(self):
+  from experiments.cloud_role_runner_v1.rehearsal import open_store
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d).resolve();(root/'campaign.sqlite').write_bytes(b'FOREIGN_IMMUTABLE_LEDGER');save(root/'definition.json',{'version':'other-program'});save(root/'budgets.json',{})
+   with patch('experiments.cloud_role_runner_v1.rehearsal.RehearsalStore') as store:
+    with self.assertRaises(ValueError):open_store(root)
+   store.assert_not_called();self.assertEqual((root/'campaign.sqlite').read_bytes(),b'FOREIGN_IMMUTABLE_LEDGER')

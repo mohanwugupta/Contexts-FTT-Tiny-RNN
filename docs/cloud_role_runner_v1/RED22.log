@@ -1,0 +1,30 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ ProtectedLedgerTests.test_foreign_ledger_rejected_before_open _________
+
+self = <test_rehearsal.ProtectedLedgerTests testMethod=test_foreign_ledger_rejected_before_open>
+
+    def test_foreign_ledger_rejected_before_open(self):
+     from experiments.cloud_role_runner_v1.rehearsal import open_store
+     with tempfile.TemporaryDirectory() as d:
+      root=Path(d).resolve();(root/'campaign.sqlite').write_bytes(b'FOREIGN_IMMUTABLE_LEDGER');save(root/'definition.json',{'version':'other-program'});save(root/'budgets.json',{})
+      with patch('experiments.cloud_role_runner_v1.rehearsal.RehearsalStore') as store:
+>      with self.assertRaises(ValueError):open_store(root)
+                                          ^^^^^^^^^^^^^^^^
+
+tests/cloud_role_runner_v1/test_rehearsal.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def open_store(out):
+     out=Path(out).resolve();guard_campaign(out)
+     if not (out/'campaign.sqlite').is_file():raise ValueError('Prepare rehearsal explicitly first')
+     s=RehearsalStore(out,json.loads((out/'budgets.json').read_text()))
+     d=json.loads((out/'definition.json').read_text())
+>    if d['code']!=code() or s.limits!=LIMITS:raise ValueError('Rehearsal code/limits changed; do not resume')
+        ^^^^^^^^^
+E    KeyError: 'code'
+
+experiments/cloud_role_runner_v1/rehearsal.py:42: KeyError
+=========================== short test summary info ============================
+FAILED tests/cloud_role_runner_v1/test_rehearsal.py::ProtectedLedgerTests::test_foreign_ledger_rejected_before_open
+1 failed in 0.16s

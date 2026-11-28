@@ -37,12 +37,13 @@ def prepare(out,runtime,evidence):
 def open_store(out):
  out=Path(out).resolve();guard_campaign(out)
  if not (out/'campaign.sqlite').is_file():raise ValueError('Prepare rehearsal explicitly first')
- s=RehearsalStore(out,json.loads((out/'budgets.json').read_text()))
  d=json.loads((out/'definition.json').read_text())
- if d['code']!=code() or s.limits!=LIMITS:raise ValueError('Rehearsal code/limits changed; do not resume')
+ limits=json.loads((out/'budgets.json').read_text())
+ if d.get('version')!='linux-native-rehearsal-v1' or d.get('code')!=code() or limits!=LIMITS:raise ValueError('Foreign or changed rehearsal definition; ledger not opened')
  for name,h in d['inputs'].items():
   if sha(Path(d['evidence'])/name)!=h:raise ValueError('Evidence changed')
- return s
+ return RehearsalStore(out,limits)
+
 
 def obj(fields):return dict(type='object',properties=fields,required=list(fields),additionalProperties=False)
 def schema(phase):
