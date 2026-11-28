@@ -13,11 +13,11 @@ def frame(value):
 def validate_mode(runtime,mode):
  if runtime.get('synthetic') and mode!='fixture':raise ValueError('Synthetic runtime cannot make live calls')
 
-def command(docker,image,job,kind,name,network,proxy_ip=None):
+def command(docker,image,job,kind,name,network,proxy_ip=None,cpu_limit=None):
  if kind not in ['role','proxy'] or not IMAGE.fullmatch(image):raise ValueError('Immutable reviewed role runtime required')
  job=Path(job)
  if ',' in str(job):raise ValueError('Unsupported mount path')
- argv=[*docker,'create','--name',name,'--pull=never','--interactive','--read-only','--cap-drop=ALL','--user=65534:65534','--security-opt=no-new-privileges:true','--pids-limit=32','--memory=2g','--memory-swap=2g','--cpus=1','--ulimit=cpu='+('60:60' if kind=='role' else '30:30'),'--ipc=none','--network='+network,'--tmpfs=/tmp:rw,noexec,nosuid,size=64m,mode=1777','--tmpfs=/run/private:rw,noexec,nosuid,size=4m,mode=0700,uid=65534,gid=65534','--workdir=/work']
+ argv=[*docker,'create','--name',name,'--pull=never','--interactive','--read-only','--cap-drop=ALL','--user=65534:65534','--security-opt=no-new-privileges:true','--pids-limit=32','--memory=2g','--memory-swap=2g','--cpus=1','--ulimit=cpu='+str(cpu_limit or (60 if kind=='role' else 30))+':'+str(cpu_limit or (60 if kind=='role' else 30)),'--ipc=none','--network='+network,'--tmpfs=/tmp:rw,noexec,nosuid,size=64m,mode=1777','--tmpfs=/run/private:rw,noexec,nosuid,size=4m,mode=0700,uid=65534,gid=65534','--workdir=/work']
  if kind=='role':argv+=['--dns=127.0.0.1']
  for key in ['HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','NO_PROXY','http_proxy','https_proxy','all_proxy','no_proxy']:argv+=['--env',key+'=']
  for src,dst,ro in [(job/'source','/runtime',True),(job/'request','/request',True),(job/('output' if kind=='role' else 'relay'),'/work',False)]:
@@ -26,10 +26,10 @@ def command(docker,image,job,kind,name,network,proxy_ip=None):
   if (job/'source'/name).is_file():argv+=['--mount',f'type=bind,src={job / "source" / name},dst=/etc/codex/{name},readonly']
  return argv+[image,'python','-I','-B','/runtime/'+('bootstrap.py' if kind=='role' else 'proxy.py')]
 
-def verify(configuration,argv,kind,image,network,job):
+def verify(configuration,argv,kind,image,network,job,cpu_limit=None):
  c,h=configuration['Config'],configuration['HostConfig']
  if configuration['Image']!=image or c['Image']!=image or c['User']!='65534:65534' or c.get('Entrypoint') or c['Cmd']!=argv[-4:]:raise ValueError('CLI command/image/user changed')
- wanted=dict(ReadonlyRootfs=True,NetworkMode=network,Privileged=False,PidsLimit=32,Memory=2147483648,MemorySwap=2147483648,NanoCpus=1000000000,PidMode='',IpcMode='none',SecurityOpt=['no-new-privileges:true'],Ulimits=[dict(Name='cpu',Soft=60 if kind=='role' else 30,Hard=60 if kind=='role' else 30)])
+ wanted=dict(ReadonlyRootfs=True,NetworkMode=network,Privileged=False,PidsLimit=32,Memory=2147483648,MemorySwap=2147483648,NanoCpus=1000000000,PidMode='',IpcMode='none',SecurityOpt=['no-new-privileges:true'],Ulimits=[dict(Name='cpu',Soft=cpu_limit or (60 if kind=='role' else 30),Hard=cpu_limit or (60 if kind=='role' else 30))])
  if any(h.get(k)!=v for k,v in wanted.items()) or set(h.get('CapDrop') or [])!={'ALL'} or h.get('CapAdd'):raise ValueError('Container restrictions changed')
  expected_tmp={'/tmp':'rw,noexec,nosuid,size=64m,mode=1777','/run/private':'rw,noexec,nosuid,size=4m,mode=0700,uid=65534,gid=65534'}
  if h.get('Tmpfs')!=expected_tmp or (kind=='role' and h.get('Dns')!=['127.0.0.1']):raise ValueError('Temporary filesystem or DNS policy changed')
@@ -43,10 +43,12 @@ def verify(configuration,argv,kind,image,network,job):
  if kind=='role' and set(configuration['NetworkSettings']['Networks'])!={network}:raise ValueError('Role has extra network')
 
 
-def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check=None):
+def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check=None,cpu_seconds=None):
  out=Path(out).absolute()
  if out.exists() or out.is_symlink() or any(p.is_symlink() for p in out.parents):raise ValueError('New canonical attempt path required; no retry')
  validate_mode(runtime,mode)
+ cpu_limit=None if cpu_seconds is None else int(cpu_seconds)//4
+ if cpu_limit is not None and cpu_limit<1:raise ValueError('CPU allocation too small')
  for name,h in runtime['source_hashes'].items():
   if sha(Path(runtime['source'])/name)!=h:raise ValueError('Runtime source/binary changed')
  if runtime['socket'] not in SOCKETS or not IMAGE.fullmatch(runtime['image']):raise ValueError('Wrong daemon/image')
@@ -72,7 +74,7 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
   call([*docker,'network','create','--internal','--driver','bridge',net])
   nc=json.loads(call([*docker,'network','inspect',net]).stdout)[0]
   if nc['Internal'] is not True or nc['Driver']!='bridge':raise ValueError('Internal network not enforced')
-  pc=command(docker,runtime['image'],job,'proxy',relay,'bridge');call(pc)
+  pc=command(docker,runtime['image'],job,'proxy',relay,'bridge',cpu_limit=cpu_limit);call(pc)
   relay_process=subprocess.Popen([*docker,'start','--attach','--interactive',relay],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
   proxy_url=upstream();address=None
   if proxy_url and mode!='fixture':
@@ -84,14 +86,14 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
   ready=json.loads(relay_process.stdout.readline());selector.close()
   if ready.get('ready') is not True:raise RuntimeError('Restricted relay startup failed')
   call([*docker,'network','connect',net,relay])
-  conf=json.loads(call([*docker,'inspect',relay]).stdout)[0];verify(conf,pc,'proxy',runtime['image'],'bridge',job)
+  conf=json.loads(call([*docker,'inspect',relay]).stdout)[0];verify(conf,pc,'proxy',runtime['image'],'bridge',job,cpu_limit)
   if set(conf['NetworkSettings']['Networks'])!={'bridge',net}:raise ValueError('Unexpected relay network')
   ip=conf['NetworkSettings']['Networks'][net]['IPAddress']
   if not re.fullmatch(r'\d+\.\d+\.\d+\.\d+',ip):raise ValueError('Internal relay address absent')
-  rc=command(docker,runtime['image'],job,'role',role,net,ip);call(rc)
-  conf=json.loads(call([*docker,'inspect',role]).stdout)[0];verify(conf,rc,'role',runtime['image'],net,job)
+  rc=command(docker,runtime['image'],job,'role',role,net,ip,cpu_limit);call(rc)
+  conf=json.loads(call([*docker,'inspect',role]).stdout)[0];verify(conf,rc,'role',runtime['image'],net,job,cpu_limit)
   if timeout-(time.monotonic()-start)<=1 or cancel_check and cancel_check():raise TimeoutError('Call deadline/cancellation reached during setup; no model dispatched')
-  value=dict(mode=mode,proxy=ip,auth=base64.b64encode(auth).decode() if mode!='fixture' else '',no_proxy=os.environ.get('NO_PROXY',os.environ.get('no_proxy','')),cpu_seconds=60 if mode=='exec' else 10,wall_seconds=max(1,timeout-(time.monotonic()-start)))
+  value=dict(mode=mode,proxy=ip,auth=base64.b64encode(auth).decode() if mode!='fixture' else '',no_proxy=os.environ.get('NO_PROXY',os.environ.get('no_proxy','')),cpu_seconds=min(cpu_limit or 60,60 if mode=='exec' else 10),wall_seconds=max(1,timeout-(time.monotonic()-start)))
   proc=subprocess.Popen([*docker,'start','--attach','--interactive',role],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
   timed=False;cancelled=False;first=True
   try:

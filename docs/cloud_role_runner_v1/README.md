@@ -18,13 +18,17 @@ CLI settings explicitly disable tools, hooks, apps, plugins, web search, memorie
 
 `approval` writes a new envelope binding the existing request, runtime/binary identity, rehearsal definition, limits, original start and deadline. Old request-SHA approvals do not authorize the new transport. `call` requires exact envelope SHA approval. Preparation and fixtures do not read credentials or contact providers. Each live invocation first checks the existing login and ordinary quota inside the restricted container, then runs one exec turn. All three use the same isolation transport. Quota uses only initialize/initialized/account/rateLimits/read; never turn/start or reserve-credit methods.
 
-The original Store reserves the request's unchanged token allowance and540 CPU seconds (conservative maximum for login/quota/exec wrappers, CLI children and relays). It reconciles actual process/relay CPU and provider turn.completed usage. Input+output are aggregated once, cached input tracked as a subset; no fabricated zero for missing usage. Invalid replies still retain and charge available usage. Missing usage, unknown CPU, over-reservation usage, tools, multiple turns, schema failure, cancellation or cleanup failure stop advancement. Unresolved resources prevent relaunch. No automatic retry is performed.
+The legacy ticket API reserves the request's unchanged token allowance and540 CPU seconds. The new native-caller rehearsal instead uses native60-CPU-second transport reservations plus separately metered owner/login/quota work; kernel caps divide the transport budget across wrapper, CLI and relay. It reconciles actual process/relay CPU and provider turn.completed usage. Input+output are aggregated once, cached input tracked as a subset; no fabricated zero for missing usage. Invalid replies still retain and charge available usage. Missing usage, unknown CPU, over-reservation usage, tools, multiple turns, schema failure, cancellation or cleanup failure stop advancement. Unresolved resources prevent relaunch. No automatic retry is performed.
 
-This runner never starts a missing clock, resets the six-hour ceiling, replaces limits or releases old holds. The existing rehearsal must already have an initialized Store, definition, budgets and request. The sealed72h campaign and historical result paths are rejected. A missing/expired clock requires explicit owner adjudication outside this adapter. A model-token reservation is not a provider-enforced in-turn cap; per-call manual approval remains required.
+The legacy ticket API never starts a missing clock. The new explicit rehearsal prepares a fresh Store/definition with a null clock, then starts it only on the first individually approved call. Neither path resets an existing clock, replaces registered limits or releases old holds. The sealed72h campaign and historical result paths are rejected. A missing/expired clock requires explicit owner adjudication outside this adapter. A model-token reservation is not a provider-enforced in-turn cap; per-call manual approval remains required.
 
 `new_agent_calls=0` in fixtures refers to actual model calls: fake usage events are parser fixtures, not provider receipts. Live usage stays unverified until an approved real turn returns it. Actual role container checks do not certify isolation of the enclosing Cloud chat agent.
 
-## Existing controller integration
+## Native boundary and fresh rehearsal
+
+Use [NATIVE_REHEARSAL.md](NATIVE_REHEARSAL.md) for the current complete workflow. It calls the original agent_backend.invoke through a scoped, signature-compatible native.run adapter and includes a fresh five-role evidence-review controller. No new/unpublished driver existed; the owner clarified that the18 tests were existing tests and no rehearsal or deadline had started.
+
+## Legacy ticket API integration
 
 The public `invoke(store, ticket, approval, runtime=None, auth_file=None)` returns the same `passed`, `reply`, `reported_usage` and ledger fields used by the published integration runner. With runtime omitted it reads the explicit SRN_LINUX_ROLE_RUNTIME path. It never advances phases or queues scientific work. The rehearsal's existing accept_reply logic remains responsible for ordering and independent deterministic evaluation.
 
@@ -38,7 +42,7 @@ if result['passed']:
     accept_reply(store, request['role'], result['reply'])  # existing registered controller
 ```
 
-Keep the existing integrity checks; do not monkeypatch them out, edit the old sealed package, initialize another ledger, reset its clock, rerun completed compute or auto-call the next role. Retain the blocked rehearsal's source/18 tests/deadline and add a versioned transport manifest. The unpublished rehearsal files were not available in this local checkout or public main; their exact import wiring cannot be claimed tested here. The adapter API and standalone commands are implemented and tested.
+Keep the existing integrity checks; do not monkeypatch them out, edit the old sealed package, initialize another ledger, reset its clock, rerun completed compute or auto-call the next role. Retain the blocked rehearsal's source/18 tests/deadline and add a versioned transport manifest. This older ticket API remains available for already registered ledgers, but it is not a prerequisite for the fresh native-caller rehearsal. The complete mocked native-caller loop is now tested separately.
 
 ## Validation
 
@@ -53,6 +57,8 @@ See SCRATCHPAD.md and validation receipts for actual status. Tests cover destina
 - docker.py: internal network, effective configuration checks, bounded lifecycle, cleanup lock/receipts.
 - accounting.py: unchanged repaired native event assessor.
 - agent.py: existing Store approval, quota, reservation, actual usage and manual checkpoint adapter.
-- __main__.py: prepare/fixture/approval/call only; no launch-campaign or training command.
+- native.py: published run signature, exact approved stdin and restored native backend bindings.
+- rehearsal.py/rehearsal_cli.py: fresh five-role cached review, explicit approvals, null clock until first approved call.
+- __main__.py: runtime prepare/fixture and legacy ticket actions; no full-campaign or training command.
 
 Current official CLI behavior is documented at https://learn.chatgpt.com/docs/non-interactive-mode and https://learn.chatgpt.com/docs/config-file/config-reference . Local installed exec/login/app-server help was inspected without dispatch. Synthetic acceptance is not a substitute for one separately approved live role receipt.
