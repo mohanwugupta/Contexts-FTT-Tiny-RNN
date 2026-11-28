@@ -1,5 +1,7 @@
 # Current handoff
 
+If the first approved attempt has already failed during login, follow [LOGIN_FAILURE_REPAIR.md](LOGIN_FAILURE_REPAIR.md) for read-only receipt inspection. Do not repeat preparation, restart the stopped ledger or reuse the old approval with changed source. The preparation instructions below are for an environment with no attempted rehearsal.
+
 Use [NATIVE_REHEARSAL.md](NATIVE_REHEARSAL.md). It contains the complete fresh-runtime, role fixture, rehearsal prepare/request and individually approved call commands.
 
 Correction: there is no unpublished rehearsal driver, saved state or deadline to locate. The owner ran existing tests only. The fresh version uses the published run boundary and native invoke caller; preparation does not start its six-hour clock. Preserve the earlier scratchpad statements as correction history, not current prerequisites.

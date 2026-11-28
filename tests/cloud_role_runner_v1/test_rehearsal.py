@@ -30,7 +30,7 @@ class RehearsalTests(unittest.TestCase):
     nothing.assert_not_called();self.assertIsNone(s.get('started')) if s.get('phase')=='specialist_initialization' else None
     events=[dict(type='turn.completed',usage=dict(input_tokens=100,output_tokens=20,cached_input_tokens=50)),dict(type='item.completed',item=dict(type='agent_message',text=json.dumps(reply)))]
     common=dict(passed=True,CPU_seconds=1,relay_CPU_seconds=1,wall_seconds=.1,returncode=0,stderr='')
-    receipts=[common|dict(stdout='Logged in using ChatGPT'),common|dict(stdout='',process=dict(quota=dict(ordinary_usage_allowed=True,buckets={}))),common|dict(stdout='\n'.join(json.dumps(e) for e in events))]
+    receipts=[common|dict(mode='login',stdout='Logged in using ChatGPT'),common|dict(mode='quota',stdout='',process=dict(quota=dict(ordinary_usage_allowed=True,buckets={}))),common|dict(mode='exec',stdout='\n'.join(json.dumps(e) for e in events))]
     auth=root/'auth.json';auth.write_text('{"auth_mode":"chatgpt","tokens":{"access_token":"synthetic-token"}}')
     with patch('experiments.cloud_role_runner_v1.native.launch',side_effect=receipts):result=call(s,r,packet['approval_sha'],auth)
     self.assertTrue(result['passed'],result)
@@ -55,7 +55,7 @@ class NativeFailureReceiptTests(unittest.TestCase):
    root=Path(d).resolve();rt=self.runtime(root);p=root/'rehearsal';prepare(p,rt,self.evidence());s=open_store(p);packet=request(s,rt)
    ev=[dict(type='turn.completed',usage=dict(input_tokens=100,output_tokens=20,cached_input_tokens=50)),dict(type='item.completed',item=dict(type='agent_message',text='{"wrong":true}'))]
    common=dict(passed=True,CPU_seconds=1,relay_CPU_seconds=1,wall_seconds=.1,returncode=0,stderr='')
-   rr=[common|dict(stdout='Logged in using ChatGPT'),common|dict(stdout='',process=dict(quota=dict(ordinary_usage_allowed=True,buckets={}))),common|dict(stdout='\n'.join(json.dumps(x) for x in ev))]
+   rr=[common|dict(mode='login',stdout='Logged in using ChatGPT'),common|dict(mode='quota',stdout='',process=dict(quota=dict(ordinary_usage_allowed=True,buckets={}))),common|dict(mode='exec',stdout='\n'.join(json.dumps(x) for x in ev))]
    auth=root/'auth';auth.write_text('{"auth_mode":"chatgpt","tokens":{"access_token":"synthetic-token"}}')
    with patch('experiments.cloud_role_runner_v1.native.launch',side_effect=rr):result=call(s,rt,packet['approval_sha'],auth)
    self.assertFalse(result['passed']);self.assertEqual(result['provider_usage']['input_tokens'],100);self.assertEqual(s.totals()['tokens'],120);self.assertEqual(s.get('status'),'stopped');s.close()

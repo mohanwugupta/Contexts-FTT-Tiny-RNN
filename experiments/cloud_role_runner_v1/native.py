@@ -23,8 +23,11 @@ def _operation(mode,prompt='',timeout=20,cpu_seconds=20,cancel_check=None):
  s=state();left=min(timeout,remaining(s['store'].get('started'),s['store'].limits['wall_seconds']))
  out=s['out']/mode
  result=launch(s['runtime'],out,mode,s['schema'],s['auth'],prompt,left,cancel_check,cpu_seconds=cpu_seconds)
- s['receipts'].append(dict(mode=mode,**{k:v for k,v in result.items() if k not in ['stdout','stderr']}))
- if not result.get('passed'):raise RuntimeError('Restricted '+mode+' failed; inspect '+str(out/'RECEIPT.json'))
+ receipt={k:v for k,v in result.items() if k not in ['stdout','stderr']}
+ receipt.setdefault('mode',mode)
+ s['receipts'].append(receipt)
+ if receipt['mode']!=mode:raise RuntimeError('Restricted receipt mode differs from requested operation; inspect '+str(out/'RECEIPT.json'))
+ if not result.get('passed'):raise RuntimeError('Restricted '+mode+' failed: '+str(result.get('reason','No failure detail supplied'))+'; inspect '+str(out/'RECEIPT.json'))
  return result
 
 def run(command,workspace,protected=None,timeout=60,cpu_seconds=30,network=False,executable=None,env=None,stdin=None,cancel_check=None):

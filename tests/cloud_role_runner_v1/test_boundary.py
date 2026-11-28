@@ -18,7 +18,7 @@ class BoundaryTests(unittest.TestCase):
    store=Store(root/'campaign',dict(tokens=1000000,cpu_seconds=1000,optimizer_steps=0,wall_seconds=21600,proposals=2,active_branches=1));store.set('manual_checkpoints',True);store.set('phase','fixture');store.control('running')
    events=[dict(type='turn.completed',usage=dict(input_tokens=100,output_tokens=20,cached_input_tokens=80)),dict(type='item.completed',item=dict(type='agent_message',text='{"fixture":true}'))]
    common=dict(passed=True,CPU_seconds=1,relay_CPU_seconds=1,wall_seconds=.1,returncode=0,stderr='')
-   results=[common|dict(stdout='Logged in using ChatGPT'),common|dict(stdout='',process=dict(quota=dict(ordinary_usage_allowed=True,buckets={}))),common|dict(stdout='\n'.join(json.dumps(e) for e in events))]
+   results=[common|dict(mode='login',stdout='Logged in using ChatGPT'),common|dict(mode='quota',stdout='',process=dict(quota=dict(ordinary_usage_allowed=True,buckets={}))),common|dict(mode='exec',stdout='\n'.join(json.dumps(e) for e in events))]
    original=b.run;prompt='Return {"fixture":true}.';context={'synthetic':True}
    with patch('experiments.cloud_role_runner_v1.native.launch',side_effect=results):
     with binding(runtime,b'{}',root/'attempt',store,native_input('initialization',prompt,context),{'type':'object'},19000):

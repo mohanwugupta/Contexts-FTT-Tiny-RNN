@@ -1,5 +1,7 @@
 # Linux native-role rehearsal readiness — November 28, 2026
 
+Update after the first approved Cloud attempt: login setup failed before model dispatch. The duplicate-mode receipt defect is repaired; the timeout remains under diagnosis. See [LOGIN_FAILURE_REPAIR.md](LOGIN_FAILURE_REPAIR.md). The existing failed rehearsal must not be restarted with the old approval or a reset clock. The acceptance results below describe the earlier synthetic implementation checks, not a successful live call.
+
 The Linux adapter and fresh bounded rehearsal are implemented and published. Start with [CLOUD_HANDOFF.md](CLOUD_HANDOFF.md); complete commands and scope are in [NATIVE_REHEARSAL.md](NATIVE_REHEARSAL.md).
 
 ## Verified
