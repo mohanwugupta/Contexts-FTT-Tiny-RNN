@@ -1,0 +1,23 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ NativeFailureReceiptTests.test_invalid_reply_keeps_provider_usage_in_failure_receipt _
+
+self = <test_rehearsal.NativeFailureReceiptTests testMethod=test_invalid_reply_keeps_provider_usage_in_failure_receipt>
+
+    def test_invalid_reply_keeps_provider_usage_in_failure_receipt(self):
+     from experiments.cloud_role_runner_v1.rehearsal import prepare,open_store,request,call
+     with tempfile.TemporaryDirectory() as d:
+      root=Path(d).resolve();rt=self.runtime(root);p=root/'rehearsal';prepare(p,rt,self.evidence());s=open_store(p);packet=request(s,rt)
+      ev=[dict(type='turn.completed',usage=dict(input_tokens=100,output_tokens=20,cached_input_tokens=50)),dict(type='item.completed',item=dict(type='agent_message',text='{"wrong":true}'))]
+      common=dict(passed=True,CPU_seconds=1,relay_CPU_seconds=1,wall_seconds=.1,returncode=0,stderr='')
+      rr=[common|dict(stdout='Logged in using ChatGPT'),common|dict(stdout='',process=dict(quota=dict(ordinary_usage_allowed=True,buckets={}))),common|dict(stdout='\n'.join(json.dumps(x) for x in ev))]
+      auth=root/'auth';auth.write_text('{"auth_mode":"chatgpt","tokens":{"access_token":"synthetic-token"}}')
+      with patch('experiments.cloud_role_runner_v1.native.launch',side_effect=rr):result=call(s,rt,packet['approval_sha'],auth)
+>     self.assertFalse(result['passed']);self.assertEqual(result['provider_usage']['input_tokens'],100);self.assertEqual(s.totals()['tokens'],120);self.assertEqual(s.get('status'),'stopped');s.close()
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^
+E     KeyError: 'provider_usage'
+
+tests/cloud_role_runner_v1/test_rehearsal.py:61: KeyError
+=========================== short test summary info ============================
+FAILED tests/cloud_role_runner_v1/test_rehearsal.py::NativeFailureReceiptTests::test_invalid_reply_keeps_provider_usage_in_failure_receipt
+1 failed in 1.26s

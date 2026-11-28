@@ -32,7 +32,7 @@ python3 -m experiments.cloud_role_runner_v1 prepare \
   --image "$(cat /tmp/srn-cached-adapter-tls-v1/image-id)"
 python3 -m experiments.cloud_role_runner_v1 fixture \
   --runtime /tmp/srn-linux-role-runtime-v1/RUNTIME.json \
-  --out /tmp/srn-linux-role-fixture-v1
+  --out /tmp/srn-linux-role-fixture-v1 --cpu-seconds 60
 python3 -m experiments.cloud_role_runner_v1.rehearsal_cli prepare \
   --out /tmp/srn-live-rehearsal-v1 \
   --runtime /tmp/srn-linux-role-runtime-v1/RUNTIME.json \

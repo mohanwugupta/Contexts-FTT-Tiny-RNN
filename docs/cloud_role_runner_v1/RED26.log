@@ -1,0 +1,20 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ IndependentSpecialistTests.test_second_specialist_receives_no_first_specialist_reply _
+
+self = <test_rehearsal.IndependentSpecialistTests testMethod=test_second_specialist_receives_no_first_specialist_reply>
+
+    def test_second_specialist_receives_no_first_specialist_reply(self):
+     from experiments.cloud_role_runner_v1.rehearsal import prepare,open_store,request
+     with tempfile.TemporaryDirectory() as d:
+      root=Path(d).resolve();rt=self.runtime(root);p=root/'rehearsal';prepare(p,rt,self.evidence());s=open_store(p)
+      save(p/'replies/specialist_initialization.json',dict(secret_peer_proposal='Do not expose to learning specialist'))
+      s.set('phase','specialist_learning');packet=request(s,rt);req=json.loads(Path(packet['request']).read_text())
+>     self.assertNotIn('specialist_initialization',req['context']);self.assertNotIn('secret_peer_proposal',json.dumps(req));s.close()
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     AssertionError: 'specialist_initialization' unexpectedly found in {'scope': 'operational_replay_of_known_archived_results; proposed_future_tests_not_executed', 'known_evidence': {'scope': 'known archived phenotype replay; neither proposed future test executed', 'status': 'background_inconclusive', 'groups': {'control': {'familiar': 8, 'original_early_phenotype': 6, 'C_useful': 0, 'Mixed_useful': 8, 'NoContext_useful': 1, 'joint_four_outcome': 0, 'competence_passed': 0}, 'candidate': {'familiar': 8, 'original_early_phenotype': 6, 'C_useful': 0, 'Mixed_useful': 8, 'NoContext_useful': 2, 'joint_four_outcome': 0, 'competence_passed': 0}}, 'n_independent_seeds': 2, 'new_model_forwards': 0, 'new_optimizer_steps': 0, 'confirmation_evaluations': 0}, 'constraints': 'No tools, training, new scientific experiment, confirmation, threshold changes or mechanistic claims from this replay. At most250 words. Two seeds; preserve negative and inconclusive outcomes.', 'specialist_initialization': {'secret_peer_proposal': 'Do not expose to learning specialist'}}
+
+tests/cloud_role_runner_v1/test_rehearsal.py:72: AssertionError
+=========================== short test summary info ============================
+FAILED tests/cloud_role_runner_v1/test_rehearsal.py::IndependentSpecialistTests::test_second_specialist_receives_no_first_specialist_reply
+1 failed in 0.16s

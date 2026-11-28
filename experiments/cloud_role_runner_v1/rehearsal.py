@@ -78,7 +78,8 @@ def request(store,runtime):
  role,kind,reservation=POLICY[phase];d=json.loads((store.directory/'definition.json').read_text())
  if sha(Path(runtime['directory'])/'RUNTIME.json')!=d['runtime_sha256']:raise ValueError('Runtime identity changed')
  ctx=dict(scope=d['scientific_scope'],known_evidence=evaluate(store),constraints='No tools, training, new scientific experiment, confirmation, threshold changes or mechanistic claims from this replay. At most250 words. Two seeds; preserve negative and inconclusive outcomes.')
- for p in PHASES:
+ visible=[] if phase.startswith('specialist_') else PHASES[:2] if phase=='coordinator_select' else PHASES[:3] if phase=='critic' else PHASES[:4]
+ for p in visible:
   path=store.directory/'replies'/(p+'.json')
   if path.exists():ctx[p]=json.loads(path.read_text())
  if phase.startswith('specialist_'):instruction='Propose one future saved-only diagnostic of the failed prior/transfer result, with a falsifiable prediction and alternative. Initialization specialist considers state handoff/expression; learning specialist considers adaptation. The proposal will NOT be executed here; the queued worker only replays known phenotype gates.'
@@ -112,7 +113,7 @@ def call(store,runtime,approval,auth_file=None):
    result=dict(passed=True,phase=phase,call_id=response['call_id'],usage=response['usage'],reply=reply,live_usage_verified=True,parent_agent_isolation_certified=False)
    if phase=='coordinator_select':
     store.control('ready');store.register(dict(id='cached-review',parent_candidate=None,config=dict(operator='archived_phenotype_replay'),selected=reply['selected']),'fixed-replay-v1');store.set('active',dict(id='cached-review'));enqueue(store,'cached-review','cached-review',dict(kind='cached_review'));store.set('phase','compute_ready');store.control('manual_checkpoint')
-   elif phase=='coordinator_review':store.set('phase','complete');store.control('stopped')
+   elif phase=='coordinator_review':store.db.execute("UPDATE nodes SET status='closed' WHERE status='active'");store.set('phase','complete');store.control('stopped')
    else:store.set('phase',PHASES[PHASES.index(phase)+1])
   except BaseException as e:
    result=dict(passed=False,status='failed_or_unknown',reason=str(e)[:400],parent_agent_isolation_certified=False)
@@ -128,6 +129,11 @@ def call(store,runtime,approval,auth_file=None):
    if known:store.reconcile_cpu(cpu_id,max(0,owner_cpu))
    else:result.update(passed=False,owner_CPU_reservation_held=True)
    if sha(source)!=auth_hash:result.update(passed=False,reason='Host authentication changed');store.control('stopped')
+   inflight=store.get('agent_inflight') or {}
+   record=store.db.execute('SELECT * FROM calls WHERE id=?',(inflight.get('id'),)).fetchone() if inflight.get('phase')==phase else None
+   usage=json.loads(record['raw']) if record and record['raw'] else None
+   result['role_isolation_verified']=bool(bound and bound['receipts'] and all(x.get('isolation',{}).get('passed') is True for x in bound['receipts']))
+   result.update(call_id=record['id'] if record else None,provider_usage=usage,provider_usage_verified=bool(record and record['status']=='reconciled'),model_dispatch_attempted=record is not None,reported_tokens=record['total'] if record else None)
    result.update(started=store.get('started'),deadline=store.get('started')+LIMITS['wall_seconds'],ledger=store.state(),phase=store.get('phase'),requires_manual_checkpoint=True)
    save(store.directory/'receipts'/(phase+'.json'),result)
   return result
