@@ -433,7 +433,12 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     state(root, status="running", round=round_number, phase=role)
     before, percent = quota_check(root, definition, store, runtime, auth, label+"-before", deadline)
     call_id = "role-" + uuid.uuid4().hex
-    reservation = 19000
+    reservation = definition.get("per_call_reservation",19000)
+    if reservation not in [19000,24000]:raise ValueError("Unregistered per-call reservation")
+    guidance=[]
+    if definition.get("communication_enabled"):
+        from .messaging import freeze_guidance
+        guidance=freeze_guidance(root,label,role)
     store.reserve_call(call_id, "pilot_agent", reservation, False)
     schema = role_schema(role)
     role_name = role if role in ["initialization","learning"] else "critic" if "critic" in role else "coordinator"
@@ -457,9 +462,12 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
             group,key=field.split(".")
             differences[field]=saved_config[group][key]
         if differences and differences not in tested:tested.append(differences)
+    prompt += ("Owner inbox messages are guidance for this handoff. Address report requests in the existing reason/recommendation fields. "
+               "Report completed evidence, uncertainty, next action and blockers; do not claim unrun results. "
+               "Messages do not alter enforced budgets, activation policy or permitted tools.\n")
     prompt += json.dumps(clean(dict(DEFAULT=DEFAULT, registered_operators=registered_operators(),
-        already_tested_or_screened_changes=tested,role=role,evidence=compact_context(context))))
-    write(root/"calls"/(label+"-request.json"),dict(role=role,context=context,schema=schema,prompt=prompt),True)
+        already_tested_or_screened_changes=tested,role=role,evidence=bounded_context(context),owner_messages=guidance)))
+    write(root/"calls"/(label+"-request.json"),dict(role=role,context=context,schema=schema,prompt=prompt,message_ids=[m["id"] for m in guidance]),True)
     cpu_id="model-"+uuid.uuid4().hex
     store.reserve_cpu(cpu_id,120)
     host_start=time.process_time()
@@ -479,6 +487,10 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
         completed = [e for e in events if e.get("type")=="turn.completed"]
         actual = completed[0].get("usage") if len(completed)==1 else None
     store.reconcile_call(call_id,actual)
+    accounted=store.db.execute("SELECT status FROM calls WHERE id=?",(call_id,)).fetchone()
+    if definition.get("communication_enabled") and accounted and accounted["status"]=="reconciled":
+        from .messaging import mark_included
+        mark_included(root,label,call_id)
     cpu=store.db.execute("SELECT status FROM cpu WHERE id=?",(cpu_id,)).fetchone()
     safe=(actual is not None and store.get("status")=="running" and cpu and cpu["status"]=="reconciled"
           and result.get("resources_removed") is True and result.get("isolation",{}).get("passed") is True
@@ -506,7 +518,7 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     _, after_percent = quota_check(root, definition, store, runtime, auth, label+"-after",deadline)
     event(root,"role_completed",dict(label=label,call_id=call_id,usage=actual,
         weekly_before=percent,weekly_after=after_percent,
-        model=definition.get("new_role_model"),thinking=definition.get("new_role_thinking")))
+        model=definition.get("new_role_model"),thinking=definition.get("new_role_thinking"),message_ids=[m["id"] for m in guidance]))
     return reply
 
 
@@ -521,6 +533,23 @@ def compact_context(value):
             continue
         result[key]=compact_context(item)
     return result
+
+
+def bounded_context(value,max_chars=12000):
+    """Bound model input without mutating the complete saved request/evidence."""
+    original=compact_context(value)
+    if len(json.dumps(clean(original)))<=max_chars:return original
+    omitted={"descriptive_seed_intervals","per_seed_task"}
+    def prune(v,text_limit):
+        if isinstance(v,str):return v if len(v)<=text_limit else v[:text_limit]+" [abridged; full text saved]"
+        if isinstance(v,list):return [prune(x,text_limit) for x in v[-2:]]
+        if isinstance(v,dict):return {k:({"omitted_from_prompt":True,"available_in_saved_context":True} if k in omitted else prune(x,text_limit)) for k,x in v.items()}
+        return v
+    for limit in [1200,800,400,200,100]:
+        packed=dict(context_abridged=True,summary=prune(original,limit),full_context_saved=True)
+        if len(json.dumps(clean(packed)))<=max_chars:return packed
+    return dict(context_abridged=True,full_context_saved=True,
+                note="Context exceeds prompt allowance. Report missing evidence and uncertainty rather than inferring omitted results.")
 
 
 def add_jobs(root, store, config, candidate):
@@ -741,6 +770,12 @@ def run(out,auth_file,recover_authorized=False):
     def heartbeat():
         while not heartbeat_stop.wait(20):
             write(root/"HEARTBEAT.json",dict(at=time.time(),pid=os.getpid(),deadline=deadline))
+            if definition.get("communication_enabled"):
+                try:
+                    from .messaging import write_progress_report
+                    write_progress_report(root)
+                except Exception as error:
+                    write(root/"INTERIM_REPORT_ERROR.json",dict(at=time.time(),type=type(error).__name__))
     heartbeat_thread=threading.Thread(target=heartbeat,daemon=True)
     heartbeat_thread.start()
     with worker_lock(root/"dispatcher"):
