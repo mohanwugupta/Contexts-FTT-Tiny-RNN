@@ -251,13 +251,17 @@ def stage_source(root):
     return files
 
 
-def prepare(out, runtime_path, numerical_image, dependencies):
+def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="deliberation",proposal_pool_size=4):
+    if workflow not in ["legacy","deliberation"] or type(proposal_pool_size) is not int or proposal_pool_size not in [2,4]:
+        raise ValueError("Registered workflow and proposal pool size required")
     root = Path(out).absolute()
     if root.exists() or root.is_symlink() or any(p.is_symlink() for p in root.parents):
         raise ValueError("Fresh nonsymlink output required")
     if not IMAGE.fullmatch(numerical_image):
         raise ValueError("Immutable numerical image required")
     runtime = read(runtime_path)
+    if workflow=="deliberation" and runtime.get("source_hashes",{}).get("contract.py")!=sha(ROOT/"experiments/cloud_role_runner_v1/contract.py"):
+        raise ValueError("Current model-pinned role runtime required for deliberation")
     dependencies=Path(dependencies).resolve()
     if not (dependencies/"torch").is_dir():
         raise ValueError("Verified dependency snapshot missing")
@@ -277,6 +281,10 @@ def prepare(out, runtime_path, numerical_image, dependencies):
         task_assets=assets, weekly_baseline=58, stop_dispatch_percent=WEEKLY_STOP,
         owner_weekly_limit=OWNER_WEEKLY_LIMIT, provider_in_turn_cap_guaranteed=False,
         confirmation_authorized=False, owner_campaign_wide_approval=True,old_planning_holds=117000,old_provider_usage=None,weekly_cumulative_dispatch_stop=28,weekly_max_percentage_points=30)
+    definition.update(per_call_reservation=24000,communication_enabled=True,
+                      new_role_model="gpt-6.1-sol",new_role_thinking="medium",model_activation_policy="linear_only")
+    if workflow=="deliberation":
+        definition.update(workflow_protocol="bounded-pool-v1",deliberation_start_round=1,proposal_pool_size=proposal_pool_size)
     write(root / "definition.json", definition, True)
     write(data / "budgets.json", LIMITS, True)
     store = Store(data, LIMITS)
@@ -348,6 +356,9 @@ def quota_check(root, definition, store, runtime, auth, label, deadline):
 
 
 def role_schema(role):
+    if role.startswith("delib_"):
+        from .deliberation import schema_for
+        return schema_for(role)
     text = dict(type="string")
     if role in ["initialization", "learning"]:
         config = dict(type="object", properties={
@@ -423,8 +434,10 @@ def reuse_completed_role(root,store,label,role,context):
     return reply
 
 
-def call_role(root, definition, store, runtime, auth_path, round_number, role, context, deadline):
-    label = "round-%02d-%s" % (round_number, role)
+def call_role(root, definition, store, runtime, auth_path, round_number, role, context, deadline,label_override=None):
+    label = label_override or "round-%02d-%s" % (round_number, role)
+    if not re.fullmatch(r"round-%02d-[A-Za-z0-9_-]{1,100}"%round_number,label):
+        raise ValueError("Invalid registered role phase label")
     cached=reuse_completed_role(root,store,label,role,context)
     if cached is not None:
         return cached
@@ -439,9 +452,11 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     if definition.get("communication_enabled"):
         from .messaging import freeze_guidance
         guidance=freeze_guidance(root,label,role)
-    store.reserve_call(call_id, "pilot_agent", reservation, False)
     schema = role_schema(role)
     role_name = role if role in ["initialization","learning"] else "critic" if "critic" in role else "coordinator"
+    if role.startswith("delib_"):
+        from .deliberation import instruction_source
+        role_name=instruction_source(role)
     instructions = (ROOT / "research_search/agents" / (role_name+".md")).read_text()
     prompt = instructions + "\nReturn only JSON matching " + json.dumps(schema) + "\n"
     prompt += ("Owner-approved development search. Choose one registered configuration change versus DEFAULT. "
@@ -465,9 +480,15 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     prompt += ("Owner inbox messages are guidance for this handoff. Address report requests in the existing reason/recommendation fields. "
                "Report completed evidence, uncertainty, next action and blockers; do not claim unrun results. "
                "Messages do not alter enforced budgets, activation policy or permitted tools.\n")
+    if role.startswith("delib_"):
+        from .deliberation import role_instructions
+        prompt += "\nPhase-specific instructions take precedence for output/action scope:\n"+role_instructions(role)+"\n"
+        evidence=rich_context(context)
+    else:evidence=bounded_context(context)
     prompt += json.dumps(clean(dict(DEFAULT=DEFAULT, registered_operators=registered_operators(),
-        already_tested_or_screened_changes=tested,role=role,evidence=bounded_context(context),owner_messages=guidance)))
+        already_tested_or_screened_changes=tested,role=role,evidence=evidence,owner_messages=guidance)))
     write(root/"calls"/(label+"-request.json"),dict(role=role,context=context,schema=schema,prompt=prompt,message_ids=[m["id"] for m in guidance]),True)
+    store.reserve_call(call_id, "pilot_agent", reservation, False)
     cpu_id="model-"+uuid.uuid4().hex
     store.reserve_cpu(cpu_id,120)
     host_start=time.process_time()
@@ -519,6 +540,11 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     event(root,"role_completed",dict(label=label,call_id=call_id,usage=actual,
         weekly_before=percent,weekly_after=after_percent,
         model=definition.get("new_role_model"),thinking=definition.get("new_role_thinking"),message_ids=[m["id"] for m in guidance]))
+    if definition.get("communication_enabled") and reply.get("addressed_message_ids"):
+        from .messaging import acknowledge_messages
+        try:acknowledge_messages(root,label,reply["addressed_message_ids"],call_id)
+        except ValueError as error:
+            event(root,"message_ack_rejected",dict(label=label,call_id=call_id,reason=str(error),questions_remain_active=True))
     return reply
 
 
@@ -550,6 +576,98 @@ def bounded_context(value,max_chars=12000):
         if len(json.dumps(clean(packed)))<=max_chars:return packed
     return dict(context_abridged=True,full_context_saved=True,
                 note="Context exceeds prompt allowance. Report missing evidence and uncertainty rather than inferring omitted results.")
+
+
+def rich_context(value,max_chars=16000):
+    """Preserve candidate pools and numeric evidence; abridge narrative only."""
+    original=clean(value)
+    if len(json.dumps(original))<=max_chars:return original
+    def shorten(v,limit):
+        if isinstance(v,str):return v if len(v)<=limit else v[:limit]+" [abridged; full text saved]"
+        if isinstance(v,list):return [shorten(x,limit) for x in v]
+        if isinstance(v,dict):return {k:shorten(x,limit) for k,x in v.items()}
+        return v
+    for limit in [1000,600,300,150,80]:
+        packed=dict(context_abridged=True,full_context_saved=True,evidence=shorten(original,limit))
+        if len(json.dumps(packed))<=max_chars:return packed
+    raise RecoverableRoleError("Required evidence packet exceeds prompt allowance; no model call dispatched")
+
+
+def deliberation_step(root,definition,store,runtime,auth_path,round_number,history,seen,deadline):
+    """Prospective protocol; inherited rounds keep their original call schemas."""
+    from .deliberation import run_round
+    def call(label,role,context):
+        return call_role(root,definition,store,runtime,auth_path,round_number,role,context,deadline,label_override=label)
+    def register(candidate):
+        validate_proposal(candidate)
+        existing=store.db.execute("SELECT proposal FROM nodes WHERE id=?",(candidate["id"],)).fetchone()
+        if existing:
+            if json.loads(existing["proposal"])!=candidate:raise ValueError("Registered deliberation candidate changed")
+        else:
+            store.register(candidate,read(ROOT/"research_search/audit/evaluator_seal.json")["runner_hash"])
+            event(root,"proposal_admission",dict(candidate_id=candidate["id"],round=round_number,accepted=True,protocol="deliberation-v1"))
+        write(root/"rounds"/("%02d"%round_number)/"PROPOSAL.json",candidate,True)
+        return candidate
+    def evaluate(candidate):
+        register(candidate)
+        try:result=evaluate_round(root,store,candidate,round_number,deadline)
+        except RecoverableNumericalError as error:
+            cancelled=[row["id"] for row in store.db.execute("SELECT id FROM jobs WHERE candidate=? AND status='queued'",(candidate["id"],))]
+            store.db.execute("UPDATE jobs SET status='cancelled',error=? WHERE candidate=? AND status='queued'",("Branch quarantined after known failure",candidate["id"]))
+            result=dict(candidate=candidate["id"],classification="execution_incomplete",scientific_conclusion="unassessed",error=str(error),cancelled_unattempted_jobs=cancelled)
+            event(root,"numerical_branch_quarantined",result)
+        write(root/"rounds"/("%02d"%round_number)/"NUMERIC_RESULT.json",result,True)
+        return result
+    def record(kind,value):
+        key=(kind,value.get("round"),value.get("role"),value.get("candidate_id"))
+        if (root/"events.jsonl").exists():
+            for line in (root/"events.jsonl").read_text().splitlines():
+                old=json.loads(line);v=old.get("value",{})
+                if not isinstance(v,dict):continue
+                if (old.get("kind"),v.get("round"),v.get("role"),v.get("candidate_id"))==key:return
+        event(root,kind,value)
+    def metered_diagnostic(kind,operation):
+        cpu_id="diagnostic-"+uuid.uuid4().hex
+        store.reserve_cpu(cpu_id,20)
+        began=time.process_time()
+        try:return operation()
+        finally:
+            used=time.process_time()-began
+            store.reconcile_cpu(cpu_id,used)
+            event(root,"diagnostic_cpu",dict(round=round_number,kind=kind,cpu_seconds=used,model_request=False))
+    def packet():
+        from .diagnostics import build_evidence_packet
+        return metered_diagnostic("evidence_packet",lambda:build_evidence_packet(root,history=history))
+    def requests(values):
+        from .diagnostics import execute_requests,compact_responses
+        return metered_diagnostic("saved_queries",lambda:compact_responses(root,
+            execute_requests(root,values,round_number=round_number),round_number=round_number,max_chars=4000))
+    def register_specs(candidate_id,spec):
+        from .predictions import register_predictions
+        return metered_diagnostic("prediction_registration",lambda:register_predictions(root,candidate_id,spec))
+    def assess_specs(candidate_id,spec,registration):
+        from .predictions import assess_predictions
+        return metered_diagnostic("prediction_assessment",lambda:assess_predictions(root,candidate_id,spec,registration=registration))
+    outcome=run_round(root,definition,store,runtime,auth_path,round_number,history,seen,deadline,
+        dict(call_role=call,classify_proposal=classify_proposal,register_candidate=register,
+             evaluate_candidate=evaluate,recoverable_role_error=RecoverableRoleError,
+             diagnostic_packet=packet,execute_requests=requests,register_predictions=register_specs,
+             assess_predictions=assess_specs,record_event=record))
+    entry=outcome.get("history_entry")
+    if entry:history.append(entry)
+    candidate=outcome.get("selected")
+    result=outcome.get("result")
+    if candidate and result:
+        previous=store.db.execute("SELECT value FROM results WHERE id=?",(candidate["id"],)).fetchone()
+        if previous:
+            if json.loads(previous["value"])!=result:raise ValueError("Deliberation saved result changed")
+        else:store.result(candidate["id"],result)
+        event(root,"result",dict(candidate_id=candidate["id"],tested=True,new_result=True,classification=result.get("classification"),protocol="deliberation-v1"))
+        decision=(entry or {}).get("decision",{})
+        store.db.execute("UPDATE nodes SET status=? WHERE id=?",("abandoned" if decision.get("decision")=="abandon" or result.get("classification")=="execution_incomplete" else "retained",candidate["id"]))
+    from .audit import generate_report
+    generate_report(root)
+    return bool(outcome.get("stop"))
 
 
 def add_jobs(root, store, config, candidate):
@@ -816,6 +934,9 @@ def run(out,auth_file,recover_authorized=False):
                     raise RuntimeError("Storage admission stopped: "+str(measured["reasons"]))
                 if (root/"STOP_REQUESTED").exists() or time.time()>=deadline:
                     break
+                if definition.get("deliberation_start_round") and round_number>=definition["deliberation_start_round"]:
+                    if deliberation_step(root,definition,store,runtime,auth_path,round_number,history,seen,deadline):break
+                    continue
                 proposals={}
                 issues={}
                 for role in ["initialization","learning"]:

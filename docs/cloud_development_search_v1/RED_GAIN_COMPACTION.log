@@ -1,0 +1,118 @@
+F.....s.....F                                                            [100%]
+=================================== FAILURES ===================================
+____________ SavedEvidence.test_compaction_preserves_exact_artifact ____________
+
+self = <test_deliberation_diagnostics.SavedEvidence testMethod=test_compaction_preserves_exact_artifact>
+
+    def test_compaction_preserves_exact_artifact(self):
+>       from experiments.cloud_development_search_v1.diagnostics import compact_responses
+E       ImportError: cannot import name 'compact_responses' from 'experiments.cloud_development_search_v1.diagnostics' (/workspace/work/cloud48-deliberation-v1/experiments/cloud_development_search_v1/diagnostics.py)
+
+tests/cloud_development_search_v1/test_deliberation_diagnostics.py:82: ImportError
+__________ SavedEvidence.test_true_gains_use_each_arms_initial_value ___________
+
+self = <test_deliberation_diagnostics.SavedEvidence testMethod=test_true_gains_use_each_arms_initial_value>
+
+    def test_true_gains_use_each_arms_initial_value(self):
+        self.job('control',DEFAULT,ce=.2);self.job('candidate-job',self.config,ce=.8)
+        spec=self.spec();spec['metric']='ce_gain'
+>       result=assess_predictions(self.root,'candidate',[spec])['assessments'][0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/cloud_development_search_v1/test_deliberation_diagnostics.py:76: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/cloud_development_search_v1/predictions.py:55: in assess_predictions
+    validate_specs(specs);e=Evidence(root);path=_registration_path(e,candidate_id)
+    ^^^^^^^^^^^^^^^^^^^^^
+experiments/cloud_development_search_v1/predictions.py:23: in validate_specs
+    jsonschema.validate(specs,prediction_schema())
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+instance = [{'aggregate': 'median', 'compare': 'DEFAULT', 'cue': 'C', 'direction': 'less', ...}]
+schema = {'items': {'additionalProperties': False, 'properties': {'aggregate': {'const': 'median'}, 'compare': {'const': 'DEFAU...c', 'cue', 'direction', 'aggregate', 'compare', ...], 'type': 'object'}, 'maxItems': 8, 'minItems': 1, 'type': 'array'}
+cls = <class 'jsonschema.validators.Draft202012Validator'>, args = ()
+kwargs = {}
+validator = Draft202012Validator(schema={'items': {'additionalProperties': False, 'properties': {'aggregate': {'const': 'median'},..., 'aggregate', 'compare', ...], 'type': 'object'}, 'maxItems': 8, 'minItems': 1, 'type': 'array'}, format_checker=None)
+error = <ValidationError: "'ce_gain' is not one of ['ce', 'accuracy']">
+
+    def validate(instance, schema, cls=None, *args, **kwargs):  # noqa: D417
+        """
+        Validate an instance under the given schema.
+    
+            >>> validate([2, 3, 4], {"maxItems": 2})
+            Traceback (most recent call last):
+                ...
+            ValidationError: [2, 3, 4] is too long
+    
+        :func:`~jsonschema.validators.validate` will first verify that the
+        provided schema is itself valid, since not doing so can lead to less
+        obvious error messages and fail in less obvious or consistent ways.
+    
+        If you know you have a valid schema already, especially
+        if you intend to validate multiple instances with
+        the same schema, you likely would prefer using the
+        `jsonschema.protocols.Validator.validate` method directly on a
+        specific validator (e.g. ``Draft202012Validator.validate``).
+    
+    
+        Arguments:
+    
+            instance:
+    
+                The instance to validate
+    
+            schema:
+    
+                The schema to validate with
+    
+            cls (jsonschema.protocols.Validator):
+    
+                The class that will be used to validate the instance.
+    
+        If the ``cls`` argument is not provided, two things will happen
+        in accordance with the specification. First, if the schema has a
+        :kw:`$schema` keyword containing a known meta-schema [#]_ then the
+        proper validator will be used. The specification recommends that
+        all schemas contain :kw:`$schema` properties for this reason. If no
+        :kw:`$schema` property is found, the default validator class is the
+        latest released draft.
+    
+        Any other provided positional and keyword arguments will be passed
+        on when instantiating the ``cls``.
+    
+        Raises:
+    
+            `jsonschema.exceptions.ValidationError`:
+    
+                if the instance is invalid
+    
+            `jsonschema.exceptions.SchemaError`:
+    
+                if the schema itself is invalid
+    
+        .. rubric:: Footnotes
+        .. [#] known by a validator registered with
+            `jsonschema.validators.validates`
+    
+        """
+        if cls is None:
+            cls = validator_for(schema)
+    
+        cls.check_schema(schema)
+        validator = cls(schema, *args, **kwargs)
+        error = exceptions.best_match(validator.iter_errors(instance))
+        if error is not None:
+>           raise error
+E           jsonschema.exceptions.ValidationError: 'ce_gain' is not one of ['ce', 'accuracy']
+E           
+E           Failed validating 'enum' in schema['items']['properties']['metric']:
+E               {'enum': ['ce', 'accuracy']}
+E           
+E           On instance[0]['metric']:
+E               'ce_gain'
+
+../../.contexts-ftt-tiny-rnn-venv/lib/python3.12/site-packages/jsonschema/validators.py:1332: ValidationError
+=========================== short test summary info ============================
+FAILED tests/cloud_development_search_v1/test_deliberation_diagnostics.py::SavedEvidence::test_compaction_preserves_exact_artifact
+FAILED tests/cloud_development_search_v1/test_deliberation_diagnostics.py::SavedEvidence::test_true_gains_use_each_arms_initial_value
+2 failed, 10 passed, 1 skipped in 0.16s

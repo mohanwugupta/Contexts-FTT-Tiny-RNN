@@ -106,8 +106,29 @@ def _read_state(path, warnings):
 
 def _failed(row):
     status = str(row.get('status', '')).lower()
-    return row.get('passed') is False or bool(row.get('error')) or status in {
+    return row.get('_observed_failure') is True or row.get('passed') is False or bool(row.get('error')) or status in {
         'failed', 'error', 'uncertain', 'failed_or_unknown', 'technical_or_numerical_failure'}
+
+
+def _identity(row):
+    candidate=next((row[k] for k in ('candidate_id','candidate','id') if row.get(k) is not None),None)
+    if candidate is not None:return ('candidate',str(candidate),str(row.get('round','')))
+    if row.get('label') is not None:return ('label',str(row['label']))
+    return None
+
+
+def _unique(rows, identity=_identity):
+    """Keep distinct entities and retain rows with no usable identity separately."""
+    values={}
+    for index,row in enumerate(rows):
+        key=identity(row)
+        values[key if key is not None else ('unidentified',index)]=row
+    return list(values.values())
+
+
+def _role_identity(row):
+    return (('call',row['call_id']) if row.get('call_id') is not None
+            else ('label',row['label']) if row.get('label') is not None else None)
 
 
 def build_report(directory, state_file=None, events_file=None, sqlite_path=None):
@@ -165,8 +186,19 @@ def build_report(directory, state_file=None, events_file=None, sqlite_path=None)
     elif not rejected:
         rejected = len(rejected_events)
     if admissions:
+        admissions=_unique(admissions)
         admitted = sum(r.get('accepted') is True for r in admissions)
         rejected = sum(r.get('accepted') is False for r in admissions)
+    candidates=_unique(candidates)
+    # The ledger contains immutable admitted candidates, irrespective of later
+    # frontier retirement. Recovery may repeat admission events without nodes.
+    ledger_nodes=_unique(tables.get('nodes',[]),lambda r: ('node',r['id']) if r.get('id') is not None else None)
+    if ledger_nodes:
+        admitted=len(ledger_nodes)
+    elif not admissions:
+        admitted=sum(str(r.get('status','')).lower() in {'admitted','active','completed','accepted'}
+                     or _kind(r) in {'proposal_admitted','candidate_admitted','registered'} for r in candidates)
+        rejected=len(_unique(rejected_events)) or sum(str(r.get('status','')).lower()=='rejected' for r in candidates)
     roles = _rows(state.get('role_records'))
     if not roles:
         roles = [r for r in events if _kind(r) in {
@@ -175,14 +207,18 @@ def build_report(directory, state_file=None, events_file=None, sqlite_path=None)
     phase_records = _rows(state.get('phase_records'))
     if not roles:
         roles = phase_records
-    roles = [dict(r, phase=_phase(r)) for r in roles]
+    failed_identities={_role_identity(r) for r in roles if _failed(r) and _role_identity(r) is not None}
+    roles = _unique([dict(r, phase=_phase(r),_observed_failure=_failed(r) or _role_identity(r) in failed_identities)
+                     for r in roles],_role_identity)
     costs = roles
     if 'calls' in tables and tables['calls']:
         links = {r['call']: r.get('candidate') for r in tables.get('call_links', [])}
         events_by_call = {r.get('call_id'): r for r in roles if r.get('call_id') is not None}
         costs = []
-        for row in tables['calls']:
+        for row in _unique(tables['calls'],lambda r: ('call',r['id']) if r.get('id') is not None else None):
             metadata = events_by_call.get(row.get('id'), {})
+            row=dict(row)
+            if row.get('status')!='reconciled':row['total']=None;row['total_tokens']=None
             costs.append(dict(row, phase=_phase(metadata) or row.get('activity'),
                               candidate=links.get(row.get('id')) or metadata.get('candidate_id', metadata.get('candidate'))))
     cost_summary = _summarize_cost(costs)
@@ -203,15 +239,33 @@ def build_report(directory, state_file=None, events_file=None, sqlite_path=None)
             results.append(dict(value, id=row.get('id', value.get('id'))))
     if not results:
         results = [r for r in events if _kind(r) in {'result', 'scientific_result', 'worker_result'}]
+    results=_unique(results)
     replay = lambda r: r.get('known_replay') is True or r.get('replay') is True or r.get('kind') in {'cached_fixture', 'archived_replay'}
     useful = [r for r in results if r.get('useful') is True and r.get('new_result') is True and not replay(r)]
-    decisions = events or db_events
+    decisions = _unique(events or db_events,lambda r: (_kind(r),_identity(r)) if _identity(r) is not None else None)
     revisions = sum(_kind(r) in {'scientific_revision', 'decision_revision', 'scientific_revision_requires_new_id'}
                     or (_kind(r) == 'decision' and r.get('revision') is True) for r in decisions)
     if tables.get('nodes'):
         revisions = max(revisions, sum(int(r.get('revisions') or 0) for r in tables['nodes']))
-    jobs = tables.get('jobs', _rows(state.get('jobs')))
+    jobs = _unique(tables.get('jobs', _rows(state.get('jobs'))),lambda r: ('job',r['id']) if r.get('id') is not None else None)
     job_counts = dict(Counter(str(r.get('status', 'unknown')) for r in jobs))
+    imported={}
+    imported_path=root/'IMPORTED_CACHE.json'
+    if imported_path.is_file() and not imported_path.is_symlink():
+        try:
+            cache=_decode(imported_path.read_text())
+            imported={r.get('job') for r in cache.get('jobs',cache.get('records',[])) if isinstance(r,dict)} if isinstance(cache,dict) else set()
+        except (ValueError,TypeError):imported=set()
+    cached_jobs=[];new_jobs=[];unknown_jobs=[]
+    for job in jobs:
+        payload=_decode(job.get('payload',{}))
+        if not isinstance(payload,dict):payload={}
+        if (job.get('candidate')=='imported-native-trial' or job.get('id') in imported
+                or payload.get('known_replay') is True or payload.get('kind')=='cached_fixture'):
+            cached_jobs.append(job)
+        elif job.get('candidate') is not None or payload:
+            new_jobs.append(job)
+        else:unknown_jobs.append(job)
     failed = sum(_failed(r) for r in roles)
     unreported = max(0, len(costs) - len(roles))
     checkpoints = _rows(state.get('checkpoints'))
@@ -234,8 +288,9 @@ def build_report(directory, state_file=None, events_file=None, sqlite_path=None)
         sources=dict(state=str(state_path), events=str(events_path), sqlite=str(database) if database.exists() else None,
                      event_records=len(events), malformed_event_lines=malformed, role_records=len(roles), phase_records=len(phase_records)),
         sqlite=dict(tables={k: len(v) for k, v in tables.items()}, read_only=True),
+        raw_events=dict(Counter(_kind(r) for r in events)),
         proposals=dict(observed_records=len(candidates), admitted=admitted, rejected=rejected,
-                       proposed_tests=sum(_kind(r) in {'test_proposed', 'diagnostic_proposed', 'proposal'} for r in events)),
+                       proposed_tests=sum(_kind(r) in {'test_proposed', 'diagnostic_proposed', 'proposal'} for r in decisions)),
         errors=dict(attempted=len(roles) + unreported, failed=failed, unreported_role_attempts=unreported,
                     controller_failures=sum(_kind(r) == 'stopped_on_error' for r in events),
                     rate=failed / len(roles) if roles and not unreported else None,
@@ -247,13 +302,19 @@ def build_report(directory, state_file=None, events_file=None, sqlite_path=None)
                      known_replays=sum(replay(r) for r in results),
                      classifications=dict(Counter(str(r.get('classification', 'unknown')) for r in results)),
                      explicitly_not_useful=sum(r.get('useful') is False for r in results),
-                     tests_executed=sum(_kind(r) in {'test_executed', 'diagnostic_executed'}
-                                        or (_kind(r) == 'result' and r.get('tested') is True and not replay(r)) for r in events),
+                     tests_executed=sum(_kind(r) in {'test_executed', 'diagnostic_executed'} for r in decisions)
+                                    +sum(r.get('tested') is True and not replay(r) for r in results),
                      missing_novelty=sum('new_result' not in r and not replay(r) for r in results),
                      missing_usefulness=sum('useful' not in r for r in results)),
         decisions=dict(revisions=revisions, reversals=sum(_kind(r) in {'decision_reversal', 'decision_reversed'}
                        or (_kind(r) == 'decision' and r.get('reversal') is True) for r in decisions)),
         costs=cost_summary, jobs=job_counts,
+        job_provenance=dict(cached_jobs=len(cached_jobs),new_jobs=len(new_jobs),unknown_jobs=len(unknown_jobs),
+                            cached_statuses=dict(Counter(r.get('status','unknown') for r in cached_jobs)),
+                            new_statuses=dict(Counter(r.get('status','unknown') for r in new_jobs)),
+                            reuse_event_records=sum(_kind(r) in {'job_reused','role_reused','cache_reused'} for r in events),
+                            unique_reused_jobs=len(_unique([r for r in events if _kind(r) in {'job_reused','cache_reused'}],
+                                lambda r: ('job',r.get('job',r.get('job_id'))) if r.get('job',r.get('job_id')) is not None else None))),
         checkpoints=dict(records=checkpoints, count=len(checkpoints),
                          pinned=sum(r.get('pinned') is True for r in checkpoints) if explicit_checkpoints else None),
         warnings=warnings,
