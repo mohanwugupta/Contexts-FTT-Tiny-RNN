@@ -6,9 +6,9 @@ from research_search.common import fingerprint, read
 from experiments.cloud_native_trial_v1.control import DEFAULT
 
 
-def restore_saved_rounds(root, current_round):
+def restore_saved_rounds(root, current_round, *,max_rounds=24):
     root=Path(root)
-    if type(current_round) is not int or not 1<=current_round<=24:
+    if type(max_rounds) is not int or not 1<=max_rounds<=300 or type(current_round) is not int or not 1<=current_round<=max_rounds:
         raise ValueError("Invalid saved round cursor")
     rotation=copy.deepcopy(DEFAULT)
     rotation["prior"]["cue_rotation"]=True

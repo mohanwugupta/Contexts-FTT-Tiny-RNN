@@ -57,3 +57,5 @@ Before new numerical work, declarative prediction specs are registered with hash
 The fixed single-field-from-DEFAULT grammar, linear activation, full P2/1920 priors, development-only scope and resource/isolation controls remain binding. This upgrade is not a controlled scientific demonstration that four agents outperform two. Its immediate goals are better evidence delivery, actionable diagnostics and testable predictions. See DELIBERATION.md, SAVED_DIAGNOSTICS.md and QUESTION_LIFECYCLE.md for APIs and validation.
 
 [Upgraded workflow diagram](DELIBERATION_FLOW.svg). The admission ceiling counts registered candidates; independent pitches, revised proposals and raw recovery events are reported separately.
+
+Operational headroom v2: [owner-approved limits and recovery](HEADROOM_V2.md) raises prospective deliberation to300rounds,64000evidence characters and32000tokens reserved per call. Original global budget and deadline remain. Empty proposal pools warn and continue without paid empty-pool critique.

@@ -284,7 +284,8 @@ def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="delibe
     definition.update(per_call_reservation=24000,communication_enabled=True,
                       new_role_model="gpt-6.1-sol",new_role_thinking="medium",model_activation_policy="linear_only")
     if workflow=="deliberation":
-        definition.update(workflow_protocol="bounded-pool-v1",deliberation_start_round=1,proposal_pool_size=proposal_pool_size)
+        definition.update(workflow_protocol="bounded-pool-v1",deliberation_start_round=1,proposal_pool_size=proposal_pool_size,
+                          max_rounds=300,prompt_context_chars=64000,per_call_reservation=32000)
     write(root / "definition.json", definition, True)
     write(data / "budgets.json", LIMITS, True)
     store = Store(data, LIMITS)
@@ -434,6 +435,20 @@ def reuse_completed_role(root,store,label,role,context):
     return reply
 
 
+def execution_limits(definition):
+    """Versioned operational ceilings; scientific and global budgets stay fixed."""
+    rounds=definition.get("max_rounds",24)
+    chars=definition.get("prompt_context_chars",16000)
+    reservation=definition.get("per_call_reservation",19000)
+    if type(rounds) is not int or not 1<=rounds<=300:
+        raise ValueError("Registered round ceiling must be between1 and300")
+    if type(chars) is not int or chars not in (16000,64000):
+        raise ValueError("Unregistered prompt context allowance")
+    if type(reservation) is not int or reservation not in (19000,24000,32000):
+        raise ValueError("Unregistered per-call reservation")
+    return rounds,chars,reservation
+
+
 def call_role(root, definition, store, runtime, auth_path, round_number, role, context, deadline,label_override=None):
     label = label_override or "round-%02d-%s" % (round_number, role)
     if not re.fullmatch(r"round-%02d-[A-Za-z0-9_-]{1,100}"%round_number,label):
@@ -446,8 +461,7 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     state(root, status="running", round=round_number, phase=role)
     before, percent = quota_check(root, definition, store, runtime, auth, label+"-before", deadline)
     call_id = "role-" + uuid.uuid4().hex
-    reservation = definition.get("per_call_reservation",19000)
-    if reservation not in [19000,24000]:raise ValueError("Unregistered per-call reservation")
+    _,context_chars,reservation=execution_limits(definition)
     guidance=[]
     if definition.get("communication_enabled"):
         from .messaging import freeze_guidance
@@ -483,7 +497,7 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     if role.startswith("delib_"):
         from .deliberation import role_instructions
         prompt += "\nPhase-specific instructions take precedence for output/action scope:\n"+role_instructions(role)+"\n"
-        evidence=rich_context(context)
+        evidence=rich_context(context,max_chars=context_chars)
     else:evidence=bounded_context(context)
     prompt += json.dumps(clean(dict(DEFAULT=DEFAULT, registered_operators=registered_operators(),
         already_tested_or_screened_changes=tested,role=role,evidence=evidence,owner_messages=guidance)))
@@ -850,7 +864,11 @@ def validate_recovery(root):
     if "resume_round" in marker:
         cursor=marker["resume_round"]
         previous_state=read(predecessor/"state.json")
-        if type(cursor) is not int or not 1<=cursor<=24 or cursor!=previous_state.get("round"):
+        ceiling=execution_limits(read(root/"definition.json"))[0]
+        next_round=(cursor==previous_state.get("round",0)+1 and marker.get("resume_after_completed_round") is True
+                    and previous_state.get("status")=="completed"
+                    and previous_state.get("round")==execution_limits(read(predecessor/"definition.json"))[0])
+        if type(cursor) is not int or not 1<=cursor<=ceiling or (cursor!=previous_state.get("round") and not next_round):
             raise ValueError("Recovery cursor must match the preserved stopped round")
     if time.time()>=marker["inherited_deadline"]:
         raise ValueError("Original inherited48h deadline expired")
@@ -860,6 +878,7 @@ def validate_recovery(root):
 def run(out,auth_file,recover_authorized=False):
     root=Path(out).resolve()
     definition=read(root/"definition.json")
+    max_rounds,_,_=execution_limits(definition)
     if definition["version"]!="cloud-development-search-v1" or definition["limits"]!=LIMITS:
         raise ValueError("Campaign definition differs")
     migration=None
@@ -924,10 +943,10 @@ def run(out,auth_file,recover_authorized=False):
             resume_round=migration.get("resume_round",1) if migration else 1
             if resume_round>1:
                 from .continuation import restore_saved_rounds
-                restored=restore_saved_rounds(root,resume_round)
+                restored=restore_saved_rounds(root,resume_round,max_rounds=max_rounds)
                 history.extend(restored["history"])
                 seen.update(restored["seen"])
-            for round_number in range(resume_round,25):
+            for round_number in range(resume_round,max_rounds+1):
                 from .storage import measure_storage
                 measured=measure_storage(root)
                 if measured["stop_new_work"]:
@@ -1043,7 +1062,7 @@ def run(out,auth_file,recover_authorized=False):
                 if decision["decision"]=="stop":
                     break
             store.control("stopped")
-            state(root,status="completed",phase="stopped",totals=store.totals())
+            state(root,status="completed",phase="stopped",active_job=None,totals=store.totals())
         except BaseException as error:
             event(root,"stopped_on_error",dict(type=type(error).__name__,message=str(error)))
             store.control("stopped")

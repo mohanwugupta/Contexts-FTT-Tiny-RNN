@@ -43,7 +43,7 @@ def run_mocked_round(tmp_path,monkeypatch,quota_failure=False):
     auth=tmp_path/'auth.json';write(auth,{'auth_mode':'chatgpt','tokens':{'access_token':'synthetic_fixture_only'}})
     store=Store(root/'data',c.LIMITS);store.set('started',start);store.set('status','running');store.close()
     import experiments.cloud_development_search_v1.continuation as continuation
-    monkeypatch.setattr(continuation,'restore_saved_rounds',lambda *args:dict(history=[],seen=set()))
+    monkeypatch.setattr(continuation,'restore_saved_rounds',lambda *args,**kwargs:dict(history=[],seen=set()))
     seen=[]
     valid=proposal();valid['config']['model']['centered']=True
     def role(*args):

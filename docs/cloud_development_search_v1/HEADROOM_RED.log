@@ -1,0 +1,77 @@
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+___________ test_headroom_preserves_large_pool_and_negative_evidence ___________
+
+    def test_headroom_preserves_large_pool_and_negative_evidence():
+        value={'pool':[{'config':{'id':str(i)},'evidence':list(range(-900,900))} for i in range(4)]}
+        assert c.rich_context(value,max_chars=64000)==value
+>       assert c.execution_limits({'max_rounds':96,'prompt_context_chars':64000,'per_call_reservation':32000})==(96,64000,32000)
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'experiments.cloud_development_search_v1.controller' has no attribute 'execution_limits'
+
+tests/cloud_development_search_v1/test_headroom.py:10: AttributeError
+___________________ test_limits_reject_unapproved_rounds[0] ____________________
+
+value = 0
+
+    @pytest.mark.parametrize('value',[0,False,97,1.5])
+    def test_limits_reject_unapproved_rounds(value):
+>       with pytest.raises(ValueError): c.execution_limits({'max_rounds':value})
+                                        ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'experiments.cloud_development_search_v1.controller' has no attribute 'execution_limits'
+
+tests/cloud_development_search_v1/test_headroom.py:14: AttributeError
+_________________ test_limits_reject_unapproved_rounds[False] __________________
+
+value = False
+
+    @pytest.mark.parametrize('value',[0,False,97,1.5])
+    def test_limits_reject_unapproved_rounds(value):
+>       with pytest.raises(ValueError): c.execution_limits({'max_rounds':value})
+                                        ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'experiments.cloud_development_search_v1.controller' has no attribute 'execution_limits'
+
+tests/cloud_development_search_v1/test_headroom.py:14: AttributeError
+___________________ test_limits_reject_unapproved_rounds[97] ___________________
+
+value = 97
+
+    @pytest.mark.parametrize('value',[0,False,97,1.5])
+    def test_limits_reject_unapproved_rounds(value):
+>       with pytest.raises(ValueError): c.execution_limits({'max_rounds':value})
+                                        ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'experiments.cloud_development_search_v1.controller' has no attribute 'execution_limits'
+
+tests/cloud_development_search_v1/test_headroom.py:14: AttributeError
+__________________ test_limits_reject_unapproved_rounds[1.5] ___________________
+
+value = 1.5
+
+    @pytest.mark.parametrize('value',[0,False,97,1.5])
+    def test_limits_reject_unapproved_rounds(value):
+>       with pytest.raises(ValueError): c.execution_limits({'max_rounds':value})
+                                        ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'experiments.cloud_development_search_v1.controller' has no attribute 'execution_limits'
+
+tests/cloud_development_search_v1/test_headroom.py:14: AttributeError
+__________________________ test_resume_beyond_old_cap __________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-58/test_resume_beyond_old_cap0')
+
+    def test_resume_beyond_old_cap(tmp_path):
+        for n in range(1,25):
+            d=tmp_path/'rounds'/f'{n:02}';d.mkdir(parents=True)
+            (d/'CONTINUATION.json').write_text(json.dumps({'history_entry':{'round':n,'status':'selection_unavailable'},'seen_configs':[]}))
+>       assert len(restore_saved_rounds(tmp_path,25,max_rounds=96)['history'])==24
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: restore_saved_rounds() got an unexpected keyword argument 'max_rounds'
+
+tests/cloud_development_search_v1/test_headroom.py:20: TypeError
+=========================== short test summary info ============================
+FAILED tests/cloud_development_search_v1/test_headroom.py::test_headroom_preserves_large_pool_and_negative_evidence
+FAILED tests/cloud_development_search_v1/test_headroom.py::test_limits_reject_unapproved_rounds[0]
+FAILED tests/cloud_development_search_v1/test_headroom.py::test_limits_reject_unapproved_rounds[False]
+FAILED tests/cloud_development_search_v1/test_headroom.py::test_limits_reject_unapproved_rounds[97]
+FAILED tests/cloud_development_search_v1/test_headroom.py::test_limits_reject_unapproved_rounds[1.5]
+FAILED tests/cloud_development_search_v1/test_headroom.py::test_resume_beyond_old_cap
+6 failed in 0.07s

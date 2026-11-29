@@ -253,6 +253,12 @@ class ProtocolTests(unittest.TestCase):
         request=dict(kind='checkpoint_metrics',candidate_id='matched-control',update=330,cue='Mixed-average')
         jsonschema.validate([request],d._requests_schema())
 
-
-if __name__ == '__main__':
-    unittest.main()
+    def test_empty_pool_warns_and_skips_unnecessary_calls_without_stopping(self):
+        from research_search.common import fingerprint
+        with tempfile.TemporaryDirectory() as temp:
+            callbacks,calls,evaluations,_=self.setup_round(Path(temp))
+            out=self.run_protocol(Path(temp),callbacks,seen={fingerprint(proposal(i)['config']) for i in range(4)})
+            self.assertEqual(out['history_entry']['status'],'empty_pool_warning')
+            self.assertFalse(out['stop'])
+            self.assertEqual(len(calls),5)
+            self.assertFalse(evaluations)

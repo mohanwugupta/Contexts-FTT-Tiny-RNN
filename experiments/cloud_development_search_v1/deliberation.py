@@ -109,6 +109,9 @@ def _history_summary(history):
     result = {}
     for index, entry in enumerate(history):
         packed = {key:short(entry[key]) for key in ('round','status','mechanism_status') if key in entry}
+        if entry.get('issues'):
+            packed['warnings']={role:{k:short(value[k],120) for k in ('status','reason') if k in value}
+                                for role,value in entry['issues'].items() if isinstance(value,dict)}
         proposal = entry.get('proposal')
         if isinstance(proposal,dict):
             packed['proposal'] = {k:short(proposal[k],120) for k in ('id','hypothesis') if k in proposal}
@@ -290,6 +293,12 @@ def run_round(root, definition, store, runtime, auth_path, round_number, history
         write(backlog_path, dict(protocol='bounded-pool-v1', proposals=records))
         return records
     backlog = save_backlog(pitches)
+    if not pitches:
+        # Ordinary proposal roadblocks become feedback, not a stop or more
+        # paid critique of an empty pool. The next round receives this warning.
+        record('deliberation_warning','pool',status='empty_pool',
+               instruction='No eligible proposals. Adjust proposals using saved issues next round; do not retry attempted calls.')
+        return finish('empty_pool_warning')
     # Pool phases focus on proposals and queried evidence. The initial source
     # packet remains available through its immutable input identity; avoid
     # repeating it alongside a full focused diagnostic batch.

@@ -1,0 +1,217 @@
+........................................................................ [ 37%]
+..........FF............................................................ [ 74%]
+..................................................                       [100%]
+=================================== FAILURES ===================================
+____ test_resume_cursor_keeps_valid_peer_and_coordinator_repairs_selection _____
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-61/test_resume_cursor_keeps_valid0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f9fba8152e0>
+
+    def test_resume_cursor_keeps_valid_peer_and_coordinator_repairs_selection(tmp_path,monkeypatch):
+        root,auth,seen,evaluated=run_mocked_round(tmp_path,monkeypatch)
+>       result=c.run(root,auth,recover_authorized=True)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/cloud_development_search_v1/test_resilient_cycle.py:76: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+out = PosixPath('/tmp/pytest-of-agent/pytest-61/test_resume_cursor_keeps_valid0/new')
+auth_file = PosixPath('/tmp/pytest-of-agent/pytest-61/test_resume_cursor_keeps_valid0/auth.json')
+recover_authorized = True
+
+    def run(out,auth_file,recover_authorized=False):
+        root=Path(out).resolve()
+        definition=read(root/"definition.json")
+        max_rounds,_,_=execution_limits(definition)
+        if definition["version"]!="cloud-development-search-v1" or definition["limits"]!=LIMITS:
+            raise ValueError("Campaign definition differs")
+        migration=None
+        if (root/"MIGRATION.json").exists():
+            if not recover_authorized:
+                raise ValueError("Recovery requires explicit --recover-authorized")
+            migration=validate_recovery(root)
+        elif recover_authorized:
+            raise ValueError("No authorized recovery marker")
+        runtime=read(definition["runtime"])
+        if sha(definition["runtime"])!=definition["runtime_sha256"]:
+            raise ValueError("Runtime changed")
+        for name,digest in definition["controller_hashes"].items():
+            if sha(ROOT/name)!=digest:
+                raise ValueError("Prepared controller code changed "+name)
+        auth_path=Path(auth_file).resolve()
+        auth_bytes(auth_path.read_bytes())
+        original_injected_auth=Path("/home/agent/.codex/auth.json")
+        auth_hash=sha(original_injected_auth) if original_injected_auth.exists() else None
+        store=Store(root/"data",LIMITS)
+        deadline=store.get("started")+LIMITS["wall_seconds"]
+        if migration and (store.get("started")!=migration["inherited_started"] or deadline!=migration["inherited_deadline"]):
+            store.close()
+            raise ValueError("Recovery ledger clock differs from original")
+        heartbeat_stop=threading.Event()
+        def heartbeat():
+            while not heartbeat_stop.wait(20):
+                write(root/"HEARTBEAT.json",dict(at=time.time(),pid=os.getpid(),deadline=deadline))
+                if definition.get("communication_enabled"):
+                    try:
+                        from .messaging import write_progress_report
+                        write_progress_report(root)
+                    except Exception as error:
+                        write(root/"INTERIM_REPORT_ERROR.json",dict(at=time.time(),type=type(error).__name__))
+        heartbeat_thread=threading.Thread(target=heartbeat,daemon=True)
+        heartbeat_thread.start()
+        with worker_lock(root/"dispatcher"):
+            try:
+                current_state=read(root/"state.json")
+                if current_state.get("status") not in ["ready","running"]:
+                    if not migration or store.get("status")!="running":
+                        raise RuntimeError("Run is terminal or requires explicit adjudication")
+                if migration:
+                    event(root,"authorized_recovery_started",dict(
+                        inherited_started=migration["inherited_started"],
+                        inherited_deadline=migration["inherited_deadline"],
+                        predecessor=migration["predecessor"],
+                        new_role_model=definition.get("new_role_model"),
+                        new_role_thinking=definition.get("new_role_thinking")))
+                    state(root,status="running",phase="recovering_saved_work",error=None)
+                seen=set()
+                history=[dict(status="completed_background_inconclusive",
+                    hypothesis="prior-cue-coverage",intervention="prior.cue_rotation false versus true",
+                    independent_seeds=2,tasks_per_seed=4,prior_episodes=1920,
+                    competence_passed=dict(control=0,candidate=0),joint_four_outcome=dict(control=0,candidate=0),
+                    evidence="Published native trial at94e68ca; exact unchanged defaults/fullP2; do not propose cue_rotation again",
+                    mechanism_status="inconclusive; inadequate background competence",
+                    source_files={n:sha(ROOT/"artifacts/cloud-native-trial-v1"/n) for n in ["RESULT.json","background_competence.json"]})]
+                tested_rotation=copy.deepcopy(DEFAULT)
+                tested_rotation["prior"]["cue_rotation"]=True
+                seen.add(fingerprint(tested_rotation))
+                resume_round=migration.get("resume_round",1) if migration else 1
+                if resume_round>1:
+                    from .continuation import restore_saved_rounds
+>                   restored=restore_saved_rounds(root,resume_round,max_rounds=max_rounds)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                   TypeError: run_mocked_round.<locals>.<lambda>() got an unexpected keyword argument 'max_rounds'
+
+experiments/cloud_development_search_v1/controller.py:945: TypeError
+________ test_accounting_error_is_not_misclassified_as_proposal_failure ________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-61/test_accounting_error_is_not_m0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f9fbb86c140>
+
+    def test_accounting_error_is_not_misclassified_as_proposal_failure(tmp_path,monkeypatch):
+        import pytest
+        root,auth,seen,evaluated=run_mocked_round(tmp_path,monkeypatch,quota_failure=True)
+>       with pytest.raises(ValueError,match='unknown quota'):c.run(root,auth,recover_authorized=True)
+                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/cloud_development_search_v1/test_resilient_cycle.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+out = PosixPath('/tmp/pytest-of-agent/pytest-61/test_accounting_error_is_not_m0/new')
+auth_file = PosixPath('/tmp/pytest-of-agent/pytest-61/test_accounting_error_is_not_m0/auth.json')
+recover_authorized = True
+
+    def run(out,auth_file,recover_authorized=False):
+        root=Path(out).resolve()
+        definition=read(root/"definition.json")
+        max_rounds,_,_=execution_limits(definition)
+        if definition["version"]!="cloud-development-search-v1" or definition["limits"]!=LIMITS:
+            raise ValueError("Campaign definition differs")
+        migration=None
+        if (root/"MIGRATION.json").exists():
+            if not recover_authorized:
+                raise ValueError("Recovery requires explicit --recover-authorized")
+            migration=validate_recovery(root)
+        elif recover_authorized:
+            raise ValueError("No authorized recovery marker")
+        runtime=read(definition["runtime"])
+        if sha(definition["runtime"])!=definition["runtime_sha256"]:
+            raise ValueError("Runtime changed")
+        for name,digest in definition["controller_hashes"].items():
+            if sha(ROOT/name)!=digest:
+                raise ValueError("Prepared controller code changed "+name)
+        auth_path=Path(auth_file).resolve()
+        auth_bytes(auth_path.read_bytes())
+        original_injected_auth=Path("/home/agent/.codex/auth.json")
+        auth_hash=sha(original_injected_auth) if original_injected_auth.exists() else None
+        store=Store(root/"data",LIMITS)
+        deadline=store.get("started")+LIMITS["wall_seconds"]
+        if migration and (store.get("started")!=migration["inherited_started"] or deadline!=migration["inherited_deadline"]):
+            store.close()
+            raise ValueError("Recovery ledger clock differs from original")
+        heartbeat_stop=threading.Event()
+        def heartbeat():
+            while not heartbeat_stop.wait(20):
+                write(root/"HEARTBEAT.json",dict(at=time.time(),pid=os.getpid(),deadline=deadline))
+                if definition.get("communication_enabled"):
+                    try:
+                        from .messaging import write_progress_report
+                        write_progress_report(root)
+                    except Exception as error:
+                        write(root/"INTERIM_REPORT_ERROR.json",dict(at=time.time(),type=type(error).__name__))
+        heartbeat_thread=threading.Thread(target=heartbeat,daemon=True)
+        heartbeat_thread.start()
+        with worker_lock(root/"dispatcher"):
+            try:
+                current_state=read(root/"state.json")
+                if current_state.get("status") not in ["ready","running"]:
+                    if not migration or store.get("status")!="running":
+                        raise RuntimeError("Run is terminal or requires explicit adjudication")
+                if migration:
+                    event(root,"authorized_recovery_started",dict(
+                        inherited_started=migration["inherited_started"],
+                        inherited_deadline=migration["inherited_deadline"],
+                        predecessor=migration["predecessor"],
+                        new_role_model=definition.get("new_role_model"),
+                        new_role_thinking=definition.get("new_role_thinking")))
+                    state(root,status="running",phase="recovering_saved_work",error=None)
+                seen=set()
+                history=[dict(status="completed_background_inconclusive",
+                    hypothesis="prior-cue-coverage",intervention="prior.cue_rotation false versus true",
+                    independent_seeds=2,tasks_per_seed=4,prior_episodes=1920,
+                    competence_passed=dict(control=0,candidate=0),joint_four_outcome=dict(control=0,candidate=0),
+                    evidence="Published native trial at94e68ca; exact unchanged defaults/fullP2; do not propose cue_rotation again",
+                    mechanism_status="inconclusive; inadequate background competence",
+                    source_files={n:sha(ROOT/"artifacts/cloud-native-trial-v1"/n) for n in ["RESULT.json","background_competence.json"]})]
+                tested_rotation=copy.deepcopy(DEFAULT)
+                tested_rotation["prior"]["cue_rotation"]=True
+                seen.add(fingerprint(tested_rotation))
+                resume_round=migration.get("resume_round",1) if migration else 1
+                if resume_round>1:
+                    from .continuation import restore_saved_rounds
+>                   restored=restore_saved_rounds(root,resume_round,max_rounds=max_rounds)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                   TypeError: run_mocked_round.<locals>.<lambda>() got an unexpected keyword argument 'max_rounds'
+
+experiments/cloud_development_search_v1/controller.py:945: TypeError
+=============================== warnings summary ===============================
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+  /workspace/.contexts-ftt-tiny-rnn-venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:64: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+    prop = Group((name + Suppress("=") + comma_separated(value)) | oneOf(_CONSTANTS))
+
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+  /workspace/.contexts-ftt-tiny-rnn-venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+    parse = parser.parseString(pattern)
+
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+  /workspace/.contexts-ftt-tiny-rnn-venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89: PyparsingDeprecationWarning: 'resetCache' deprecated - use 'reset_cache'
+    parser.resetCache()
+
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+  /workspace/.contexts-ftt-tiny-rnn-venv/lib/python3.12/site-packages/matplotlib/_mathtext.py:45: PyparsingDeprecationWarning: 'enablePackrat' deprecated - use 'enable_packrat'
+    ParserElement.enablePackrat()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cloud_development_search_v1/test_resilient_cycle.py::test_resume_cursor_keeps_valid_peer_and_coordinator_repairs_selection
+FAILED tests/cloud_development_search_v1/test_resilient_cycle.py::test_accounting_error_is_not_misclassified_as_proposal_failure
+2 failed, 192 passed, 14 warnings in 18.97s
