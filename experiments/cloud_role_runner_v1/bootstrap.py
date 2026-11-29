@@ -2,11 +2,35 @@
 import base64,ctypes,errno,io,json,os,platform,resource,selectors,signal,socket,subprocess,sys,threading,time
 from pathlib import Path
 sys.path.insert(0,'/runtime')
-try:from contract import auth_bytes,codex_argv,redact,save,FIXTURE_MODES
-except ImportError:from .contract import auth_bytes,codex_argv,redact,save,FIXTURE_MODES
+try:from contract import auth_bytes,codex_argv,redact,save,FIXTURE_MODES,PROMPT_MAX_BYTES
+except ImportError:from .contract import auth_bytes,codex_argv,redact,save,FIXTURE_MODES,PROMPT_MAX_BYTES
 try:from preflight import PreflightSession,PreflightError,private_home,redaction_credentials,fixture_rpc
 except ImportError:from .preflight import PreflightSession,PreflightError,private_home,redaction_credentials,fixture_rpc
 RULES={'fork':57,'vfork':58,'clone':56,'clone3':435}
+_auth_for_redaction=b'{}'
+_child_start_requested=False
+
+def read_prompt(stream):
+ payload=stream.read(PROMPT_MAX_BYTES+1)
+ if len(payload)>PROMPT_MAX_BYTES:raise ValueError('Complete prompt exceeds transport byte bound; no model started')
+ return payload
+
+def startup_guard(entry,out=Path('/work')):
+ """Retain failures that occur before the normal process receipt exists."""
+ began=time.monotonic();cpu=time.process_time()
+ try:return entry()
+ except Exception as error:
+  try:message=redact(str(error),_auth_for_redaction)
+  except Exception:message='Startup exception; credential-bearing detail withheld'
+  out=Path(out)
+  if not (out/'PROCESS.json').exists():
+   save(out/'PROCESS.json',dict(returncode=3,timed_out=False,CPU_seconds=None if _child_start_requested else time.process_time()-cpu,
+        wall_seconds=time.monotonic()-began,failure_stage='startup',error_type=type(error).__name__,
+        no_model_started=not _child_start_requested,reason=message))
+  (out/'events.jsonl').touch(mode=0o600,exist_ok=True)
+  with (out/'stderr.log').open('a') as stream:stream.write(type(error).__name__+': '+message+'\n')
+  (out/'stderr.log').chmod(0o600)
+  raise SystemExit(3)
 
 def restrict_processes():
  if platform.machine()!='x86_64':raise RuntimeError('Reviewed x86_64 filter required')
@@ -73,6 +97,9 @@ def child(mode,proxy,synthetic):
  proof(proxy,synthetic)
  if synthetic:
   if mode in ['fixture_preflight','fixture_preflight_error']:return fixture_rpc(mode=='fixture_preflight_error')
+  # Match the live CLI's stdin consumption, including prompts larger than a
+  # pipe buffer, before the deterministic fixture exits.
+  sys.stdin.buffer.read(PROMPT_MAX_BYTES+1)
   print(json.dumps(dict(type='turn.started')))
   print(json.dumps(dict(type='item.completed',item=dict(type='agent_message',text='{"ok":true}'))))
   print(json.dumps(dict(type='turn.completed',usage=dict(input_tokens=100,output_tokens=20,cached_input_tokens=80))))
@@ -83,22 +110,25 @@ def child(mode,proxy,synthetic):
 
 
 def main():
+ global _auth_for_redaction,_child_start_requested
  if len(sys.argv)>1 and sys.argv[1]=='child':return child(sys.argv[2],sys.argv[3],sys.argv[4]=='fixture')
  frame=read_frame();mode=frame['mode'];synthetic=mode in FIXTURE_MODES;proxy=frame['proxy'];auth=base64.b64decode(frame.get('auth','')) if not synthetic else b'{}'
+ _auth_for_redaction=auth
  if not synthetic:auth_bytes(auth)
+ # Validate the complete remaining prompt before creating the CLI child.
+ payload=read_prompt(sys.stdin.buffer) if mode not in ['quota','preflight','fixture_preflight','fixture_preflight_error'] else None
  os.environ.clear();os.environ.update(PATH='/usr/local/bin:/usr/bin:/bin',HOME='/run/private',CODEX_HOME='/run/private/codex',CODEX_SQLITE_HOME='/tmp/state',TMPDIR='/tmp',LANG='C.UTF-8',HTTP_PROXY='http://'+proxy+':3128',HTTPS_PROXY='http://'+proxy+':3128',NO_PROXY=frame.get('no_proxy',''),SSL_CERT_FILE='/runtime/ca.pem',REQUESTS_CA_BUNDLE='/runtime/ca.pem',RUST_LOG='error')
  home=private_home(os.environ['CODEX_HOME'],None if synthetic else auth)
  start=time.monotonic();cpu=time.process_time();before=resource.getrusage(resource.RUSAGE_CHILDREN);cap=frame['cpu_seconds']
  def limits():resource.setrlimit(resource.RLIMIT_CPU,(cap,cap));restrict_processes()
  argv=[sys.executable,'-I','-B','/runtime/bootstrap.py','child',mode,proxy,'fixture' if synthetic else 'live']
+ _child_start_requested=True
  p=subprocess.Popen(argv,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True,preexec_fn=limits)
  # Frame is consumed with unbuffered os.read: all remaining stdin belongs to CLI.
  session=PreflightSession('preflight' if mode.startswith('fixture_preflight') else mode) if mode in ['quota','preflight','fixture_preflight','fixture_preflight_error'] else None
  if session:
   # Fixed read-only RPC sequence; no turn, thread, purchase or credit method.
   payload=(json.dumps(session.initial())+'\n').encode()
- else:payload=sys.stdin.buffer.read(65537)
- if len(payload)>65536:raise ValueError('Prompt bound')
  sel=selectors.DefaultSelector();sel.register(p.stdout,selectors.EVENT_READ);sel.register(p.stderr,selectors.EVENT_READ);out=bytearray();err=bytearray();timed=False;protocol_error=None
  try:
   p.stdin.write(payload);p.stdin.flush()
@@ -136,4 +166,4 @@ def main():
  (Path('/work')/'events.jsonl').write_text(redact(out.decode(errors='replace'),masks));(Path('/work')/'stderr.log').write_text(redact(err.decode(errors='replace'),masks))
  print(json.dumps(r))
  if r['returncode'] or timed:raise SystemExit(3)
-if __name__=='__main__':main()
+if __name__=='__main__':startup_guard(main)

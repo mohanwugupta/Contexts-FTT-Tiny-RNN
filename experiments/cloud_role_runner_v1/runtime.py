@@ -1,7 +1,7 @@
 """Prepare pins/source only. No authentication read or network/model call."""
 import json,os,shutil,ssl
 from pathlib import Path
-from .contract import sha,save
+from .contract import sha,save,PROMPT_MAX_BYTES
 from .docker import IMAGE,SOCKETS,proxy_environment_sha
 from .preflight import CONTRACT
 HERE=Path(__file__).resolve().parent
@@ -42,4 +42,5 @@ def prepare(out,image,codex=None,ca=None,socket=SOCKETS[0],synthetic=False):
  if binary:shutil.copyfile(binary,source/'codex');(source/'codex').chmod(0o555)
  value=dict(version='linux-role-runtime-v1',TLS_verification=True,CA_metadata=ca_metadata,directory=str(out),source=str(source),image=image,socket=socket,synthetic=synthetic,codex_path=str(binary) if binary else None,codex_sha256=sha(binary) if binary else None,launcher_path=str(entry) if entry else None,launcher_sha256=sha(entry) if entry else None,source_hashes={p.name:sha(p) for p in source.iterdir()},proxy_environment_sha=proxy_environment_sha(),live_usage_verified=False,parent_agent_isolation_certified=False,new_agent_calls=0)
  value['preflight_contract']=CONTRACT
+ value['prompt_max_bytes']=PROMPT_MAX_BYTES
  save(out/'RUNTIME.json',value);return value

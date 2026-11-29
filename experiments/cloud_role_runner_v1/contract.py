@@ -4,6 +4,7 @@ _parents=Path(__file__).resolve().parents
 ROOT=_parents[min(2,len(_parents)-1)]
 HOSTS={'chatgpt.com','auth.openai.com'}
 FIXTURE_MODES={'fixture','fixture_preflight','fixture_preflight_error'}
+PROMPT_MAX_BYTES=131072
 ROLES={'coordinator','architecture','learning','experience','initialization','critic','specialist_initialization','specialist_learning','coordinator_select','coordinator_review'}
 DISABLED=['multi_agent','multi_agent_v2','apps','plugins','hooks','browser_use','browser_use_external','browser_use_full_cdp_access','computer_use','image_generation','in_app_browser','in_app_local_automation','shell_tool','unified_exec','workspace_dependencies','memories','skill_search','skill_mcp_dependency_install','remote_plugin','code_mode_host','code_mode','sleep_tool','view_image','unbounded_connection_retries']
 

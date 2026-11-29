@@ -391,6 +391,19 @@ def reuse_completed_role(root,store,label,role,context):
     attempt=root/"calls"/(label+"-exec")
     if not attempt.exists():
         return None
+    pre_model=[json.loads(line)['value'] for line in (root/'events.jsonl').read_text().splitlines()
+               if json.loads(line).get('kind')=='role_pre_model_rejected' and json.loads(line)['value'].get('label')==label] if (root/'events.jsonl').exists() else []
+    if pre_model:
+        if len(pre_model)!=1:raise RuntimeError('Ambiguous pre-model rejection')
+        saved=pre_model[0];receipt=read(attempt/'RECEIPT.json');request=read(root/'calls'/(label+'-request.json'))
+        row=store.db.execute('SELECT * FROM calls WHERE id=?',(saved['call_id'],)).fetchone()
+        cpu=store.db.execute('SELECT status FROM cpu WHERE id=?',(saved['cpu_id'],)).fetchone()
+        if (not row or row['status']!='reconciled' or row['total']!=0 or not cpu or cpu['status']!='reconciled'
+            or receipt.get('startup_rejected') is not True or receipt.get('process',{}).get('no_model_started') is not True
+            or receipt.get('resources_removed') is not True or receipt.get('effective_configuration_verified') is not True
+            or request['role']!=role or request['context']!=clean(context) or request['schema']!=role_schema(role)):
+            raise RuntimeError('Saved pre-model rejection evidence differs')
+        raise RecoverableRoleError('Saved pre-model startup rejection; no retry at '+label)
     rejected=[json.loads(line)["value"] for line in (root/"events.jsonl").read_text().splitlines()
               if json.loads(line).get("kind")=="role_output_rejected" and json.loads(line)["value"].get("label")==label] if (root/"events.jsonl").exists() else []
     if rejected:
@@ -449,10 +462,35 @@ def execution_limits(definition):
     return rounds,chars,reservation
 
 
+def validate_complete_prompt(prompt,runtime):
+    cap=runtime.get("prompt_max_bytes",65536)
+    if len(prompt.encode())>cap:
+        raise RecoverableRoleError("Complete prompt exceeds transport allowance; no model call dispatched. Shorten narrative or request focused saved evidence next round.")
+
+
+def quarantine_saved_role(root,definition,store,label):
+    hold=definition.get("quarantined_roles",{}).get(label)
+    if hold is None:return False
+    marker=read(root/"MIGRATION.json")
+    if marker.get("owner_authorized") is not True or marker.get("quarantined_roles",{}).get(label)!=hold:
+        raise RuntimeError("Saved role quarantine lacks explicit recovery authorization")
+    relative="calls/"+label+"-exec/RECEIPT.json"
+    if sha(root/relative)!=hold['receipt_sha256'] or marker['predecessor_hashes'].get(relative)!=hold['receipt_sha256']:
+        raise RuntimeError("Saved role quarantine receipt changed")
+    row=store.db.execute("SELECT * FROM calls WHERE id=?",(hold['call_id'],)).fetchone()
+    cpu=store.db.execute("SELECT * FROM cpu WHERE id=?",(hold['cpu_id'],)).fetchone()
+    if (not row or row['status']!='unknown' or row['total'] is not None or row['reserved']!=hold['reserved_tokens']
+        or not cpu or cpu['status']!='reserved' or cpu['actual'] is not None or cpu['reserved']!=hold['reserved_cpu_seconds']):
+        raise RuntimeError("Saved unknown usage holds changed")
+    return True
+
+
 def call_role(root, definition, store, runtime, auth_path, round_number, role, context, deadline,label_override=None):
     label = label_override or "round-%02d-%s" % (round_number, role)
     if not re.fullmatch(r"round-%02d-[A-Za-z0-9_-]{1,100}"%round_number,label):
         raise ValueError("Invalid registered role phase label")
+    if quarantine_saved_role(root,definition,store,label):
+        raise RecoverableRoleError("Saved startup failure quarantined without retry; actual usage remains unknown and full token/CPU reservations remain held. Continue with other eligible proposals.")
     cached=reuse_completed_role(root,store,label,role,context)
     if cached is not None:
         return cached
@@ -501,6 +539,7 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     else:evidence=bounded_context(context)
     prompt += json.dumps(clean(dict(DEFAULT=DEFAULT, registered_operators=registered_operators(),
         already_tested_or_screened_changes=tested,role=role,evidence=evidence,owner_messages=guidance)))
+    validate_complete_prompt(prompt,runtime)
     write(root/"calls"/(label+"-request.json"),dict(role=role,context=context,schema=schema,prompt=prompt,message_ids=[m["id"] for m in guidance]),True)
     store.reserve_call(call_id, "pilot_agent", reservation, False)
     cpu_id="model-"+uuid.uuid4().hex
@@ -515,6 +554,16 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     host_cpu=time.process_time()-host_start+children_end.ru_utime+children_end.ru_stime-children_start.ru_utime-children_start.ru_stime
     if result.get("CPU_seconds") is not None and result.get("relay_CPU_seconds") is not None:
         store.reconcile_cpu(cpu_id,host_cpu+result["CPU_seconds"]+result["relay_CPU_seconds"])
+    if (result.get('startup_rejected') is True and result.get('process',{}).get('no_model_started') is True
+        and result.get('effective_configuration_verified') is True and result.get('resources_removed') is True
+        and result.get('CPU_seconds') is not None and result.get('relay_CPU_seconds') is not None
+        and not result.get('timed_out') and not result.get('cancelled') and store.get('status')=='running'
+        and time.time()<deadline and not (root/'STOP_REQUESTED').exists()):
+        zero=dict(input_tokens=0,cached_input_tokens=0,output_tokens=0)
+        store.reconcile_call(call_id,zero)
+        event(root,'role_pre_model_rejected',dict(label=label,call_id=call_id,cpu_id=cpu_id,usage=zero,
+              reason=result.get('reason','Startup rejected before model dispatch'),new_model_call=False))
+        raise RecoverableRoleError('Startup rejected before model dispatch; recorded zero model usage, no retry at '+label)
     events = [json.loads(line) for line in result.get("stdout","").splitlines() if line.startswith("{")]
     checked = assess(events, result.get("returncode",1),reservation,result.get("timed_out",False))
     actual = checked.get("usage")

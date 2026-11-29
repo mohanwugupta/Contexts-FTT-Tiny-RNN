@@ -6,6 +6,16 @@ from .timing import OperationClock,SETUP_SECONDS
 SOCKETS=['/var/run/docker.sock','/run/codex-docker/docker.sock']
 IMAGE=re.compile(r'sha256:[a-f0-9]{64}')
 
+def capture_streams(out,stdout,stderr,auth):
+ """Private sanitized launch streams survive missing wrapper receipts."""
+ for name,value in [('LAUNCH_STDOUT.log',stdout),('LAUNCH_STDERR.log',stderr)]:
+  text=value.decode(errors='replace') if isinstance(value,bytes) else str(value)
+  text=redact(text,auth)
+  text=re.sub(r'(https?://)[^\s/@]+(?::[^\s/@]*)?@',r'\1[REDACTED]@',text)
+  path=Path(out)/name
+  with path.open('w') as stream:
+   path.chmod(0o600);stream.write(text)
+
 def frame(value):
  b=json.dumps(value,separators=(',',':')).encode()
  if len(b)>131072:raise ValueError('Private input frame too large')
@@ -49,6 +59,8 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
  out=Path(out).absolute()
  if out.exists() or out.is_symlink() or any(p.is_symlink() for p in out.parents):raise ValueError('New canonical attempt path required; no retry')
  validate_mode(runtime,mode)
+ if len(prompt.encode())>runtime.get('prompt_max_bytes',65536):
+  raise ValueError('Complete prompt exceeds transport byte bound; no model started')
  cpu_limit=None if cpu_seconds is None else int(cpu_seconds)//4
  if cpu_limit is not None and cpu_limit<1:raise ValueError('CPU allocation too small')
  for name,h in runtime['source_hashes'].items():
@@ -56,6 +68,7 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
  if runtime['socket'] not in SOCKETS or not IMAGE.fullmatch(runtime['image']):raise ValueError('Wrong daemon/image')
  if runtime.get('proxy_environment_sha')!=proxy_environment_sha():raise ValueError('Managed proxy environment changed; prepare a new runtime for review')
  out.mkdir(parents=True,mode=0o700);out=out.resolve();job=out/'stage';job.mkdir(mode=0o755)
+ capture_streams(out,b'',b'',auth)
  shutil.copytree(runtime['source'],job/'source');(job/'request').mkdir();save(job/'request/schema.json',schema)
  for p in [job,job/'source',job/'request']:p.chmod(0o755)
  for name in ['output','relay']:(job/name).mkdir(mode=0o777);(job/name).chmod(0o777)
@@ -111,7 +124,7 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
   role_args=[*docker,'start','--attach','--interactive',role];role_began=time.monotonic()
   role_entry=dict(command=role_args,phase='execution',started_after_seconds=role_began-start,timeout=value['wall_seconds']);calls.append(role_entry);receipt['role_start_requested']=True
   proc=subprocess.Popen(role_args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
-  timed=False;cancelled=False;first=True
+  timed=False;cancelled=False;first=True;stdout=b'';stderr=b''
   try:
    while True:
     try:left=clock.execution_remaining()
@@ -121,10 +134,15 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
     except subprocess.TimeoutExpired:first=False
    if timed or cancelled:call([*docker,'kill',role],check=False,cleanup=True);proc.kill();stdout,stderr=proc.communicate()
   finally:
-   if proc.poll() is None:proc.kill();proc.wait(timeout=3)
+   if proc.poll() is None:
+    proc.kill();stdout,stderr=proc.communicate(timeout=3)
+   capture_streams(out,stdout,stderr,auth)
    role_entry.update(wall_seconds=time.monotonic()-role_began,returncode=proc.returncode,timed_out=timed,cancelled=cancelled)
   receipt.update(returncode=proc.returncode,timed_out=timed,cancelled=cancelled,effective_configuration_verified=True,image=runtime['image'])
   process=json.loads((job/'output/PROCESS.json').read_text());receipt.update(CPU_seconds=process['CPU_seconds'],process=process)
+  if process.get('no_model_started') is True:
+   receipt.update(startup_rejected=True,no_model_started=True)
+   raise RuntimeError('Startup rejected before model dispatch: '+process.get('reason','unknown startup error'))
   proof=json.loads((job/'output/ISOLATION.json').read_text());receipt['isolation']=proof
   if process['returncode'] or process['timed_out'] or proof['passed'] is not True:raise RuntimeError('CLI, resource guard or actual role restrictions failed')
   receipt.update(passed=not timed and not cancelled,CPU_seconds=process['CPU_seconds'],process=process,isolation=proof,stdout=redact((job/'output/events.jsonl').read_text(),auth),stderr=redact((job/'output/stderr.log').read_text(),auth))
