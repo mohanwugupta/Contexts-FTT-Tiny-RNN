@@ -1,0 +1,22 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_completed_phase_reference_identity_survives_migration __________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-64/test_completed_phase_reference0')
+
+    def test_completed_phase_reference_identity_survives_migration(tmp_path):
+        old=tmp_path/'old';new=tmp_path/'new'
+        for root in [old,new]:
+            folder=root/'rounds/26';folder.mkdir(parents=True)
+            write(folder/'DELIBERATION_INPUT.json',{'frozen':'input'})
+            write(folder/'INITIAL_DIAGNOSTICS.json',[])
+        hashes={str(p.relative_to(old)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (old/'rounds/26').iterdir()}
+        write(new/'MIGRATION.json',dict(version='cloud-development-recovery-v1',owner_authorized=True,predecessor=str(old),resume_round=26,predecessor_hashes=hashes))
+>       assert d.frozen_reference_folder(new,26)==old/'rounds/26'
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'experiments.cloud_development_search_v1.deliberation' has no attribute 'frozen_reference_folder'
+
+tests/cloud_development_search_v1/test_frozen_references.py:14: AttributeError
+=========================== short test summary info ============================
+FAILED tests/cloud_development_search_v1/test_frozen_references.py::test_completed_phase_reference_identity_survives_migration
+1 failed in 0.04s

@@ -59,3 +59,5 @@ The fixed single-field-from-DEFAULT grammar, linear activation, full P2/1920 pri
 [Upgraded workflow diagram](DELIBERATION_FLOW.svg). The admission ceiling counts registered candidates; independent pitches, revised proposals and raw recovery events are reported separately.
 
 Operational headroom v2: [owner-approved limits and recovery](HEADROOM_V2.md) raises prospective deliberation to300rounds,64000evidence characters and32000tokens reserved per call. Original global budget and deadline remain. Empty proposal pools warn and continue without paid empty-pool critique.
+
+[Percentage usage v3](PERCENTAGE_USAGE_V3.md): owner-approved95%weekly ceiling/93%dispatch; aggregate model-token cap removed. All actual usage is retained. Original deadline and numerical resource/isolation guards remain.

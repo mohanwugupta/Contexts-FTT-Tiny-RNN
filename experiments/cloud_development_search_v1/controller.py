@@ -898,7 +898,8 @@ def run(out,auth_file,recover_authorized=False):
     auth_bytes(auth_path.read_bytes())
     original_injected_auth=Path("/home/agent/.codex/auth.json")
     auth_hash=sha(original_injected_auth) if original_injected_auth.exists() else None
-    store=Store(root/"data",LIMITS)
+    from .percentage_budget import open_usage_store
+    store=open_usage_store(root/"data",definition)
     deadline=store.get("started")+LIMITS["wall_seconds"]
     if migration and (store.get("started")!=migration["inherited_started"] or deadline!=migration["inherited_deadline"]):
         store.close()

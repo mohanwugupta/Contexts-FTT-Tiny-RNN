@@ -133,6 +133,24 @@ def _history_summary(history):
     return result
 
 
+def frozen_reference_folder(root,round_number):
+    """Retain verified original prompt references during mid-round recovery."""
+    root=Path(root);folder=root/'rounds'/('%02d'%round_number)
+    marker=root/'MIGRATION.json'
+    if not marker.exists():return folder
+    migration=read(marker)
+    if migration.get('resume_round')!=round_number:return folder
+    prior=Path(migration['predecessor'])/'rounds'/('%02d'%round_number)
+    if not (prior/'DELIBERATION_INPUT.json').exists():return folder
+    if migration.get('owner_authorized') is not True or migration.get('version')!='cloud-development-recovery-v1':
+        raise ValueError('Invalid frozen reference migration')
+    for name in ('DELIBERATION_INPUT.json','INITIAL_DIAGNOSTICS.json'):
+        expected=migration.get('predecessor_hashes',{}).get('rounds/%02d/%s'%(round_number,name))
+        if not expected or not (folder/name).is_file() or not (prior/name).is_file() or sha(folder/name)!=expected or sha(prior/name)!=expected:
+            raise ValueError('Frozen phase reference changed')
+    return prior
+
+
 def run_round(root, definition, store, runtime, auth_path, round_number, history, seen, deadline, callbacks):
     """Run one bounded pool round; return history_entry without appending history.
 
@@ -208,6 +226,7 @@ def run_round(root, definition, store, runtime, auth_path, round_number, history
         write(inputs_path, base, True)
     if base.get('proposal_pool_size', pool_size) != pool_size:
         raise ValueError('Frozen proposal pool size changed')
+    reference_folder=frozen_reference_folder(root,round_number)
 
     def finish(status, selection=None, candidate=None, result=None, decision=None, assessment=None):
         entry = dict(round=round_number, status=status, issues=copy.deepcopy(issues))
@@ -305,7 +324,7 @@ def run_round(root, definition, store, runtime, auth_path, round_number, history
     pool_shared = dict(shared)
     if isinstance(diagnostic,list) and diagnostic:
         pool_shared.pop('diagnostic_packet', None)
-        pool_shared['initial_evidence_reference'] = dict(path=str(inputs_path), sha256=sha(inputs_path),
+        pool_shared['initial_evidence_reference'] = dict(path=str(reference_folder/'DELIBERATION_INPUT.json'), sha256=sha(inputs_path),
                                                         omission='Initial source packet saved; focused requested diagnostics supplied here')
     pool_shared.pop('backlog', None)
     pool_shared.pop('pi_state', None)
@@ -348,7 +367,7 @@ def run_round(root, definition, store, runtime, auth_path, round_number, history
                              prior_query_decision=selection, additional_diagnostics=additional)
         if isinstance(additional,list) and additional:
             final_context.pop('requested_diagnostics', None)
-        final_context['prior_diagnostics_reference'] = dict(path=str(folder/'INITIAL_DIAGNOSTICS.json'),
+        final_context['prior_diagnostics_reference'] = dict(path=str(reference_folder/'INITIAL_DIAGNOSTICS.json'),
                                                            sha256=sha(folder/'INITIAL_DIAGNOSTICS.json'), omission='Earlier batch saved; latest focused batch supplied here')
         selection = role('delib_pi_select_final', final_context)
     if not selection or selection.get('action') != 'select':
