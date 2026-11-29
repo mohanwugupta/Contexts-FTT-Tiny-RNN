@@ -190,7 +190,7 @@ def _request(e,request):
 
 def execute_requests(root,requests,round_number=None):
     if not isinstance(requests,list) or not 1<=len(requests)<=12:raise ValueError('One to twelve bounded requests required')
-    if round_number is not None and (type(round_number) is not int or not 1<=round_number<=24):raise ValueError('Invalid round number')
+    if round_number is not None and (type(round_number) is not int or not 1<=round_number<=300):raise ValueError('Invalid round number')
     e=Evidence(root)
     return [_request(e,r) for r in requests]
 
@@ -257,7 +257,7 @@ def compact_responses(root,responses,round_number=None,max_chars=6000):
     """
     if not isinstance(responses,list) or not 1<=len(responses)<=12:raise ValueError('One to twelve responses required')
     if type(max_chars) is not int or not 1000<=max_chars<=6000:raise ValueError('Compact batch budget must be 1000..6000 chars')
-    if round_number is not None and (type(round_number) is not int or not 1<=round_number<=24):raise ValueError('Invalid diagnostic round')
+    if round_number is not None and (type(round_number) is not int or not 1<=round_number<=300):raise ValueError('Invalid diagnostic round')
     e=Evidence(root);views=[]
     import os
     for response in responses:

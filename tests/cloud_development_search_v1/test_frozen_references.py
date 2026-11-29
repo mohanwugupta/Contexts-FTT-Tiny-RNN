@@ -45,3 +45,17 @@ def test_real_saved_phase_contexts_survive_midround_handoff(tmp_path):
     with pytest.raises(ReachedNumericalContinuation):
         d.run_round(new,{'proposal_pool_size':4},None,None,None,26,[],seen,float('inf'),callbacks)
     assert len(roles)>=8
+
+def test_repeated_midround_migrations_keep_original_reference(tmp_path):
+    import pytest
+    roots=[tmp_path/str(i) for i in range(3)]
+    for root in roots:
+        folder=root/'rounds/26';folder.mkdir(parents=True)
+        for name in ('DELIBERATION_INPUT.json','INITIAL_DIAGNOSTICS.json'):write(folder/name,{'original':True})
+    def marker(root,prior):
+        hashes={str(p.relative_to(prior)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (prior/'rounds/26').glob('*.json')}
+        write(root/'MIGRATION.json',dict(version='cloud-development-recovery-v1',owner_authorized=True,predecessor=str(prior),resume_round=26,predecessor_hashes=hashes))
+    marker(roots[1],roots[0]);marker(roots[2],roots[1])
+    assert d.frozen_reference_folder(roots[2],26)==roots[0]/'rounds/26'
+    marker(roots[0],roots[2])
+    with pytest.raises(ValueError,match='reference'):d.frozen_reference_folder(roots[2],26)

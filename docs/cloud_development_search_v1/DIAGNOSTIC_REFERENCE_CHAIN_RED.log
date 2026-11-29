@@ -1,0 +1,25 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_repeated_midround_migrations_keep_original_reference ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-67/test_repeated_midround_migrati0')
+
+    def test_repeated_midround_migrations_keep_original_reference(tmp_path):
+        import pytest
+        roots=[tmp_path/str(i) for i in range(3)]
+        for root in roots:
+            folder=root/'rounds/26';folder.mkdir(parents=True)
+            for name in ('DELIBERATION_INPUT.json','INITIAL_DIAGNOSTICS.json'):write(folder/name,{'original':True})
+        def marker(root,prior):
+            hashes={str(p.relative_to(prior)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (prior/'rounds/26').glob('*.json')}
+            write(root/'MIGRATION.json',dict(version='cloud-development-recovery-v1',owner_authorized=True,predecessor=str(prior),resume_round=26,predecessor_hashes=hashes))
+        marker(roots[1],roots[0]);marker(roots[2],roots[1])
+>       assert d.frozen_reference_folder(roots[2],26)==roots[0]/'rounds/26'
+E       AssertionError: assert PosixPath('/tmp/pytest-of-agent/pytest-67/test_repeated_midround_migrati0/1/rounds/26') == (PosixPath('/tmp/pytest-of-agent/pytest-67/test_repeated_midround_migrati0/0') / 'rounds/26')
+E        +  where PosixPath('/tmp/pytest-of-agent/pytest-67/test_repeated_midround_migrati0/1/rounds/26') = <function frozen_reference_folder at 0x7f35ceb0f420>(PosixPath('/tmp/pytest-of-agent/pytest-67/test_repeated_midround_migrati0/2'), 26)
+E        +    where <function frozen_reference_folder at 0x7f35ceb0f420> = d.frozen_reference_folder
+
+tests/cloud_development_search_v1/test_frozen_references.py:59: AssertionError
+=========================== short test summary info ============================
+FAILED tests/cloud_development_search_v1/test_frozen_references.py::test_repeated_midround_migrations_keep_original_reference
+1 failed, 2 deselected in 0.04s

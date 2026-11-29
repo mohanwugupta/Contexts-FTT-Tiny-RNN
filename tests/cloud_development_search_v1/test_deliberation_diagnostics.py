@@ -105,3 +105,16 @@ class SavedEvidence(unittest.TestCase):
     def test_default_is_not_target_intervention(self):
         response=execute_requests(self.root,[dict(kind='competence_breakdown',candidate_id='matched-control')])[0]
         self.assertFalse(response['data']['target_only_change']);self.assertTrue(response['data']['competence_shared_with_DEFAULT'])
+
+    def test_late_round_queries_and_exact_artifacts(self):
+        from experiments.cloud_development_search_v1.diagnostics import compact_responses
+        self.job('control',DEFAULT,ce=.2);self.job('candidate-job',self.config,ce=.8)
+        for number in [25,26,300]:
+            full=execute_requests(self.root,[dict(kind='paired_gains',candidate_id='candidate',update=10,cue='C')],round_number=number)
+            view=compact_responses(self.root,full,round_number=number,max_chars=4000)
+            self.assertEqual(view[0]['data']['rows'],full[0]['data']['rows'])
+            self.assertEqual(json.loads((self.root/view[0]['full_result']['path']).read_text()),full[0])
+            self.assertIn('round%02d'%number,view[0]['full_result']['path'])
+        for invalid in [0,301,-1,True,26.5,'26']:
+            with self.assertRaises(ValueError):execute_requests(self.root,[dict(kind='candidate_summary',candidate_id='candidate')],round_number=invalid)
+            with self.assertRaises(ValueError):compact_responses(self.root,full,round_number=invalid)

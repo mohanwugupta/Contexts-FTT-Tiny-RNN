@@ -133,9 +133,13 @@ def _history_summary(history):
     return result
 
 
-def frozen_reference_folder(root,round_number):
+def frozen_reference_folder(root,round_number,_visited=None):
     """Retain verified original prompt references during mid-round recovery."""
     root=Path(root);folder=root/'rounds'/('%02d'%round_number)
+    visited=set() if _visited is None else set(_visited)
+    if root.resolve() in visited or len(visited)>=16:
+        raise ValueError('Frozen reference migration cycle or depth exceeded')
+    visited.add(root.resolve())
     marker=root/'MIGRATION.json'
     if not marker.exists():return folder
     migration=read(marker)
@@ -148,7 +152,7 @@ def frozen_reference_folder(root,round_number):
         expected=migration.get('predecessor_hashes',{}).get('rounds/%02d/%s'%(round_number,name))
         if not expected or not (folder/name).is_file() or not (prior/name).is_file() or sha(folder/name)!=expected or sha(prior/name)!=expected:
             raise ValueError('Frozen phase reference changed')
-    return prior
+    return frozen_reference_folder(prior.parent.parent,round_number,visited)
 
 
 def run_round(root, definition, store, runtime, auth_path, round_number, history, seen, deadline, callbacks):

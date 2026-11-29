@@ -61,3 +61,5 @@ The fixed single-field-from-DEFAULT grammar, linear activation, full P2/1920 pri
 Operational headroom v2: [owner-approved limits and recovery](HEADROOM_V2.md) raises prospective deliberation to300rounds,64000evidence characters and32000tokens reserved per call. Original global budget and deadline remain. Empty proposal pools warn and continue without paid empty-pool critique.
 
 [Percentage usage v3](PERCENTAGE_USAGE_V3.md): owner-approved95%weekly ceiling/93%dispatch; aggregate model-token cap removed. All actual usage is retained. Original deadline and numerical resource/isolation guards remain.
+
+[Diagnostic repair v4](DIAGNOSTIC_ROUND_REPAIR_V4.md) aligns saved-data query and artifact validators with rounds1–300, preserving failed requests and verified mid-round input references.
