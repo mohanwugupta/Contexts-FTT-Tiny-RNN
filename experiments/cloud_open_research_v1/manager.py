@@ -1,5 +1,5 @@
 """Future-only autonomous open-program loop; no live calls during development."""
-import concurrent.futures,copy,json,time,threading,sqlite3,os
+import concurrent.futures,copy,json,time,threading,sqlite3,os,uuid
 from pathlib import Path
 from research_search.common import read,write,sha
 from research_search.orchestration.queue import worker_lock
@@ -120,9 +120,16 @@ def run(out,auth,*,call=None,execute=None):
    if saved['context_sha256']!=identity:raise ValueError('Immutable open role context changed')
    if saved.get('recoverable_error'):raise c.RecoverableRoleError(saved['recoverable_error'])
    return saved['reply']
+  if call is None:engine.storage_guard(root,extra_bytes=3*(Path(runtime['source'])/'codex').stat().st_size)
   try:reply=call(role,context,number) if call else c.call_role(root,definition,store,runtime,Path(auth),number,role,context,deadline)
   except c.RecoverableRoleError as error:
    write(path,dict(context_sha256=identity,recoverable_error=str(error)),True);raise
+  finally:
+   if call is None and store.get('status')=='running':
+    from .storage import compact_runtime_snapshots
+    cpu_id='open-storage-'+uuid.uuid4().hex;store.reserve_cpu(cpu_id,30);began=time.process_time()
+    try:compact_runtime_snapshots(root,definition)
+    finally:store.reconcile_cpu(cpu_id,time.process_time()-began)
   write(path,dict(context_sha256=identity,reply=reply),True);return reply
  def work(plan):
   local=open_usage_store(root/'data',definition)
@@ -177,7 +184,10 @@ def run(out,auth,*,call=None,execute=None):
       plan=validate_plan(raw)
       if plan['action'] in ['pilot','full','extend']:plans.append(plan)
       elif plan['action']=='develop':
-       row=store.db.execute('SELECT value FROM open_programs WHERE id=?',(plan['program'],)).fetchone()
+       source_id=plan['request'].get('source_program',plan['program'])
+       if not isinstance(source_id,str):raise ValueError('Revision source program must be an identifier')
+       row=store.db.execute('SELECT value FROM open_programs WHERE id=?',(source_id,)).fetchone()
+       if 'source_program' in plan['request'] and row is None:raise ValueError('Requested revision source program unavailable')
        revised=ask('open_revision_'+str(plan_index),dict(plan=plan,prior_program=json.loads(row[0]) if row else None,history=compact_history(history),A_B_training=read(root/'TRAINING.json')),number)
        engine.register(store,revised);write(root/'open_programs'/(revised['id']+'.json'),revised,True)
        results.append(dict(action='develop',program=revised['id'],source_sha256=digest(revised)))

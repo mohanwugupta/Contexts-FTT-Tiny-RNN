@@ -40,14 +40,16 @@ def artifacts(root,jobid):
  return folder
 
 
-def storage_guard(root,running=0):
- root=Path(root);used=0
+def storage_guard(root,running=0,extra_bytes=0):
+ root=Path(root);used=0;seen=set()
  for path in root.rglob('*'):
   try:
    if path.is_symlink():raise ValueError('Symlink in open campaign storage')
-   if path.is_file():used+=path.stat().st_size
+   if path.is_file():
+    metadata=path.stat();identity=(metadata.st_dev,metadata.st_ino)
+    if identity not in seen:used+=metadata.st_size;seen.add(identity)
   except FileNotFoundError:continue
- reserve=(running+1)*128*1024**2
+ reserve=(running+1)*128*1024**2+extra_bytes
  if used+reserve>10*1024**3 or shutil.disk_usage(root).free-reserve<5*1024**3:
   raise BudgetError('Open retained-storage/free-space admission boundary')
  return dict(used_bytes=used,reserved_headroom=reserve)

@@ -15,9 +15,9 @@ An initial four-specialist pool supplies programs with a hypothesis, alternative
 * **develop:** ask a code-author for a new program/revision in response to evidence;
 * **defer:** preserve an uninformative branch and move elsewhere.
 
-The initial pool is not regenerated every cycle. New code is requested only when useful, avoiding four coding calls for every unchanged checkpoint extension. Up to four independent execution/evaluation jobs can be active globally. Every program revision, experiment request and source hash is saved. Completed identical work is reused; distinct replications need explicit seeds/trial identifiers in the request; failed or unknown attempts are not automatically replayed. Source revision, changed experimental settings or an explicitly different stage is a new recorded experiment, not a silent rewrite of old evidence.
+The initial pool is not regenerated every cycle. For a revision with a new target program id, `request_json.source_program` identifies the existing program whose actual source must be supplied. An unavailable explicit source becomes plan feedback rather than an invented original. New code is requested only when useful, avoiding four coding calls for every unchanged checkpoint extension. Up to four independent execution/evaluation jobs can be active globally. Every program revision, experiment request and source hash is saved. Completed identical work is reused; distinct replications need explicit seeds/trial identifiers in the request; failed or unknown attempts are not automatically replayed. Source revision, changed experimental settings or an explicitly different stage is a new recorded experiment, not a silent rewrite of old evidence.
 
-Critics and the PI receive measured outcomes, bounded previews of untrusted program claims/logs, artifact identities, and a compact history. Large older outputs stay saved and can be requested by round or artifact name. Fixed input packets and saved per-role responses support continuation without repeating completed model phases. Known program failures become feedback after all workers drain; uncertain usage/containment blocks new model calls and execution until explicit adjudication.
+Critics and the PI receive measured outcomes, bounded previews of untrusted program claims/logs, artifact identities, and a compact history. Large older outputs stay saved and can be requested by round or artifact name. For saved artifact analysis, set the plan's parent to a completed job and `request_json.artifact` to a bounded text report such as `report.json`; use separate plans for paired arms. `history_round` returns only a round summary. An arbitrary `job_ids` or `requested_evidence` field does not fetch files. Fixed input packets and saved per-role responses support continuation without repeating completed model phases. Known program failures become feedback after all workers drain; uncertain usage/containment blocks new model calls and execution until explicit adjudication.
 
 ## Program interface
 
@@ -27,7 +27,8 @@ def run(request, output_dir):
     # request['provided_training_data']: pinned A/B examples (optional to use)
     # request['mode']: pilot / full / extend
     # request['budget']: original and remaining CPU/wall estimates
-    # request['parent_checkpoint']: read-only previous artifacts, or empty
+    # request['parent_checkpoint']: read-only /checkpoint directory; empty for new jobs
+    # Check your checkpoint FILE exists before attempting to load it.
     # Save checkpoint/optimizer/RNG/data-cursor files when continuation matters.
     return {"checkpoint": "model.pt", "observations": "..."}
 
@@ -42,7 +43,7 @@ Installed CPU PyTorch/numpy and standard Python are available. Baseline modules 
 
 A pilot should return normally with its checkpoint before its budget expires. A killed job is failed and cannot serve as an automatically resumable parent. The program owns semantic checkpoint correctness: save optimizer state, RNG and data cursor as appropriate. The host verifies artifact identity, not mathematical equivalence of arbitrary checkpoint code. Published host artifacts are fsynced; per-update durability inside arbitrary code is not certified. A host/capture failure can leave incomplete temporary output, which remains unknown and is never silently resumed. Independent parity checks remain necessary before claiming exact continuation.
 
-The PI supplies arbitrary settings as a JSON object encoded in `request_json`. The host parses/validates that string before execution; this keeps model structured-output schemas strict while allowing open experimental parameters. Possible outcomes and what they would change are required in each plan. Current per-stage envelopes allow 1–600 CPU seconds and 2–900 wall seconds, with wall ≥ CPU; extensions can accumulate work within the global budget. Very short CPU caps can expire during library import, so account for measured startup cost.
+The PI supplies arbitrary settings as a JSON object encoded in `request_json`. The host parses/validates that string before execution and passes its keys directly in `run`'s request (there is no nested `request_json`); this keeps model structured-output schemas strict while allowing open experimental parameters. Possible outcomes and what they would change are required in each plan. Current per-stage envelopes allow 1–600 CPU seconds and 2–900 wall seconds, with wall ≥ CPU; extensions can accumulate work within the global budget. Very short CPU caps can expire during library import, so account for measured startup cost.
 
 ## Evaluation and scientific interpretation
 
@@ -65,6 +66,8 @@ Generated programs do not run in the host interpreter and cannot access the camp
 The trusted PID1 supervisor never executes generated code. It executes a separate child interpreter with sanitized environment, protects its own process environment/memory, uses `wait4` for CPU usage even on abrupt exit, and signs its receipt using a per-job key unavailable to the child. Child logs are separate from the receipt channel. Output is framed and transferred before container exit so temporary checkpoints survive. Host validation rejects traversal, symlinks, hard links, special files and oversized artifacts. Keys/raw Docker environments are not published. Cleanup occurs on every transport exit; unresolved cleanup or unknown usage prevents further dispatch.
 
 **Exact optimizer-update counts are unverified in open code.** A program can implement multiple updates inside any Python call, so the old exact-update meter cannot honestly certify these methods. CPU/wall/storage budgets are independently enforced; reported logical step counts are auxiliary. The existing 3-million-step legacy limit is not claimed as enforced for arbitrary programs. The legacy numerical path retains its original before-attempt update ledger. This accounting distinction is recorded in definitions and receipts rather than silently treating a function call as one optimizer update.
+
+Completed role transports share verified identical CLI binaries through a run-local content-addressed hardlink cache; every original path and byte hash is retained. Live or unresolved transports are excluded. Compaction CPU has its own reconciled reservation. Storage admission counts unique retained file inodes and reserves temporary headroom for three CLI copies before the next live role; this prevents repeated account/quota snapshots from consuming the study's storage cap.
 
 Host kernel CPU, not generated self-report, is reconciled. Interrupted or unknown host capture remains held rather than guessed as zero. No optimizer-step replay is inferred from a child's return value. Containers are removed and completed artifacts are retained with content hashes.
 
@@ -92,3 +95,6 @@ Unit/regression tests cover schema/plan bounds, source identity, four-slot/CPU l
 Real container fixtures exercise custom PyTorch pretraining, a cheap pilot, exact artifact reuse, checkpoint extension, a larger run, host-scored evaluation, four concurrent pilots, prohibited operations, abrupt exit with signed CPU receipt, unsafe artifact rejection and wall timeout. No role/model API calls or full research campaign were launched. The initial fixture exposed loss of temporary outputs after exit; the preserved failed result drove the framed pre-exit artifact-transfer repair. Fixture sources and private logs remain in the workspace; sanitized results/lifecycles are attached. The fixtures validate execution mechanics, not the owner's scientific hypothesis or 48-hour unattended reliability.
 
 See [regression results](VALIDATION_FINAL.log), [fixture results](receipts/FIXTURE_RESULT.json), [sanitized lifecycles](receipts/LIFECYCLES.json), and [implementation decisions](SCRATCHPAD.md).
+
+
+The [first two-loop live pilot](pilot_v1/README.md) completed with actual usage, cleanup and retained artifacts. Its findings include source handoff, evidence retrieval and CLI snapshot-storage corrections; the full scientific target remains unassessed.

@@ -106,3 +106,47 @@ def test_cli_keeps_registered_prepare_arguments(workflow,tmp_path,monkeypatch):
  monkeypatch.setattr(c,'prepare',registered)
  monkeypatch.setattr(sys,'argv',['runner','prepare','--out',str(tmp_path/'out'),'--runtime','r','--numerical-image','i','--dependencies','d','--workflow',workflow])
  runpy.run_module('experiments.cloud_development_search_v1',run_name='__main__')
+
+@pytest.mark.parametrize('source_program',['open_capacity','missing-source'])
+def test_revision_with_new_id_receives_requested_original_or_explicit_failure(tmp_path,source_program):
+ out,old=prepared(tmp_path);revision_contexts=[]
+ def call(role,context,number):
+  if role=='open_pi':
+   plans=[dict(action='develop',program='new-revision',parent=None,cpu_seconds=15,wall_seconds=30,request_json=json.dumps({'source_program':source_program}),reason='repair actual source',outcomes='retain explicit original or report unavailable')] if number==1 else []
+   return dict(plans=plans,reason='targeted repair',stop=number==2,addressed_message_ids=[])
+  if role=='open_critic':return dict(assessment='inspect revision',next_test='pilot',uncertainties='unrun')
+  if role.startswith('open_revision_'):
+   revision_contexts.append(context)
+   assert context['prior_program']['id']==source_program
+   assert context['prior_program']['source']==SOURCE
+   return dict(id='new-revision',hypothesis='revised h',alternative='a',source=SOURCE)
+  return dict(id=role,hypothesis='h',alternative='a',source=SOURCE)
+ result=manager.run(out,None,call=call,execute=lambda p:pytest.fail('No numerical job planned'))
+ if source_program=='missing-source':
+  assert revision_contexts==[]
+  assert result['history'][0]['results'][0]['status']=='invalid_plan'
+  assert 'source' in result['history'][0]['results'][0]['error'].lower()
+ else:assert len(revision_contexts)==1 and result['history'][0]['results'][0]['program']=='new-revision'
+
+def test_native_role_path_compacts_verified_snapshots_with_CPU_receipts(tmp_path,monkeypatch):
+ out,old=prepared(tmp_path);definition=read(out/'definition.json');runtime_path=Path(definition['runtime'])
+ runtime=read(runtime_path);source=tmp_path/'cli-source';source.mkdir();(source/'codex').write_bytes(b'fixture executable')
+ runtime.update(source=str(source));runtime['source_hashes']['codex']=sha(source/'codex');write(runtime_path,runtime)
+ definition['runtime_sha256']=sha(runtime_path);write(out/'definition.json',definition)
+ def native(root,definition,store,runtime,auth,number,role,context,deadline):
+  path=out/'calls'/role/'stage/source/codex';path.parent.mkdir(parents=True);path.write_bytes((source/'codex').read_bytes())
+  write(out/'calls'/role/'RECEIPT.json',dict(resources_removed=True))
+  if role=='open_pi':return dict(plans=[],reason='fixture complete',stop=True,addressed_message_ids=[])
+  if role=='open_critic':return dict(assessment='fixture',next_test='none',uncertainties='not science')
+  return dict(id=role,hypothesis='h',alternative='a',source=SOURCE)
+ monkeypatch.setattr(c,'call_role',native)
+ result=manager.run(out,tmp_path/'unused-auth')
+ assert result['status']=='completed'
+ paths=list((out/'calls').glob('*/stage/source/codex'))
+ assert len(paths)==6 and len({p.stat().st_ino for p in paths})==1
+ s=Store(out/'data',c.LIMITS)
+ try:
+  rows=s.db.execute("SELECT status,actual FROM cpu WHERE id LIKE 'open-storage-%'").fetchall()
+  assert len(rows)==6 and all(r['status']=='reconciled' and r['actual']>=0 for r in rows)
+  assert s.db.execute('SELECT count(*) FROM calls').fetchone()[0]==0
+ finally:s.close()
