@@ -295,6 +295,8 @@ def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="delibe
                           max_rounds=300,prompt_context_chars=64000,per_call_reservation=32000)
     from .parallel import VERSION,install
     definition.update(numerical_dispatch_version=VERSION,numerical_workers=numerical_workers,numerical_accounting="transactional-counters-v1")
+    from .research_contract import VERSION as RESEARCH_CONTRACT
+    definition["research_contract_version"]=RESEARCH_CONTRACT
     write(root / "definition.json", definition, True)
     write(data / "budgets.json", LIMITS, True)
     store = Store(data, LIMITS)
@@ -553,6 +555,8 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
         prompt += "\nPhase-specific instructions take precedence for output/action scope:\n"+role_instructions(role)+"\n"
         evidence=rich_context(context,max_chars=context_chars)
     else:evidence=bounded_context(context)
+    from .research_contract import role_policy
+    prompt += role_policy(definition,role)
     prompt += json.dumps(clean(dict(DEFAULT=DEFAULT, registered_operators=registered_operators(),
         already_tested_or_screened_changes=tested,role=role,evidence=evidence,owner_messages=guidance)))
     validate_complete_prompt(prompt,runtime)
@@ -1001,6 +1005,8 @@ def validate_recovery(root):
 def run(out,auth_file,recover_authorized=False):
     root=Path(out).resolve()
     definition=read(root/"definition.json")
+    from .research_contract import role_policy
+    role_policy(definition,"configuration_validation")
     max_rounds,_,_=execution_limits(definition)
     from .completion_policy import validated_limits
     validated_limits(definition,LIMITS)
