@@ -1,0 +1,151 @@
+"""Host-owned versioning, job admission, immutable evaluation and pilot extension."""
+import concurrent.futures,json,math,time,uuid,hashlib,shutil
+from pathlib import Path
+from research_search.common import read,write,sha
+from research_search.orchestration.budget import BudgetError
+from .contract import VERSION,ID,digest,validate_program,validate_plan,score_predictions
+from .transport import execute
+
+
+def sha_source(text):return hashlib.sha256(text.encode()).hexdigest()
+
+def install(store):
+ with store.transaction():
+  store.db.execute('CREATE TABLE IF NOT EXISTS open_programs(id TEXT PRIMARY KEY,hash TEXT NOT NULL,value TEXT NOT NULL)')
+  store.db.execute('CREATE TABLE IF NOT EXISTS open_jobs(id TEXT PRIMARY KEY,program TEXT NOT NULL,mode TEXT NOT NULL,parent TEXT,status TEXT NOT NULL,cpu_id TEXT UNIQUE NOT NULL,request TEXT NOT NULL,result TEXT)')
+  store.set('open_protocol',VERSION)
+
+
+def register(store,program):
+ program=validate_program(program);identity=digest(program)
+ with store.transaction():
+  store.check();old=store.db.execute('SELECT hash FROM open_programs WHERE id=?',(program['id'],)).fetchone()
+  if old:
+   if old[0]!=identity:raise ValueError('Program id is immutable; use a new revision id')
+   return identity
+  store.db.execute('INSERT INTO open_programs VALUES(?,?,?)',(program['id'],identity,json.dumps(program)))
+  store.event('open_program_registered',dict(id=program['id'],source_sha256=identity))
+ return identity
+
+
+def artifacts(root,jobid):
+ if not ID.fullmatch(jobid):raise ValueError('Invalid saved job identity')
+ folder=Path(root)/'open_attempts'/jobid/'artifacts'
+ if folder.is_symlink() or not folder.resolve().is_relative_to((Path(root)/'open_attempts').resolve()):raise ValueError('Escaped checkpoint root')
+ try:manifest=read(folder.parent/'ARTIFACTS.json')
+ except OSError as error:raise ValueError('Saved artifacts unavailable') from error
+ for name,value in manifest.items():
+  path=folder/name
+  if path.is_symlink() or not path.resolve().is_relative_to(folder.resolve()) or sha(path)!=value:raise ValueError('Checkpoint artifacts changed')
+ return folder
+
+
+def storage_guard(root,running=0):
+ root=Path(root);used=0
+ for path in root.rglob('*'):
+  try:
+   if path.is_symlink():raise ValueError('Symlink in open campaign storage')
+   if path.is_file():used+=path.stat().st_size
+  except FileNotFoundError:continue
+ reserve=(running+1)*128*1024**2
+ if used+reserve>10*1024**3 or shutil.disk_usage(root).free-reserve<5*1024**3:
+  raise BudgetError('Open retained-storage/free-space admission boundary')
+ return dict(used_bytes=used,reserved_headroom=reserve)
+
+
+def admit(root,store,plan,deadline,*,mode=None):
+ plan=validate_plan(plan);mode=mode or plan['action']
+ if mode not in ['pilot','full','extend','evaluate']:raise ValueError('Execution mode required')
+ with store.transaction():
+  store.check()
+  if time.time()>=deadline or (Path(root)/'STOP_REQUESTED').exists():raise BudgetError('Open experiment admission closed')
+  if store.db.execute("SELECT 1 FROM open_jobs WHERE status='unknown'").fetchone():raise BudgetError('Unknown open usage requires explicit adjudication')
+  program=store.db.execute('SELECT * FROM open_programs WHERE id=?',(plan['program'],)).fetchone()
+  if program is None:raise ValueError('Unknown versioned program')
+  parent=None
+  if plan['parent']:
+   parent=store.db.execute('SELECT * FROM open_jobs WHERE id=?',(plan['parent'],)).fetchone()
+   if parent is None or parent['status']!='completed':raise ValueError('Only completed parent artifacts may be reused')
+  identity=digest(dict(source=sha_source(json.loads(program['value'])['source']),mode=mode,parent=plan['parent'],request=plan['request'],cpu=plan['cpu_seconds'],wall=plan['wall_seconds']))[:32]
+  jobid='open-'+identity
+  old=store.db.execute('SELECT * FROM open_jobs WHERE id=?',(jobid,)).fetchone()
+  if old:
+   if old['status']=='completed':return dict(old)|dict(reused=True)
+   raise ValueError('Attempted open job cannot be replayed or automatically retried')
+  running=store.db.execute("SELECT count(*) FROM open_jobs WHERE status='running'").fetchone()[0]
+  if running>=4:raise BudgetError('Four open workers already active')
+  storage_guard(root,running)
+  totals=store.totals();reserve=plan['cpu_seconds']+5
+  if totals['cpu_seconds']+totals['reserved_cpu_seconds']+reserve>store.limits['cpu_seconds']:raise BudgetError('Global CPU reservation exhausted')
+  cpu='open-cpu-'+uuid.uuid4().hex
+  store.db.execute("INSERT INTO cpu VALUES(?,?,NULL,'reserved')",(cpu,reserve))
+  job=dict(id=jobid,program=plan['program'],mode=mode,parent=plan['parent'],status='running',cpu_id=cpu,request=json.dumps(plan),result=None)
+  store.db.execute('INSERT INTO open_jobs VALUES(:id,:program,:mode,:parent,:status,:cpu_id,:request,:result)',job)
+  store.event('open_job_admitted',dict(id=jobid,mode=mode,CPU_reservation=reserve,parent=plan['parent']))
+  return job|dict(reused=False)
+
+
+def run_job(root,definition,store,plan,deadline,*,mode=None):
+ job=admit(root,store,plan,deadline,mode=mode)
+ if job['reused']:return json.loads(job['result'])|dict(reused=True)
+ process=Path(root)/'open_attempts'/job['id']/'PROCESS.json'
+ try:
+  source=json.loads(store.db.execute('SELECT value FROM open_programs WHERE id=?',(plan['program'],)).fetchone()[0])
+  checkpoint=artifacts(root,plan['parent']) if plan['parent'] else None
+  payload=dict(plan['request'])
+  training=Path(root)/'TRAINING.json'
+  if job['mode']!='evaluate' and training.exists():
+   if sha(training)!=definition['training_sha256']:raise ValueError('Pinned training inputs changed')
+   payload['provided_training_data']=read(training)
+  request=dict(job,request=payload,cpu_seconds=plan['cpu_seconds'],wall_seconds=min(plan['wall_seconds'],max(1,int(deadline-time.time()))))
+  receipt=execute(root,definition,source,request,checkpoint=checkpoint)
+  # Kernel accounting is trusted; experiment return values remain claims.
+  store.reconcile_cpu(job['cpu_id'],receipt['cpu_seconds'])
+  directory=Path(root)/'open_attempts'/job['id']/'artifacts'
+  manifest={}
+  for path in directory.rglob('*'):
+   if path.is_symlink():raise ValueError('Artifact symlink')
+   if path.is_file():manifest[str(path.relative_to(directory))]=sha(path);path.chmod(0o644)
+   elif path.is_dir():path.chmod(0o755)
+  directory.chmod(0o755);write(directory.parent/'ARTIFACTS.json',manifest)
+  claims=None
+  if (directory/'RETURN.json').is_file():
+   raw=(directory/'RETURN.json').read_text()
+   claims=json.loads(raw) if len(raw)<=6000 else dict(omitted=True,preview=raw[:2000],artifact_sha256=sha(directory/'RETURN.json'))
+  logs={}
+  for name in ['STDOUT.log','STDERR.log']:
+   path=directory/name
+   if path.is_file():
+    with path.open('rb') as stream:
+     stream.seek(max(0,path.stat().st_size-2000));logs[name]=stream.read().decode(errors='replace')
+  result=dict(untrusted_claims=claims,untrusted_log_tails=logs,artifact_files=list(manifest),job_id=job['id'],program=plan['program'],mode=job['mode'],passed=receipt['passed'],CPU_seconds=receipt['cpu_seconds'],optimizer_updates=None,artifact_manifest_sha256=sha(directory.parent/'ARTIFACTS.json'),status='development_only',source_sha256=sha_source(source['source']),program_manifest_sha256=digest(source))
+  with store.transaction():store.db.execute('UPDATE open_jobs SET status=?,result=? WHERE id=?',('completed' if receipt['passed'] else 'failed',json.dumps(result),job['id']));store.event('open_job_finished',result)
+  return result
+ except BaseException:
+  # Preserve trusted CPU receipt even when artifacts fail validation.
+  if process.exists():
+   row=store.db.execute('SELECT status FROM cpu WHERE id=?',(job['cpu_id'],)).fetchone()
+   if row['status']!='reconciled':store.reconcile_cpu(job['cpu_id'],read(process)['cpu_seconds'])
+  known=store.db.execute('SELECT status FROM cpu WHERE id=?',(job['cpu_id'],)).fetchone()[0]=='reconciled'
+  lifecycle=process.parent/'LIFECYCLE.json'
+  cleanup_known=lifecycle.exists() and read(lifecycle).get('resources_removed') is True
+  with store.transaction():store.db.execute('UPDATE open_jobs SET status=? WHERE id=?',('failed' if known and cleanup_known else 'unknown',job['id']))
+  raise
+
+
+def evaluate(root,definition,store,result,deadline):
+ cases=read(Path(root)/'EVALUATION.json')
+ if sha(Path(root)/'EVALUATION.json')!=definition['evaluation_sha256']:raise ValueError('Independent evaluation changed')
+ inputs=[c['input'] for c in cases];labels=[c['label'] for c in cases]
+ plan=dict(action='pilot',program=result['program'],parent=result['job_id'],cpu_seconds=30,wall_seconds=60,request=dict(inputs=inputs),reason='Host-owned common evaluation',outcomes='Development comparison; not final confirmation')
+ evaluated=run_job(root,definition,store,plan,deadline,mode='evaluate')
+ if not evaluated['passed']:return dict(status='evaluation_failed',job_id=evaluated['job_id'])
+ claims=read(artifacts(root,evaluated['job_id'])/'RETURN.json')
+ scores=score_predictions(claims.get('probabilities',[]),labels)
+ by_context={}
+ for context in sorted({c['input']['context'] for c in cases}):
+  indices=[i for i,c in enumerate(cases) if c['input']['context']==context]
+  by_context[context]=score_predictions([claims['probabilities'][i] for i in indices],[labels[i] for i in indices])
+ report=dict(status='development_only',evaluation_job=evaluated['job_id'],evaluation_sha256=definition['evaluation_sha256'],scores=scores,by_context=by_context,owner_target_status='unassessed: switching/selective-learning/representation assays require prospective definitions',activation_scope='linear required by instructions; arbitrary source is not a formal proof of linearity',optimizer_updates='unverified',confirmation=False)
+ write(Path(root)/'open_evaluations'/(result['job_id']+'.json'),report)
+ return report

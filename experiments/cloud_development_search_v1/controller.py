@@ -256,7 +256,7 @@ def stage_source(root, *, parallel=False):
     return files
 
 
-def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="deliberation",proposal_pool_size=4,numerical_workers=4):
+def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="deliberation",proposal_pool_size=4,numerical_workers=4,import_historical=True):
     if workflow not in ["legacy","deliberation"] or type(proposal_pool_size) is not int or proposal_pool_size not in [2,4]:
         raise ValueError("Registered workflow and proposal pool size required")
     if type(numerical_workers) is not int or numerical_workers not in [1,2,4]:
@@ -320,7 +320,7 @@ def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="delibe
     (root / "fixture/output").chmod(0o777)
     import_store=Store(data,LIMITS)
     try:
-        import_archive(root,import_store,ROOT/"artifacts/cloud-native-trial-v1")
+        if import_historical:import_archive(root,import_store,ROOT/"artifacts/cloud-native-trial-v1")
     finally:
         import_store.close()
     shared_permissions(data)
@@ -369,6 +369,9 @@ def quota_check(root, definition, store, runtime, auth, label, deadline):
 
 
 def role_schema(role):
+    if role.startswith("open_"):
+        from experiments.cloud_open_research_v1.planning import schema_for
+        return schema_for(role)
     if role.startswith("delib_"):
         from .deliberation import schema_for
         return schema_for(role)
@@ -559,6 +562,9 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     prompt += role_policy(definition,role)
     prompt += json.dumps(clean(dict(DEFAULT=DEFAULT, registered_operators=registered_operators(),
         already_tested_or_screened_changes=tested,role=role,evidence=evidence,owner_messages=guidance)))
+    if definition.get("experiment_protocol")=="open-research-v1":
+        from experiments.cloud_open_research_v1.planning import build_prompt
+        prompt=build_prompt(role,context,guidance)
     validate_complete_prompt(prompt,runtime)
     if definition.get('finish_active_owner_approved'):
         from .completion_policy import require_role_admission
@@ -1005,6 +1011,10 @@ def validate_recovery(root):
 def run(out,auth_file,recover_authorized=False):
     root=Path(out).resolve()
     definition=read(root/"definition.json")
+    if definition.get("experiment_protocol")=="open-research-v1":
+        if recover_authorized:raise ValueError("Open protocol does not migrate legacy campaigns")
+        from experiments.cloud_open_research_v1.manager import run as open_run
+        return open_run(root,auth_file)
     from .research_contract import role_policy
     role_policy(definition,"configuration_validation")
     max_rounds,_,_=execution_limits(definition)

@@ -1,0 +1,227 @@
+"""Future-only autonomous open-program loop; no live calls during development."""
+import concurrent.futures,copy,json,time,threading,sqlite3,os
+from pathlib import Path
+from research_search.common import read,write,sha
+from research_search.orchestration.queue import worker_lock
+from research_search.orchestration.budget import BudgetError
+from .contract import VERSION,validate_program,validate_plan,digest
+from . import engine
+from .planning import PROPOSERS
+
+
+def default_cases(development):
+ cases=[];training=[]
+ cues={'A':[1,0,0],'B':[0,1,0],'C':[0,0,1],'NoContext':[0,0,0]}
+ for task in development['tasks']:
+  path=task['path']
+  for context,cue in cues.items():
+   for i in range(len(path)-1):
+    case=dict(input=dict(prefix=path[:i+1],position=i,context=context,cue=cue),label=path[i+1])
+    cases.append(case)
+    if context in ['A','B']:training.append(case)
+ return cases,training
+
+
+def prepare(out,runtime,image,dependencies,*,workers=4,budget_from=None):
+ from experiments.cloud_development_search_v1 import controller as c
+ from experiments.cloud_development_search_v1.percentage_budget import open_usage_store
+ if workers!=4:raise ValueError('Open protocol uses at most four independent jobs')
+ if budget_from is None:raise ValueError('Provide --budget-from to preserve the existing approved percentage allowance; no implicit reset')
+ import sqlite3
+ budget_root=Path(budget_from).resolve();inherited=read(budget_root/'definition.json')
+ policy_keys=['usage_budget_mode','aggregate_token_cap','percentage_budget_owner_approved','weekly_baseline','owner_weekly_limit','stop_dispatch_percent','weekly_max_percentage_points','weekly_cumulative_dispatch_stop']
+ policy={k:inherited[k] for k in policy_keys}
+ with sqlite3.connect((budget_root/'data/campaign.sqlite').as_uri()+'?mode=ro',uri=True) as old:
+  record=old.execute("SELECT value FROM meta WHERE key='weekly_allowance'").fetchone()
+  if record is None:raise ValueError('Saved approved quota checkpoint required')
+  allowance=json.loads(record[0])
+  unknown=[dict(id=row[0],reservation=row[1],status=row[2]) for row in old.execute("SELECT id,reserved,status FROM calls WHERE status!='reconciled'")]
+  prior_results=[]
+  for candidate,value in old.execute('SELECT id,value FROM results'):
+   result=json.loads(value);arm=result.get('arms',{}).get('candidate',{})
+   node=old.execute('SELECT proposal FROM nodes WHERE id=?',(candidate,)).fetchone()
+   prior_results.append(dict(candidate=candidate,config=json.loads(node[0]).get('config') if node else None,classification=result.get('classification'),competence_passed=arm.get('competence_passed'),competence_planned=arm.get('competence_planned'),means=arm.get('means',{}),counts=arm.get('counts',{})))
+
+ c.prepare(out,runtime,image,dependencies,workflow='deliberation',proposal_pool_size=4,numerical_workers=4,import_historical=False)
+ root=Path(out).absolute();definition=read(root/'definition.json')
+ for field in ['old_planning_holds','old_provider_usage','seeds','workflow_protocol','deliberation_start_round','proposal_pool_size','numerical_dispatch_version','numerical_accounting']:definition.pop(field,None)
+ definition.update(policy)
+ definition['open_seed_policy']='Explicit per-request seeds/trial ids; no fixed two-seed count'
+ definition['open_dispatch_version']=VERSION
+ definition.update(experiment_protocol=VERSION,open_optimizer_accounting='unverified; kernel CPU/wall limits replace exact step accounting for arbitrary code',open_confirmation_authorized=False)
+ write(root/'PRIOR_EVIDENCE.json',dict(source=str(budget_root),historical_development_results=prior_results,interpretation='Historical behavioral results; not confirmation of the new target or proof of representation splitting. Negative effects and inconclusive labels retained.'))
+ definition['prior_evidence_sha256']=sha(root/'PRIOR_EVIDENCE.json')
+ cases,training=default_cases(definition['development']);write(root/'EVALUATION.json',cases,True);write(root/'TRAINING.json',training,True)
+ definition['quota_provenance']=dict(source=str(budget_root),checkpoint=allowance,unknown_call_holds=unknown,no_allowance_reset=True)
+ for path in (budget_root/'communication/messages').glob('*.json'):
+  message=read(path)
+  if message.get('persistent') or message.get('kind')=='guidance' or message.get('request_report') is False:
+   write(root/'communication/messages'/path.name,dict(message,inherited_from=str(path),kind='guidance',persistent=True),True)
+ definition['evaluation_sha256']=sha(root/'EVALUATION.json');definition['training_sha256']=sha(root/'TRAINING.json')
+ package=Path(__file__).parent
+ definition['open_source_hashes']={str(path.relative_to(package)):sha(path) for path in package.glob('*.py')}
+ write(root/'definition.json',definition)
+ store=open_usage_store(root/'data',definition)
+ try:engine.install(store);store.set('numerical_dispatch',None);store.set('manual_checkpoints',False);store.set('definition',definition);store.set('weekly_allowance',allowance)
+ finally:store.close()
+ return dict(prepared=True,out=str(root),experiment_protocol=VERSION,numerical_workers=4,launched=False)
+
+
+def summarize_program(row):
+ value=json.loads(row['value'])
+ return dict(id=value['id'],hypothesis=value['hypothesis'],alternative=value['alternative'],source_sha256=engine.sha_source(value['source']),program_manifest_sha256=row['hash'],source_characters=len(value['source']))
+
+
+def compact_history(history):
+ recent=[]
+ for entry in history[-8:]:
+  results=[]
+  for result in entry.get('results',[]):
+   item={k:result[k] for k in ['job_id','program','mode','passed','CPU_seconds','status','evaluation','artifact_manifest_sha256'] if k in result}
+   if result.get('untrusted_claims') is not None:item['untrusted_claims_preview']=str(result['untrusted_claims'])[:400]
+   if result.get('untrusted_log_tails'):item['untrusted_error_preview']=str(result['untrusted_log_tails'])[-400:]
+   if not item:item=dict(action=result.get('action'),preview=str(result)[:500])
+   results.append(item)
+  recent.append(dict(round=entry.get('round'),status=entry.get('status'),results=results,errors=entry.get('errors',[])[:4],proposal_feedback=entry.get('proposal_feedback',[])[:4]))
+ return dict(recent_rounds=recent,older_rounds_retained=max(0,len(history)-8),total_rounds=len(history),retrieval='analyze request.history_round retrieves saved result; no recursive old PI prose')
+
+
+def run(out,auth,*,call=None,execute=None):
+ from experiments.cloud_development_search_v1 import controller as c
+ from experiments.cloud_development_search_v1.percentage_budget import open_usage_store
+ root=Path(out).resolve();definition=read(root/'definition.json')
+ if definition.get('experiment_protocol')!=VERSION:raise ValueError('Open prepared definition required')
+ if (root/'MIGRATION.json').exists():raise ValueError('Open protocol never migrates an existing live campaign')
+ for name,value in definition['open_source_hashes'].items():
+  if sha(Path(__file__).parent/name)!=value:raise ValueError('Prepared open source changed')
+ for name,value in definition['controller_hashes'].items():
+  if sha(c.ROOT/name)!=value:raise ValueError('Prepared controller changed')
+ if sha(definition['runtime'])!=definition['runtime_sha256']:raise ValueError('Role runtime changed')
+ if sha(root/'EVALUATION.json')!=definition['evaluation_sha256'] or sha(root/'TRAINING.json')!=definition['training_sha256'] or sha(root/'PRIOR_EVIDENCE.json')!=definition['prior_evidence_sha256']:raise ValueError('Pinned study inputs changed')
+ runtime=read(definition['runtime']);store=open_usage_store(root/'data',definition);deadline=store.get('started')+store.limits['wall_seconds']
+ history=store.get('open_history') or []
+ stopped=threading.Event()
+ def progress():
+  while not stopped.is_set():
+   try:
+    with sqlite3.connect((root/'data/campaign.sqlite').as_uri()+'?mode=ro',uri=True) as db:
+     db.row_factory=sqlite3.Row
+     active=[dict(r) for r in db.execute("SELECT id,program,mode,parent,status FROM open_jobs WHERE status='running'")]
+     counts=dict(db.execute('SELECT status,count(*) FROM open_jobs GROUP BY status'))
+    write(root/'OPEN_PROGRESS.json',dict(at=time.time(),active_jobs=active,job_counts=counts,optimizer_updates=None))
+    write(root/'HEARTBEAT.json',dict(at=time.time(),pid=os.getpid(),deadline=deadline,protocol=VERSION))
+   except Exception as error:write(root/'OPEN_PROGRESS_ERROR.json',dict(error=str(error)[:500]))
+   stopped.wait(5)
+ heartbeat=None
+ def ask(role,context,number):
+  path=root/'open_rounds'/str(number)/(role+'.json');identity=digest(context)
+  if path.exists():
+   saved=read(path)
+   if saved['context_sha256']!=identity:raise ValueError('Immutable open role context changed')
+   if saved.get('recoverable_error'):raise c.RecoverableRoleError(saved['recoverable_error'])
+   return saved['reply']
+  try:reply=call(role,context,number) if call else c.call_role(root,definition,store,runtime,Path(auth),number,role,context,deadline)
+  except c.RecoverableRoleError as error:
+   write(path,dict(context_sha256=identity,recoverable_error=str(error)),True);raise
+  write(path,dict(context_sha256=identity,reply=reply),True);return reply
+ def work(plan):
+  local=open_usage_store(root/'data',definition)
+  try:
+   result=engine.run_job(root,definition,local,plan,deadline)
+   if result['passed']:
+    try:result['evaluation']=engine.evaluate(root,definition,local,result,deadline)
+    except ValueError as error:result['evaluation']=dict(status='invalid_predictions',error=str(error)[:1000])
+   return result
+  finally:local.close()
+ try:
+  with worker_lock(root/'dispatcher'):
+   heartbeat=threading.Thread(target=progress,daemon=True);heartbeat.start()
+   if store.db.execute("SELECT 1 FROM open_jobs WHERE status IN ('running','unknown')").fetchone():raise RuntimeError('Interrupted/unknown open jobs require explicit reconciliation; no replay')
+   start=store.get('open_next_round') or 1
+   for number in range(start,definition.get('max_rounds',300)+1):
+    store.check();engine.storage_guard(root)
+    if time.time()>=deadline or (root/'STOP_REQUESTED').exists():
+     c.state(root,status='completed',round=number,phase='admission_closed');break
+    context=dict(prior_evidence=read(root/'PRIOR_EVIDENCE.json'),history=compact_history(history),programs=[summarize_program(r) for r in store.db.execute('SELECT * FROM open_programs ORDER BY rowid DESC LIMIT 12')],A_B_training=read(root/'TRAINING.json'),evaluation_contract='Four-symbol probabilities on matched A/B/C/NoContext prefixes; host labels are not provided. Common evaluation is development-only.',remaining_wall_seconds=max(0,deadline-time.time()))
+    input_path=root/'open_rounds'/str(number)/'INPUT.json'
+    if input_path.exists():context=read(input_path)
+    else:write(input_path,context,True)
+    feedback=[]
+    for role in (PROPOSERS if not context['programs'] else []):
+     try:
+      role_context=dict(context)
+      previous=root/'open_rounds'/str(number-1)/(role+'.json')
+      if previous.exists():
+       prior=read(previous).get('reply')
+       if prior:role_context['previous_attempt_preview']=dict(id=prior.get('id'),source_preview=prior.get('source','')[:12000],truncated=len(prior.get('source',''))>12000)
+      proposal=ask(role,role_context,number);engine.register(store,proposal)
+      write(root/'open_programs'/(proposal['id']+'.json'),proposal,True)
+     except c.RecoverableRoleError as error:feedback.append(dict(role=role,status='metered_output_unavailable',reason=str(error)))
+     except (ValueError,SyntaxError) as error:feedback.append(dict(role=role,status='invalid_program',reason=str(error)[:1000]))
+    context['programs']=[summarize_program(r) for r in store.db.execute('SELECT * FROM open_programs ORDER BY rowid DESC LIMIT 12')];context['feedback']=feedback
+    try:
+     critique=ask('open_critic',context,number);context['critique']=critique
+     decision=ask('open_pi',context,number)
+    except c.RecoverableRoleError as error:
+     history.append(dict(round=number,status='metered_review_unavailable',reason=str(error),programs_retained=True))
+     with store.transaction():store.set('open_history',history);store.set('open_next_round',number+1)
+     c.state(root,status='running',round=number,phase='open_review_unavailable');continue
+    write(root/'open_rounds'/str(number)/'DECISION.json',decision,True)
+    if decision['stop']:
+     c.state(root,status='completed',round=number,phase='open_stopped');break
+    plans=[];results=[]
+    for plan_index,raw in enumerate(decision['plans']):
+     raw=copy.deepcopy(raw)
+     try:
+      if 'request_json' in raw:raw['request']=json.loads(raw.pop('request_json'))
+      plan=validate_plan(raw)
+      if plan['action'] in ['pilot','full','extend']:plans.append(plan)
+      elif plan['action']=='develop':
+       row=store.db.execute('SELECT value FROM open_programs WHERE id=?',(plan['program'],)).fetchone()
+       revised=ask('open_revision_'+str(plan_index),dict(plan=plan,prior_program=json.loads(row[0]) if row else None,history=compact_history(history),A_B_training=read(root/'TRAINING.json')),number)
+       engine.register(store,revised);write(root/'open_programs'/(revised['id']+'.json'),revised,True)
+       results.append(dict(action='develop',program=revised['id'],source_sha256=digest(revised)))
+      elif plan['action']=='analyze':
+       row=store.db.execute('SELECT value FROM open_programs WHERE id=?',(plan['program'],)).fetchone()
+       saved_artifact=None
+       if plan.get('parent') and plan['request'].get('artifact'):
+        folder=engine.artifacts(root,plan['parent']);path=folder/plan['request']['artifact']
+        if path.is_symlink() or not path.resolve().is_relative_to(folder.resolve()) or not path.is_file():raise ValueError('Unavailable artifact')
+        with path.open('rb') as stream:saved_artifact=stream.read(12000).decode(errors='replace')
+       if plan['request'].get('history_round') is not None:
+        selected=plan['request']['history_round']
+        if type(selected) is not int or not 1<=selected<number:raise ValueError('Saved prior history round required')
+        try:saved_artifact=c.read(root/'open_rounds'/str(selected)/'RESULT.json')
+        except OSError as error:raise ValueError('Saved round unavailable') from error
+        saved_artifact=dict(preview=str(saved_artifact)[:12000],truncated=len(str(saved_artifact))>12000)
+       review=ask('open_review_'+str(plan_index),dict(plan=plan,program=json.loads(row[0]) if row else None,saved_artifact_untrusted=saved_artifact,history=compact_history(history)),number)
+       results.append(dict(action='analyze',review=review))
+      else:results.append(dict(action=plan['action'],reason=plan['reason']))
+     except (ValueError,SyntaxError) as error:results.append(dict(status='invalid_plan',error=str(error)))
+    # Batches are drained before another role or plan batch; independent job ledgers.
+    c.state(root,status='running',round=number,phase='open_training',planned_open_jobs=[dict(program=p['program'],mode=p['action']) for p in plans])
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+     futures=[pool.submit(execute or work,plan) for plan in plans]
+     errors=[];budget_errors=[]
+     for future in futures:
+      try:results.append(future.result())
+      except Exception as error:
+       errors.append(str(error)[:1000])
+       if isinstance(error,BudgetError):budget_errors.append(error)
+    if budget_errors:raise budget_errors[0]
+    if store.db.execute("SELECT 1 FROM open_jobs WHERE status IN ('running','unknown')").fetchone():raise RuntimeError('Unknown or interrupted open execution held; no further role calls')
+    result=dict(round=number,plans=decision['plans'],results=results,errors=errors,proposal_feedback=feedback,scientific_status='development_only')
+    write(root/'open_rounds'/str(number)/'RESULT.json',result,True)
+    history.append(result)
+    with store.transaction():store.set('open_history',history);store.set('open_next_round',number+1)
+    c.state(root,status='running',round=number,phase='open_review',completed_open_jobs=store.db.execute("SELECT count(*) FROM open_jobs WHERE status='completed'").fetchone()[0])
+   else:c.state(root,status='completed',phase='round_limit')
+   return dict(out=str(root),history=history,status=read(root/'state.json').get('status'))
+ except BudgetError as error:
+  c.state(root,status='completed',phase='budget_boundary',error=str(error));return dict(out=str(root),history=history,status='completed')
+ except BaseException as error:
+  c.state(root,status='blocked',phase='open_failure',error=str(error)[:1000]);raise
+ finally:
+  stopped.set()
+  if heartbeat is not None:heartbeat.join(10)
+  store.close()

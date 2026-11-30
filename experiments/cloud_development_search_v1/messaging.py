@@ -76,13 +76,13 @@ def queue_message(directory,text,target='coordinator',request_report=True,client
         _atomic(path,record)
         return record
 
-def _coordinator(role):return role.startswith(('coordinator','delib_pi_'))
+def _coordinator(role):return role=='open_pi' or role.startswith(('coordinator','delib_pi_'))
 
 def _matches(target,role):
     return (target=='all' or target==role or target=='coordinator' and _coordinator(role)
             or target=='critics' and 'critic' in role
-            or target=='initialization' and role=='delib_initialization'
-            or target=='learning' and role=='delib_learning')
+            or target=='initialization' and role in ['delib_initialization','open_initialization']
+            or target=='learning' and role in ['delib_learning','open_learning'])
 
 def _resolutions(folder):
     return [_read(p) for p in (folder/'resolutions').glob('*.json') if not p.is_symlink()]

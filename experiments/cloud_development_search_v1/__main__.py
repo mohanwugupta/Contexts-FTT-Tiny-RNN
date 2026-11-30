@@ -10,17 +10,27 @@ parser.add_argument("--numerical-image")
 parser.add_argument("--auth-file")
 parser.add_argument("--dependencies")
 parser.add_argument("--recover-authorized",action="store_true")
-parser.add_argument("--workflow",choices=["deliberation","legacy"],default="deliberation")
+parser.add_argument("--workflow",choices=["open","deliberation","legacy"],default="open")
 parser.add_argument("--proposal-pool-size",type=int,choices=[2,4],default=4)
 parser.add_argument("--numerical-workers",type=int,choices=[1,2,4],default=4)
+parser.add_argument("--budget-from")
 args=parser.parse_args()
 if args.action=="prepare":
     if not args.runtime or not args.numerical_image or not args.dependencies:
         parser.error("prepare requires --runtime and --numerical-image")
-    result=prepare(args.out,args.runtime,args.numerical_image,args.dependencies,workflow=args.workflow,proposal_pool_size=args.proposal_pool_size,numerical_workers=args.numerical_workers)
+    if args.workflow=="open":
+        from experiments.cloud_open_research_v1.manager import prepare as open_prepare
+        result=open_prepare(args.out,args.runtime,args.numerical_image,args.dependencies,workers=args.numerical_workers,budget_from=args.budget_from)
+    else:result=prepare(args.out,args.runtime,args.numerical_image,args.dependencies,workflow=args.workflow,proposal_pool_size=args.proposal_pool_size,numerical_workers=args.numerical_workers)
 elif args.action=="run":
     if not args.auth_file:parser.error("run requires --auth-file")
-    result=run(args.out,args.auth_file,recover_authorized=args.recover_authorized)
+    from pathlib import Path
+    definition=json.loads((Path(args.out)/"definition.json").read_text())
+    if definition.get("experiment_protocol")=="open-research-v1":
+        if args.recover_authorized:parser.error("Open execution does not migrate old campaigns")
+        from experiments.cloud_open_research_v1.manager import run as open_run
+        result=open_run(args.out,args.auth_file)
+    else:result=run(args.out,args.auth_file,recover_authorized=args.recover_authorized)
 else:
     from pathlib import Path
     root=Path(args.out)
