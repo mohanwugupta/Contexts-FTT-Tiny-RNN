@@ -143,6 +143,7 @@ def frozen_reference_folder(root,round_number,_visited=None):
     marker=root/'MIGRATION.json'
     if not marker.exists():return folder
     migration=read(marker)
+    if migration.get('fresh_phase_epoch'):return folder
     if migration.get('resume_round')!=round_number:return folder
     prior=Path(migration['predecessor'])/'rounds'/('%02d'%round_number)
     if not (prior/'DELIBERATION_INPUT.json').exists():return folder
@@ -233,7 +234,8 @@ def run_round(root, definition, store, runtime, auth_path, round_number, history
                     pi_state=read(root/'PI_STATE.json') if (root/'PI_STATE.json').exists() else {},
                     backlog=read(root/'DELIBERATION_BACKLOG.json') if (root/'DELIBERATION_BACKLOG.json').exists() else {})
         if definition.get('memory_protocol')=='bounded-v6':
-            base['planning_window']=dict(deadline=deadline if deadline<float('inf') else None,remaining_wall_seconds_at_snapshot=max(0,int(deadline-time.time())) if deadline<float('inf') else None,
+            admission=definition.get('admission_deadline_epoch',deadline)
+            base['planning_window']=dict(deadline=admission if admission<float('inf') else None,completion_deadline=deadline if deadline<float('inf') else None,remaining_wall_seconds_at_snapshot=max(0,int(admission-time.time())) if admission<float('inf') else None,
                 note='Original deadline cannot extend. Prefer feasible comparisons using exact completed priors when new background training cannot fit; no repeated training.')
         write(inputs_path, base, True)
     if base.get('proposal_pool_size', pool_size) != pool_size:
@@ -267,7 +269,7 @@ def run_round(root, definition, store, runtime, auth_path, round_number, history
         prompt_base['history_summary']=history_view(history)
         prompt_base['pi_state']=pi_view(base.get('pi_state',{}))
         prompt_base['backlog']=backlog_view(base.get('backlog',{}))
-        prompt_base['archive_reference']=dict(path=str(inputs_path),sha256=sha(inputs_path),
+        prompt_base['archive_reference']=dict(path=str(reference_folder/'DELIBERATION_INPUT.json'),sha256=sha(inputs_path),
             note='Full historical inputs retained; working view collapses operational failures and bounds narrative/backlog detail')
         if definition.get('recovered_role_slots'):
             prompt_base['recovered_proposal_notice']='Some proposal slots reuse verified historical replies, generated from their original saved evidence; they are not new model calls or new experimental results. Recovery archive retains original inputs and provenance.'

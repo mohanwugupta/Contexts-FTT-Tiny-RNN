@@ -497,6 +497,9 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     cached=reuse_completed_role(root,store,label,role,context)
     if cached is not None:
         return cached
+    if definition.get('finish_active_owner_approved'):
+        from .completion_policy import require_role_admission
+        require_role_admission(store,definition,role)
     from .native_auth import refresh_auth
     auth=refresh_auth(auth_path,root,deadline)
     state(root, status="running", round=round_number, phase=role)
@@ -543,6 +546,9 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     prompt += json.dumps(clean(dict(DEFAULT=DEFAULT, registered_operators=registered_operators(),
         already_tested_or_screened_changes=tested,role=role,evidence=evidence,owner_messages=guidance)))
     validate_complete_prompt(prompt,runtime)
+    if definition.get('finish_active_owner_approved'):
+        from .completion_policy import require_role_admission
+        require_role_admission(store,definition,role)
     write(root/"calls"/(label+"-request.json"),dict(role=role,context=context,schema=schema,prompt=prompt,message_ids=[m["id"] for m in guidance]),True)
     store.reserve_call(call_id, "pilot_agent", reservation, False)
     cpu_id="model-"+uuid.uuid4().hex
@@ -671,7 +677,13 @@ def deliberation_step(root,definition,store,runtime,auth_path,round_number,histo
         if existing:
             if json.loads(existing["proposal"])!=candidate:raise ValueError("Registered deliberation candidate changed")
         else:
+            admitted_at=time.time()
+            if definition.get('finish_active_owner_approved'):
+                from .completion_policy import require_new_admission
+                admitted_at=require_new_admission(store,definition)
             store.register(candidate,read(ROOT/"research_search/audit/evaluator_seal.json")["runner_hash"])
+            if definition.get('finish_active_owner_approved'):
+                store.set('active_comparison',dict(candidate_id=candidate['id'],round=round_number,admitted_at=admitted_at))
             event(root,"proposal_admission",dict(candidate_id=candidate["id"],round=round_number,accepted=True,protocol="deliberation-v1"))
         write(root/"rounds"/("%02d"%round_number)/"PROPOSAL.json",candidate,True)
         return candidate
@@ -715,11 +727,17 @@ def deliberation_step(root,definition,store,runtime,auth_path,round_number,histo
     def assess_specs(candidate_id,spec,registration):
         from .predictions import assess_predictions
         return metered_diagnostic("prediction_assessment",lambda:assess_predictions(root,candidate_id,spec,registration=registration))
-    outcome=run_round(root,definition,store,runtime,auth_path,round_number,history,seen,deadline,
-        dict(call_role=call,classify_proposal=classify_proposal,register_candidate=register,
-             evaluate_candidate=evaluate,recoverable_role_error=RecoverableRoleError,
-             diagnostic_packet=packet,execute_requests=requests,register_predictions=register_specs,
-             assess_predictions=assess_specs,record_event=record))
+    from .completion_policy import AdmissionClosed
+    try:
+        outcome=run_round(root,definition,store,runtime,auth_path,round_number,history,seen,deadline,
+            dict(call_role=call,classify_proposal=classify_proposal,register_candidate=register,
+                 evaluate_candidate=evaluate,recoverable_role_error=RecoverableRoleError,
+                 diagnostic_packet=packet,execute_requests=requests,register_predictions=register_specs,
+                 assess_predictions=assess_specs,record_event=record))
+    except AdmissionClosed:
+        event(root,'admission_closed',dict(round=round_number,new_experiment=False))
+        state(root,last_round_outcome='admission_closed',completed_comparisons=store.db.execute('SELECT count(*) FROM results').fetchone()[0])
+        return True
     entry=outcome.get("history_entry")
     if entry:history.append(entry)
     candidate=outcome.get("selected")
@@ -732,6 +750,7 @@ def deliberation_step(root,definition,store,runtime,auth_path,round_number,histo
         event(root,"result",dict(candidate_id=candidate["id"],tested=True,new_result=True,classification=result.get("classification"),protocol="deliberation-v1"))
         decision=(entry or {}).get("decision",{})
         store.db.execute("UPDATE nodes SET status=? WHERE id=?",("abandoned" if decision.get("decision")=="abandon" or result.get("classification")=="execution_incomplete" else "retained",candidate["id"]))
+        if definition.get('finish_active_owner_approved'):store.set('active_comparison',None)
     from .audit import generate_report
     generate_report(root)
     comparisons=store.db.execute('SELECT count(*) FROM results').fetchone()[0]
@@ -931,7 +950,12 @@ def validate_recovery(root):
         if type(cursor) is not int or not 1<=cursor<=ceiling or (cursor!=previous_state.get("round") and not next_round):
             raise ValueError("Recovery cursor must match the preserved stopped round")
     if time.time()>=marker["inherited_deadline"]:
-        raise ValueError("Original inherited48h deadline expired")
+        definition=read(root/'definition.json')
+        active=marker.get('finish_active_comparison')
+        if not (definition.get('finish_active_owner_approved') is True and active
+                and active.get('admitted_at',marker['inherited_deadline'])<marker['inherited_deadline']
+                and time.time()<marker['inherited_deadline']+definition.get('finish_active_grace_seconds',0)):
+            raise ValueError("Original inherited48h deadline expired")
     return marker
 
 
@@ -939,7 +963,9 @@ def run(out,auth_file,recover_authorized=False):
     root=Path(out).resolve()
     definition=read(root/"definition.json")
     max_rounds,_,_=execution_limits(definition)
-    if definition["version"]!="cloud-development-search-v1" or definition["limits"]!=LIMITS:
+    from .completion_policy import validated_limits
+    validated_limits(definition,LIMITS)
+    if definition["version"]!="cloud-development-search-v1":
         raise ValueError("Campaign definition differs")
     migration=None
     if (root/"MIGRATION.json").exists():
@@ -960,14 +986,15 @@ def run(out,auth_file,recover_authorized=False):
     auth_hash=sha(original_injected_auth) if original_injected_auth.exists() else None
     from .percentage_budget import open_usage_store
     store=open_usage_store(root/"data",definition)
-    deadline=store.get("started")+LIMITS["wall_seconds"]
-    if migration and (store.get("started")!=migration["inherited_started"] or deadline!=migration["inherited_deadline"]):
+    admission_deadline=store.get("started")+LIMITS["wall_seconds"]
+    deadline=admission_deadline+definition.get('finish_active_grace_seconds',0)
+    if migration and (store.get("started")!=migration["inherited_started"] or admission_deadline!=migration["inherited_deadline"]):
         store.close()
         raise ValueError("Recovery ledger clock differs from original")
     heartbeat_stop=threading.Event()
     def heartbeat():
         while not heartbeat_stop.wait(20):
-            write(root/"HEARTBEAT.json",dict(at=time.time(),pid=os.getpid(),deadline=deadline))
+            write(root/"HEARTBEAT.json",dict(at=time.time(),pid=os.getpid(),deadline=admission_deadline,completion_deadline=deadline))
             if definition.get("communication_enabled"):
                 try:
                     from .messaging import write_progress_report
@@ -990,6 +1017,9 @@ def run(out,auth_file,recover_authorized=False):
                     new_role_model=definition.get("new_role_model"),
                     new_role_thinking=definition.get("new_role_thinking")))
                 state(root,status="running",phase="recovering_saved_work",error=None)
+            if definition.get('finish_active_owner_approved'):
+                state(root,deadline=admission_deadline,admission_deadline=admission_deadline,completion_deadline=deadline,
+                      finish_active_grace_seconds=definition['finish_active_grace_seconds'])
             seen=set()
             history=[dict(status="completed_background_inconclusive",
                 hypothesis="prior-cue-coverage",intervention="prior.cue_rotation false versus true",
@@ -1012,7 +1042,9 @@ def run(out,auth_file,recover_authorized=False):
                 measured=measure_storage(root)
                 if measured["stop_new_work"]:
                     raise RuntimeError("Storage admission stopped: "+str(measured["reasons"]))
-                if (root/"STOP_REQUESTED").exists() or time.time()>=deadline:
+                active=store.get('active_comparison') if definition.get('finish_active_owner_approved') else None
+                finishing=(active and active.get('round')==round_number and active.get('admitted_at',admission_deadline)<admission_deadline and time.time()<deadline)
+                if (root/"STOP_REQUESTED").exists() or time.time()>=deadline or time.time()>=admission_deadline and not finishing:
                     break
                 if definition.get("deliberation_start_round") and round_number>=definition["deliberation_start_round"]:
                     if deliberation_step(root,definition,store,runtime,auth_path,round_number,history,seen,deadline):break

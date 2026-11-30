@@ -1,0 +1,93 @@
+.................................................................F...... [ 32%]
+........................................................................ [ 64%]
+........................................................................ [ 96%]
+.......                                                                  [100%]
+=================================== FAILURES ===================================
+___________ test_real_saved_phase_contexts_survive_midround_handoff ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-80/test_real_saved_phase_contexts0')
+
+    def test_real_saved_phase_contexts_survive_midround_handoff(tmp_path):
+        import os,shutil,pytest
+        from experiments.cloud_development_search_v1 import controller as c
+        from experiments.cloud_development_search_v1.continuation import restore_saved_rounds
+        from research_search.common import read,fingerprint
+        source=os.environ.get('CLOUD48_MIDROUND_SOURCE')
+        if not source:pytest.skip('Saved mid-round source not supplied')
+        old=Path(source);new=tmp_path/'new';folder=new/'rounds/26';folder.mkdir(parents=True)
+        for name in ('DELIBERATION_INPUT.json','INITIAL_DIAGNOSTICS.json','ADDITIONAL_DIAGNOSTICS.json'):
+            if (old/'rounds/26'/name).exists():shutil.copyfile(old/'rounds/26'/name,folder/name)
+        hashes={str(p.relative_to(old)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (old/'rounds/26').glob('*.json')}
+        write(new/'MIGRATION.json',dict(version='cloud-development-recovery-v1',owner_authorized=True,predecessor=str(old),resume_round=26,predecessor_hashes=hashes))
+        seen=restore_saved_rounds(old,26,max_rounds=300)['seen']
+        import copy
+        rotation=copy.deepcopy(c.DEFAULT);rotation['prior']['cue_rotation']=True;seen.add(fingerprint(rotation))
+        roles=[]
+        def call(label,role,context):
+            original=read(old/'calls'/(label+'-request.json'))
+            assert original['context']==context,role
+            roles.append(role)
+            return read(old/'replies'/(label+'.json'))
+        class ReachedNumericalContinuation(Exception):pass
+        def evaluate(candidate):raise ReachedNumericalContinuation
+        callbacks=dict(call_role=call,classify_proposal=c.classify_proposal,evaluate_candidate=evaluate,
+                       register_predictions=lambda *x:{'fixture':True})
+        with pytest.raises(ReachedNumericalContinuation):
+>           d.run_round(new,{'proposal_pool_size':4},None,None,None,26,[],seen,float('inf'),callbacks)
+
+tests/cloud_development_search_v1/test_frozen_references.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/cloud_development_search_v1/deliberation.py:396: in run_round
+    selection = role('delib_pi_select_final', final_context)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+experiments/cloud_development_search_v1/deliberation.py:201: in role
+    reply = callbacks['call_role'](label, name, context)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+label = 'round-26-delib_pi_select_final', role = 'delib_pi_select_final'
+context = {'additional_diagnostic_allowed': False, 'additional_diagnostics': {'reason': 'Invalid round number', 'status': 'inval... and what were its margins?', 'What floor flags and measured runtime, memory and parameter costs are available?'], ...}
+
+    def call(label,role,context):
+        original=read(old/'calls'/(label+'-request.json'))
+>       assert original['context']==context,role
+E       AssertionError: delib_pi_select_final
+E       assert {'additional_...lable?'], ...} == {'additional_...lable?'], ...}
+E         
+E         Omitting 15 identical items, use -vv to show
+E         Differing items:
+E         {'prior_diagnostics_reference': {'omission': 'Earlier batch saved; latest focused batch supplied here', 'path': '/work...-v2/rounds/26/INITIAL_DIAGNOSTICS.json', 'sha256': '3f0906ffb7676a8861d8dcb37d504554a686f42f478e1283a977d5882cca826d'}} != {'prior_diagnostics_reference': {'omission': 'Earlier batch saved; latest focused batch supplied here', 'path': '/work...-v6/rounds/26/INITIAL_DIAGNOSTICS.json', 'sha256': '3f0906ffb7676a8861d8dcb37d504554a686f42f478e1283a977d5882cca826d'}}
+E         Use -v to get more diff
+
+tests/cloud_development_search_v1/test_frozen_references.py:38: AssertionError
+=============================== warnings summary ===============================
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+  /workspace/.contexts-ftt-tiny-rnn-venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:64: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+    prop = Group((name + Suppress("=") + comma_separated(value)) | oneOf(_CONSTANTS))
+
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+  /workspace/.contexts-ftt-tiny-rnn-venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+    parse = parser.parseString(pattern)
+
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+  /workspace/.contexts-ftt-tiny-rnn-venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89: PyparsingDeprecationWarning: 'resetCache' deprecated - use 'reset_cache'
+    parser.resetCache()
+
+tests/cloud_development_search_v1/test_linear_only.py::test_registered_linear_model_executes_identity_recurrence[8]
+  /workspace/.contexts-ftt-tiny-rnn-venv/lib/python3.12/site-packages/matplotlib/_mathtext.py:45: PyparsingDeprecationWarning: 'enablePackrat' deprecated - use 'enable_packrat'
+    ParserElement.enablePackrat()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cloud_development_search_v1/test_frozen_references.py::test_real_saved_phase_contexts_survive_midround_handoff
+1 failed, 222 passed, 14 warnings in 23.51s
