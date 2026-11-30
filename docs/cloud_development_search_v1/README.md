@@ -65,3 +65,5 @@ Operational headroom v2: [owner-approved limits and recovery](HEADROOM_V2.md) ra
 [Diagnostic repair v4](DIAGNOSTIC_ROUND_REPAIR_V4.md) aligns saved-data query and artifact validators with rounds1–300, preserving failed requests and verified mid-round input references.
 
 [Startup resilience v5](STARTUP_RESILIENCE_V5.md) contains complete-prompt overflow as role feedback, preserves private startup diagnostics, and continues round36 without replaying the quarantined historical usage-unknown call.
+
+[Reply recovery and working memory v6](RECOVERY_MEMORY_V6.md) recovers33valid historical proposals without new calls, removes reservation-as-acceptance in percentage mode, and bounds prompt history while retaining the complete archive. [Recovery index](recovery_v6/INDEX.json) · [Portable replies archive](recovery_v6/recovered-replies.zip).

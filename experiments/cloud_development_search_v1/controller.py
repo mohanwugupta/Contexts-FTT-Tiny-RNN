@@ -489,6 +489,9 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     label = label_override or "round-%02d-%s" % (round_number, role)
     if not re.fullmatch(r"round-%02d-[A-Za-z0-9_-]{1,100}"%round_number,label):
         raise ValueError("Invalid registered role phase label")
+    if label in definition.get('recovered_role_slots',{}):
+        from .reply_recovery import reuse_archived_proposal
+        return reuse_archived_proposal(root,definition,store,label,role)
     if quarantine_saved_role(root,definition,store,label):
         raise RecoverableRoleError("Saved startup failure quarantined without retry; actual usage remains unknown and full token/CPU reservations remain held. Continue with other eligible proposals.")
     cached=reuse_completed_role(root,store,label,role,context)
@@ -565,7 +568,8 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
               reason=result.get('reason','Startup rejected before model dispatch'),new_model_call=False))
         raise RecoverableRoleError('Startup rejected before model dispatch; recorded zero model usage, no retry at '+label)
     events = [json.loads(line) for line in result.get("stdout","").splitlines() if line.startswith("{")]
-    checked = assess(events, result.get("returncode",1),reservation,result.get("timed_out",False))
+    checked = assess(events, result.get("returncode",1),reservation,result.get("timed_out",False),
+                     enforce_reservation=definition.get('usage_budget_mode')!='weekly_percentage')
     actual = checked.get("usage")
     if actual is None:
         completed = [e for e in events if e.get("type")=="turn.completed"]
@@ -730,6 +734,10 @@ def deliberation_step(root,definition,store,runtime,auth_path,round_number,histo
         store.db.execute("UPDATE nodes SET status=? WHERE id=?",("abandoned" if decision.get("decision")=="abandon" or result.get("classification")=="execution_incomplete" else "retained",candidate["id"]))
     from .audit import generate_report
     generate_report(root)
+    comparisons=store.db.execute('SELECT count(*) FROM results').fetchone()[0]
+    event(root,'round_outcome',dict(round=round_number,status=(entry or {}).get('status'),
+          numerical_comparison_recorded=result is not None,completed_comparisons=comparisons))
+    state(root,completed_comparisons=comparisons,last_round_outcome=(entry or {}).get('status'))
     return bool(outcome.get("stop"))
 
 
@@ -917,6 +925,9 @@ def validate_recovery(root):
         next_round=(cursor==previous_state.get("round",0)+1 and marker.get("resume_after_completed_round") is True
                     and previous_state.get("status")=="completed"
                     and previous_state.get("round")==execution_limits(read(predecessor/"definition.json"))[0])
+        if marker.get('resume_from_last_evaluated_round') is not None:
+            from .reply_recovery import validate_scientific_cursor
+            next_round=validate_scientific_cursor(predecessor,cursor,marker)
         if type(cursor) is not int or not 1<=cursor<=ceiling or (cursor!=previous_state.get("round") and not next_round):
             raise ValueError("Recovery cursor must match the preserved stopped round")
     if time.time()>=marker["inherited_deadline"]:

@@ -1,0 +1,101 @@
+{
+  "version": "recovered-proposal-v6",
+  "label": "round-46-delib_initialization",
+  "role": "delib_initialization",
+  "call_id": "role-906831da294d40ada338f7c4bee6ec15",
+  "source_root": "/workspace/work/cloud48-run-startup-resilience-v5",
+  "source_hashes": {
+    "calls/round-46-delib_initialization-request.json": "f82b5291d3b69f20c115d274d5e2d4c767424148351cedf11352365398f65719",
+    "calls/round-46-delib_initialization-exec/RECEIPT.json": "907f65a7fbb214bc77557e4016c9f580c9affb7549f6c62b3c02227e48d49a45",
+    "calls/round-46-delib_initialization-exec/stage/output/PROCESS.json": "00a59e574816ed2dfb39fb82f421052c3c389f140dd5f326cf0be49138d5bc5d",
+    "calls/round-46-delib_initialization-exec/stage/output/events.jsonl": "8c6e0f4258b065db6f77d19487228ba7c5bdd41483e8e1bec13736b09e236af7"
+  },
+  "original_context_sha256": "9321473710e44cd54a30ccffa253553f69a97434764b2d65e04118db5c3e53d4",
+  "original_reservation": 32000,
+  "actual_usage": {
+    "input_tokens": 31408,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1341,
+    "reasoning_output_tokens": 495
+  },
+  "actual_tokens": 32749,
+  "reply": {
+    "id": "round-46-initialization-readout-3p0",
+    "hypothesis": "Change only target.readout_initial_multiplier from 1.0 to 3.0. Stronger output initialization, with input strength and recurrent normalization fixed, may increase gradients reaching shared parameters and improve subsequent C adaptation despite worse initial calibration. This tests separate input/output strength rather than another small nominal-scale sweep. A06 remains a partial result; its configuration and checkpoint-specific controls are absent from this packet, so its mechanism cannot be reconstructed here.",
+    "prediction": "Prospectively, use two initialization seeds and four development tasks per seed. Relative to matched DEFAULT, predict higher C CE at update 0 but greater signed C accuracy gain from update 0 to 330, with the paired median direction holding within each seed. This crossing prediction distinguishes an adaptation benefit from an advantage already present before target learning. Compute accuracy_gain as accuracy(330)-accuracy(0), retaining negative values. Greater gain alone does not demonstrate preserved context-specific representations; that objective remains unmeasured by the supplied evidence. For A06, the new discriminating held-out-task requirement is an adaptation-dependent C accuracy advantage beyond its checkpoint-0 advantage, surviving checkpoint-specific output-bias controls. Its direct applicability awaits saved provenance.",
+    "alternative": "Output amplification may merely worsen calibration or amplify interference. Round 40 at multiplier 4.0 failed its consistent adverse-adaptation predictions, including a paired CE-gain difference of +10.537737 and an accuracy-gain difference of 0.0; these failures remain evidence against a simple monotonic interference account. Round 42's lower pooled final C CE accompanied lower pooled C accuracy, illustrating why endpoint CE alone is insufficient. Target-only changes inherit DEFAULT's 0/6 competence checks: another competence failure leaves the background inadequate, even if the directional prediction fails. Two seeds permit descriptive inference only. Preserve raw signed gains, CE floors, accuracy ceilings, headroom, checkpoint-specific output-bias controls and missing diagnostics; do not infer human mechanisms.",
+    "config": {
+      "model": {
+        "hidden_dim": 8,
+        "activation": "linear",
+        "nominal_scale": 5.0,
+        "recurrent_norm": 0.9,
+        "centered": false,
+        "cue_timing": "continuous",
+        "gate": false
+      },
+      "prior": {
+        "episodes": 1920,
+        "kind": "P2",
+        "cue_rotation": false
+      },
+      "target": {
+        "steps": 330,
+        "readout_initial_multiplier": 3.0,
+        "update_rule": "native"
+      }
+    },
+    "prediction_spec": [
+      {
+        "update": 0,
+        "metric": "ce",
+        "cue": "C",
+        "direction": "greater",
+        "aggregate": "median",
+        "compare": "DEFAULT",
+        "per_seed_criterion": "all"
+      },
+      {
+        "update": 330,
+        "metric": "accuracy_gain",
+        "cue": "C",
+        "direction": "greater",
+        "aggregate": "median",
+        "compare": "DEFAULT",
+        "per_seed_criterion": "all"
+      }
+    ],
+    "diagnostic_requests": [
+      {
+        "kind": "candidate_summary",
+        "candidate_id": "A06",
+        "update": null,
+        "cue": null
+      },
+      {
+        "kind": "bias_controls",
+        "candidate_id": "A06",
+        "update": 0,
+        "cue": "C"
+      },
+      {
+        "kind": "bias_controls",
+        "candidate_id": "A06",
+        "update": 330,
+        "cue": "C"
+      },
+      {
+        "kind": "paired_gains",
+        "candidate_id": "round-40-delib_alternative",
+        "update": 330,
+        "cue": "C"
+      }
+    ]
+  },
+  "config_sha256": "64c22f7e22d7b2ccb1fb38ca113379133f3563bcb284f80fe179cb15f582d44a",
+  "configuration_previously_tested": false,
+  "scientific_status": "proposal_only_no_new_experimental_result",
+  "new_model_calls": 0,
+  "new_optimizer_updates": 0
+}

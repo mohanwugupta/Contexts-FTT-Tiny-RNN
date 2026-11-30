@@ -191,6 +191,11 @@ def run_round(root, definition, store, runtime, auth_path, round_number, history
     def role(name, context):
         check()
         label = 'round-%02d-%s' % (round_number, name)
+        epoch=definition.get('phase_epoch')
+        if epoch:
+            import re
+            if not re.fullmatch('[a-z0-9-]{1,20}',epoch):raise ValueError('Invalid phase epoch')
+            label+='-'+epoch
         try:
             reply = callbacks['call_role'](label, name, context)
         except recoverable as error:
@@ -227,10 +232,15 @@ def run_round(root, definition, store, runtime, auth_path, round_number, history
                     history_summary=_history_summary(history), diagnostic_packet=packet,
                     pi_state=read(root/'PI_STATE.json') if (root/'PI_STATE.json').exists() else {},
                     backlog=read(root/'DELIBERATION_BACKLOG.json') if (root/'DELIBERATION_BACKLOG.json').exists() else {})
+        if definition.get('memory_protocol')=='bounded-v6':
+            base['planning_window']=dict(deadline=deadline if deadline<float('inf') else None,remaining_wall_seconds_at_snapshot=max(0,int(deadline-time.time())) if deadline<float('inf') else None,
+                note='Original deadline cannot extend. Prefer feasible comparisons using exact completed priors when new background training cannot fit; no repeated training.')
         write(inputs_path, base, True)
     if base.get('proposal_pool_size', pool_size) != pool_size:
         raise ValueError('Frozen proposal pool size changed')
-    reference_folder=frozen_reference_folder(root,round_number)
+    migration=read(root/'MIGRATION.json') if (root/'MIGRATION.json').exists() else {}
+    fresh_epoch=definition.get('phase_epoch') and migration.get('fresh_phase_epoch')==definition.get('phase_epoch')
+    reference_folder=folder if fresh_epoch else frozen_reference_folder(root,round_number)
 
     def finish(status, selection=None, candidate=None, result=None, decision=None, assessment=None):
         entry = dict(round=round_number, status=status, issues=copy.deepcopy(issues))
@@ -252,6 +262,15 @@ def run_round(root, definition, store, runtime, auth_path, round_number, history
                                                candidate_hash=item.get('candidate_hash'),status=item.get('status'),
                                                hypothesis=item.get('proposal',{}).get('hypothesis','')[:120])
                               for item in base.get('backlog',{}).get('proposals',[]) if item.get('status')=='backlog'}
+    if definition.get('memory_protocol')=='bounded-v6':
+        from .working_memory import history_view,pi_view,backlog_view
+        prompt_base['history_summary']=history_view(history)
+        prompt_base['pi_state']=pi_view(base.get('pi_state',{}))
+        prompt_base['backlog']=backlog_view(base.get('backlog',{}))
+        prompt_base['archive_reference']=dict(path=str(inputs_path),sha256=sha(inputs_path),
+            note='Full historical inputs retained; working view collapses operational failures and bounds narrative/backlog detail')
+        if definition.get('recovered_role_slots'):
+            prompt_base['recovered_proposal_notice']='Some proposal slots reuse verified historical replies, generated from their original saved evidence; they are not new model calls or new experimental results. Recovery archive retains original inputs and provenance.'
     # PI's first call is a query plan, never experiment selection.
     plan = role('delib_pi_diagnostics', dict(prompt_base, instruction='Plan bounded saved-evidence diagnostics before pitches.'))
     if plan is None:
