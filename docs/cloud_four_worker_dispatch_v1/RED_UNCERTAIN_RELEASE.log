@@ -1,0 +1,18 @@
+.............F                                                           [100%]
+=================================== FAILURES ===================================
+_________ test_failed_uncertain_optimizer_attempt_keeps_ownership_held _________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-101/test_failed_uncertain_optimize0')
+
+    def test_failed_uncertain_optimizer_attempt_keeps_ownership_held(tmp_path):
+        s=ready(tmp_path);queued(s,1);job=claim_batch(s,4,CPU_cap=10,deadline=10**20)[0]
+        w=WorkerStore(tmp_path,LIMITS,job=job['id'],token=job['_lease_token']);w.charge_step(job['id'],1);w.close()
+        s.reconcile_cpu(job['_cpu_attempt'],1);complete_owned(s,job,'failed')
+>       with pytest.raises(ValueError):release(s,job,cleanup_verified=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/cloud_four_worker_dispatch_v1/test_leases.py:116: Failed
+=========================== short test summary info ============================
+FAILED tests/cloud_four_worker_dispatch_v1/test_leases.py::test_failed_uncertain_optimizer_attempt_keeps_ownership_held
+1 failed, 13 passed in 0.55s

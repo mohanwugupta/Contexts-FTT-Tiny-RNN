@@ -229,12 +229,17 @@ def shared_permissions(root):
             raise PermissionError("Foreign-owned output is not shared: " + str(path))
 
 
-def stage_source(root):
+def stage_source(root, *, parallel=False):
     from experiments.cloud_native_trial_v1.control import verify_source
     files = verify_source()
     for name in ["__init__.py", "numerical_worker.py"]:
         rel = "experiments/cloud_development_search_v1/" + name
         files[rel] = sha(ROOT / rel)
+    if parallel:
+        for rel in ["experiments/cloud_development_search_v1/parallel.py",
+                    "experiments/cloud_training_speed_v1/__init__.py",
+                    "experiments/cloud_training_speed_v1/fast_store.py"]:
+            files[rel] = sha(ROOT / rel)
     source = root / "source"
     source.mkdir()
     for rel, digest in files.items():
@@ -251,9 +256,11 @@ def stage_source(root):
     return files
 
 
-def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="deliberation",proposal_pool_size=4):
+def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="deliberation",proposal_pool_size=4,numerical_workers=4):
     if workflow not in ["legacy","deliberation"] or type(proposal_pool_size) is not int or proposal_pool_size not in [2,4]:
         raise ValueError("Registered workflow and proposal pool size required")
+    if type(numerical_workers) is not int or numerical_workers not in [1,2,4]:
+        raise ValueError("Registered numerical worker count required")
     root = Path(out).absolute()
     if root.exists() or root.is_symlink() or any(p.is_symlink() for p in root.parents):
         raise ValueError("Fresh nonsymlink output required")
@@ -266,7 +273,7 @@ def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="delibe
     if not (dependencies/"torch").is_dir():
         raise ValueError("Verified dependency snapshot missing")
     root.mkdir(mode=0o700)
-    sources = stage_source(root)
+    sources = stage_source(root,parallel=True)
     data = root / "data"
     data.mkdir()
     development = read(HERE / "assets/development.json")
@@ -286,9 +293,12 @@ def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="delibe
     if workflow=="deliberation":
         definition.update(workflow_protocol="bounded-pool-v1",deliberation_start_round=1,proposal_pool_size=proposal_pool_size,
                           max_rounds=300,prompt_context_chars=64000,per_call_reservation=32000)
+    from .parallel import VERSION,install
+    definition.update(numerical_dispatch_version=VERSION,numerical_workers=numerical_workers,numerical_accounting="transactional-counters-v1")
     write(root / "definition.json", definition, True)
     write(data / "budgets.json", LIMITS, True)
     store = Store(data, LIMITS)
+    install(store,numerical_workers)
     store.set("manual_checkpoints", True)
     store.set("definition", definition)
     store.control("running")
@@ -782,12 +792,16 @@ def add_jobs(root, store, config, candidate):
                     payload["prior_file"]=str(path)
                     payload["prior_sha"]=sha(root/"data/jobs"/dependency/"pretrained.pt")
                     del payload["prior_job"]
-                enqueue(store,job_id,candidate,payload)
+                if definition.get("numerical_dispatch_version"):
+                    from .parallel import enqueue_once
+                    enqueue_once(store,job_id,candidate,payload)
+                else:
+                    enqueue(store,job_id,candidate,payload)
             ids.append(job_id)
     return ids
 
 
-def numerical_command(root, image, name, cpu, job_id,dependencies):
+def numerical_command(root, image, name, cpu, job_id,dependencies,lease_token=None):
     docker=["docker","--host=unix:///var/run/docker.sock"]
     command=[*docker,"create","--name",name,"--pull=never","--read-only","--network=none",
         "--cap-drop=ALL","--user=65534:65534","--security-opt=no-new-privileges:true",
@@ -796,19 +810,32 @@ def numerical_command(root, image, name, cpu, job_id,dependencies):
         "--workdir=/trial"]
     for source,target,readonly in [(root/"source","/workspace",True),
             (root/"data","/trial",False),(root/"fixture/source","/worker",True),
-            (root/"fixture/private","/private",True),(root/"fixture/output","/output",False),(Path(dependencies),"/deps",True)]:
+            (root/"fixture/private","/private",True),((root/"fixture/outputs"/lease_token if lease_token else root/"fixture/output"),"/output",False),(Path(dependencies),"/deps",True)]:
         command+=["--mount","type=bind,src=%s,dst=%s%s"%(source,target,",readonly" if readonly else "")]
-    return command+[image,"python","-I","-B",WORKER,job_id,str(cpu)]
+    return command+[image,"python","-I","-B",WORKER,job_id,str(cpu)]+([lease_token] if lease_token else [])
 
 
 def run_job(root, definition, store, job, deadline):
     require_linear(json.loads(job["payload"])["config"])
     name="srn-development-"+uuid.uuid4().hex
-    remaining_cpu=LIMITS["cpu_seconds"]-store.totals()["cpu_seconds"]-store.totals()["reserved_cpu_seconds"]
-    cap=max(1,min(18000,int(remaining_cpu)))
-    attempt="numeric-"+uuid.uuid4().hex
-    store.reserve_cpu(attempt,cap)
-    shared_permissions(root/"data")
+    lease_token=job.get("_lease_token")
+    if lease_token:
+        from .parallel import owned
+        lease=owned(store,job)
+        attempt=lease["cpu_id"];cap=lease["cap"]
+        scratch=root/"fixture/outputs"/lease_token
+        scratch.mkdir(mode=0o777);scratch.chmod(0o777)
+    else:
+        remaining_cpu=LIMITS["cpu_seconds"]-store.totals()["cpu_seconds"]-store.totals()["reserved_cpu_seconds"]
+        cap=max(1,min(18000,int(remaining_cpu)))
+        attempt="numeric-"+uuid.uuid4().hex
+        store.reserve_cpu(attempt,cap)
+        shared_permissions(root/"data")
+    def finished(status,error=None):
+        if lease_token:
+            from .parallel import complete_owned
+            complete_owned(store,job,status,error)
+        else:finish(store,job["id"],status,error)
     commands=[]
     def call(args, timeout=60, check=True):
         result=subprocess.run(args,text=True,capture_output=True,timeout=timeout,
@@ -817,7 +844,7 @@ def run_job(root, definition, store, job, deadline):
         if check and result.returncode:
             raise RuntimeError("Numerical Docker lifecycle failure")
         return result
-    command=numerical_command(root,definition["numerical_image"],name,cap,job["id"],definition["dependencies"])
+    command=numerical_command(root,definition["numerical_image"],name,cap,job["id"],definition["dependencies"],lease_token=lease_token)
     write(root/"numeric_attempts"/attempt/"REQUEST.json",dict(job=job["id"],command=command),True)
     docker=command[:2]
     try:
@@ -829,11 +856,11 @@ def run_job(root, definition, store, job, deadline):
             PidMode="",IpcMode="none",SecurityOpt=["no-new-privileges:true"],
             Ulimits=[dict(Name="cpu",Soft=cap,Hard=cap)],
             Tmpfs={"/tmp":"rw,noexec,nosuid,size=128m"})
-        if config["Image"]!=definition["numerical_image"] or c["User"]!="65534:65534" or c.get("Entrypoint") or c["Cmd"]!=["python","-I","-B",WORKER,job["id"],str(cap)] or any(h.get(k)!=v for k,v in expected.items()) or set(h.get("CapDrop") or [])!={"ALL"} or h.get("CapAdd"):
+        if config["Image"]!=definition["numerical_image"] or c["User"]!="65534:65534" or c.get("Entrypoint") or c["Cmd"]!=["python","-I","-B",WORKER,job["id"],str(cap)]+([lease_token] if lease_token else []) or any(h.get(k)!=v for k,v in expected.items()) or set(h.get("CapDrop") or [])!={"ALL"} or h.get("CapAdd"):
             raise ValueError("Numerical container isolation configuration differs")
         wanted={"/workspace":(str(root/"source"),False),"/trial":(str(root/"data"),True),
             "/worker":(str(root/"fixture/source"),False),"/private":(str(root/"fixture/private"),False),
-            "/output":(str(root/"fixture/output"),True),"/deps":(definition["dependencies"],False)}
+            "/output":(str(root/"fixture/outputs"/lease_token if lease_token else root/"fixture/output"),True),"/deps":(definition["dependencies"],False)}
         binds=[m for m in config["Mounts"] if m["Type"]!="tmpfs"]
         if len(binds)!=len(wanted) or set(m["Destination"] for m in binds)!=set(wanted):
             raise ValueError("Unexpected numerical container mount")
@@ -845,8 +872,11 @@ def run_job(root, definition, store, job, deadline):
         if not receipt.is_file():
             raise RuntimeError("Numerical worker produced no receipt")
         actual=read(receipt)
+        if lease_token:
+            from .parallel import validate_receipt
+            validate_receipt(job,actual)
         store.reconcile_cpu(attempt,actual["cpu_seconds"])
-        finish(store,job["id"],"completed" if actual.get("passed") else "failed",actual.get("error"))
+        finished("completed" if actual.get("passed") else "failed",actual.get("error"))
         if result.returncode or not actual.get("passed"):
             if can_quarantine_numeric_failure(store,job["id"],actual):
                 raise RecoverableNumericalError("Known failed numerical job quarantined without replay: "+job["id"])
@@ -856,7 +886,7 @@ def run_job(root, definition, store, job, deadline):
         event(root,"job_completed",dict(job=job["id"],cpu_seconds=actual["cpu_seconds"]))
         try:
             from .storage import compact_completed
-            compacted=compact_completed(root,[job["id"]],include_target_states=True)
+            compacted={} if lease_token else compact_completed(root,[job["id"]],include_target_states=True)
             if compacted.get("stop_new_work"):
                 raise RuntimeError("Storage limit reached after completed job")
         except ImportError:
@@ -864,19 +894,28 @@ def run_job(root, definition, store, job, deadline):
     except BaseException:
         row=store.db.execute("SELECT status FROM jobs WHERE id=?",(job["id"],)).fetchone()
         if row and row["status"]=="running":
-            finish(store,job["id"],"uncertain","Transport or receipt failure; no automatic replay")
+            finished("uncertain","Transport or receipt failure; no automatic replay")
         raise
     finally:
         try:
             cleanup=call([*docker,"rm","--force",name],timeout=60,check=False)
+            if not cleanup.returncode and lease_token:
+                status=store.db.execute("SELECT status FROM jobs WHERE id=?",(job["id"],)).fetchone()[0]
+                cpu=store.db.execute("SELECT status FROM cpu WHERE id=?",(attempt,)).fetchone()[0]
+                if status in ["completed","failed","paused"] and cpu=="reconciled":
+                    from .parallel import release
+                    release(store,job,cleanup_verified=True)
             if cleanup.returncode:
-                write(root/"UNRESOLVED_CLEANUP.json",dict(name=name,job=job["id"]))
+                write((root/"numeric_attempts"/attempt/"UNRESOLVED_CLEANUP.json") if lease_token else root/"UNRESOLVED_CLEANUP.json",dict(name=name,job=job["id"]))
                 raise RuntimeError("Numerical container cleanup failed")
         finally:
             write(root/"numeric_attempts"/attempt/"DOCKER_COMMANDS.json",commands)
 
 
 def evaluate_round(root, store, candidate, round_number, deadline):
+    if read(root/"definition.json").get("numerical_dispatch_version"):
+        from .parallel import evaluate
+        return evaluate(root,store,candidate,round_number,deadline)
     # Repeated scheduling only makes newly dependency-ready jobs. Attempted work
     # is never executed again, including failed/uncertain branches.
     while True:
@@ -986,6 +1025,8 @@ def run(out,auth_file,recover_authorized=False):
     auth_hash=sha(original_injected_auth) if original_injected_auth.exists() else None
     from .percentage_budget import open_usage_store
     store=open_usage_store(root/"data",definition)
+    from .parallel import validate as validate_dispatch
+    validate_dispatch(store,definition)
     admission_deadline=store.get("started")+LIMITS["wall_seconds"]
     deadline=admission_deadline+definition.get('finish_active_grace_seconds',0)
     if migration and (store.get("started")!=migration["inherited_started"] or admission_deadline!=migration["inherited_deadline"]):

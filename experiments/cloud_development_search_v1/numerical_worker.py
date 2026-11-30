@@ -28,6 +28,7 @@ def write_result_receipt(receipt, result):
 def main():
     job_id=sys.argv[1]
     cap=int(sys.argv[2])
+    lease_token=sys.argv[3] if len(sys.argv)==4 else None
     os.environ.clear()
     os.environ.update(PATH="/usr/local/bin:/usr/bin:/bin",HOME="/tmp",TMPDIR="/tmp",
         LANG="C.UTF-8",OPENBLAS_NUM_THREADS="1",OMP_NUM_THREADS="1",MKL_NUM_THREADS="1",
@@ -63,6 +64,11 @@ def main():
         torch.set_num_threads(1)
         torch.use_deterministic_algorithms(True)
         evaluate.NativeRuntime=guarded_runtime(evaluate.NativeRuntime)
+        if lease_token:
+            import functools
+            from experiments.cloud_development_search_v1.parallel import WorkerStore
+            Store=functools.partial(WorkerStore,job=job_id,token=lease_token)
+            evaluate.Store=Store
         store=Store(root,read(root/"budgets.json"))
         job=dict(store.db.execute("SELECT * FROM jobs WHERE id=?",(job_id,)).fetchone())
         store.close()
@@ -77,7 +83,10 @@ def main():
     finally:
         result["cpu_seconds"]=time.process_time()-began
         try:
-            make_outputs_readable(root)
+            if lease_token:
+                for directory in [root/"jobs"/job_id,receipt.parent]:
+                    if directory.exists():make_outputs_readable(directory)
+            else:make_outputs_readable(root)
         except BaseException as error:
             result.update(passed=False,cleanup_error=repr(error),cleanup_traceback=traceback.format_exc())
         write_result_receipt(receipt,result)
