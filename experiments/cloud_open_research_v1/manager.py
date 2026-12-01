@@ -9,9 +9,10 @@ from . import engine
 from .planning import PROPOSERS
 
 
-def default_cases(development):
+def default_cases(development,include_mixed=True):
  cases=[];training=[]
  cues={'A':[1,0,0],'B':[0,1,0],'C':[0,0,1],'NoContext':[0,0,0]}
+ if include_mixed:cues['Mixed']=[.5,.5,0]
  for task in development['tasks']:
   path=task['path']
   for context,cue in cues.items():
@@ -22,10 +23,11 @@ def default_cases(development):
  return cases,training
 
 
-def prepare(out,runtime,image,dependencies,*,workers=4,budget_from=None,wall_hours=48,weekly_limit=None):
+def prepare(out,runtime,image,dependencies,*,workers=4,budget_from=None,wall_hours=48,weekly_limit=None,round_cap=300):
  from experiments.cloud_development_search_v1 import controller as c
  from experiments.cloud_development_search_v1.percentage_budget import open_usage_store
  if workers!=4:raise ValueError('Open protocol uses at most four independent jobs')
+ if type(round_cap) is not int or round_cap not in [300,1000]:raise ValueError('Owner-approved round cap required')
  if type(wall_hours) is not int or wall_hours not in [48,72]:raise ValueError('Supported fresh window is48 or72 hours')
  if weekly_limit is not None and (type(weekly_limit) is not int or weekly_limit!=50):raise ValueError('Explicitly approved new quota ceiling is50 percent')
  if budget_from is None:raise ValueError('Provide --budget-from to preserve the existing approved percentage allowance; no implicit reset')
@@ -51,6 +53,7 @@ def prepare(out,runtime,image,dependencies,*,workers=4,budget_from=None,wall_hou
  if weekly_limit is not None:
   ceiling=allowance['spent']+max(0,weekly_limit-allowance['last_percent'])
   definition.update(percentage_policy_version='weekly-total-ceiling-v2',owner_weekly_limit=weekly_limit,stop_dispatch_percent=weekly_limit-2,weekly_max_percentage_points=ceiling,weekly_cumulative_dispatch_stop=max(0,ceiling-2),weekly_limit_owner_approval=dict(total_weekly_ceiling=weekly_limit,inherited_allowance=allowance,scope='total weekly used percent including existing usage'))
+ definition.update(max_rounds=round_cap,extended_round_cap_owner_approved=round_cap==1000,evaluation_version='five-context-development-v2',evaluation_file='EVALUATION.json',evaluation_output_directory='open_evaluations_v2')
  definition['open_seed_policy']='Explicit per-request seeds/trial ids; no fixed two-seed count'
  definition['open_dispatch_version']=VERSION
  definition.update(experiment_protocol=VERSION,open_optimizer_accounting='unverified; kernel CPU/wall limits replace exact step accounting for arbitrary code',open_confirmation_authorized=False)
@@ -79,18 +82,40 @@ def summarize_program(row):
  return dict(id=value['id'],hypothesis=value['hypothesis'],alternative=value['alternative'],source_sha256=engine.sha_source(value['source']),program_manifest_sha256=row['hash'],source_characters=len(value['source']))
 
 
-def compact_history(history):
+def compact_history(history,max_chars=22000):
  recent=[]
  for entry in history[-8:]:
   results=[]
   for result in entry.get('results',[]):
-   item={k:result[k] for k in ['job_id','program','mode','passed','CPU_seconds','status','evaluation','artifact_manifest_sha256'] if k in result}
-   if result.get('untrusted_claims') is not None:item['untrusted_claims_preview']=str(result['untrusted_claims'])[:400]
-   if result.get('untrusted_log_tails'):item['untrusted_error_preview']=str(result['untrusted_log_tails'])[-400:]
-   if not item:item=dict(action=result.get('action'),program=result.get('program'),audit=result.get('audit'),deferred_work=result.get('deferred_work'),preview=str(result)[:500])
+   if result.get('action')=='analyze':
+    review=result.get('review',{})
+    item=dict(action='analyze',review={k:str(review.get(k,''))[:n] for k,n in [('assessment',1300),('next_test',900),('uncertainties',500)]})
+    item.update({k:result[k] for k in ['evidence_id','evidence_sha256','evidence_complete','review_reused','review_origin_round','requested_focus_not_reassessed'] if k in result})
+   elif result.get('action')=='develop':item={k:result.get(k) for k in ['action','program','source_sha256','audit','deferred_work','backlog_saved']}
+   else:
+    item={k:result[k] for k in ['job_id','program','mode','passed','CPU_seconds','status','evaluation','artifact_manifest_sha256','error'] if k in result}
+    if result.get('untrusted_claims') is not None:item['untrusted_claims_preview']=str(result['untrusted_claims'])[:400]
+    if result.get('untrusted_log_tails'):item['untrusted_error_preview']=str(result['untrusted_log_tails'])[-400:]
+    if not item:item=dict(action=result.get('action'),preview=str(result)[:500])
    results.append(item)
   recent.append(dict(round=entry.get('round'),status=entry.get('status'),results=results,errors=entry.get('errors',[])[:4],proposal_feedback=entry.get('proposal_feedback',[])[:4]))
- return dict(recent_rounds=recent,older_rounds_retained=max(0,len(history)-8),total_rounds=len(history),retrieval='analyze request.history_round retrieves saved result; no recursive old PI prose')
+ if len(json.dumps(recent))>max_chars:
+  for entry in recent:
+   for item in entry['results']:
+    for key in ['untrusted_claims_preview','untrusted_error_preview']:
+     if key in item:item[key]=item[key][:160]
+ while len(recent)>1 and len(json.dumps(recent))>max_chars:recent.pop(0)
+ return dict(recent_rounds=recent,older_rounds_retained=max(0,len(history)-len(recent)),total_rounds=len(history),retrieval='Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached')
+
+
+def prior_view(value):
+ # Keep the historical archive intact; avoid resending every old numeric cell.
+ summary={k:value[k] for k in ['prior_source','full_evidence_archive','full_evidence_sha256','completed_open_pilot','target_version','interpretation'] if k in value}
+ rows=value.get('historical_results',value.get('historical_development_results',[]))
+ summary['historical_result_count']=len(rows)
+ summary['historical_result_index']=[{k:r.get(k) for k in ['candidate','classification','config_changes']} for r in rows]
+ if len(json.dumps(summary))>8000:summary['historical_result_index']=[{k:r.get(k) for k in ['candidate','classification']} for r in rows]
+ return summary
 
 
 def run(out,auth,*,call=None,execute=None):
@@ -104,7 +129,7 @@ def run(out,auth,*,call=None,execute=None):
  for name,value in definition['controller_hashes'].items():
   if sha(c.ROOT/name)!=value:raise ValueError('Prepared controller changed')
  if sha(definition['runtime'])!=definition['runtime_sha256']:raise ValueError('Role runtime changed')
- if sha(root/'EVALUATION.json')!=definition['evaluation_sha256'] or sha(root/'TRAINING.json')!=definition['training_sha256'] or sha(root/'PRIOR_EVIDENCE.json')!=definition['prior_evidence_sha256']:raise ValueError('Pinned study inputs changed')
+ if sha(root/definition.get('evaluation_file','EVALUATION.json'))!=definition['evaluation_sha256'] or sha(root/'TRAINING.json')!=definition['training_sha256'] or sha(root/'PRIOR_EVIDENCE.json')!=definition['prior_evidence_sha256']:raise ValueError('Pinned study inputs changed')
  runtime=read(definition['runtime']);store=open_usage_store(root/'data',definition);deadline=store.get('started')+store.limits['wall_seconds']
  history=store.get('open_history') or []
  stopped=threading.Event()
@@ -151,6 +176,8 @@ def run(out,auth,*,call=None,execute=None):
   finally:local.close()
  try:
   with worker_lock(root/'dispatcher'):
+   from . import evidence
+   evidence.install(store)
    heartbeat=threading.Thread(target=progress,daemon=True);heartbeat.start()
    if store.db.execute("SELECT 1 FROM open_jobs WHERE status IN ('running','unknown')").fetchone():raise RuntimeError('Interrupted/unknown open jobs require explicit reconciliation; no replay')
    from .recovery import validate_acknowledged_holds
@@ -160,7 +187,7 @@ def run(out,auth,*,call=None,execute=None):
     store.check();engine.storage_guard(root)
     if time.time()>=deadline or (root/'STOP_REQUESTED').exists():
      c.state(root,status='completed',round=number,phase='admission_closed');break
-    context=dict(prior_evidence=read(root/'PRIOR_EVIDENCE.json'),history=compact_history(history),programs=[summarize_program(r) for r in store.db.execute('SELECT * FROM open_programs ORDER BY rowid DESC LIMIT 12')],A_B_training=read(root/'TRAINING.json'),evaluation_contract='Four-symbol probabilities on matched A/B/C/NoContext prefixes; host labels are not provided. Common evaluation is development-only.',remaining_wall_seconds=max(0,deadline-time.time()))
+    context=dict(prior_evidence=prior_view(read(root/'PRIOR_EVIDENCE.json')),review_memory=evidence.memory(store),history=compact_history(history),programs=[summarize_program(r) for r in store.db.execute('SELECT * FROM open_programs ORDER BY rowid DESC LIMIT 12')],A_B_training=read(root/'TRAINING.json'),evaluation_contract='Four-symbol probabilities on matched A/B/C/NoContext and, when enabled by the pinned evaluation version, Mixed=[0.5,0.5,0] prefixes. Mixed uses the actual cue through the model; it is not an average of predictions. NoContext=[0,0,0]. Host labels are not provided. Common evaluation is development-only.',evaluation_version=definition.get('evaluation_version','four-context-development-v1'),remaining_wall_seconds=max(0,deadline-time.time()))
     input_path=root/'open_rounds'/str(number)/'INPUT.json'
     if input_path.exists():context=read(input_path)
     else:write(input_path,context,True)
@@ -210,21 +237,9 @@ def run(out,auth,*,call=None,execute=None):
        engine.register(store,revised);write(root/'open_programs'/(revised['id']+'.json'),revised,True)
        results.append(dict(action='develop',program=revised['id'],source_sha256=digest(revised),audit=patch_reply.get('audit') if patch_reply else None,deferred_work=patch_reply.get('deferred_work') if patch_reply else [],backlog_saved=patch_reply is not None))
       elif plan['action']=='analyze':
-       row=store.db.execute('SELECT value FROM open_programs WHERE id=?',(plan['program'],)).fetchone()
-       saved_artifact=None
-       if plan.get('parent') and plan['request'].get('artifact'):
-        folder=engine.artifacts(root,plan['parent']);path=folder/plan['request']['artifact']
-        if path.is_symlink() or not path.resolve().is_relative_to(folder.resolve()) or not path.is_file():raise ValueError('Unavailable artifact')
-        with path.open('rb') as stream:saved_artifact=stream.read(12000).decode(errors='replace')
-       if plan['request'].get('history_round') is not None:
-        selected=plan['request']['history_round']
-        if type(selected) is not int or not 1<=selected<number:raise ValueError('Saved prior history round required')
-        try:saved_artifact=c.read(root/'open_rounds'/str(selected)/'RESULT.json')
-        except OSError as error:raise ValueError('Saved round unavailable') from error
-        saved_artifact=dict(preview=str(saved_artifact)[:12000],truncated=len(str(saved_artifact))>12000)
-       review=ask('open_review_'+str(plan_index),dict(plan=plan,program=json.loads(row[0]) if row else None,saved_artifact_untrusted=saved_artifact,history=compact_history(history)),number)
-       results.append(dict(action='analyze',review=review))
+       results.append(evidence.analyze(root,store,plan,number,plan_index,ask,history))
       else:results.append(dict(action=plan['action'],reason=plan['reason']))
+     except c.RecoverableRoleError as error:results.append(dict(status='metered_output_unavailable',action=plan.get('action'),error=str(error)))
      except (ValueError,SyntaxError) as error:results.append(dict(status='invalid_plan',error=str(error)))
     # Batches are drained before another role or plan batch; independent job ledgers.
     c.state(root,status='running',round=number,phase='open_training',planned_open_jobs=[dict(program=p['program'],mode=p['action']) for p in plans])

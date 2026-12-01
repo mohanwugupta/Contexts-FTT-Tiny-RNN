@@ -137,9 +137,29 @@ def run_job(root,definition,store,plan,deadline,*,mode=None):
   raise
 
 
+def prediction_readiness(root,result):
+ folder=artifacts(root,result['job_id']);manifest=read(folder.parent/'ARTIFACTS.json')
+ declaration={}
+ if (folder/'RETURN.json').is_file():
+  value=read(folder/'RETURN.json')
+  if isinstance(value,dict):declaration=value
+ declared=declaration.get('prediction_artifacts') or declaration.get('checkpoint') or declaration.get('prediction_checkpoint')
+ if isinstance(declared,str):declared=[declared]
+ if declared is not None:
+  if not isinstance(declared,list) or not declared or any(not isinstance(n,str) or n not in manifest for n in declared):return dict(ready=False,reason='Declared prediction artifacts are absent or invalid; diagnostic outputs remain saved')
+  return dict(ready=True,files=declared,identity=digest({n:manifest[n] for n in declared}),provenance='program declaration checked against saved files; semantics remain unverified')
+ for name in ['checkpoint.pt','checkpoint.npz','model.pt','state.npz']:
+  if name in manifest and (name!='state.npz' or 'metadata.json' in manifest):
+   files=[name]+(['metadata.json'] if name=='state.npz' else [])
+   return dict(ready=True,files=files,identity=digest({n:manifest[n] for n in files}),provenance='legacy checkpoint-name compatibility; semantics remain unverified')
+ return dict(ready=False,reason='No persisted prediction artifact; standalone diagnostic is not automatically sent to predict')
+
+
 def evaluate(root,definition,store,result,deadline):
- cases=read(Path(root)/'EVALUATION.json')
- if sha(Path(root)/'EVALUATION.json')!=definition['evaluation_sha256']:raise ValueError('Independent evaluation changed')
+ ready=prediction_readiness(root,result)
+ if not ready['ready']:return dict(status='not_applicable_no_prediction_artifacts',reason=ready['reason'],diagnostic_job=result['job_id'],prediction_dispatched=False)
+ cases=read(Path(root)/definition.get('evaluation_file','EVALUATION.json'))
+ if sha(Path(root)/definition.get('evaluation_file','EVALUATION.json'))!=definition['evaluation_sha256']:raise ValueError('Independent evaluation changed')
  inputs=[c['input'] for c in cases];labels=[c['label'] for c in cases]
  plan=dict(action='pilot',program=result['program'],parent=result['job_id'],cpu_seconds=30,wall_seconds=60,request=dict(inputs=inputs),reason='Host-owned common evaluation',outcomes='Development comparison; not final confirmation')
  evaluated=run_job(root,definition,store,plan,deadline,mode='evaluate')
@@ -150,6 +170,8 @@ def evaluate(root,definition,store,result,deadline):
  for context in sorted({c['input']['context'] for c in cases}):
   indices=[i for i,c in enumerate(cases) if c['input']['context']==context]
   by_context[context]=score_predictions([claims['probabilities'][i] for i in indices],[labels[i] for i in indices])
- report=dict(status='development_only',evaluation_job=evaluated['job_id'],evaluation_sha256=definition['evaluation_sha256'],scores=scores,by_context=by_context,owner_target_status='unassessed: switching/selective-learning/representation assays require prospective definitions',activation_scope='linear required by instructions; arbitrary source is not a formal proof of linearity',optimizer_updates='unverified',confirmation=False)
- write(Path(root)/'open_evaluations'/(result['job_id']+'.json'),report)
+ legacy=[i for i,c in enumerate(cases) if c['input']['context']!='Mixed']
+ comparable=score_predictions([claims['probabilities'][i] for i in legacy],[labels[i] for i in legacy])
+ report=dict(status='development_only',evaluation_job=evaluated['job_id'],evaluation_version=definition.get('evaluation_version','four-context-development-v1'),evaluation_sha256=definition['evaluation_sha256'],scores=scores,legacy_four_context_scores=comparable,by_context=by_context,prediction_readiness=ready,owner_target_status='unassessed: switching/selective-learning/representation assays require prospective definitions',activation_scope='linear required by instructions; arbitrary source is not a formal proof of linearity',optimizer_updates='unverified',confirmation=False)
+ write(Path(root)/definition.get('evaluation_output_directory','open_evaluations')/(result['job_id']+'.json'),report)
  return report

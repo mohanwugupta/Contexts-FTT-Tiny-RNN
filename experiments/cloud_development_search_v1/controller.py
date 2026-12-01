@@ -471,8 +471,9 @@ def execution_limits(definition):
     rounds=definition.get("max_rounds",24)
     chars=definition.get("prompt_context_chars",16000)
     reservation=definition.get("per_call_reservation",19000)
-    if type(rounds) is not int or not 1<=rounds<=300:
-        raise ValueError("Registered round ceiling must be between1 and300")
+    maximum=1000 if definition.get("experiment_protocol")=="open-research-v1" and definition.get("extended_round_cap_owner_approved") is True else 300
+    if type(rounds) is not int or not 1<=rounds<=maximum:
+        raise ValueError("Registered round ceiling exceeds the owner-approved allowance")
     if type(chars) is not int or chars not in (16000,64000):
         raise ValueError("Unregistered prompt context allowance")
     if type(reservation) is not int or reservation not in (19000,24000,32000):

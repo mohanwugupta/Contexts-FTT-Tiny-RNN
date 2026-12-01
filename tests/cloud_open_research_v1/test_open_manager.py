@@ -187,3 +187,24 @@ def test_patch_protocol_splits_bundled_revision_without_rewriting_whole_source(t
  assert result['history'][0]['results'][0]['deferred_work']==['new diagnostic','continuation harness']
  assert (out/'open_rounds/1/REVISION_BACKLOG_0.json').is_file()
  assert (out/'open_rounds/1/open_patch_0.json').is_file()
+
+def test_fresh_open_thousand_round_cap_is_pinned_with_mixed_evaluation(tmp_path):
+ out,old=prepared(tmp_path);prior=read(out/'definition.json');new=tmp_path/'thousand'
+ manager.prepare(new,prior['runtime'],'sha256:'+'a'*64,tmp_path/'deps',budget_from=old,round_cap=1000)
+ d=read(new/'definition.json')
+ assert d['max_rounds']==1000 and c.execution_limits(d)[0]==1000
+ assert d['evaluation_version']=='five-context-development-v2'
+ assert len(read(new/'EVALUATION.json'))==140
+
+def test_metered_plan_role_failure_is_feedback_not_global_halt(tmp_path):
+ out,old=prepared(tmp_path)
+ def call(role,context,number):
+  if role=='open_pi':
+   plan=dict(action='develop',program='open_capacity',parent=None,cpu_seconds=10,wall_seconds=20,request_json='{}',reason='small change',outcomes='inspect')
+   return dict(plans=[plan] if number==1 else [],reason='test',stop=number==2,addressed_message_ids=[])
+  if role=='open_critic':return dict(assessment='fixture',next_test='next',uncertainties='unknown')
+  if role.startswith('open_revision_'):raise c.RecoverableRoleError('Known metered invalid reply')
+  return dict(id=role,hypothesis='h',alternative='a',source=SOURCE)
+ result=manager.run(out,None,call=call,execute=lambda p:pytest.fail('No numerical plan'))
+ assert result['history'][0]['results'][0]['status']=='metered_output_unavailable'
+ assert result['status']=='completed'

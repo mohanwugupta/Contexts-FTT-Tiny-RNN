@@ -101,3 +101,6 @@ The [first two-loop live pilot](pilot_v1/README.md) completed with actual usage,
 
 
 A fresh [72-hour run with the owner-approved 50% weekly ceiling](full72_v1/README.md) is supported by explicit preparation flags; existing preparations keep their recorded window and policy.
+
+
+The [efficiency and Mixed-condition update](efficiency_mixed_v1/README.md) adds content-identified review reuse, prediction-artifact readiness and versioned five-context evaluation, plus the owner-approved 1,000-round ceiling. Older evaluation reports remain four-context records.
