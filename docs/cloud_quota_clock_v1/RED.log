@@ -1,0 +1,35 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_____________ test_future_reset_timestamp_wobble_is_not_a_new_week _____________
+
+    def test_future_reset_timestamp_wobble_is_not_a_new_week():
+     previous=dict(reset=10000,last_percent=13,spent=20)
+>    a=advance_allowance(previous,dict(resetsAt=10002,usedPercent=14),58,observed_at=1000)
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    TypeError: advance_allowance() got an unexpected keyword argument 'observed_at'
+
+tests/cloud_development_search_v1/test_quota_clock.py:6: TypeError
+________ test_jitter_does_not_hide_usage_decrease_or_large_future_jump _________
+
+    def test_jitter_does_not_hide_usage_decrease_or_large_future_jump():
+     p=dict(reset=10000,last_percent=14,spent=21)
+     for w in [dict(resetsAt=10002,usedPercent=13),dict(resetsAt=20000,usedPercent=14)]:
+>     with pytest.raises(ValueError):advance_allowance(p,w,58,observed_at=1000)
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     TypeError: advance_allowance() got an unexpected keyword argument 'observed_at'
+
+tests/cloud_development_search_v1/test_quota_clock.py:14: TypeError
+_________ test_real_rollover_charges_new_usage_and_retains_prior_spend _________
+
+    def test_real_rollover_charges_new_usage_and_retains_prior_spend():
+     p=dict(reset=10000,last_percent=14,spent=21)
+>    assert advance_allowance(p,dict(resetsAt=614800,usedPercent=2),58,observed_at=10001)==dict(reset=614800,last_percent=2,spent=23)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    TypeError: advance_allowance() got an unexpected keyword argument 'observed_at'
+
+tests/cloud_development_search_v1/test_quota_clock.py:18: TypeError
+=========================== short test summary info ============================
+FAILED tests/cloud_development_search_v1/test_quota_clock.py::test_future_reset_timestamp_wobble_is_not_a_new_week
+FAILED tests/cloud_development_search_v1/test_quota_clock.py::test_jitter_does_not_hide_usage_decrease_or_large_future_jump
+FAILED tests/cloud_development_search_v1/test_quota_clock.py::test_real_rollover_charges_new_usage_and_retains_prior_spend
+3 failed in 0.06s

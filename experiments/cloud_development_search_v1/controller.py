@@ -64,19 +64,26 @@ def weekly_window(quota):
     return chosen
 
 
-def advance_allowance(previous,window,baseline):
+def advance_allowance(previous,window,baseline,*,observed_at=None):
     percent=window["usedPercent"]
     reset=window.get("resetsAt")
     if reset is None:
         raise ValueError("Weekly reset unavailable")
+    observed_at=time.time() if observed_at is None else observed_at
+    # Provider reset epochs can wobble by seconds. A nearby boundary still
+    # ahead of observation time cannot establish a completed weekly rollover.
+    same_future_window=(previous is not None and previous.get("reset") is not None
+        and min(previous["reset"],reset)>observed_at
+        and abs(previous["reset"]-reset)<=60)
     if previous is None:
         spent=max(0,percent-baseline)
-    elif previous["reset"]==reset:
+    elif previous["reset"]==reset or same_future_window:
+        reset=previous["reset"]
         if percent<previous["last_percent"]:
             raise ValueError("Unexplained quota decrease; previous allowance retained")
         spent=previous["spent"]+percent-previous["last_percent"]
     else:
-        if previous["reset"] is None or reset<=previous["reset"]:
+        if previous["reset"] is None or reset<=previous["reset"] or previous["reset"]>observed_at:
             raise ValueError("Cannot account for quota reset")
         spent=previous["spent"]+percent
     return dict(reset=reset,last_percent=percent,spent=spent)
@@ -344,7 +351,9 @@ def quota_check(root, definition, store, runtime, auth, label, deadline):
         raise RuntimeError("48-hour deadline reached")
     if (root/"UNRESOLVED_CLEANUP.json").exists():
         raise RuntimeError("Unresolved numeric cleanup blocks work")
-    out = root / "calls" / label
+    output_label=definition.get("quota_read_recovery_labels",{}).get(label,label)
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,150}",output_label):raise ValueError("Invalid quota receipt label")
+    out = root / "calls" / output_label
     cpu_id="quota-"+uuid.uuid4().hex
     store.reserve_cpu(cpu_id,80)
     host_start=time.process_time()
@@ -364,7 +373,7 @@ def quota_check(root, definition, store, runtime, auth, label, deadline):
     allowance=advance_allowance(store.get("weekly_allowance"),window,definition["weekly_baseline"])
     spent=allowance["spent"]
     store.set("weekly_allowance",allowance)
-    event(root,"quota",dict(label=label,weekly_used=percent,cumulative_percentage_points=spent,reset=window["resetsAt"]))
+    event(root,"quota",dict(label=label,weekly_used=percent,cumulative_percentage_points=spent,reset=allowance["reset"],reported_reset=window["resetsAt"],receipt_path=str(out.relative_to(root))))
     if percent>=definition["stop_dispatch_percent"] or spent>=definition["weekly_cumulative_dispatch_stop"]:
         from research_search.orchestration.budget import BudgetError
         raise BudgetError("Weekly quota reached the conservative dispatch stop")

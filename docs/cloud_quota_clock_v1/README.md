@@ -1,0 +1,11 @@
+# Weekly quota timestamp repair
+
+One of1,597 saved restricted quota receipts reported weekly reset1796586849 instead of1796586847. Both timestamps were several days in the future. The old controller treated the2-second forward change as a rollover, double-counted14percentage points, then rejected its return to the original timestamp with `Cannot account for quota reset` at round272.
+
+The repair retains the canonical boundary when reset timestamps differ by at most one minute and both are still in the future. It charges only monotonic percentage increments in that window. Unexpected percentage decreases, large future-boundary jumps, unavailable identities and backward actual resets still reject. Genuine elapsed-window rollovers continue to add the new window's usage without removing prior spend. This operational clock tolerance does not change scientific criteria or usage ceilings.
+
+Saved trusted quota receipts were replayed in observation order from the inherited checkpoint:12points previously spent,5%used, reset1796586847. The corrected checkpoint is21points spent,14%used, same reset. The previous inflated35-point checkpoint and every original receipt/event remain preserved in a versioned repair directory; no call, CPU, model, training, or failure row is reconstructed or erased. The full replay manifest is saved in `/workspace/work/cloud-quota-clock-repair-v1/REPLAY.json`; its hash and summary accompany this document.
+
+A per-label quota-read recovery output path preserves the original round272before transport without overwriting it. The failure happened before model dispatch, so the same unfinished round can resume without repeating a model turn. The original deadline,50%weekly ceiling,48%pre-dispatch stop, cumulative allowance limits, held unknown token row, sources, evaluator, experiments and objectives are preserved.
+
+Validation: the initial regression fails on the absent timestamp-handling API; GREEN records217passed,8skipped and14warnings across controller/open/logging/target suites. Tests cover forward/backward future jitter, monotonic charging, suspicious usage decreases, large future jumps and real rollovers. Replay of all1,597 saved quota receipts completes successfully. No model or training call was launched for these offline tests; normal authorized research resumes separately.
