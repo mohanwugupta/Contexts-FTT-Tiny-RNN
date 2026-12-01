@@ -165,3 +165,25 @@ def test_new_72_hour_run_with_fifty_percent_cap_preserves_saved_allowance(tmp_pa
  try:assert s.get('weekly_allowance')=={'reset':100,'last_percent':2,'spent':9}
  finally:s.close()
  assert read(new/'state.json')['deadline']-read(new/'state.json')['started']==72*3600
+
+def test_patch_protocol_splits_bundled_revision_without_rewriting_whole_source(tmp_path):
+ import hashlib
+ out,old=prepared(tmp_path);d=read(out/'definition.json');d['revision_protocol']='anchored-patch-v1';write(out/'definition.json',d)
+ def call(role,context,number):
+  if role=='open_pi':
+   plans=[dict(action='develop',program='small-revision',parent=None,cpu_seconds=15,wall_seconds=30,request_json=json.dumps({'source_program':'open_capacity','new_program_id':'small-revision','required_diagnostics':['large assay','another assay'],'checkpoint_requirements':'full continuation harness'}),reason='test mechanism',outcomes='one step then test')] if number==1 else []
+   return dict(plans=plans,reason='bounded development',stop=number==2,addressed_message_ids=[])
+  if role=='open_critic':return dict(assessment='fixture',next_test='pilot',uncertainties='none')
+  if role.startswith('open_patch_'):
+   assert context['prior_program']['source']==SOURCE
+   assert 'required_diagnostics' in context['deferred_request_fields']
+   assert 'required_diagnostics' not in context
+   return dict(id='small-revision',hypothesis='small h',alternative='a',base_source_sha256=hashlib.sha256(SOURCE.encode()).hexdigest(),edits=[dict(old='def run(request,output_dir):',new='def run(request,output_dir):\n # one narrowly scoped revision')],audit='Small revision only; no new assay claimed.',deferred_work=['new diagnostic','continuation harness'])
+  assert not role.startswith('open_revision_')
+  return dict(id=role,hypothesis='h',alternative='a',source=SOURCE)
+ result=manager.run(out,None,call=call,execute=lambda p:pytest.fail('No numerical job planned'))
+ revised=read(out/'open_programs/small-revision.json')
+ assert '# one narrowly scoped revision' in revised['source']
+ assert result['history'][0]['results'][0]['deferred_work']==['new diagnostic','continuation harness']
+ assert (out/'open_rounds/1/REVISION_BACKLOG_0.json').is_file()
+ assert (out/'open_rounds/1/open_patch_0.json').is_file()

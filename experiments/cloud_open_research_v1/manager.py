@@ -87,7 +87,7 @@ def compact_history(history):
    item={k:result[k] for k in ['job_id','program','mode','passed','CPU_seconds','status','evaluation','artifact_manifest_sha256'] if k in result}
    if result.get('untrusted_claims') is not None:item['untrusted_claims_preview']=str(result['untrusted_claims'])[:400]
    if result.get('untrusted_log_tails'):item['untrusted_error_preview']=str(result['untrusted_log_tails'])[-400:]
-   if not item:item=dict(action=result.get('action'),preview=str(result)[:500])
+   if not item:item=dict(action=result.get('action'),program=result.get('program'),audit=result.get('audit'),deferred_work=result.get('deferred_work'),preview=str(result)[:500])
    results.append(item)
   recent.append(dict(round=entry.get('round'),status=entry.get('status'),results=results,errors=entry.get('errors',[])[:4],proposal_feedback=entry.get('proposal_feedback',[])[:4]))
  return dict(recent_rounds=recent,older_rounds_retained=max(0,len(history)-8),total_rounds=len(history),retrieval='analyze request.history_round retrieves saved result; no recursive old PI prose')
@@ -153,6 +153,8 @@ def run(out,auth,*,call=None,execute=None):
   with worker_lock(root/'dispatcher'):
    heartbeat=threading.Thread(target=progress,daemon=True);heartbeat.start()
    if store.db.execute("SELECT 1 FROM open_jobs WHERE status IN ('running','unknown')").fetchone():raise RuntimeError('Interrupted/unknown open jobs require explicit reconciliation; no replay')
+   from .recovery import validate_acknowledged_holds
+   validate_acknowledged_holds(root,definition,store)
    start=store.get('open_next_round') or 1
    for number in range(start,definition.get('max_rounds',300)+1):
     store.check();engine.storage_guard(root)
@@ -197,9 +199,16 @@ def run(out,auth,*,call=None,execute=None):
        if not isinstance(source_id,str):raise ValueError('Revision source program must be an identifier')
        row=store.db.execute('SELECT value FROM open_programs WHERE id=?',(source_id,)).fetchone()
        if 'source_program' in plan['request'] and row is None:raise ValueError('Requested revision source program unavailable')
-       revised=ask('open_revision_'+str(plan_index),dict(plan=plan,prior_program=json.loads(row[0]) if row else None,history=compact_history(history),A_B_training=read(root/'TRAINING.json')),number)
+       patch_reply=None
+       if definition.get('revision_protocol')=='anchored-patch-v1' and row is not None:
+        from .revisions import apply_revision,patch_context
+        base=json.loads(row[0]);backlog=root/'open_rounds'/str(number)/('REVISION_BACKLOG_'+str(plan_index)+'.json')
+        write(backlog,dict(original_plan=plan,scope='One source-correctness step; remaining requirements retained for later planning'),True)
+        patch_reply=ask('open_patch_'+str(plan_index),patch_context(plan,base,compact_history(history),read(root/'TRAINING.json')),number)
+        revised=apply_revision(base,patch_reply)
+       else:revised=ask('open_revision_'+str(plan_index),dict(plan=plan,prior_program=json.loads(row[0]) if row else None,history=compact_history(history),A_B_training=read(root/'TRAINING.json')),number)
        engine.register(store,revised);write(root/'open_programs'/(revised['id']+'.json'),revised,True)
-       results.append(dict(action='develop',program=revised['id'],source_sha256=digest(revised)))
+       results.append(dict(action='develop',program=revised['id'],source_sha256=digest(revised),audit=patch_reply.get('audit') if patch_reply else None,deferred_work=patch_reply.get('deferred_work') if patch_reply else [],backlog_saved=patch_reply is not None))
       elif plan['action']=='analyze':
        row=store.db.execute('SELECT value FROM open_programs WHERE id=?',(plan['program'],)).fetchone()
        saved_artifact=None

@@ -5,6 +5,9 @@ from experiments.cloud_development_search_v1.research_contract import TARGET
 PROPOSERS=['open_initialization','open_learning','open_capacity','open_alternative']
 
 def schema_for(role):
+ if role.startswith('open_patch_'):
+  from .revisions import PATCH_SCHEMA
+  return PATCH_SCHEMA
  if role in PROPOSERS or role.startswith('open_revision_'):return PROGRAM_SCHEMA
  if role=='open_pi':
   plan=copy.deepcopy(PLAN_SCHEMA);plan['properties'].pop('request');plan['properties']['request_json']=dict(type='string');plan['required']=[('request_json' if x=='request' else x) for x in plan['required']]
@@ -20,4 +23,7 @@ PI: propose up to four pilot/full/extend/analyze/develop/defer plans. Pilot budg
 Choose the cheapest discriminating test: state the question, competing explanation, what each possible outcome changes, and what would remain inconclusive. Reuse saved work before training; mark unavailable evidence/costs unknown. Differentiate exploratory pilots, development evaluation, and untouched confirmation. The common evaluation labels are host-owned and immutable. Novel assays are welcome as auxiliary evidence but cannot replace the core evaluation or silently redefine success. Unknown exact optimizer update counts remain unverified; CPU and wall bounds are independently enforced. Do not claim the owner's full target is met without the still-required prospective switching/selective-learning/representation assessments.
 Return only JSON matching the role schema. Initial independent program proposals are generated once. Thereafter develop requests new code only when useful; do not repeatedly pay four authors for unchanged programs. No manual owner approval is needed for each bounded code revision or pilot; the PI allocates work within this interface and the recorded resource policy.
 '''
+ if role.startswith('open_patch_'):
+  text+='\nPATCH ROLE: Return anchored edits against the supplied exact base_source_sha256, not a replacement source file. Perform only patch_task this call. At most two small edits; preserve unrelated code and every unchanged function. A no-edit audit is valid when no correction is needed. Put other requested work in deferred_work. Do not attempt the deferred diagnostics, switching assay, full infrastructure rewrite or continuation harness in this response. Keep explanations concise and leave generous response headroom. The host applies edits to agent-program text only and checks the complete result; generated Python never runs on the host.\n'
+ text+='\nDEVELOPMENT PLANNING: Keep each develop plan to one small scientific change or diagnostic. Use request.patch_task for a specific narrow task and request.source_program for the existing source. Implement larger ideas through successive runnable revisions rather than bundling a complete experiment framework and every assay into one response. This limits response size per turn, not the scientific methods available.\n'
  return text+'\n'+TARGET+'\nROLE '+role+'\nOWNER MESSAGES '+json.dumps(guidance,ensure_ascii=False)+'\nCONTEXT '+json.dumps(context,ensure_ascii=False)+'\nSCHEMA '+json.dumps(schema_for(role))
