@@ -1,5 +1,6 @@
 """Owner-approved narrative target and decision-efficient research instructions."""
-VERSION='owner-success-and-efficient-tests-v2'
+VERSION='owner-success-and-efficient-tests-v3'
+VERSION_V2='owner-success-and-efficient-tests-v2'
 VERSION_V1='owner-success-and-efficient-tests-v1'
 
 TARGET_V1='''OWNER SCIENTIFIC TARGET
@@ -7,12 +8,20 @@ Training in context A should improve A while B stays essentially unchanged. Trai
 Two internal explanations remain open. One is differentiated A/B representations that persist during learning, with matched-input centroid separation as a minimum observation. The other is one shared underlying representation expressed in context-specific ways. Either may explain the desired behavior. Centroid separation alone does not distinguish them: offsets or context-dependent transformations of a shared representation can also separate centroids. Do not equate behavioral scores or centroid distance with proof of distinct underlying representations.
 This is a narrative research target, not an already implemented acceptance gate. Quantitative tolerances, switching protocol, representation assay and decision thresholds still need prospective specification. Report unmeasured aspects as unassessed; do not invent thresholds or retroactively declare historical candidates successful.'''
 
-TARGET=TARGET_V1.replace(
+TARGET_V2=TARGET_V1.replace(
     'Training in context A should improve A while B stays essentially unchanged. Training in B should improve B while preserving A. Improvements must reflect learning rather than suppressing learning everywhere.',
     'Training in context A should primarily improve A while preserving B, and training in B should primarily improve B while preserving A. Small beneficial spillover to the inactive context is acceptable; exact zero improvement is not required. Learning should remain meaningfully context-specific: substantial cross-context gains that make the two contexts improve similarly do not demonstrate the intended specificity. Previously learned capability should remain available. Improvements must reflect useful learning rather than suppressing learning everywhere.',1
 ).replace(
     'The desired transfer is improvement alongside accumulated A/B learning, not an expectation that training worsens B.',
     'The desired transfer to C/NoContext is improvement alongside accumulated A/B learning, with no small-spillover restriction on that desired transfer and no expectation that training worsens B.',1
+)
+
+TARGET=TARGET_V2.replace(
+    'OWNER SCIENTIFIC TARGET\n',
+    'OWNER SCIENTIFIC TARGET\nPredictive cross-entropy loss is the primary scientific outcome: whether loss improves and exhibits the context-dependent behavioral signature. Accuracy is a secondary descriptive diagnostic, not a success criterion or prerequisite; there is no accuracy floor. Do not require high or perfect accuracy before examining loss dynamics, and do not discard meaningful loss improvement because accuracy stays flat.\n',1
+).replace(
+    'This is a narrative research target,',
+    'Measure improvement as decreasing loss. Lead reports with loss levels and signed changes across training, active-versus-inactive context loss gains, and transient excess loss after switching A↔B relative to a matched repeat-context baseline. Track C/NoContext loss transfer as A/B learning accumulates, without directly training those conditions. Include Mixed=[0.5,0.5,0] loss, distinct from NoContext=[0,0,0]; no particular Mixed ordering or effect magnitude is prescribed. Falling aggregate loss alone does not establish splitting: matched inputs, switching and retention controls, and reproducible trajectories are needed. Put accuracy after the loss findings.\nThis is a narrative research target,',1
 )
 
 EFFICIENCY='''DECISION-EFFICIENT EXPERIMENT DESIGN
@@ -25,6 +34,6 @@ Only implemented, registered test modes may execute. Current production grammar 
 def role_policy(definition,role):
     version=definition.get('research_contract_version')
     if version is None:return ''
-    targets={VERSION:TARGET,VERSION_V1:TARGET_V1}
+    targets={VERSION:TARGET,VERSION_V2:TARGET_V2,VERSION_V1:TARGET_V1}
     if version not in targets:raise ValueError('Unsupported owner research contract')
     return '\n'+targets[version]+'\n\n'+EFFICIENCY+'\n'

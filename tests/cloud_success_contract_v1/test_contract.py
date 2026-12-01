@@ -58,3 +58,22 @@ def test_explicit_v1_keeps_original_target_when_latest_target_is_amended():
     text=role_policy({'research_contract_version':'owner-success-and-efficient-tests-v1'},'initialization')
     assert 'Training in context A should improve A while B stays essentially unchanged.' in text
     assert 'Small beneficial spillover' not in text
+
+
+def test_v3_makes_loss_primary_without_an_accuracy_prerequisite():
+    assert VERSION == 'owner-success-and-efficient-tests-v3'
+    text=role_policy({'research_contract_version':VERSION},'delib_pi_select')
+    for phrase in ['cross-entropy loss is the primary', 'Accuracy is a secondary',
+                   'matched repeat-context baseline', 'accuracy stays flat',
+                   'Mixed=[0.5,0.5,0]', 'NoContext=[0,0,0]',
+                   'no particular Mixed ordering', 'Small beneficial spillover']:
+        assert phrase in text
+    assert 'no accuracy floor' in text
+
+
+def test_explicit_v2_keeps_its_target_when_loss_priority_is_amended():
+    from experiments.cloud_development_search_v1.research_contract import TARGET_V2
+    text=role_policy({'research_contract_version':'owner-success-and-efficient-tests-v2'},'initialization')
+    assert TARGET_V2 in text
+    assert 'Small beneficial spillover' in text
+    assert 'cross-entropy loss is the primary' not in text

@@ -1,0 +1,5 @@
+# Loss-first target amendment
+
+2026-12-01: The owner clarified that predictive loss improvement and its behavioral context signature are primary; accuracy is secondary. Preserve v1/v2 policies, historical scores, the live run's pinned source, budgets and clock. Queue the clarification through the existing owner inbox, and version the prospective canonical policy as v3. Do not add an accuracy prerequisite, numeric tolerance, new scoring gate or new model/training calls. Mixed loss is assessed separately without prescribing its ordering. Validate new policy delivery and old-version compatibility with offline tests.
+
+Validation: the new tests first failed on the absent v3 policy/version, then passed with the versioned amendment. Offline regression results are in GREEN.log. Direct comparison against the prior commit confirmed the v1/v2 target strings are unchanged. Existing live handoff packets now contain owner-loss-primary-v1; this demonstrates inclusion, not a separate coordinator answer. No live model/training call, restart, budget or deadline change was made for this amendment.
