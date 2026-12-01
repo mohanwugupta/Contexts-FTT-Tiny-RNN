@@ -117,3 +117,9 @@ def test_partial_source_audit_is_not_claimed_complete(tmp_path):
  result=analyze(tmp_path,s,dict(program='big',parent=None,request={},reason='source'),1,0,ask,[])
  assert not result['evidence_complete']
  s.close()
+
+def test_compact_prior_keeps_inherited_negative_evidence_index():
+ value={'historical_development_results':[],'inherited_evidence':{'historical_development_results':[{'candidate':'negative','classification':'inconclusive'}]},'interpretation':'not confirmation'}
+ view=manager.prior_view(value)
+ assert view['historical_result_count']==1 and view['historical_result_index'][0]['candidate']=='negative'
+ assert view['interpretation']=='not confirmation'

@@ -112,6 +112,8 @@ def prior_view(value):
  # Keep the historical archive intact; avoid resending every old numeric cell.
  summary={k:value[k] for k in ['prior_source','full_evidence_archive','full_evidence_sha256','completed_open_pilot','target_version','interpretation'] if k in value}
  rows=value.get('historical_results',value.get('historical_development_results',[]))
+ if not rows and isinstance(value.get('inherited_evidence'),dict):
+  inherited=prior_view(value['inherited_evidence']);inherited.update(summary);return inherited
  summary['historical_result_count']=len(rows)
  summary['historical_result_index']=[{k:r.get(k) for k in ['candidate','classification','config_changes']} for r in rows]
  if len(json.dumps(summary))>8000:summary['historical_result_index']=[{k:r.get(k) for k in ['candidate','classification']} for r in rows]
