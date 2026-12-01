@@ -5,7 +5,7 @@ from research_search.common import read,write,sha
 from research_search.orchestration.queue import worker_lock
 from research_search.orchestration.budget import BudgetError
 from .contract import VERSION,validate_program,validate_plan,digest
-from . import engine
+from . import engine,records
 from .planning import PROPOSERS
 
 
@@ -54,6 +54,7 @@ def prepare(out,runtime,image,dependencies,*,workers=4,budget_from=None,wall_hou
   ceiling=allowance['spent']+max(0,weekly_limit-allowance['last_percent'])
   definition.update(percentage_policy_version='weekly-total-ceiling-v2',owner_weekly_limit=weekly_limit,stop_dispatch_percent=weekly_limit-2,weekly_max_percentage_points=ceiling,weekly_cumulative_dispatch_stop=max(0,ceiling-2),weekly_limit_owner_approval=dict(total_weekly_ceiling=weekly_limit,inherited_allowance=allowance,scope='total weekly used percent including existing usage'))
  definition.update(max_rounds=round_cap,extended_round_cap_owner_approved=round_cap==1000,evaluation_version='five-context-development-v2',evaluation_file='EVALUATION.json',evaluation_output_directory='open_evaluations_v2')
+ definition['research_records_version']=records.VERSION
  definition['open_seed_policy']='Explicit per-request seeds/trial ids; no fixed two-seed count'
  definition['open_dispatch_version']=VERSION
  definition.update(experiment_protocol=VERSION,open_optimizer_accounting='unverified; kernel CPU/wall limits replace exact step accounting for arbitrary code',open_confirmation_authorized=False)
@@ -152,19 +153,24 @@ def run(out,auth,*,call=None,execute=None):
   if path.exists():
    saved=read(path)
    if saved['context_sha256']!=identity:raise ValueError('Immutable open role context changed')
+   records.record_role(root,saved.get('reply',{}),number,role,path)
    if saved.get('recoverable_error'):raise c.RecoverableRoleError(saved['recoverable_error'])
    return saved['reply']
   if call is None:engine.storage_guard(root,extra_bytes=3*(Path(runtime['source'])/'codex').stat().st_size)
   try:reply=call(role,context,number) if call else c.call_role(root,definition,store,runtime,Path(auth),number,role,context,deadline)
   except c.RecoverableRoleError as error:
-   write(path,dict(context_sha256=identity,recoverable_error=str(error)),True);raise
+   write(path,dict(context_sha256=identity,recoverable_error=str(error)),True)
+   records.record_role(root,{},number,role,path)
+   raise
   finally:
    if call is None and store.get('status')=='running':
     from .storage import compact_runtime_snapshots
     cpu_id='open-storage-'+uuid.uuid4().hex;store.reserve_cpu(cpu_id,30);began=time.process_time()
     try:compact_runtime_snapshots(root,definition)
     finally:store.reconcile_cpu(cpu_id,time.process_time()-began)
-  write(path,dict(context_sha256=identity,reply=reply),True);return reply
+  write(path,dict(context_sha256=identity,reply=reply),True)
+  records.record_role(root,reply,number,role,path)
+  return reply
  def work(plan):
   local=open_usage_store(root/'data',definition)
   try:
@@ -174,6 +180,7 @@ def run(out,auth,*,call=None,execute=None):
    elif result['passed']:
     try:result['evaluation']=engine.evaluate(root,definition,local,result,deadline)
     except ValueError as error:result['evaluation']=dict(status='invalid_predictions',error=str(error)[:1000])
+   records.observe_job(root,local,result['job_id'])
    return result
   finally:local.close()
  try:
@@ -189,7 +196,7 @@ def run(out,auth,*,call=None,execute=None):
     store.check();engine.storage_guard(root)
     if time.time()>=deadline or (root/'STOP_REQUESTED').exists():
      c.state(root,status='completed',round=number,phase='admission_closed');break
-    context=dict(prior_evidence=prior_view(read(root/'PRIOR_EVIDENCE.json')),review_memory=evidence.memory(store),history=compact_history(history),programs=[summarize_program(r) for r in store.db.execute('SELECT * FROM open_programs ORDER BY rowid DESC LIMIT 12')],A_B_training=read(root/'TRAINING.json'),evaluation_contract='Four-symbol probabilities on matched A/B/C/NoContext and, when enabled by the pinned evaluation version, Mixed=[0.5,0.5,0] prefixes. Mixed uses the actual cue through the model; it is not an average of predictions. NoContext=[0,0,0]. Host labels are not provided. Common evaluation is development-only.',evaluation_version=definition.get('evaluation_version','four-context-development-v1'),remaining_wall_seconds=max(0,deadline-time.time()))
+    context=dict(prior_evidence=prior_view(read(root/'PRIOR_EVIDENCE.json')),review_memory=evidence.memory(store),history=compact_history(history),programs=[summarize_program(r) for r in store.db.execute('SELECT * FROM open_programs ORDER BY rowid DESC LIMIT 12')],A_B_training=read(root/'TRAINING.json'),evaluation_contract='Four-symbol probabilities on matched A/B/C/NoContext and, when enabled by the pinned evaluation version, Mixed=[0.5,0.5,0] prefixes. Mixed uses the actual cue through the model; it is not an average of predictions. NoContext=[0,0,0]. Host labels are not provided. Common evaluation is development-only.',evaluation_version=definition.get('evaluation_version','four-context-development-v1'),remaining_wall_seconds=max(0,deadline-time.time()),research_logging=dict(pending_assessments=records.pending(root),instruction='Use the same existing critic/PI turn to compare sealed predictions with observations; missing evidence is inconclusive. No new scientific acceptance gate.'))
     input_path=root/'open_rounds'/str(number)/'INPUT.json'
     if input_path.exists():context=read(input_path)
     else:write(input_path,context,True)
@@ -214,15 +221,17 @@ def run(out,auth,*,call=None,execute=None):
      with store.transaction():store.set('open_history',history);store.set('open_next_round',number+1)
      c.state(root,status='running',round=number,phase='open_review_unavailable');continue
     write(root/'open_rounds'/str(number)/'DECISION.json',decision,True)
+    experiment_ids=[records.propose(root,store,raw,number,i) for i,raw in enumerate(decision['plans'])]
     if decision['stop']:
+     for eid in experiment_ids:records.finish_proposal(root,eid,dict(status='not_executed',reason='PI stopped; proposal retained'))
      c.state(root,status='completed',round=number,phase='open_stopped');break
     plans=[];results=[]
     for plan_index,raw in enumerate(decision['plans']):
-     raw=copy.deepcopy(raw)
+     raw=copy.deepcopy(raw);eid=experiment_ids[plan_index];result_start=len(results)
      try:
       if 'request_json' in raw:raw['request']=json.loads(raw.pop('request_json'))
       plan=validate_plan(raw)
-      if plan['action'] in ['pilot','full','extend']:plans.append(plan)
+      if plan['action'] in ['pilot','full','extend']:plans.append((plan,eid))
       elif plan['action']=='develop':
        source_id=plan['request'].get('source_program',plan['program'])
        if not isinstance(source_id,str):raise ValueError('Revision source program must be an identifier')
@@ -243,10 +252,18 @@ def run(out,auth,*,call=None,execute=None):
       else:results.append(dict(action=plan['action'],reason=plan['reason']))
      except c.RecoverableRoleError as error:results.append(dict(status='metered_output_unavailable',action=plan.get('action'),error=str(error)))
      except (ValueError,SyntaxError) as error:results.append(dict(status='invalid_plan',error=str(error)))
+     if len(results)>result_start:
+      results[-1]['experiment_id']=eid;records.finish_proposal(root,eid,results[-1])
     # Batches are drained before another role or plan batch; independent job ledgers.
-    c.state(root,status='running',round=number,phase='open_training',planned_open_jobs=[dict(program=p['program'],mode=p['action']) for p in plans])
+    c.state(root,status='running',round=number,phase='open_training',planned_open_jobs=[dict(program=p['program'],mode=p['action']) for p,eid in plans])
+    def logged_work(plan,eid):
+     try:
+      value=(execute or work)(plan);value=dict(value,experiment_id=eid)
+      records.finish_proposal(root,eid,value);return value
+     except BaseException as error:
+      records.finish_proposal(root,eid,dict(status='execution_exception',error=str(error)[:1000]));raise
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-     futures=[pool.submit(execute or work,plan) for plan in plans]
+     futures=[pool.submit(logged_work,plan,eid) for plan,eid in plans]
      errors=[];budget_errors=[]
      for future in futures:
       try:results.append(future.result())
@@ -256,6 +273,7 @@ def run(out,auth,*,call=None,execute=None):
     if store.db.execute("SELECT 1 FROM open_jobs WHERE status IN ('running','unknown')").fetchone():raise RuntimeError('Unknown or interrupted open execution held; no further role calls')
     result=dict(round=number,plans=decision['plans'],results=results,errors=errors,proposal_feedback=feedback,scientific_status='development_only')
     write(root/'open_rounds'/str(number)/'RESULT.json',result,True)
+    records.seal_round(root,store,number)
     history.append(result)
     with store.transaction():store.set('open_history',history);store.set('open_next_round',number+1)
     c.state(root,status='running',round=number,phase='open_review',completed_open_jobs=store.db.execute("SELECT count(*) FROM open_jobs WHERE status='completed'").fetchone()[0])

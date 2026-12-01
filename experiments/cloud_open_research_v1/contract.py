@@ -3,7 +3,7 @@ import ast,copy,hashlib,json,math,re
 VERSION='open-research-v1'
 ID=re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,79}')
 PROGRAM_SCHEMA=dict(type='object',additionalProperties=False,required=['id','hypothesis','alternative','source'],properties={k:dict(type='string',minLength=1,maxLength=100000 if k=='source' else 2000) for k in ['id','hypothesis','alternative','source']})
-PLAN_SCHEMA=dict(type='object',additionalProperties=False,required=['action','program','parent','cpu_seconds','wall_seconds','request','reason','outcomes'],properties=dict(action=dict(type='string',enum=['pilot','full','extend','analyze','develop','defer','stop']),program=dict(type='string'),parent=dict(type=['string','null']),cpu_seconds=dict(type='integer',minimum=1,maximum=600),wall_seconds=dict(type='integer',minimum=2,maximum=900),request=dict(type='object',additionalProperties=True),reason=dict(type='string',minLength=1),outcomes=dict(type='string',minLength=1)))
+PLAN_SCHEMA=dict(type='object',additionalProperties=False,required=['action','program','parent','cpu_seconds','wall_seconds','request','reason','outcomes'],properties=dict(action=dict(type='string',enum=['pilot','full','extend','analyze','develop','defer','stop']),program=dict(type='string'),parent=dict(type=['string','null']),cpu_seconds=dict(type='integer',minimum=1,maximum=600),wall_seconds=dict(type='integer',minimum=2,maximum=900),request=dict(type='object',additionalProperties=True),research_log=dict(type='object'),reason=dict(type='string',minLength=1),outcomes=dict(type='string',minLength=1)))
 
 def validate_program(value):
  import jsonschema

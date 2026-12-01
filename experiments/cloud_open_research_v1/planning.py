@@ -1,6 +1,7 @@
 """Open code proposals and bounded plan batches, separate from frozen grammar."""
 import json,copy
 from .contract import PROGRAM_SCHEMA,PLAN_SCHEMA,VERSION
+from .records import NOTES_SCHEMA,ASSESSMENT_SCHEMA
 from experiments.cloud_development_search_v1.research_contract import TARGET
 PROPOSERS=['open_initialization','open_learning','open_capacity','open_alternative']
 
@@ -10,9 +11,12 @@ def schema_for(role):
   return PATCH_SCHEMA
  if role in PROPOSERS or role.startswith('open_revision_'):return PROGRAM_SCHEMA
  if role=='open_pi':
-  plan=copy.deepcopy(PLAN_SCHEMA);plan['properties'].pop('request');plan['properties']['request_json']=dict(type='string');plan['required']=[('request_json' if x=='request' else x) for x in plan['required']]
-  return dict(type='object',additionalProperties=False,required=['plans','reason','stop','addressed_message_ids'],properties=dict(plans=dict(type='array',maxItems=4,items=plan),reason=dict(type='string'),stop=dict(type='boolean'),addressed_message_ids=dict(type='array',items=dict(type='string'))))
- return dict(type='object',additionalProperties=False,required=['assessment','next_test','uncertainties'],properties={k:dict(type='string') for k in ['assessment','next_test','uncertainties']})
+  plan=copy.deepcopy(PLAN_SCHEMA);plan['properties']['research_log']=copy.deepcopy(NOTES_SCHEMA);plan['required'].append('research_log');plan['properties'].pop('request');plan['properties']['request_json']=dict(type='string');plan['required']=[('request_json' if x=='request' else x) for x in plan['required']]
+  return dict(type='object',additionalProperties=False,required=['plans','reason','stop','addressed_message_ids','experiment_assessments'],properties=dict(experiment_assessments=copy.deepcopy(ASSESSMENT_SCHEMA),plans=dict(type='array',maxItems=4,items=plan),reason=dict(type='string'),stop=dict(type='boolean'),addressed_message_ids=dict(type='array',items=dict(type='string'))))
+ value=dict(type='object',additionalProperties=False,required=['assessment','next_test','uncertainties'],properties={k:dict(type='string') for k in ['assessment','next_test','uncertainties']})
+ if role=='open_critic':
+  value['required'].append('experiment_assessments');value['properties']['experiment_assessments']=copy.deepcopy(ASSESSMENT_SCHEMA)
+ return value
 
 def build_prompt(role,context,guidance):
  text='''OPEN EXPERIMENT DEVELOPMENT, VERSION open-research-v1.
@@ -26,4 +30,5 @@ Return only JSON matching the role schema. Initial independent program proposals
  if role.startswith('open_patch_'):
   text+='\nPATCH ROLE: Return anchored edits against the supplied exact base_source_sha256, not a replacement source file. Perform only patch_task this call. At most two small edits; preserve unrelated code and every unchanged function. A no-edit audit is valid when no correction is needed. Put other requested work in deferred_work. Do not attempt the deferred diagnostics, switching assay, full infrastructure rewrite or continuation harness in this response. Keep explanations concise and leave generous response headroom. The host applies edits to agent-program text only and checks the complete result; generated Python never runs on the host.\n'
  text+='\nDEVELOPMENT PLANNING: Keep each develop plan to one small scientific change or diagnostic. Use request.patch_task for a specific narrow task and request.source_program for the existing source. Implement larger ideas through successive runnable revisions rather than bundling a complete experiment framework and every assay into one response. This limits response size per turn, not the scientific methods available.\n'
+ text+='\nRESEARCH LOGGING (documentation only; no change to scientific objectives or available methods): For every plan, fill research_log with previous empirical observations and saved evidence IDs, proposed changes, rationale, predicted effects naming specific behavioral metrics, and prospective interpretation criteria. State unknowns honestly; do not fabricate precision or add acceptance thresholds. Host assigns a unique experiment ID and seals this before dispatch. Existing critic/PI turns should fill experiment_assessments for pending_assessments: compare the original predictions with measured outcomes, distinguish observations from interpretation, state implications, and use supported/partially_supported/contradicted/inconclusive. These are hypothesis assessments, not new behavioral acceptance gates. Empty assessments are valid when no result can be assessed. Preserve rejected ideas and inconclusive results. Do not launch extra work merely to populate logs.\nARTIFACT PRESERVATION: For every executed neural experiment, save RESEARCH_METADATA.json containing complete effective architecture, training settings/hyperparameters, initialization and seeds, input representation, objective, data identity, dependency versions and continuation state. Mark unavailable fields explicitly. Save training histories and raw behavioral measurements, final checkpoints and, where applicable, optimizer/RNG/data-cursor state within the existing envelope. Host retains request, source, inputs, evaluator identities and receipts independently. Never prune a model because another scored better. If a checkpoint cannot fit, save reconstruction details and an explicit storage_omissions list naming what was not saved and why; exact reconstruction remains unverified until tested. This requirement documents work rather than restricting the methods.\n'
  return text+'\n'+TARGET+'\nROLE '+role+'\nOWNER MESSAGES '+json.dumps(guidance,ensure_ascii=False)+'\nCONTEXT '+json.dumps(context,ensure_ascii=False)+'\nSCHEMA '+json.dumps(schema_for(role))

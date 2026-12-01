@@ -55,6 +55,10 @@ def storage_guard(root,running=0,extra_bytes=0):
  return dict(used_bytes=used,reserved_headroom=reserve)
 
 
+def job_identity(program,plan,mode):
+ return 'open-'+digest(dict(source=sha_source(program['source']),mode=mode,parent=plan['parent'],request=plan['request'],cpu=plan['cpu_seconds'],wall=plan['wall_seconds']))[:32]
+
+
 def admit(root,store,plan,deadline,*,mode=None):
  plan=validate_plan(plan);mode=mode or plan['action']
  if mode not in ['pilot','full','extend','evaluate']:raise ValueError('Execution mode required')
@@ -68,8 +72,7 @@ def admit(root,store,plan,deadline,*,mode=None):
   if plan['parent']:
    parent=store.db.execute('SELECT * FROM open_jobs WHERE id=?',(plan['parent'],)).fetchone()
    if parent is None or parent['status']!='completed':raise ValueError('Only completed parent artifacts may be reused')
-  identity=digest(dict(source=sha_source(json.loads(program['value'])['source']),mode=mode,parent=plan['parent'],request=plan['request'],cpu=plan['cpu_seconds'],wall=plan['wall_seconds']))[:32]
-  jobid='open-'+identity
+  jobid=job_identity(json.loads(program['value']),plan,mode)
   old=store.db.execute('SELECT * FROM open_jobs WHERE id=?',(jobid,)).fetchone()
   if old:
    if old['status']=='completed':return dict(old)|dict(reused=True)
@@ -88,10 +91,12 @@ def admit(root,store,plan,deadline,*,mode=None):
 
 
 def run_job(root,definition,store,plan,deadline,*,mode=None):
+ from . import records
  job=admit(root,store,plan,deadline,mode=mode)
  if job['reused']:return json.loads(job['result'])|dict(reused=True)
  process=Path(root)/'open_attempts'/job['id']/'PROCESS.json'
  try:
+  records.start_job(root,store,definition,job)
   source=json.loads(store.db.execute('SELECT value FROM open_programs WHERE id=?',(plan['program'],)).fetchone()[0])
   checkpoint=artifacts(root,plan['parent']) if plan['parent'] else None
   payload=dict(plan['request'])
@@ -111,7 +116,7 @@ def run_job(root,definition,store,plan,deadline,*,mode=None):
    if path.is_symlink():raise ValueError('Artifact symlink')
    if path.is_file():manifest[str(path.relative_to(directory))]=sha(path);path.chmod(0o644)
    elif path.is_dir():path.chmod(0o755)
-  directory.chmod(0o755);write(directory.parent/'ARTIFACTS.json',manifest)
+  directory.chmod(0o755);write(directory.parent/'ARTIFACTS.json',manifest,True)
   claims=None
   if (directory/'RETURN.json').is_file():
    raw=(directory/'RETURN.json').read_text()
@@ -135,6 +140,9 @@ def run_job(root,definition,store,plan,deadline,*,mode=None):
   cleanup_known=lifecycle.exists() and read(lifecycle).get('resources_removed') is True
   with store.transaction():store.db.execute('UPDATE open_jobs SET status=? WHERE id=?',('failed' if known and cleanup_known else 'unknown',job['id']))
   raise
+ finally:
+  records.deduplicate(root,job_ids=[job['id']])
+  records.observe_job(root,store,job['id'])
 
 
 def prediction_readiness(root,result):
@@ -173,5 +181,5 @@ def evaluate(root,definition,store,result,deadline):
  legacy=[i for i,c in enumerate(cases) if c['input']['context']!='Mixed']
  comparable=score_predictions([claims['probabilities'][i] for i in legacy],[labels[i] for i in legacy])
  report=dict(status='development_only',evaluation_job=evaluated['job_id'],evaluation_version=definition.get('evaluation_version','four-context-development-v1'),evaluation_sha256=definition['evaluation_sha256'],scores=scores,legacy_four_context_scores=comparable,by_context=by_context,prediction_readiness=ready,owner_target_status='unassessed: switching/selective-learning/representation assays require prospective definitions',activation_scope='linear required by instructions; arbitrary source is not a formal proof of linearity',optimizer_updates='unverified',confirmation=False)
- write(Path(root)/definition.get('evaluation_output_directory','open_evaluations')/(result['job_id']+'.json'),report)
+ write(Path(root)/definition.get('evaluation_output_directory','open_evaluations')/(result['job_id']+'.json'),report,True)
  return report
