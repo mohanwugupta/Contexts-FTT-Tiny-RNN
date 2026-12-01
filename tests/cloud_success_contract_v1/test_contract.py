@@ -43,3 +43,18 @@ def test_policy_reaches_complete_prompt_before_dispatch(tmp_path,monkeypatch,rol
     with pytest.raises(Captured):
         c.call_role(tmp_path,{'research_contract_version':VERSION},None,{},tmp_path/'unused',1,role,{},time.time()+60)
     assert len(seen)==1
+
+
+def test_v2_allows_small_spillover_but_keeps_context_specificity_and_C_transfer():
+    text=role_policy({'research_contract_version':'owner-success-and-efficient-tests-v2'},'delib_pi_select')
+    assert 'Small beneficial spillover' in text
+    assert 'substantial cross-context gains' in text
+    assert 'C and NoContext should also improve' in text
+    assert 'no small-spillover restriction on that desired transfer' in text
+    assert 'Quantitative tolerances' in text
+
+
+def test_explicit_v1_keeps_original_target_when_latest_target_is_amended():
+    text=role_policy({'research_contract_version':'owner-success-and-efficient-tests-v1'},'initialization')
+    assert 'Training in context A should improve A while B stays essentially unchanged.' in text
+    assert 'Small beneficial spillover' not in text
