@@ -5,7 +5,7 @@ from research_search.common import read,write,sha
 from research_search.orchestration.queue import worker_lock
 from research_search.orchestration.budget import BudgetError
 from .contract import VERSION,validate_program,validate_plan,digest
-from . import engine,records
+from . import engine,records,empirical_flow
 from .planning import PROPOSERS
 
 
@@ -196,7 +196,7 @@ def run(out,auth,*,call=None,execute=None):
     store.check();engine.storage_guard(root)
     if time.time()>=deadline or (root/'STOP_REQUESTED').exists():
      c.state(root,status='completed',round=number,phase='admission_closed');break
-    context=dict(prior_evidence=prior_view(read(root/'PRIOR_EVIDENCE.json')),review_memory=evidence.memory(store),history=compact_history(history),programs=[summarize_program(r) for r in store.db.execute('SELECT * FROM open_programs ORDER BY rowid DESC LIMIT 12')],A_B_training=read(root/'TRAINING.json'),evaluation_contract='Four-symbol probabilities on matched A/B/C/NoContext and, when enabled by the pinned evaluation version, Mixed=[0.5,0.5,0] prefixes. Mixed uses the actual cue through the model; it is not an average of predictions. NoContext=[0,0,0]. Host labels are not provided. Common evaluation is development-only.',evaluation_version=definition.get('evaluation_version','four-context-development-v1'),remaining_wall_seconds=max(0,deadline-time.time()),research_logging=dict(pending_assessments=records.pending(root),instruction='Use the same existing critic/PI turn to compare sealed predictions with observations; missing evidence is inconclusive. No new scientific acceptance gate.'))
+    context=dict(empirical_flow=empirical_flow.summarize(history),prior_evidence=prior_view(read(root/'PRIOR_EVIDENCE.json')),review_memory=evidence.memory(store),history=compact_history(history),programs=[summarize_program(r) for r in store.db.execute('SELECT * FROM open_programs ORDER BY rowid DESC LIMIT 12')],A_B_training=read(root/'TRAINING.json'),evaluation_contract='Four-symbol probabilities on matched A/B/C/NoContext and, when enabled by the pinned evaluation version, Mixed=[0.5,0.5,0] prefixes. Mixed uses the actual cue through the model; it is not an average of predictions. NoContext=[0,0,0]. Host labels are not provided. Common evaluation is development-only.',evaluation_version=definition.get('evaluation_version','four-context-development-v1'),remaining_wall_seconds=max(0,deadline-time.time()),research_logging=dict(pending_assessments=records.pending(root),instruction='Use the same existing critic/PI turn to compare sealed predictions with observations; missing evidence is inconclusive. No new scientific acceptance gate.'))
     input_path=root/'open_rounds'/str(number)/'INPUT.json'
     if input_path.exists():context=read(input_path)
     else:write(input_path,context,True)
@@ -241,7 +241,7 @@ def run(out,auth,*,call=None,execute=None):
        if definition.get('revision_protocol')=='anchored-patch-v1' and row is not None:
         from .revisions import apply_revision,patch_context
         base=json.loads(row[0]);backlog=root/'open_rounds'/str(number)/('REVISION_BACKLOG_'+str(plan_index)+'.json')
-        write(backlog,dict(original_plan=plan,scope='One source-correctness step; remaining requirements retained for later planning'),True)
+        write(backlog,dict(original_plan=plan,scope='One coherent runnable requested change; unrelated requirements retained for later planning'),True)
         patch_reply=ask('open_patch_'+str(plan_index),patch_context(plan,base,compact_history(history),read(root/'TRAINING.json')),number)
         revised=apply_revision(base,patch_reply)
        else:revised=ask('open_revision_'+str(plan_index),dict(plan=plan,prior_program=json.loads(row[0]) if row else None,history=compact_history(history),A_B_training=read(root/'TRAINING.json')),number)

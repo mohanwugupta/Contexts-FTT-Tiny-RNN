@@ -106,3 +106,5 @@ A fresh [72-hour run with the owner-approved 50% weekly ceiling](full72_v1/READM
 The [efficiency and Mixed-condition update](efficiency_mixed_v1/README.md) adds content-identified review reuse, prediction-artifact readiness and versioned five-context evaluation, plus the owner-approved 1,000-round ceiling. Older evaluation reports remain four-context records.
 
 The [research logging and preservation audit](../cloud_research_records_v1/README.md) adds sealed pre-execution notes, separate host observations and agent assessments, experiment-ID retrieval/export, and lossless sharing of identical completed artifacts. Search methods, evaluator, roles and behavioral targets remain unchanged.
+
+The [empirical-flow update](../cloud_empirical_flow_v1/README.md) adds coherent source/helper bundles with real artifact provenance, retained next-step context, soft analysis-loop advisories, and complete small assay implementations through the existing patch interface. It does not force training or change the scientific evaluator or resource limits.

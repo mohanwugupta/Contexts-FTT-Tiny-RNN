@@ -12,7 +12,7 @@ def install(store):
 
 
 def _selection(request):
- return {k:request[k] for k in ['json_path','offset','limit','source_symbol','include_source','source_offset','source_limit'] if k in request}
+ return {k:request[k] for k in ['json_path','offset','limit','source_symbol','include_source','source_offset','source_limit','source_symbols','include_helpers','catalog_offset'] if k in request}
 
 
 def artifact_view(folder,name,request,max_chars=32000):
@@ -57,7 +57,27 @@ def artifact_view(folder,name,request,max_chars=32000):
 
 def _program_view(program,request,source_only=False):
  value={k:program[k] for k in ['id','hypothesis','alternative']};value['source_sha256']=engine.sha_source(program['source'])
- if source_only or request.get('include_source') or request.get('source_symbol'):
+ if request.get('source_symbols') is not None:
+  source=program['source'];symbols=request['source_symbols']
+  if not isinstance(symbols,list) or not symbols or len(symbols)>8 or any(not isinstance(s,str) for s in symbols):raise ValueError('source_symbols requires1..8 names')
+  tree=ast.parse(source);nodes={}
+  for n in tree.body:
+   if isinstance(n,(ast.FunctionDef,ast.ClassDef)):
+    nodes[n.name]=n
+   elif isinstance(n,ast.Assign) and isinstance(n.value,ast.Name) and n.value.id in nodes:
+    for target in n.targets:
+     if isinstance(target,ast.Name):nodes[target.id]=nodes[n.value.id]
+  queue=list(dict.fromkeys(symbols));sections={};omitted=[];used=0
+  for name in queue:
+   if name not in nodes:raise ValueError('Unavailable source symbol: '+name)
+   node=nodes[name];text=ast.get_source_segment(source,node)
+   if used+len(text)>32000:omitted.append(name);continue
+   sections[name]=dict(source=text,complete=True,first_line=node.lineno,last_line=node.end_lineno);used+=len(text)
+   if request.get('include_helpers'):
+    for call in ast.walk(node):
+     if isinstance(call,ast.Call) and isinstance(call.func,ast.Name) and call.func.id in nodes and call.func.id not in queue:queue.append(call.func.id)
+  value.update(source_sections=sections,source_bundle_complete=not omitted,source_complete=not omitted,omitted_symbols=omitted,source_index=[dict(name=n,characters=len(ast.get_source_segment(source,node)),first_line=node.lineno,last_line=node.end_lineno) for n,node in list(nodes.items())[:100]],coverage='Complete returned lexical bindings only. Latest top-level definitions and direct name aliases are followed; conditional assignments, dynamic rebinding and other globals remain unverified.')
+ elif source_only or request.get('include_source') or request.get('source_symbol'):
   source=program['source'];symbol=request.get('source_symbol')
   if symbol:
    if not isinstance(symbol,str):raise ValueError('source_symbol must be text')
@@ -103,6 +123,12 @@ def analyze(root,store,plan,number,index,ask,history):
   return dict(action='analyze',review=value['review'],review_reused=True,evidence_id=key,evidence_sha256=identity,review_origin_round=value['round'],evidence_complete=value['evidence_complete'],requested_focus_not_reassessed=different,next_action='Use a specific question and reanalysis_reason for genuinely new analysis' if different else None)
  from .manager import compact_history
  context=dict(plan=plan,program=program_context,saved_artifact_untrusted=view,history=compact_history(history,max_chars=6000))
+ if plan.get('parent'):
+  job=store.db.execute('SELECT id,program,mode,parent,status,request FROM open_jobs WHERE id=?',(plan['parent'],)).fetchone()
+  folder=engine.artifacts(root,plan['parent']);manifest=read(folder.parent/'ARTIFACTS.json')
+  offset=request.get('catalog_offset',0)
+  if type(offset) is not int or offset<0:raise ValueError('Invalid catalog offset')
+  context['saved_execution']=dict(job={k:job[k] for k in ['id','program','mode','parent','status']} if job else None,request_untrusted_preview=job['request'][:6000] if job else None,request_complete=bool(job and len(job['request'])<=6000),artifact_count=len(manifest),catalog_offset=offset,artifact_catalog=[dict(name=n,sha256=h,bytes=(folder/n).stat().st_size) for n,h in sorted(manifest.items())[offset:offset+50]],next_action='Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them')
  review=ask('open_review_'+str(index),context,number)
  value=dict(at=time.time(),round=number,role='open_review_'+str(index),program=program['id'],program_source_sha256=engine.sha_source(program['source']),question=request.get('question',''),evidence_sha256=identity,evidence_complete=view['complete'],selection=_selection(request),review=review)
  _put(root,store,key,value)
