@@ -150,3 +150,18 @@ def test_native_role_path_compacts_verified_snapshots_with_CPU_receipts(tmp_path
   assert len(rows)==6 and all(r['status']=='reconciled' and r['actual']>=0 for r in rows)
   assert s.db.execute('SELECT count(*) FROM calls').fetchone()[0]==0
  finally:s.close()
+
+def test_new_72_hour_run_with_fifty_percent_cap_preserves_saved_allowance(tmp_path):
+ out,old=prepared(tmp_path)
+ runtime=read(out/'definition.json')['runtime'];deps=tmp_path/'deps';new=tmp_path/'full'
+ manager.prepare(new,runtime,'sha256:'+'a'*64,deps,budget_from=old,wall_hours=72,weekly_limit=50)
+ d=read(new/'definition.json')
+ assert d['limits']['wall_seconds']==72*3600 and c.LIMITS['wall_seconds']==48*3600
+ assert d['owner_weekly_limit']==50 and d['stop_dispatch_percent']==48
+ assert d['weekly_max_percentage_points']==9+(50-2)
+ assert d['weekly_cumulative_dispatch_stop']==9+(48-2)
+ from experiments.cloud_development_search_v1.percentage_budget import open_usage_store
+ s=open_usage_store(new/'data',d)
+ try:assert s.get('weekly_allowance')=={'reset':100,'last_percent':2,'spent':9}
+ finally:s.close()
+ assert read(new/'state.json')['deadline']-read(new/'state.json')['started']==72*3600

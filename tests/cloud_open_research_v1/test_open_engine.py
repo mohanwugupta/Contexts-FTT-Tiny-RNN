@@ -88,3 +88,17 @@ def test_regular_artifact_extracts_with_exact_contents(tmp_path):
 @pytest.mark.parametrize('job',['../outside','/outside','x/../../y'])
 def test_saved_artifact_lookup_is_confined(tmp_path,job):
  with pytest.raises(ValueError):engine.artifacts(tmp_path,job)
+
+def test_admitted_job_can_finish_in_bounded_grace_without_new_admission(tmp_path,monkeypatch):
+ from research_search.common import write
+ s=setup(tmp_path);received=[]
+ def completed(root,definition,program,job,checkpoint=None):
+  received.append(job['wall_seconds'])
+  folder=root/'open_attempts'/job['id']/'artifacts';folder.mkdir(parents=True)
+  write(folder/'RETURN.json',{})
+  return dict(passed=True,cpu_seconds=1)
+ monkeypatch.setattr(engine,'execute',completed)
+ result=engine.run_job(tmp_path,{'finish_active_grace_seconds':900},s,plan(),time.time()+2)
+ assert result['passed'] and received==[20]
+ with pytest.raises(Exception):engine.admit(tmp_path,s,plan(request={'late':True}),time.time()-1)
+ s.close()

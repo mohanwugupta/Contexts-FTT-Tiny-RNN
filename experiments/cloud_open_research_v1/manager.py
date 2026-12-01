@@ -22,10 +22,12 @@ def default_cases(development):
  return cases,training
 
 
-def prepare(out,runtime,image,dependencies,*,workers=4,budget_from=None):
+def prepare(out,runtime,image,dependencies,*,workers=4,budget_from=None,wall_hours=48,weekly_limit=None):
  from experiments.cloud_development_search_v1 import controller as c
  from experiments.cloud_development_search_v1.percentage_budget import open_usage_store
  if workers!=4:raise ValueError('Open protocol uses at most four independent jobs')
+ if type(wall_hours) is not int or wall_hours not in [48,72]:raise ValueError('Supported fresh window is48 or72 hours')
+ if weekly_limit is not None and (type(weekly_limit) is not int or weekly_limit!=50):raise ValueError('Explicitly approved new quota ceiling is50 percent')
  if budget_from is None:raise ValueError('Provide --budget-from to preserve the existing approved percentage allowance; no implicit reset')
  import sqlite3
  budget_root=Path(budget_from).resolve();inherited=read(budget_root/'definition.json')
@@ -42,17 +44,22 @@ def prepare(out,runtime,image,dependencies,*,workers=4,budget_from=None):
    node=old.execute('SELECT proposal FROM nodes WHERE id=?',(candidate,)).fetchone()
    prior_results.append(dict(candidate=candidate,config=json.loads(node[0]).get('config') if node else None,classification=result.get('classification'),competence_passed=arm.get('competence_passed'),competence_planned=arm.get('competence_planned'),means=arm.get('means',{}),counts=arm.get('counts',{})))
 
- c.prepare(out,runtime,image,dependencies,workflow='deliberation',proposal_pool_size=4,numerical_workers=4,import_historical=False)
+ c.prepare(out,runtime,image,dependencies,workflow='deliberation',proposal_pool_size=4,numerical_workers=4,import_historical=False,wall_seconds=wall_hours*3600)
  root=Path(out).absolute();definition=read(root/'definition.json')
  for field in ['old_planning_holds','old_provider_usage','seeds','workflow_protocol','deliberation_start_round','proposal_pool_size','numerical_dispatch_version','numerical_accounting']:definition.pop(field,None)
  definition.update(policy)
+ if weekly_limit is not None:
+  ceiling=allowance['spent']+max(0,weekly_limit-allowance['last_percent'])
+  definition.update(percentage_policy_version='weekly-total-ceiling-v2',owner_weekly_limit=weekly_limit,stop_dispatch_percent=weekly_limit-2,weekly_max_percentage_points=ceiling,weekly_cumulative_dispatch_stop=max(0,ceiling-2),weekly_limit_owner_approval=dict(total_weekly_ceiling=weekly_limit,inherited_allowance=allowance,scope='total weekly used percent including existing usage'))
  definition['open_seed_policy']='Explicit per-request seeds/trial ids; no fixed two-seed count'
  definition['open_dispatch_version']=VERSION
  definition.update(experiment_protocol=VERSION,open_optimizer_accounting='unverified; kernel CPU/wall limits replace exact step accounting for arbitrary code',open_confirmation_authorized=False)
- write(root/'PRIOR_EVIDENCE.json',dict(source=str(budget_root),historical_development_results=prior_results,interpretation='Historical behavioral results; not confirmation of the new target or proof of representation splitting. Negative effects and inconclusive labels retained.'))
+ inherited_evidence=read(budget_root/'PRIOR_EVIDENCE.json') if (budget_root/'PRIOR_EVIDENCE.json').exists() else None
+ open_results=[dict(round=p.parent.name,result=read(p)) for p in sorted((budget_root/'open_rounds').glob('*/RESULT.json'))]
+ write(root/'PRIOR_EVIDENCE.json',dict(source=str(budget_root),historical_development_results=prior_results,inherited_evidence=inherited_evidence,prior_open_results=open_results,interpretation='Historical behavioral results; not confirmation of the new target or proof of representation splitting. Negative effects and inconclusive labels retained.'))
  definition['prior_evidence_sha256']=sha(root/'PRIOR_EVIDENCE.json')
  cases,training=default_cases(definition['development']);write(root/'EVALUATION.json',cases,True);write(root/'TRAINING.json',training,True)
- definition['quota_provenance']=dict(source=str(budget_root),checkpoint=allowance,unknown_call_holds=unknown,no_allowance_reset=True)
+ definition['quota_provenance']=dict(source=str(budget_root),checkpoint=allowance,unknown_call_holds=unknown,inherited_provenance=inherited.get('quota_provenance'),no_allowance_reset=True)
  for path in (budget_root/'communication/messages').glob('*.json'):
   message=read(path)
   if message.get('persistent') or message.get('kind')=='guidance' or message.get('request_report') is False:
@@ -135,7 +142,9 @@ def run(out,auth,*,call=None,execute=None):
   local=open_usage_store(root/'data',definition)
   try:
    result=engine.run_job(root,definition,local,plan,deadline)
-   if result['passed']:
+   if result['passed'] and time.time()>=deadline:
+    result['evaluation']=dict(status='not_admitted_after_deadline',checkpoint_retained=True)
+   elif result['passed']:
     try:result['evaluation']=engine.evaluate(root,definition,local,result,deadline)
     except ValueError as error:result['evaluation']=dict(status='invalid_predictions',error=str(error)[:1000])
    return result
@@ -218,13 +227,13 @@ def run(out,auth,*,call=None,execute=None):
       except Exception as error:
        errors.append(str(error)[:1000])
        if isinstance(error,BudgetError):budget_errors.append(error)
-    if budget_errors:raise budget_errors[0]
     if store.db.execute("SELECT 1 FROM open_jobs WHERE status IN ('running','unknown')").fetchone():raise RuntimeError('Unknown or interrupted open execution held; no further role calls')
     result=dict(round=number,plans=decision['plans'],results=results,errors=errors,proposal_feedback=feedback,scientific_status='development_only')
     write(root/'open_rounds'/str(number)/'RESULT.json',result,True)
     history.append(result)
     with store.transaction():store.set('open_history',history);store.set('open_next_round',number+1)
     c.state(root,status='running',round=number,phase='open_review',completed_open_jobs=store.db.execute("SELECT count(*) FROM open_jobs WHERE status='completed'").fetchone()[0])
+    if budget_errors:raise budget_errors[0]
    else:c.state(root,status='completed',phase='round_limit')
    return dict(out=str(root),history=history,status=read(root/'state.json').get('status'))
  except BudgetError as error:

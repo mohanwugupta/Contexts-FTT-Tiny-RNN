@@ -256,11 +256,13 @@ def stage_source(root, *, parallel=False):
     return files
 
 
-def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="deliberation",proposal_pool_size=4,numerical_workers=4,import_historical=True):
+def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="deliberation",proposal_pool_size=4,numerical_workers=4,import_historical=True,wall_seconds=None):
     if workflow not in ["legacy","deliberation"] or type(proposal_pool_size) is not int or proposal_pool_size not in [2,4]:
         raise ValueError("Registered workflow and proposal pool size required")
     if type(numerical_workers) is not int or numerical_workers not in [1,2,4]:
         raise ValueError("Registered numerical worker count required")
+    if wall_seconds is not None and (type(wall_seconds) is not int or wall_seconds not in [172800,259200]):raise ValueError('Supported fresh wall window required')
+    limits=dict(LIMITS,wall_seconds=wall_seconds or LIMITS['wall_seconds'])
     root = Path(out).absolute()
     if root.exists() or root.is_symlink() or any(p.is_symlink() for p in root.parents):
         raise ValueError("Fresh nonsymlink output required")
@@ -282,7 +284,7 @@ def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="delibe
         if sha(HERE / "assets" / name) != digest:
             raise ValueError("Registered task asset changed " + name)
     definition = dict(version="cloud-development-search-v1", new_run=True,
-        output_root=str(root.resolve()), limits=LIMITS, runtime=str(Path(runtime_path).resolve()),
+        output_root=str(root.resolve()), limits=limits, runtime=str(Path(runtime_path).resolve()),
         runtime_sha256=sha(runtime_path), numerical_image=numerical_image,
         source_hashes=sources, controller_hashes={str(p.relative_to(ROOT)):sha(p) for p in (ROOT/"experiments/cloud_development_search_v1").glob("*.py")}, dependencies=str(dependencies), seeds=SEEDS, development=development,
         task_assets=assets, weekly_baseline=58, stop_dispatch_percent=WEEKLY_STOP,
@@ -298,8 +300,8 @@ def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="delibe
     from .research_contract import VERSION as RESEARCH_CONTRACT
     definition["research_contract_version"]=RESEARCH_CONTRACT
     write(root / "definition.json", definition, True)
-    write(data / "budgets.json", LIMITS, True)
-    store = Store(data, LIMITS)
+    write(data / "budgets.json", limits, True)
+    store = Store(data, limits)
     install(store,numerical_workers)
     store.set("manual_checkpoints", True)
     store.set("definition", definition)
@@ -318,19 +320,19 @@ def prepare(out, runtime_path, numerical_image, dependencies, *,workflow="delibe
     (root / "fixture/private").chmod(0o700)
     (root / "fixture/private/secret.txt").chmod(0o600)
     (root / "fixture/output").chmod(0o777)
-    import_store=Store(data,LIMITS)
+    import_store=Store(data,limits)
     try:
         if import_historical:import_archive(root,import_store,ROOT/"artifacts/cloud-native-trial-v1")
     finally:
         import_store.close()
     shared_permissions(data)
     state(root, status="ready", round=1, phase="initialization",
-          started=read_state_start(data), deadline=read_state_start(data)+LIMITS["wall_seconds"])
+          started=read_state_start(data,limits), deadline=read_state_start(data,limits)+limits["wall_seconds"])
     return dict(prepared=True, out=str(root), deadline=read(root/"state.json")["deadline"])
 
 
-def read_state_start(data):
-    store = Store(data, LIMITS)
+def read_state_start(data,limits=None):
+    store = Store(data, limits or LIMITS)
     try:
         return store.get("started")
     finally:
@@ -364,7 +366,8 @@ def quota_check(root, definition, store, runtime, auth, label, deadline):
     store.set("weekly_allowance",allowance)
     event(root,"quota",dict(label=label,weekly_used=percent,cumulative_percentage_points=spent,reset=window["resetsAt"]))
     if percent>=definition["stop_dispatch_percent"] or spent>=definition["weekly_cumulative_dispatch_stop"]:
-        raise RuntimeError("Weekly quota reached the conservative dispatch stop")
+        from research_search.orchestration.budget import BudgetError
+        raise BudgetError("Weekly quota reached the conservative dispatch stop")
     return result, percent
 
 

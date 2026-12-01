@@ -99,7 +99,9 @@ def run_job(root,definition,store,plan,deadline,*,mode=None):
   if job['mode']!='evaluate' and training.exists():
    if sha(training)!=definition['training_sha256']:raise ValueError('Pinned training inputs changed')
    payload['provided_training_data']=read(training)
-  request=dict(job,request=payload,cpu_seconds=plan['cpu_seconds'],wall_seconds=min(plan['wall_seconds'],max(1,int(deadline-time.time()))))
+  grace=definition.get('finish_active_grace_seconds',0)
+  if type(grace) is not int or not 0<=grace<=900:raise ValueError('Invalid admitted-job completion grace')
+  request=dict(job,request=payload,cpu_seconds=plan['cpu_seconds'],wall_seconds=min(plan['wall_seconds'],max(1,int(deadline+grace-time.time()))))
   receipt=execute(root,definition,source,request,checkpoint=checkpoint)
   # Kernel accounting is trusted; experiment return values remain claims.
   store.reconcile_cpu(job['cpu_id'],receipt['cpu_seconds'])

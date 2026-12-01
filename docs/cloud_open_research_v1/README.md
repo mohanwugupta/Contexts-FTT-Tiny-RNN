@@ -98,3 +98,6 @@ See [regression results](VALIDATION_FINAL.log), [fixture results](receipts/FIXTU
 
 
 The [first two-loop live pilot](pilot_v1/README.md) completed with actual usage, cleanup and retained artifacts. Its findings include source handoff, evidence retrieval and CLI snapshot-storage corrections; the full scientific target remains unassessed.
+
+
+A fresh [72-hour run with the owner-approved 50% weekly ceiling](full72_v1/README.md) is supported by explicit preparation flags; existing preparations keep their recorded window and policy.

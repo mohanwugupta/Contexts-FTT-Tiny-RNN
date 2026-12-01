@@ -14,13 +14,15 @@ parser.add_argument("--workflow",choices=["open","deliberation","legacy"],defaul
 parser.add_argument("--proposal-pool-size",type=int,choices=[2,4],default=4)
 parser.add_argument("--numerical-workers",type=int,choices=[1,2,4],default=4)
 parser.add_argument("--budget-from")
+parser.add_argument("--duration-hours",type=int,choices=[48,72],default=48)
+parser.add_argument("--weekly-limit",type=int,choices=[50])
 args=parser.parse_args()
 if args.action=="prepare":
     if not args.runtime or not args.numerical_image or not args.dependencies:
         parser.error("prepare requires --runtime and --numerical-image")
     if args.workflow=="open":
         from experiments.cloud_open_research_v1.manager import prepare as open_prepare
-        result=open_prepare(args.out,args.runtime,args.numerical_image,args.dependencies,workers=args.numerical_workers,budget_from=args.budget_from)
+        result=open_prepare(args.out,args.runtime,args.numerical_image,args.dependencies,workers=args.numerical_workers,budget_from=args.budget_from,wall_hours=args.duration_hours,weekly_limit=args.weekly_limit)
     else:result=prepare(args.out,args.runtime,args.numerical_image,args.dependencies,workflow=args.workflow,proposal_pool_size=args.proposal_pool_size,numerical_workers=args.numerical_workers)
 elif args.action=="run":
     if not args.auth_file:parser.error("run requires --auth-file")

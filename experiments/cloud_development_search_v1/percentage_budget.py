@@ -47,6 +47,13 @@ def open_usage_store(directory,definition):
                   percentage_budget_owner_approved=True,weekly_baseline=58,
                   owner_weekly_limit=95,stop_dispatch_percent=93,
                   weekly_max_percentage_points=37,weekly_cumulative_dispatch_stop=35)
+    if definition.get('percentage_policy_version')=='weekly-total-ceiling-v2':
+        approval=definition.get('weekly_limit_owner_approval') or {}
+        previous=approval.get('inherited_allowance') or {}
+        if any(type(previous.get(k)) not in [int,float] or previous[k]<0 for k in ['spent','last_percent']):raise ValueError('Inherited quota checkpoint required')
+        if previous['last_percent']>100 or approval.get('total_weekly_ceiling')!=50 or definition.get('quota_provenance',{}).get('checkpoint')!=previous:raise ValueError('Approved total ceiling provenance required')
+        ceiling=previous['spent']+max(0,50-previous['last_percent'])
+        required.update(owner_weekly_limit=50,stop_dispatch_percent=48,weekly_max_percentage_points=ceiling,weekly_cumulative_dispatch_stop=max(0,ceiling-2))
     if any(key not in definition or definition[key]!=value for key,value in required.items()):
         raise ValueError('Explicit owner-approved percentage budget policy required')
     return PercentageUsageStore(directory,limits)

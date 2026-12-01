@@ -42,3 +42,11 @@ def test_explicit_percentage_policy_selects_host_store(tmp_path):
     s=open_usage_store(tmp_path,definition)
     try:assert isinstance(s,PercentageUsageStore)
     finally:s.close()
+
+def test_fifty_percent_policy_requires_consistent_inherited_checkpoint(tmp_path):
+ d=dict(limits=c.LIMITS,usage_budget_mode='weekly_percentage',aggregate_token_cap=None,percentage_budget_owner_approved=True,weekly_baseline=58,percentage_policy_version='weekly-total-ceiling-v2',owner_weekly_limit=50,stop_dispatch_percent=48,weekly_max_percentage_points=57,weekly_cumulative_dispatch_stop=55,weekly_limit_owner_approval={'total_weekly_ceiling':50,'inherited_allowance':{'spent':12,'last_percent':5,'reset':100}},quota_provenance={'checkpoint':{'spent':12,'last_percent':5,'reset':100}})
+ s=open_usage_store(tmp_path,d)
+ try:assert isinstance(s,PercentageUsageStore)
+ finally:s.close()
+ for key,value in [('owner_weekly_limit',95),('stop_dispatch_percent',50),('weekly_max_percentage_points',99)]:
+  with pytest.raises(ValueError):open_usage_store(tmp_path,dict(d,**{key:value}))
