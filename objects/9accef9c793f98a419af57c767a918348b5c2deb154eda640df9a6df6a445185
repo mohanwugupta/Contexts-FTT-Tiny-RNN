@@ -1,0 +1,49 @@
+{
+  "round": 418,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_selective_loss_v2",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review b9063ca51983e955d13c6ec812542a7baae1165665e175bcc9e2a54244a1be27 established selective_learning dispatch but omitted its implementation helpers.",
+          "Round 416 registered the revision after static checks; runtime validity and selective-learning behavior remain untested."
+        ],
+        "changes": "Retrieve the selective execution, persistence and RNG helpers as one coherent source bundle, including referenced configuration globals.",
+        "rationale": "The unresolved invocation and persistence details determine a concrete bounded pilot request. This targeted source retrieval avoids another dispatch review or unnecessary code revision.",
+        "predictions": [
+          {
+            "metric": "Source coverage of selective execution and persistence",
+            "effect": "Resolve schedule keys/defaults, seed handling, matched initialization, prediction-arm selection and saved filenames.",
+            "basis": "These details belong to helpers omitted from the previous packet."
+          }
+        ],
+        "interpretation_criteria": "If coverage establishes a runnable invocation and checkpoint persistence, proceed to one 60 CPU/90 wall second exploratory pilot with seed 41701. An observed execution-blocking defect warrants a narrow repair. Missing source coverage remains an evidence-access limitation; it supplies no behavioral finding."
+      },
+      "reason": "One focused source retrieval is needed to specify the next pilot without guessing selective-branch configuration or artifacts.",
+      "outcomes": "Return the exact runnable pilot request, effective defaults, initialization matching, persistence filenames and any concrete execution blockers. Learning, transfer, switching and continuation parity remain unassessed.",
+      "request_json": "{\"include_source\":true,\"source_symbols\":[\"run_selective_learning\",\"save_selective_learning\",\"selective_rng\"],\"include_helpers\":true,\"source_limit\":60000,\"question\":\"Inspect the selective-learning implementation and its referenced configuration globals. Identify exact request keys/defaults, budget stopping and save behavior, seed/RNG handling, matched initialization and inputs for both order arms, measurement timing, actual Mixed cue handling, selected prediction arm, and checkpoint/metadata/history filenames. Provide a concrete fresh 60 CPU/90 wall second pilot request with assay='selective_learning' and seed=41701. Explicitly report source coverage and concrete blockers; do not repeat the resolved run-dispatch review or claim runtime validity.\",\"reanalysis_reason\":\"Prior evidence covered run dispatch but omitted these helpers. Their invocation and persistence details determine whether to execute the pilot directly or repair a specific defect.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "The supplied helper implementations establish matched initialization: both order arms copy one seeded model, optimizer and Python/NumPy/Torch RNG state. Training alternates arms after each full active-context batch update, with two blocks per arm. updates_per_block defaults to 16; prediction_arm defaults to A_then_B. Measurements occur initially, after each block and after partial progress. Actual Mixed=[0.5,0.5,0] passes through the learned recurrence; NoContext receives zero cue. No execution-blocking defect is apparent from these helpers, but runtime validity is untested.\n\nImportant measurement limitation: every context is scored on deduplicated A examples with A labels. Thus B loss is counterfactual supplied-A-content loss, not necessarily loss on B's training targets. Active/inactive gains and retention must retain that qualification.\n\nBudget stopping reserves 25%, with minima of one CPU and two wall seconds, and checks before updates. Initialization, measurements and saving are outside those checks, so the reserve does not guarantee completion. Persistence includes checkpoint_A_then_B.pt, checkpoint_B_then_A.pt, selected-arm duplicate checkpoint.pt, training_history.json, RESEARCH_METADATA.json and report.json. Each arm checkpoint preserves model, optimizer, RNG, data cursor, supplied rows and histories. Selective continuation is explicitly unsupported.",
+        "next_test": "Proceed to one exploratory pilot with program='linear_shared_private_selective_loss_v2', parent=null, cpu_seconds=60, wall_seconds=90 and request_json='{\"assay\":\"selective_learning\",\"seed\":41701,\"width\":32,\"prefix_slots\":8,\"position_slots\":32,\"block_steps\":16,\"shared_lr\":0.01,\"private_lr\":0.05,\"context_recurrence_norm_cap\":0.9,\"updates_per_block\":16,\"prediction_arm\":\"A_then_B\",\"longitudinal_switching\":false}'. The host supplies provided_training_data and budget; a fresh parent directory must contain no checkpoint.pt. Explicit settings avoid reliance on unavailable default values; verify the saved effective_config afterward.\n\nReview both arms' initial, boundary and final five-context losses, signed segment changes, completed update counts and retention. Larger active-context gains would motivate replication only within this counterfactual measurement scope; similar A/B gains would favor shared improvement, while loss increases during the subsequent block would indicate interference on the measured content. Flat losses would leave insufficient training duration versus ineffective learning unresolved. If B labels differ on matched inputs, native-label B measurements are needed before interpreting B specificity or retention. Keep held-out host results separate.",
+        "uncertainties": "Coverage includes the requested helpers and substantial dependencies, but DEFAULTS, CONTEXTS and PROGRAM_ID bindings are absent despite the bundle-complete flag; their exact values and configuration-key membership remain unverified. The source therefore does not establish all effective defaults. This is an evidence limitation, not an observed execution failure, and does not justify another review loop before the bounded pilot. The current predict implementation is also outside this packet; selected-checkpoint semantics are documented by the save helper. No numerical outcome can yet assess the behavioral hypothesis. Held-out transfer, transient switching costs, native-label B specificity, representation explanations, independent-seed reproducibility, formal linearity, continuation parity and the full owner target remain unassessed."
+      },
+      "review_reused": false,
+      "evidence_id": "cc82e3d837e6965ec4785f0f5a02c160cc708b617b6d34966e2ad0b70fb97a31",
+      "evidence_sha256": "ebc871ab6b54518c9273ac4c9f75c037c96927fb32af0ac55c0ae55e817fbadf",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000418-p00"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
