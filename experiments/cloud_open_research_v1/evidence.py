@@ -123,6 +123,7 @@ def analyze(root,store,plan,number,index,ask,history):
   return dict(action='analyze',review=value['review'],review_reused=True,evidence_id=key,evidence_sha256=identity,review_origin_round=value['round'],evidence_complete=value['evidence_complete'],requested_focus_not_reassessed=different,next_action='Use a specific question and reanalysis_reason for genuinely new analysis' if different else None)
  from .manager import compact_history
  context=dict(plan=plan,program=program_context,saved_artifact_untrusted=view,history=compact_history(history,max_chars=6000))
+ context['review_purpose']=dict(question=request.get('question'),decision_it_informs=plan.get('reason'),reanalysis_reason=request.get('reanalysis_reason'),instruction='Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate.')
  if plan.get('parent'):
   job=store.db.execute('SELECT id,program,mode,parent,status,request FROM open_jobs WHERE id=?',(plan['parent'],)).fetchone()
   folder=engine.artifacts(root,plan['parent']);manifest=read(folder.parent/'ARTIFACTS.json')
