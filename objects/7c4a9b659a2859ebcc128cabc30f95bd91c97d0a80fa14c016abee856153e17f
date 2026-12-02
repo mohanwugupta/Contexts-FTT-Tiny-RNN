@@ -1,0 +1,228 @@
+{
+  "program_id": "linear_shared_private_learned_context_v1",
+  "architecture": {
+    "kind": "factorized_shared_plus_three_cue_weighted_private_linear_paths",
+    "effective_config": {
+      "width": 32,
+      "prefix_slots": 16,
+      "position_slots": 32,
+      "shared_lr": 0.02,
+      "private_lr": 0.1,
+      "block_steps": 40,
+      "seed": 32301
+    },
+    "hidden_activations": "identity; no nonlinear hidden activations",
+    "output": "four logits followed by softmax for prediction",
+    "cue_interaction": "actual three-component cue multiplies each private path output; conditional on cue, logits are affine in encoded prefix features; jointly cue-feature interactions are bilinear",
+    "linearity_verification": "not performed; architectural description is not a formal verification",
+    "recurrence": {
+      "recurrence": "s_t = R*s_previous + U*actual_cue; identity activation; no bias; update before prediction",
+      "initialization": "R = 0.5*I_3; U = 0.5*I_3; both trainable",
+      "optimizer": "SGD, private_lr parameter group, momentum=0, weight_decay=0",
+      "training_state": "zero at each supplied sequence start; reconstruct position+1 same-cue observations for each row; differentiate through every recurrence step",
+      "ordinary_prediction": "independent zero state per input; reconstruct position+1 observations using the actual supplied cue, clipped by position_slots; no cross-call state or inferred past context switches",
+      "measurement_state": "independent zero state per sequence, direction, control and arm; eight source observations followed by seven matched destination observations",
+      "reset": "zero state immediately before the first destination update in both paired arms",
+      "no_carried_state": "zero state before every destination update, retaining the learned U transformation",
+      "cue_policy": "actual Mixed vector is processed directly; NoContext is the distinct zero vector",
+      "checkpoint": "R and U are model state; optimizer state is saved; no persistent inference state exists",
+      "compatibility": "fresh initialization required for first pilot; old model/optimizer checkpoints unsupported; same-program continuation parity unverified"
+    },
+    "C_private_path": "No C-context training; learned context mixing can indirectly update any private path during A/B training"
+  },
+  "initialization": {
+    "seed": 32301,
+    "shared_and_private_input_weights": "Xavier uniform; three private input matrices initially identical",
+    "all_output_weights_and_bias": "zero",
+    "rng_libraries": [
+      "Python random",
+      "NumPy",
+      "PyTorch CPU"
+    ]
+  },
+  "training": {
+    "objective": "mean predictive cross entropy on active supplied A/B rows",
+    "optimizer": "SGD",
+    "momentum": 0.0,
+    "weight_decay": 0.0,
+    "shared_lr": 0.02,
+    "private_lr": 0.1,
+    "schedule": "alternating A then B blocks indexed by absolute optimizer step",
+    "block_steps": 40,
+    "initial_global_step": 0,
+    "requested_additional_steps": 240,
+    "completed_additional_steps": 240,
+    "final_global_step": 240,
+    "batch_policy": "full active-context batch",
+    "gradient_clipping": null,
+    "data_shuffling": false
+  },
+  "input_representation": {
+    "prefix": "last prefix_slots symbols, right-aligned lag-position one-hot; longer prefixes truncated",
+    "position": "one-hot with overflow clipped into last position slot",
+    "constant_feature": true,
+    "cue": "supplied actual vector; named-context fallback only if cue absent",
+    "contexts": {
+      "A": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "B": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "C": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "NoContext": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "Mixed": [
+        0.5,
+        0.5,
+        0.0
+      ]
+    }
+  },
+  "data_identity": {
+    "sha256": "64b38cc556d7b9492c1e1e0d33f5dd06e9112f73e843fed195a5aa17e3093d9c",
+    "source": "request.provided_training_data",
+    "row_count": 56,
+    "auxiliary_transfer_labels": "deduplicated supplied A labels only, including distinct contradictory labels; not hidden evaluation labels"
+  },
+  "dependencies": {
+    "python": "3.12.16",
+    "numpy": "2.2.6",
+    "torch": "2.8.0+cpu"
+  },
+  "continuation": {
+    "loaded_parent": false,
+    "parent_global_step": null,
+    "saved": [
+      "model",
+      "optimizer",
+      "Python RNG",
+      "NumPy RNG",
+      "Torch RNG",
+      "absolute step and block cursor",
+      "training data",
+      "measurement history",
+      "longitudinal switching setting, raw measurements and boundary status"
+    ],
+    "exact_continuation_equivalence": "unverified; independent uninterrupted-versus-resumed parity test required",
+    "next_context": "A"
+  },
+  "budget": {
+    "received": {
+      "cpu_seconds": 120,
+      "remaining_cpu_seconds": 115.971148,
+      "wall_seconds": 180,
+      "remaining_wall_seconds": 176.03270473200246
+    },
+    "recognized_cpu_seconds": 115.971148,
+    "recognized_wall_seconds": 176.03270473200246,
+    "elapsed_cpu_seconds_before_final_reports": 1.290493551,
+    "elapsed_wall_seconds_before_final_reports": 1.3655889479996404,
+    "stop_reason": "requested_steps_completed"
+  },
+  "storage_omissions": [],
+  "unassessed": [
+    "host-owned generalization until host evaluation",
+    "transient switching cost versus repeated-context control",
+    "distinct underlying representations",
+    "independent seed reproducibility",
+    "untouched confirmation",
+    "formal linearity",
+    "checkpoint continuation parity",
+    "held-out learned switching; training-derived recurrence measurements alone are insufficient"
+  ],
+  "research_log": {
+    "previous_empirical_observations": "Saved endpoint review reported opposite-sign directional effects for the imposed trace and zero aggregate reset/stateless differences; the bidirectional positive-cost prediction was contradicted.",
+    "saved_evidence_ids": [
+      "06a299c3771b0bfb04a63c5630cf1f9b677f8278bf4af295afac00d5d3443de2"
+    ],
+    "proposed_change": "Replace fixed trace coefficients with trainable linear R and U matrices, optimized through A/B predictive CE and used in ordinary inference and switching measurements.",
+    "rationale": "Test whether predictive optimization changes the previously imposed switching mechanism.",
+    "predicted_effects": "Reset/stateless paired CE differences should remain zero. Learned carried-state excess CE may be positive, negative or null. Active/inactive A/B loss gains and C/NoContext/Mixed loss changes remain separately measured.",
+    "prospective_interpretation": "Positive early excess that diminishes in both directions motivates replication. Persistent directional benefits or absent costs weaken this mechanism. Control discrepancies invalidate the paired comparison. No behavioral threshold or full-target conclusion is introduced.",
+    "experiment_assessments": []
+  },
+  "artifacts": [
+    "checkpoint.pt",
+    "RESEARCH_METADATA.json",
+    "training_history.json",
+    "longitudinal_switching.json",
+    "report.json"
+  ],
+  "prediction_artifacts": [
+    "checkpoint.pt"
+  ],
+  "longitudinal_switching": {
+    "enabled": false,
+    "measurement_only": true,
+    "scope": "training-derived supplied labeled sequences; not host evaluation or held-out evidence",
+    "timing": "initialization and every completed training block; partial-block exits explicitly skipped",
+    "state_policy": "independent zero state per sequence, direction, control and arm; eight source observations followed by seven matched destination observations; learned recurrence before prediction",
+    "source_observations": 8,
+    "source_order": "positions 0..6 then position 0",
+    "destination_positions": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "sequences_per_direction": 4,
+    "comparisons": [
+      "A->B versus B->B",
+      "B->A versus A->A"
+    ],
+    "controls": [
+      "carried learned state",
+      "zero destination reset",
+      "zero state before every destination observation"
+    ],
+    "matching": "identical destination occurrence index, prefix, position, cue and label in paired arms",
+    "freeze_policy": "no_grad, requires_grad disabled, parameter hashes asserted equal; training mode restored",
+    "rng_policy": "Python, NumPy and Torch CPU states restored in finally",
+    "ordinary_prediction": "independent zero state per input; reconstruct position+1 observations using the actual supplied cue, clipped by position_slots; no cross-call state or inferred past context switches",
+    "raw_storage_reserve_bytes": 4194304,
+    "completed_measurement_boundaries": [],
+    "skipped_measurements": [],
+    "raw_artifact": "longitudinal_switching.json",
+    "interpretation": "Learned recurrence parameters are shared with CE training; signed training-derived switching effects do not establish positive costs, held-out switching or the full target"
+  },
+  "learned_context_state": {
+    "recurrence": "s_t = R*s_previous + U*actual_cue; identity activation; no bias; update before prediction",
+    "initialization": "R = 0.5*I_3; U = 0.5*I_3; both trainable",
+    "optimizer": "SGD, private_lr parameter group, momentum=0, weight_decay=0",
+    "training_state": "zero at each supplied sequence start; reconstruct position+1 same-cue observations for each row; differentiate through every recurrence step",
+    "ordinary_prediction": "independent zero state per input; reconstruct position+1 observations using the actual supplied cue, clipped by position_slots; no cross-call state or inferred past context switches",
+    "measurement_state": "independent zero state per sequence, direction, control and arm; eight source observations followed by seven matched destination observations",
+    "reset": "zero state immediately before the first destination update in both paired arms",
+    "no_carried_state": "zero state before every destination update, retaining the learned U transformation",
+    "cue_policy": "actual Mixed vector is processed directly; NoContext is the distinct zero vector",
+    "checkpoint": "R and U are model state; optimizer state is saved; no persistent inference state exists",
+    "compatibility": "fresh initialization required for first pilot; old model/optimizer checkpoints unsupported; same-program continuation parity unverified"
+  },
+  "effective_recurrent_hyperparameters": {
+    "state_dimension": 3,
+    "initial_R_diagonal": 0.5,
+    "initial_U_diagonal": 0.5,
+    "initial_off_diagonal": 0.0,
+    "bias": false,
+    "activation": "identity",
+    "learning_rate": 0.1,
+    "gradient_clipping": null,
+    "spectral_constraint": null,
+    "ordinary_rollout_length": "encoded clipped position + 1"
+  }
+}
