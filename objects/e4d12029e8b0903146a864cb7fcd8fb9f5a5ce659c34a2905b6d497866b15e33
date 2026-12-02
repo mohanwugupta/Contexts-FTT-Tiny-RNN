@@ -1,0 +1,87 @@
+{
+  "context_sha256": "9e2a4ce8939a49e4194dd7c05c7ec0176893a8d1aad54310dd7d246f9ea331d1",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000326-p00",
+        "comparison": "Predictions expected decreasing A/B loss, early selective gains, retention, substantial Mixed improvement, uncertain C/NoContext transfer, and tested positive diminishing switching costs in both directions. Host endpoint CE was A=0.138561, B=0.139630, Mixed=0.139071 and C=NoContext=1.356155.",
+        "interpretation": "Endpoints are consistent with useful A/B/Mixed performance and the weak-transfer alternative. Initial-to-final improvement, selective updates, retention, directional switching effects and control equality cannot be assessed from these endpoints.",
+        "implications": "Inspect the newly saved trajectories before further execution. Preserve the checkpoint and negative results; full-target success remains unassessed.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "analyze",
+        "program": "linear_shared_private_learned_context_v2",
+        "parent": "open-41f323f4d6cfd46f64d5d1dde485d4a7",
+        "cpu_seconds": 20,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "Round 326 completed v2 execution and saved report.json and checkpoint.pt.",
+            "Host endpoint CE was A=0.138561, B=0.139630, Mixed=0.139071 and C=NoContext=1.356155.",
+            "Cached v1 review 2051b373abcef729ad8cf2faef54d393a8fb03fd049d6b5d412f86af1a25d9d6 found early selective gains, boundary retention and weak, partly reversed C/NoContext transfer; it does not cover this new report."
+          ],
+          "changes": "Review the new report.json without changing or training the model.",
+          "rationale": "Endpoints cannot distinguish selective learning with retention from similar cross-context gains, nor sustained transfer from a small initial gain that later reverses. Saved trajectories are the cheapest discriminating evidence.",
+          "predictions": [
+            {
+              "metric": "A/B CE levels and signed blockwise changes",
+              "effect": "Expect decreasing A/B loss, larger active-context gains early, and weaker specificity later.",
+              "basis": "The earlier v1 trajectory used the same learning method."
+            },
+            {
+              "metric": "C/NoContext and actual Mixed-cue CE changes",
+              "effect": "Expect substantial Mixed improvement; sustained C/NoContext improvement may remain weak or reverse.",
+              "basis": "Cached v1 trajectories and current host endpoints."
+            }
+          ],
+          "interpretation_criteria": "Report measured loss levels and signed changes, active versus inactive gains, and boundary retention separately. Sustained C/NoContext decreases support transfer; reversals weaken it. Similar active/inactive gains weaken specificity. Identify effective assay settings and initial/final R/U if present. Missing fields remain unassessed; implementation-reported updates are not independently verified."
+        },
+        "reason": "New saved evidence can resolve learning and transfer trajectories before another neural run.",
+        "outcomes": "Determine whether to retain the learning configuration for replication or prioritize a selective-learning/transfer revision; identify explicit evidence gaps.",
+        "request_json": "{\"artifact\":\"report.json\",\"question\":\"Review complete available report coverage: initial/final five-context CE, signed blockwise active/inactive changes, boundary retention, C/NoContext transfer and actual Mixed trajectory. Inspect effective longitudinal enablement and initial/final learned R/U where present. Lead with loss; distinguish reported update counts from independently verified counts. State coverage and omissions explicitly. This is new round-326 evidence, not a repeat review of v1.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "linear_shared_private_learned_context_v2",
+        "parent": "open-41f323f4d6cfd46f64d5d1dde485d4a7",
+        "cpu_seconds": 20,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "Round 326 saved longitudinal_switching.json, whose contents have not been reviewed.",
+            "The requested protocol enabled longitudinal measurements with eight source observations and destination positions 0 through 6.",
+            "Earlier imposed-trace evidence 06a299c3771b0bfb04a63c5630cf1f9b677f8278bf4af295afac00d5d3443de2 showed opposite-sign directional effects and equal reset/stateless controls."
+          ],
+          "changes": "Review the newly saved longitudinal switching artifact without neural execution.",
+          "rationale": "Successful execution does not establish assay enablement or positive transient switching costs. Existing paired measurements can distinguish the mechanism prediction from negligible, beneficial or asymmetric history effects.",
+          "predictions": [
+            {
+              "metric": "Carried-state switched-minus-repeat CE by direction, position and training boundary",
+              "effect": "The mechanism hypothesis predicts positive early excess CE in both directions that diminishes across destination observations; negative or asymmetric effects are plausible alternatives.",
+              "basis": "Learned recurrence can preserve history, but a contracting state difference does not guarantee positive loss costs."
+            },
+            {
+              "metric": "Reset and stateless switched-minus-repeat CE",
+              "effect": "Expect equal paired CE in both directions at every measured boundary.",
+              "basis": "Matched destination inputs and frozen parameters should eliminate source-history differences under these controls."
+            }
+          ],
+          "interpretation_criteria": "First establish enabled/completed/skipped status and coverage. Inspect initialization and available training boundaries, directional positional loss levels and differences, finite values, and available raw pairs. Positive diminishing bidirectional costs with equal controls motivate independent-seed replication. Negative, absent or asymmetric costs weaken the mechanism; unequal controls motivate repair. Skipped or missing measurements remain inconclusive. Training-derived results do not establish held-out switching or representation explanations."
+        },
+        "reason": "The central switching prediction is unanswered on new evidence; reviewing saved measurements is cheaper than retraining.",
+        "outcomes": "Choose independent replication, a mechanism revision, or execution repair according to observed directional effects and matched controls.",
+        "request_json": "{\"artifact\":\"longitudinal_switching.json\",\"question\":\"Establish requested/effective enablement, completed and skipped measurement boundaries, and evidence coverage. Assess carried-state switched-minus-repeat CE separately for A-to-B and B-to-A across destination positions and training boundaries, including initialization where available. Report switched/repeated loss levels, transient patterns, reset/stateless paired equality, finite trajectories and available per-sequence consistency. Check disclosed matching, frozen-parameter and state/reset policy. Distinguish absent effects from missing measurements. If the artifact exceeds coverage, identify its actual JSON structure and exact pages needed; do not guess paths. Recommend replication, mechanism revision or repair based on the results.\"}"
+      }
+    ],
+    "reason": "The completed pilot supplies new saved behavioral evidence, but only host endpoints are currently visible. Two focused artifact reviews answer distinct consequential questions without another training run or repeated review of unchanged evidence.",
+    "stop": false,
+    "addressed_message_ids": [
+      "owner-fresh-restart-v2",
+      "quota-recovery-v3",
+      "evidence-throughput-v1"
+    ]
+  }
+}
