@@ -1,0 +1,43 @@
+{
+  "experiment_assessments": [],
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_source_state_summary_v3",
+      "parent": "open-37934a1b4e4c8ff5a0679684d38a667a",
+      "cpu_seconds": 1,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 07e64c341f5457b6f5b9c097f3af7b356345de08f57d6f4dcbffd01e6b3dc9aa resolves initialization: switched and repeated mean CE equal 1.3862943649291992 at every measured position in both directions and all three state conditions.",
+          "Evidence be2bd6559536bcc9c4d5dee3ea068b0aba36893e91715c6237be7b24e11b12cc reports bounded initialization state magnitudes and zero destination-logit maxima; later training behavior remains unresolved."
+        ],
+        "changes": "Retrieve the saved earliest post-training directional positional CE section, retaining its measurement index and requesting global_step, boundary and status. No code or model changes.",
+        "rationale": "The unanswered question is whether training introduces a transient switching cost or asymmetric history effects. This new evidence section can decide whether to compare subsequent boundaries or prioritize a mechanism revision, at lower cost than execution.",
+        "predictions": [
+          {
+            "metric": "Carried-state switched-minus-repeat positional CE, separately for A\u2192B and B\u2192A",
+            "effect": "An emerging switching cost predicts positive early excess declining across destination positions; asymmetric history effects predict opposing directional signs. The available initialization evidence does not select between these explanations.",
+            "basis": "Initialization contrasts are zero; previously summarized later directional effects cannot establish the earliest post-training trajectory."
+          },
+          {
+            "metric": "Reset and no_carried_state switched-minus-repeat positional CE",
+            "effect": "Matched history-free controls should remain zero in both directions.",
+            "basis": "These controls remove source-state dependence while retaining matched destination observations."
+          }
+        ],
+        "interpretation_criteria": "Positive early carried-state excess that declines in both directions, with zero history-free contrasts, supports an emerging switching cost at this boundary. Opposing directional signs favor asymmetric history effects. Zero contrasts show no aggregate effect here. Nonzero history-free contrasts prioritize matching or assay repair. Missing boundary metadata or incomplete coverage limits temporal interpretation; aggregate results cannot resolve individual-input cancellation or establish the full owner target."
+      },
+      "reason": "Initialization is resolved. Review the next saved boundary to distinguish training-emergent switching costs from directional history effects before commissioning execution.",
+      "outcomes": "Obtain both directions' switched/repeated CE levels and signed positional contrasts for carried, reset and no_carried_state conditions, with explicit coverage and boundary identity. Use them to choose a cross-boundary comparison or mechanism revision.",
+      "request_json": "{\"artifact\":\"parent_artifacts/parent_artifacts/longitudinal_switching.json\",\"json_path\":[\"measurements\",1,\"directional_positional_ce\"],\"include_source\":false,\"question\":\"Retrieve this complete bounded section for both directions and all three state conditions, including positional switched/repeated CE levels and signed contrasts. Also include measurements[1].global_step, boundary and status if accessible, explicitly marking any unavailable sibling metadata. Confirm whether this is the earliest saved completed post-training boundary from available evidence; do not infer its step. Report section coverage separately from full-artifact coverage. Compare with the cached initialization null and recommend cross-boundary comparison versus mechanism revision.\"}"
+    }
+  ],
+  "reason": "Reuse the resolved initialization reviews and retrieve one new post-training evidence section. This is the cheapest available observation that changes the next scientific decision; full-target assessments remain incomplete.",
+  "stop": false,
+  "addressed_message_ids": [
+    "owner-fresh-restart-v2",
+    "quota-recovery-v3",
+    "evidence-throughput-v1"
+  ]
+}

@@ -1,0 +1,508 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "linear_shared_private_source_state_summary_v3",
+      "parent": "open-37934a1b4e4c8ff5a0679684d38a667a",
+      "cpu_seconds": 1,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 07e64c341f5457b6f5b9c097f3af7b356345de08f57d6f4dcbffd01e6b3dc9aa resolves initialization: switched and repeated mean CE equal 1.3862943649291992 at every measured position in both directions and all three state conditions.",
+          "Evidence be2bd6559536bcc9c4d5dee3ea068b0aba36893e91715c6237be7b24e11b12cc reports bounded initialization state magnitudes and zero destination-logit maxima; later training behavior remains unresolved."
+        ],
+        "changes": "Retrieve the saved earliest post-training directional positional CE section, retaining its measurement index and requesting global_step, boundary and status. No code or model changes.",
+        "rationale": "The unanswered question is whether training introduces a transient switching cost or asymmetric history effects. This new evidence section can decide whether to compare subsequent boundaries or prioritize a mechanism revision, at lower cost than execution.",
+        "predictions": [
+          {
+            "metric": "Carried-state switched-minus-repeat positional CE, separately for A\u2192B and B\u2192A",
+            "effect": "An emerging switching cost predicts positive early excess declining across destination positions; asymmetric history effects predict opposing directional signs. The available initialization evidence does not select between these explanations.",
+            "basis": "Initialization contrasts are zero; previously summarized later directional effects cannot establish the earliest post-training trajectory."
+          },
+          {
+            "metric": "Reset and no_carried_state switched-minus-repeat positional CE",
+            "effect": "Matched history-free controls should remain zero in both directions.",
+            "basis": "These controls remove source-state dependence while retaining matched destination observations."
+          }
+        ],
+        "interpretation_criteria": "Positive early carried-state excess that declines in both directions, with zero history-free contrasts, supports an emerging switching cost at this boundary. Opposing directional signs favor asymmetric history effects. Zero contrasts show no aggregate effect here. Nonzero history-free contrasts prioritize matching or assay repair. Missing boundary metadata or incomplete coverage limits temporal interpretation; aggregate results cannot resolve individual-input cancellation or establish the full owner target."
+      },
+      "reason": "Initialization is resolved. Review the next saved boundary to distinguish training-emergent switching costs from directional history effects before commissioning execution.",
+      "outcomes": "Obtain both directions' switched/repeated CE levels and signed positional contrasts for carried, reset and no_carried_state conditions, with explicit coverage and boundary identity. Use them to choose a cross-boundary comparison or mechanism revision.",
+      "request": {
+        "artifact": "parent_artifacts/parent_artifacts/longitudinal_switching.json",
+        "json_path": [
+          "measurements",
+          1,
+          "directional_positional_ce"
+        ],
+        "include_source": false,
+        "question": "Retrieve this complete bounded section for both directions and all three state conditions, including positional switched/repeated CE levels and signed contrasts. Also include measurements[1].global_step, boundary and status if accessible, explicitly marking any unavailable sibling metadata. Confirm whether this is the earliest saved completed post-training boundary from available evidence; do not infer its step. Report section coverage separately from full-artifact coverage. Compare with the cached initialization null and recommend cross-boundary comparison versus mechanism revision."
+      }
+    },
+    "program": {
+      "id": "linear_shared_private_source_state_summary_v3",
+      "hypothesis": "A compact extraction of all saved matched pairs will reveal whether the opposing directional CE effects recur across inputs while history-free controls remain equal.",
+      "alternative": "Directional effects may vary across pairs, or missing observations may prevent comparison. This summary alone cannot establish switching trajectories or the full scientific target.",
+      "source_sha256": "e25479b1218906504016513c31e57a93ec8d9a5c41a52d5f9aee36ee81732db1",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "b0ecce89adfb83c66f8397daea6b1019fdc9904bc05dc49b1271964aa97efe1c",
+      "artifact": "parent_artifacts/parent_artifacts/longitudinal_switching.json",
+      "bytes": 4502140,
+      "complete": true,
+      "content": {
+        "carried": {
+          "A->B": {
+            "positions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "sequences": 4,
+            "switched_mean_ce": [
+              1.4258031100034714,
+              0.9142142571508884,
+              0.4044600035995245,
+              0.48258700408041477,
+              0.2366869323886931,
+              0.09704992640763521,
+              0.12265544757246971
+            ],
+            "repeat_mean_ce": [
+              1.3731280267238617,
+              1.3568859100341797,
+              1.3265134990215302,
+              1.3533440828323364,
+              1.3565624356269836,
+              1.3525937497615814,
+              1.342170774936676
+            ],
+            "switched_minus_repeat_mean_ce": [
+              0.05267508327960968,
+              -0.44267165288329124,
+              -0.9220534954220057,
+              -0.8707570787519217,
+              -1.1198755032382905,
+              -1.2555438233539462,
+              -1.2195153273642063
+            ]
+          },
+          "B->A": {
+            "positions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "sequences": 4,
+            "switched_mean_ce": [
+              1.3287608921527863,
+              1.0526452660560608,
+              0.5184012614190578,
+              0.5968651063740253,
+              0.2846012692898512,
+              0.08236631471663713,
+              0.06300378264859319
+            ],
+            "repeat_mean_ce": [
+              1.4800387173891068,
+              0.9645073395222425,
+              0.47052768274443224,
+              0.3980747435707599,
+              0.08934451418463141,
+              0.011604500010435004,
+              0.007401331946311984
+            ],
+            "switched_minus_repeat_mean_ce": [
+              -0.1512778252363205,
+              0.08813792653381824,
+              0.047873578674625605,
+              0.19879036280326545,
+              0.19525675510521978,
+              0.07076181470620213,
+              0.0556024507022812
+            ]
+          }
+        },
+        "reset": {
+          "A->B": {
+            "positions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "sequences": 4,
+            "switched_mean_ce": [
+              1.3731280267238617,
+              1.3568859100341797,
+              1.3265134990215302,
+              1.3533440828323364,
+              1.3565624356269836,
+              1.3525937497615814,
+              1.342170774936676
+            ],
+            "repeat_mean_ce": [
+              1.3731280267238617,
+              1.3568859100341797,
+              1.3265134990215302,
+              1.3533440828323364,
+              1.3565624356269836,
+              1.3525937497615814,
+              1.342170774936676
+            ],
+            "switched_minus_repeat_mean_ce": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "B->A": {
+            "positions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "sequences": 4,
+            "switched_mean_ce": [
+              1.3287608921527863,
+              1.0526452660560608,
+              0.5184012614190578,
+              0.5968651063740253,
+              0.2846012692898512,
+              0.08236631471663713,
+              0.06300378264859319
+            ],
+            "repeat_mean_ce": [
+              1.3287608921527863,
+              1.0526452660560608,
+              0.5184012614190578,
+              0.5968651063740253,
+              0.2846012692898512,
+              0.08236631471663713,
+              0.06300378264859319
+            ],
+            "switched_minus_repeat_mean_ce": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "no_carried_state": {
+          "A->B": {
+            "positions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "sequences": 4,
+            "switched_mean_ce": [
+              1.3731280267238617,
+              1.3568859100341797,
+              1.3265134990215302,
+              1.3533440828323364,
+              1.3565624356269836,
+              1.3525937497615814,
+              1.342170774936676
+            ],
+            "repeat_mean_ce": [
+              1.3731280267238617,
+              1.3568859100341797,
+              1.3265134990215302,
+              1.3533440828323364,
+              1.3565624356269836,
+              1.3525937497615814,
+              1.342170774936676
+            ],
+            "switched_minus_repeat_mean_ce": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "B->A": {
+            "positions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "sequences": 4,
+            "switched_mean_ce": [
+              1.3287608921527863,
+              1.1687236279249191,
+              0.9101124852895737,
+              1.0465843230485916,
+              0.9376664310693741,
+              0.8015449941158295,
+              0.8477351516485214
+            ],
+            "repeat_mean_ce": [
+              1.3287608921527863,
+              1.1687236279249191,
+              0.9101124852895737,
+              1.0465843230485916,
+              0.9376664310693741,
+              0.8015449941158295,
+              0.8477351516485214
+            ],
+            "switched_minus_repeat_mean_ce": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "page": {
+        "json_path": [
+          "measurements",
+          1,
+          "directional_positional_ce"
+        ],
+        "offset": 0,
+        "total_items": null,
+        "returned_items": null
+      },
+      "next_action": null
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 374,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Coverage is complete for measurements[0].directional_positional_ce, previously identified as initialization, but does not cover the full artifact. Each control\u2014carried, reset, and no_carried_state\u2014contains both A->B and B->A, with positions=[0,1,2,3,4,5,6] and sequences=4. In all six combinations, switched_mean_ce and repeat_mean_ce equal 1.3862943649291992 at every position; switched_minus_repeat_mean_ce equals 0.0 throughout. No requested fields are missing within this section. The predicted positive early switching excess followed by decay is contradicted at the initialization aggregate level. Opposing directional mean effects are also absent here. These results do not contradict directional effects previously reported at another checkpoint. This review resolves the initialization numerical question without requiring execution.",
+                "next_test": "Compare this section with directional_positional_ce at the earliest saved post-training boundary in the same artifact and completed job open-37934a1b4e4c8ff5a0679684d38a667a, retaining its global_step and boundary identifiers. Reuse an existing review if available; otherwise retrieve that bounded section without source auditing or neural execution. Positive early carried-state excess that decays, alongside equal reset and no_carried_state controls, would support an emerging transient switching cost. Opposing directional signs would favor directional history effects. Continued zero contrasts would show no aggregate switching effect at that boundary. Inspect individual matched pairs only if aggregate cancellation becomes decision-relevant.",
+                "uncertainties": "Equal mean CE does not establish identical predictions, uniform probabilities, or equality within every sequence; input-dependent effects could cancel. Pair identities, destination matching, dispersion, and individual loss trajectories are outside this section. The next boundary's index and training step are not supplied here. Switching-cost persistence, selective learning, retention, C/NoContext/Mixed transfer, and representation explanations remain unassessed by this initialization evidence. F"
+              },
+              "evidence_id": "07e64c341f5457b6f5b9c097f3af7b356345de08f57d6f4dcbffd01e6b3dc9aa",
+              "evidence_sha256": "b0ecce89adfb83c66f8397daea6b1019fdc9904bc05dc49b1271964aa97efe1c",
+              "evidence_complete": true,
+              "review_reused": false
+            },
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Coverage is complete for the requested initialization diagnostic section of artifact b0ecce89adfb83c66f8397daea6b1019fdc9904bc05dc49b1271964aa97efe1c. Both A\u2192B and B\u2192A have identical reported magnitudes. Across all conditions and arms, recurrent spectral norm is 0.5, maximum absolute source-context state is 0.99609375, and maximum absolute destination logit is 0.0. Carried switched/repeat destination-state maxima are 0.9921875/0.999969482421875; their overall context-state maxima are 0.99609375/0.999969482421875. Reset switched/repeat destination-state maxima both equal 0.9921875, with overall maxima 0.99609375. No-carried-state switched/repeat destination-state maxima both equal 0.5, with overall maxima 0.99609375. These observations do not show large absolute state or logit amplification at initialization. The prediction about amplification explaining directional CE effects remains inconclusive. Equal reset and stateless arm maxima are measured, but numerical equality of complete states, logits, probabilities or CE is not measured here. Reset and stateless destination-state maxima also differ from each other.",
+                "next_test": "Combine this extraction with the already requested initialization directional_positional_ce review before commissioning further work. Positive early switched-minus-repeat CE followed by decay would support a transient cost at this boundary; opposing signs would support directional history effects. If that section lacks matched history-free CE contrasts, retrieve the relevant bounded raw-pair control records from the same saved artifact. Unequal controls with verified matching would prioritize assay repair; equal controls would support comparing later saved training boundaries. No new neural execution is warranted by these magnitude diagnostics alone.",
+                "uncertainties": "Maximum magnitudes cannot establish full-vector equality, destination matching, positional loss differences or transient switching costs. The reported zero destination-logit maxima need interpretation alongside the saved CE measurements; this section does not establish why they are zero. Initialization cannot establish amplification or switching behavior later in training. Selective learning, retention, C/NoContext/Mixed transfer and representation explanations remain unassessed by this section."
+              },
+              "evidence_id": "be2bd6559536bcc9c4d5dee3ea068b0aba36893e91715c6237be7b24e11b12cc",
+              "evidence_sha256": "b0ecce89adfb83c66f8397daea6b1019fdc9904bc05dc49b1271964aa97efe1c",
+              "evidence_complete": true,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 88,
+      "total_rounds": 89,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Retrieve this complete bounded section for both directions and all three state conditions, including positional switched/repeated CE levels and signed contrasts. Also include measurements[1].global_step, boundary and status if accessible, explicitly marking any unavailable sibling metadata. Confirm whether this is the earliest saved completed post-training boundary from available evidence; do not infer its step. Report section coverage separately from full-artifact coverage. Compare with the cached initialization null and recommend cross-boundary comparison versus mechanism revision.",
+      "decision_it_informs": "Initialization is resolved. Review the next saved boundary to distinguish training-emergent switching costs from directional history effects before commissioning execution.",
+      "reanalysis_reason": null,
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-37934a1b4e4c8ff5a0679684d38a667a",
+        "program": "linear_shared_private_source_state_summary_v3",
+        "mode": "pilot",
+        "parent": "open-41c6e47626acd521cd90a9e95f243030",
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"linear_shared_private_source_state_summary_v3\", \"parent\": \"open-41c6e47626acd521cd90a9e95f243030\", \"cpu_seconds\": 30, \"wall_seconds\": 60, \"research_log\": {\"prior_observations\": [\"Cached review 1f3bd1075449cb5474a9f395e7187493d6e681ce93bcab44b9a4eeaf731fcb11 identifies a mismatch between the failed request's assay selector and the supported frozen_source_state_diagnostic dispatch.\", \"Failed job open-e9ee498c2c5b1253abb184dc052f5a7b saved no scientific report or checkpoint; its traceback remains unverified.\", \"Previously reviewed pair 0 showed an A\\u2192B CE penalty and B\\u2192A benefit. Other pairs' numerical results remain unavailable in the supplied reviews.\"], \"changes\": \"Correct only the request assay selector and execute the existing summary program against the completed original parent. Reuse saved diagnostic measurements without optimizer updates.\", \"rationale\": \"One bounded extraction can resolve cross-pair loss signs and matched-control behavior more cheaply than another source review or new training. No code revision is warranted by the known request mismatch.\", \"predictions\": [{\"metric\": \"Summary execution and evidence coverage\", \"effect\": \"The corrected selector should reach summary extraction; successful extraction should expose positional CE and matching information across saved pairs.\", \"basis\": \"The cached source review establishes the accepted dispatch selector, but helper runtime and parent compatibility remain untested.\"}, {\"metric\": \"Directional switched-minus-repeat predictive CE\", \"effect\": \"Opposing directional signs may recur across pairs; positive early excess in both directions or variation across inputs remain competing outcomes.\", \"basis\": \"Only pair 0's directional asymmetry has been resolved.\"}, {\"metric\": \"Reset, stateless and paired-midpoint source-arm CE differences\", \"effect\": \"Matched history-free controls should show equal source-arm CE where inputs and complete replacement states match.\", \"basis\": \"Removing the source-history difference should remove its contribution under frozen parameters.\"}], \"interpretation_criteria\": \"Report positional switched and repeated CE levels and signed differences, checking destination input/label/index matching before interpreting effects. Recurring opposing signs extend the directional-history observation within this checkpoint. Positive early excess in both directions motivates an input-dependence test; unequal matched history-free controls motivate assay repair. Missing values or execution failure remain inconclusive; use the exact traceback for any repair. This summary cannot establish learning trajectories, independent replication, selective learning, retention, transfer or distinct representations.\"}, \"reason\": \"The known dispatch mismatch supports a request-only correction now; another review would not change this bounded exploratory decision.\", \"outcomes\": \"Obtain a compact all-pair loss and control summary from retained evidence, or a concrete runtime failure identifying the next necessary repair. Preserve parent artifacts and report missing measurements explicitly.\", \"request\": {\"assay\": \"frozen_source_state_diagnostic\", \"seed\": 367, \"trial_id\": \"corrected_dispatch_saved_summary_367\", \"question\": \"Across all saved matched pairs, what are the positional switched and repeated predictive CE levels, signed switched-minus-repeat differences, destination matching results, and reset/stateless/paired-midpoint control differences?\", \"notes\": \"Reuse the completed parent's saved source_state_diagnostic.json through the existing summary path without optimizer updates. Preserve source evidence, effective metadata and storage omissions. This is saved-checkpoint diagnostic extraction, not an independent training replicate. Report coverage and unavailable fields explicitly.\"}}",
+      "request_complete": true,
+      "artifact_count": 27,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "72313520a6063ad5a80123e5b99706a04c9f09349cbad88aa793528d3060708d",
+          "bytes": 15322
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "f4ff39be43a508201c239c6e65716fa8e086041357798444ef722b14d2d45d17",
+          "bytes": 3030
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "parent_artifacts/ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "parent_artifacts/RESEARCH_METADATA.json",
+          "sha256": "31c4027c871ec15a50500bf9d4694c6b25be806806f72d666b35ae2e674c65c8",
+          "bytes": 13767
+        },
+        {
+          "name": "parent_artifacts/RETURN.json",
+          "sha256": "7b6788f6f783a34db61d5c1ccf35a4354f9a9ce81ae1a3082a79a9470e0fe82a",
+          "bytes": 2429
+        },
+        {
+          "name": "parent_artifacts/STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "parent_artifacts/STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "parent_artifacts/allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "parent_artifacts/parent_artifacts/ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "parent_artifacts/parent_artifacts/RESEARCH_METADATA.json",
+          "sha256": "841d4fce1505738c1cc430ab1490df22d1952d2d64f398928a110db0e3087447",
+          "bytes": 16576
+        },
+        {
+          "name": "parent_artifacts/parent_artifacts/RETURN.json",
+          "sha256": "856119e01eb564fa80d0f3f75093ab449f485fb47309a986025f28d3f804c430",
+          "bytes": 9761
+        },
+        {
+          "name": "parent_artifacts/parent_artifacts/STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "parent_artifacts/parent_artifacts/STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "parent_artifacts/parent_artifacts/allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "parent_artifacts/parent_artifacts/checkpoint.pt",
+          "sha256": "b8efd75f3770468bb9fcbf1f0d761cd0c62ea44a3f5fd5a235ee687d1bc17247",
+          "bytes": 1098485
+        },
+        {
+          "name": "parent_artifacts/parent_artifacts/longitudinal_switching.json",
+          "sha256": "b0ecce89adfb83c66f8397daea6b1019fdc9904bc05dc49b1271964aa97efe1c",
+          "bytes": 4502140
+        },
+        {
+          "name": "parent_artifacts/parent_artifacts/report.json",
+          "sha256": "498f16042129813dd9f77729a053a9cac7e3f8a286ab26ce1ee97c8c15a80a93",
+          "bytes": 11839
+        },
+        {
+          "name": "parent_artifacts/parent_artifacts/training_history.json",
+          "sha256": "66d7c32061e43a77fb35a16702f11f8bd4550637c57f92a0e1f9ece6a4775496",
+          "bytes": 206259
+        },
+        {
+          "name": "parent_artifacts/report.json",
+          "sha256": "8f33f0a483810f640e3badae38e305038750f9d103943398b6fa593d87e7fb87",
+          "bytes": 2359
+        },
+        {
+          "name": "parent_artifacts/source_state_diagnostic.json",
+          "sha256": "d80ea94c49f31ad7d4566ffd52fc7e044250607e2e3e5e6214cfbfbf8b3d8afa",
+          "bytes": 261320
+        },
+        {
+          "name": "report.json",
+          "sha256": "cd49ff56dd13b5cb1ba471603b3fc4e6b836b1c8495e627c28aafafc6a1049b0",
+          "bytes": 2934
+        },
+        {
+          "name": "source_state_diagnostic.json",
+          "sha256": "d80ea94c49f31ad7d4566ffd52fc7e044250607e2e3e5e6214cfbfbf8b3d8afa",
+          "bytes": 261320
+        },
+        {
+          "name": "source_state_summary.json",
+          "sha256": "51421af9e875c0c238a7e8d77653e2dfd875e7d6f42a1e653f502b509e299278",
+          "bytes": 91337
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
