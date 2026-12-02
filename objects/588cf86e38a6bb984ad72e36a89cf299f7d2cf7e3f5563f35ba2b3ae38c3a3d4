@@ -1,0 +1,52 @@
+{
+  "context_sha256": "c959f65d59c55c4ce686f3826db41c0662a520f8871325d7e68d7f6a26e6ad6c",
+  "reply": {
+    "experiment_assessments": [],
+    "plans": [
+      {
+        "action": "develop",
+        "program": "linear_recurrence_carried_switch_v2",
+        "parent": null,
+        "cpu_seconds": 60,
+        "wall_seconds": 120,
+        "research_log": {
+          "prior_observations": [
+            "Completed diagnostic open-78faf5ff6f6d710d5b71be893bfca4d3 reports zero switched-minus-repeat destination CE at positions 0\u20133 in both directions under frozen stateless inference. Review evidence 6b3fbdfaee760c87dfee6f1a97e6ff4b451e6d5dfd66b4ed59028372f429d881 has partial coverage; individual probability equality remains unverified.",
+            "Complete report review 5282c298537c2b437c1484b98deaee1dcefe7d6d17f03f64e35806a1199facfd found active-specific auxiliary loss gains and C/NoContext/Mixed improvement for the feedforward parent. These observations do not establish recurrent behavior.",
+            "No trained recurrent checkpoint or measured carried-state switching result is established in the supplied evidence.",
+            "The recovered round295 patch failed syntax validation and supplied no behavioral evidence; subsequent successful stateless execution supersedes that execution blocker."
+          ],
+          "changes": "Add one frozen carried-state switching assay to linear_recurrence_shared_private_v1, preserving its existing architecture, objective, optimizer and training behavior.",
+          "rationale": "The stateless null sufficiently resolves the previous exploratory question. A carried-state assay tests whether source context can affect matched destination predictions, with reset controls distinguishing carried-state effects from destination-input differences. Implementing this assay is more informative than another review of unchanged null summaries.",
+          "predictions": [
+            {
+              "metric": "Directional switched-minus-repeat destination cross-entropy at positions 0\u20133",
+              "effect": "A state-mediated switching effect would produce positive early excess loss that diminishes over destination positions; zero remains a plausible outcome.",
+              "basis": "Source context can matter only if the recurrent computation retains context-dependent state; this dependency is currently unmeasured."
+            },
+            {
+              "metric": "Destination-reset switched-minus-repeat cross-entropy and paired probabilities",
+              "effect": "Resetting destination state should eliminate source-history differences when destination inputs and parameters match.",
+              "basis": "The reset control removes the proposed causal carrier of source-history effects."
+            },
+            {
+              "metric": "A/B/C/NoContext/Mixed cross-entropy before versus after the frozen assay",
+              "effect": "Losses should remain unchanged.",
+              "basis": "The assay performs no optimizer updates and must preserve the checkpoint parameters."
+            }
+          ],
+          "interpretation_criteria": "Development alone provides no behavioral support. In a subsequent pilot, declining early excess that disappears under reset supports state-mediated adjustment only for this assay. Zero excess leaves switching unsupported. Persistent excess motivates interference and retention measurements. Reset discrepancies require investigating inputs or mutable state. An untrained carry policy, reproducibility throughout learning, representation mechanisms and the full owner target remain unassessed."
+        },
+        "reason": "Implement the smallest informative next switching measurement using an existing recurrent program; do not repeat the resolved stateless summary review.",
+        "outcomes": "A runnable revision with an explicit state policy, raw paired loss measurements and reset controls, ready for one bounded exploratory pilot. No neural execution or switching result is claimed by this development plan.",
+        "request_json": "{\"source_program\":\"linear_recurrence_shared_private_v1\",\"patch_task\":\"Add one optional frozen carried-state switching assay after the existing A/B-only training, without changing architecture, training objectives, optimizer, default schedule or predict semantics. Use a new program identity. For each matched supplied sequence, compare A\u2192B with B\u2192B and B\u2192A with A\u2192A. Reset hidden state to the same initial state before each source sequence, process identical source symbols and positions with only source context/cue differing, and carry the resulting state into matched destination inputs. Use four source transitions and destination positions 0\u20133 where available; record exact source/destination records and labels. Process each symbol once: document the streaming recurrence mapping and avoid re-encoding the full prefix into carried state. Use actual destination cues. Add a destination-reset control for every pair using identical frozen parameters and destination inputs. Save per-example probabilities, CE, paired switched-minus-repeat CE, directional positional summaries and reset-control differences. Save parameter hashes and ordinary reset-policy A/B/C/NoContext/Mixed loss immediately before and after the assay; never train C, NoContext or Mixed. Preserve existing training-boundary loss histories. Record whether source cues actually enter the recurrent state; if they do not, retain and report the predicted null without adding a new mechanism. Treat this as an auxiliary untrained carry-policy diagnostic, not proof of switching during learning. Preserve checkpoint, optimizer, RNG, data cursor and existing prediction artifact declarations; extend RESEARCH_METADATA.json with effective assay/state policy and explicit omissions. Compile the complete assembled source if execution is available, otherwise state compilation is unverified. Keep this revision limited to this assay.\",\"prospective_pilot\":{\"seed\":1703,\"steps\":240,\"block_steps\":40,\"width\":32,\"evaluation_question\":\"Does frozen carried state produce directional transient destination CE excess relative to repeat-context controls, and does destination reset eliminate it?\",\"status\":\"Proposed only; verify supported training field names before dispatch. CPU cost is unknown.\"}}"
+      }
+    ],
+    "reason": "Move from the observed stateless null to a controlled recurrent-state assay. Existing evidence supports this exploratory development step without another review; numerical execution follows once the revision is available.",
+    "stop": false,
+    "addressed_message_ids": [
+      "owner-fresh-restart-v2",
+      "quota-recovery-v3"
+    ]
+  }
+}

@@ -1,0 +1,1205 @@
+{
+  "context": {
+    "prior_program": {
+      "id": "linear_recurrence_shared_private_v1",
+      "hypothesis": "A linear-activation recurrent encoder with a shared readout and cue-weighted A/B readout residuals can combine context-specific learning with shared transfer. Using a smaller learning rate for shared parameters should make active-context cross-entropy decrease more than inactive-context cross-entropy during alternating A/B blocks, while accumulated shared learning also decreases C and NoContext loss. Mixed receives its actual cue. This is an exploratory prediction, with no prior empirical evidence in this cohort. The initial pilot records matched loss trajectories and retention; transient switching costs and representation explanations remain unassessed.",
+      "alternative": "The shared component may dominate, producing similar A/B improvements, or the private components may dominate, leaving C/NoContext transfer weak. A further possibility is that the linear recurrent representation cannot learn useful predictive structure from the small supplied dataset. Active/inactive blockwise loss changes distinguish these outcomes provisionally. Internal held-out measurements are development diagnostics and do not establish the full owner target, switching behavior, distinct underlying representations, or generalization to the host's immutable probes.",
+      "source": "import os\nimport json\nimport time\nimport math\nimport random\nimport hashlib\nimport platform\nimport numpy as np\nimport torch\nfrom torch import nn\n\nPROGRAM_ID = 'linear_recurrence_shared_private_v1'\nCONTEXTS = {'A': [1., 0., 0.], 'B': [0., 1., 0.], 'C': [0., 0., 1.], 'NoContext': [0., 0., 0.], 'Mixed': [.5, .5, 0.]}\n\n\nclass Model(nn.Module):\n    def __init__(self, width, radius):\n        super().__init__()\n        self.width = width\n        self.encoder = nn.Linear(6, width)\n        q, _ = torch.linalg.qr(torch.randn(width, width))\n        self.register_buffer('transition', radius * q)\n        self.shared = nn.Linear(width, 4)\n        self.private = nn.Parameter(torch.zeros(3, width, 4))\n        self.private_bias = nn.Parameter(torch.zeros(3, 4))\n        nn.init.normal_(self.encoder.weight, std=.12)\n        nn.init.zeros_(self.encoder.bias)\n        nn.init.normal_(self.shared.weight, std=.02)\n        nn.init.zeros_(self.shared.bias)\n\n    def forward(self, x, mask, cues, return_hidden=False):\n        h = x.new_zeros((x.shape[0], self.width))\n        for t in range(x.shape[1]):\n            proposed = h @ self.transition.T + self.encoder(x[:, t])\n            h = torch.where(mask[:, t, None], proposed, h)\n        residual = torch.einsum('bc,cwk,bw->bk', cues, self.private, h)\n        logits = self.shared(h) + residual + cues @ self.private_bias\n        if return_hidden:\n            return logits, h\n        return logits\n\n\ndef unpack(row):\n    return row.get('input', row)\n\n\ndef tensors(rows, override=None):\n    inputs = [unpack(r) for r in rows]\n    length = max([len(r.get('prefix', [])) for r in inputs] + [1])\n    x = torch.zeros(len(rows), length, 6)\n    mask = torch.zeros(len(rows), length, dtype=torch.bool)\n    cues = []\n    for i, r in enumerate(inputs):\n        prefix = r.get('prefix', [])\n        for t, symbol in enumerate(prefix):\n            symbol = int(symbol)\n            if symbol < 0 or symbol > 3:\n                raise ValueError('Symbols must be in 0..3')\n            x[i, t, symbol] = 1.\n            x[i, t, 4] = float(t) / 8.\n            x[i, t, 5] = float(r.get('position', len(prefix)-1)) / 8.\n            mask[i, t] = True\n        cue = override if override is not None else r.get('cue')\n        if cue is None:\n            cue = CONTEXTS[r['context']]\n        if len(cue) != 3:\n            raise ValueError('Cue must contain three numbers')\n        cues.append(cue)\n    return x, mask, torch.tensor(cues, dtype=torch.float32).reshape(-1, 3)\n\n\ndef stable_hash(value):\n    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()\n\n\ndef make_split(rows, seed, fraction):\n    groups = sorted(set((tuple(unpack(r)['prefix']), int(unpack(r)['position'])) for r in rows))\n    rng = random.Random(seed + 1701)\n    rng.shuffle(groups)\n    n = min(len(groups)-1, max(1, int(round(len(groups)*fraction)))) if len(groups) > 1 else 0\n    held = set(groups[:n])\n    train, valid = [], []\n    for r in rows:\n        u = unpack(r)\n        key = (tuple(u['prefix']), int(u['position']))\n        (valid if key in held else train).append(r)\n    return train, valid, groups[:n]\n\n\ndef matched_rows(rows):\n    # Preserve conflicting observed targets, but remove the duplicate context copies.\n    seen, result = set(), []\n    for r in rows:\n        u = unpack(r)\n        key = (tuple(u['prefix']), int(u['position']), int(r['label']))\n        if key not in seen:\n            seen.add(key)\n            result.append(r)\n    return result\n\n\ndef measure(model, rows):\n    result = {}\n    rows = matched_rows(rows)\n    if not rows:\n        return result\n    labels = torch.tensor([int(r['label']) for r in rows])\n    model.eval()\n    with torch.no_grad():\n        for name, cue in CONTEXTS.items():\n            logits = model(*tensors(rows, cue))\n            losses = nn.functional.cross_entropy(logits, labels, reduction='none')\n            result[name] = {\n                'cross_entropy': float(losses.mean()),\n                'accuracy': float((logits.argmax(-1) == labels).float().mean()),\n                'per_example_cross_entropy': losses.tolist(),\n                'probabilities': logits.softmax(-1).tolist()\n            }\n    return result\n\n\ndef limits(request):\n    budget = request.get('budget', {})\n    def get_number(names, fallback):\n        for name in names:\n            if isinstance(budget.get(name), (int, float)):\n                return max(0., float(budget[name]))\n        return fallback\n    cpu = get_number(['remaining_cpu_seconds', 'cpu_seconds', 'remaining_cpu', 'cpu'], 30.)\n    wall = get_number(['remaining_wall_seconds', 'wall_seconds', 'remaining_wall', 'wall'], 45.)\n    # Reserve time for serialization and normal return; never assume CPU implies wall.\n    return max(0., cpu - max(2., .15*cpu)), max(0., wall - max(3., .15*wall))\n\n\ndef write_json(path, obj):\n    with open(path, 'w') as f:\n        json.dump(obj, f, indent=2, allow_nan=False)\n\n\ndef run(request, output_dir):\n    started_cpu, started_wall = time.process_time(), time.monotonic()\n    torch.set_num_threads(1)\n    os.makedirs(output_dir, exist_ok=True)\n    parent = request.get('parent_checkpoint', '')\n    parent_file = os.path.join(parent, 'model.pt') if parent else ''\n    saved = None\n    if parent_file and os.path.isfile(parent_file):\n        saved = torch.load(parent_file, map_location='cpu', weights_only=False)\n        if saved['program_id'] != PROGRAM_ID:\n            raise ValueError('Parent checkpoint program mismatch')\n    if saved is None:\n        cfg = {\n            'seed': int(request.get('seed', 1729)),\n            'width': int(request.get('width', 32)),\n            'radius': float(request.get('radius', .7)),\n            'shared_lr': float(request.get('shared_lr', .0004)),\n            'private_lr': float(request.get('private_lr', .004)),\n            'block_steps': int(request.get('block_steps', 25)),\n            'measure_every': int(request.get('measure_every', 25)),\n            'heldout_fraction': float(request.get('heldout_fraction', .2)),\n            'gradient_clip': float(request.get('gradient_clip', 2.)),\n            'weight_decay': 0., 'optimizer': 'Adam', 'betas': [.9, .999], 'epsilon': 1e-8\n        }\n        rows = request.get('provided_training_data')\n        if not rows:\n            raise ValueError('provided_training_data is required')\n    else:\n        cfg, rows = saved['config'], saved['data']\n    if cfg['width'] < 1 or cfg['block_steps'] < 1 or cfg['measure_every'] < 1:\n        raise ValueError('width and schedule intervals must be positive')\n    if not 0 <= cfg['radius'] < 1:\n        raise ValueError('radius must be in [0,1)')\n    if any(unpack(r).get('context') not in ('A', 'B') for r in rows):\n        raise ValueError('Only supplied A/B examples may be trained')\n    random.seed(cfg['seed'])\n    np.random.seed(cfg['seed'])\n    torch.manual_seed(cfg['seed'])\n    model = Model(cfg['width'], cfg['radius'])\n    shared_params = list(model.encoder.parameters()) + list(model.shared.parameters())\n    optimizer = torch.optim.Adam([\n        {'params': shared_params, 'lr': cfg['shared_lr']},\n        {'params': [model.private, model.private_bias], 'lr': cfg['private_lr']}\n    ], betas=tuple(cfg['betas']), eps=cfg['epsilon'], weight_decay=0.)\n    train, valid, held_groups = make_split(rows, cfg['seed'], cfg['heldout_fraction'])\n    batches = {}\n    for context in ('A', 'B'):\n        selected = [r for r in train if unpack(r)['context'] == context]\n        if not selected:\n            raise ValueError('Split must retain examples in both A and B')\n        batches[context] = (tensors(selected), torch.tensor([int(r['label']) for r in selected]))\n    step, history, updates = 0, [], []\n    if saved is not None:\n        model.load_state_dict(saved['model'])\n        optimizer.load_state_dict(saved['optimizer'])\n        step, history, updates = saved['step'], saved['history'], saved['updates']\n        random.setstate(saved['python_rng'])\n        np.random.set_state(saved['numpy_rng'])\n        torch.set_rng_state(saved['torch_rng'])\n    def record():\n        history.append({'step': step, 'next_context': 'A' if (step//cfg['block_steps']) % 2 == 0 else 'B',\n                        'train': measure(model, train), 'heldout': measure(model, valid)})\n    if not history or history[-1]['step'] != step:\n        record()\n    additional_steps = max(0, int(request.get('steps', 300)))\n    target = step + additional_steps\n    cpu_limit, wall_limit = limits(request)\n    stopped = 'completed_requested_updates'\n    while step < target:\n        if time.process_time()-started_cpu >= cpu_limit or time.monotonic()-started_wall >= wall_limit:\n            stopped = 'budget_guard'\n            break\n        context = 'A' if (step//cfg['block_steps']) % 2 == 0 else 'B'\n        features, labels = batches[context]\n        model.train()\n        optimizer.zero_grad(set_to_none=True)\n        loss = nn.functional.cross_entropy(model(*features), labels)\n        if not bool(torch.isfinite(loss)):\n            stopped = 'nonfinite_loss_before_update'\n            break\n        loss.backward()\n        norm = torch.nn.utils.clip_grad_norm_(model.parameters(), cfg['gradient_clip'])\n        if not bool(torch.isfinite(norm)):\n            optimizer.zero_grad(set_to_none=True)\n            stopped = 'nonfinite_gradient_before_update'\n            break\n        optimizer.step()\n        step += 1\n        updates.append({'step': step, 'active_context': context, 'pre_update_cross_entropy': float(loss.detach()), 'gradient_norm_before_clip': float(norm)})\n        if step % cfg['measure_every'] == 0 or step % cfg['block_steps'] == 0:\n            record()\n    if history[-1]['step'] != step:\n        record()\n    block_changes = []\n    by_step = {r['step']: r for r in history}\n    for end in sorted(by_step):\n        start = end - cfg['block_steps']\n        if end % cfg['block_steps'] or start not in by_step:\n            continue\n        active = 'A' if (start//cfg['block_steps']) % 2 == 0 else 'B'\n        inactive = 'B' if active == 'A' else 'A'\n        entry = {'start_step': start, 'end_step': end, 'active': active, 'inactive': inactive, 'splits': {}}\n        for split in ('train', 'heldout'):\n            a, b = by_step[start][split], by_step[end][split]\n            if not a or not b:\n                continue\n            deltas = {c: b[c]['cross_entropy']-a[c]['cross_entropy'] for c in CONTEXTS}\n            entry['splits'][split] = {'signed_loss_changes_after_minus_before': deltas,\n                'active_loss_gain': -deltas[active], 'inactive_loss_gain': -deltas[inactive],\n                'active_minus_inactive_loss_gain': deltas[inactive]-deltas[active]}\n        block_changes.append(entry)\n    checkpoint = {\n        'program_id': PROGRAM_ID, 'config': cfg, 'data': rows,\n        'model': model.state_dict(), 'optimizer': optimizer.state_dict(),\n        'step': step, 'history': history, 'updates': updates,\n        'python_rng': random.getstate(), 'numpy_rng': np.random.get_state(), 'torch_rng': torch.get_rng_state(),\n        'data_cursor': {'next_update': step, 'next_context': 'A' if (step//cfg['block_steps']) % 2 == 0 else 'B', 'batching': 'deterministic full active-context training subset'}\n    }\n    torch.save(checkpoint, os.path.join(output_dir, 'model.pt'))\n    metadata = {\n        'program_id': PROGRAM_ID, 'effective_settings': cfg,\n        'architecture': {'encoder': 'affine 6 to width', 'recurrence': 'fixed radius times seeded random orthogonal matrix; identity activation',\n            'readout': 'shared affine plus actual cue-weighted private affine readouts',\n            'activation_functions': 'identity in encoder, recurrence and readouts; softmax only for probabilities',\n            'linearity_scope': 'Cue multiplies hidden readout terms, so joint cue/input mapping is bilinear. No claim of globally affine input mapping or formal linearity verification.',\n            'hidden_reset': 'zero at the beginning of every example; no state crosses examples',\n            'initialization': 'Torch-seeded QR Gaussian recurrence, encoder Gaussian std .12, shared readout Gaussian std .02, biases and private readouts zero'},\n        'input_representation': 'per-prefix-token four-symbol one-hot, token index/8 and supplied position/8; actual three-component cue enters readout',\n        'objective': 'mean predictive cross entropy on active A/B training subset only',\n        'curriculum': 'A then B alternating blocks; deterministic full batches; steps counts additional optimizer updates on extension',\n        'data': {'identity_sha256': stable_hash(rows), 'source': 'provided_training_data', 'rows': len(rows),\n            'train_rows': len(train), 'heldout_rows': len(valid), 'heldout_prefix_position_groups': held_groups,\n            'split_seed': cfg['seed']+1701, 'split_policy': 'group by complete prefix and position; keep contexts and conflicting targets together',\n            'probe_policy': 'C/NoContext/Mixed are measured by re-cueing supplied A/B labeled examples; never used for gradients; these are auxiliary surrogate measurements, not host probes'},\n        'dependencies': {'python': platform.python_version(), 'torch': torch.__version__, 'numpy': np.__version__, 'device': 'cpu', 'torch_threads': 1},\n        'continuation': {'parent_artifact_loaded': bool(saved is not None), 'parent_checkpoint': parent,\n            'completed_optimizer_updates': step, 'rng_optimizer_and_cursor_saved': True,\n            'exact_continuation_parity': 'unverified; independent parity test not performed'},\n        'measurements': {'loss_sign': 'after minus before; negative means improvement',\n            'legacy_four_contexts': ['A', 'B', 'C', 'NoContext'], 'fifth_context': 'Mixed',\n            'switching_cost': 'unassessed', 'representation_explanation': 'unassessed',\n            'confirmation_status': 'exploratory development only'},\n        'storage_omissions': [], 'unavailable_fields': ['host evaluation labels and immutable probe contents', 'untouched confirmation results']\n    }\n    report = {'program_id': PROGRAM_ID, 'stop_reason': stopped, 'completed_updates': step,\n        'history': history, 'optimizer_updates': updates, 'block_loss_changes': block_changes,\n        'matched_example_order': {'train': matched_rows(train), 'heldout': matched_rows(valid)},\n        'legacy_four_context_final': {split: {c: history[-1][split][c] for c in ('A', 'B', 'C', 'NoContext')} if history[-1][split] else {} for split in ('train', 'heldout')},\n        'mixed_final': {split: history[-1][split].get('Mixed') for split in ('train', 'heldout')},\n        'elapsed_cpu_seconds': time.process_time()-started_cpu, 'elapsed_wall_seconds': time.monotonic()-started_wall,\n        'unassessed': ['transient switch-versus-repeat excess loss', 'persistent-state switching', 'representation assays', 'independent replication', 'exact continuation parity', 'full owner target']}\n    write_json(os.path.join(output_dir, 'RESEARCH_METADATA.json'), metadata)\n    write_json(os.path.join(output_dir, 'report.json'), report)\n    return {'program_id': PROGRAM_ID, 'prediction_artifacts': ['model.pt'],\n        'artifacts': ['model.pt', 'RESEARCH_METADATA.json', 'report.json'],\n        'completed_updates': step, 'stop_reason': stopped,\n        'claims': 'Exploratory loss measurements only; no full-target or representation-splitting claim.',\n        'research_log': {'previous_observations': 'Fresh cohort; no saved empirical evidence available.', 'saved_evidence_ids': [],\n            'proposed_change': 'Initial shared/private linear-activation recurrent candidate with slower shared learning.',\n            'rationale': 'Private gradients can favor the active context while shared gradients can support held-out cue transfer.',\n            'predicted_effects': 'Active A/B cross-entropy gains exceed inactive gains; accumulated shared learning decreases C/NoContext cross entropy. Mixed has no prescribed ordering.',\n            'prospective_interpretation': 'Similar A/B gains suggest excessive sharing; negligible C/NoContext gains suggest weak transfer; no useful loss improvement suggests insufficient representation or optimization. Internal holdout outcomes remain exploratory and switching remains unassessed.'},\n        'experiment_assessments': []}\n\n\ndef predict(request, checkpoint_dir):\n    torch.set_num_threads(1)\n    saved = torch.load(os.path.join(checkpoint_dir, 'model.pt'), map_location='cpu', weights_only=False)\n    cfg = saved['config']\n    # Construction consumes a local Torch RNG stream; restore the caller stream afterward.\n    rng = torch.get_rng_state()\n    try:\n        model = Model(cfg['width'], cfg['radius'])\n        model.load_state_dict(saved['model'])\n    finally:\n        torch.set_rng_state(rng)\n    model.eval()\n    rows = request if isinstance(request, list) else None\n    if rows is None:\n        for key in ('inputs', 'examples', 'evaluation_inputs', 'evaluation_data', 'data'):\n            if key in request:\n                rows = request[key]\n                break\n    if rows is None and isinstance(request, dict) and 'prefix' in request:\n        rows = [request]\n    if rows is None:\n        raise ValueError('Prediction request must contain inputs')\n    if not rows:\n        return {'probabilities': []}\n    probabilities = []\n    with torch.no_grad():\n        for start in range(0, len(rows), 256):\n            logits = model(*tensors(rows[start:start+256]))\n            probs = logits.softmax(-1)\n            if not bool(torch.isfinite(probs).all()):\n                raise ValueError('Nonfinite model probabilities')\n            probabilities.extend(probs.tolist())\n    return {'probabilities': probabilities}\n"
+    },
+    "base_source_sha256": "7ba461be9e5cd9181f13ece33708a07179272e641a68a1f284972c75263ae58f",
+    "patch_task": "Add one optional frozen carried-state switching assay after the existing A/B-only training, without changing architecture, training objectives, optimizer, default schedule or predict semantics. Use a new program identity. For each matched supplied sequence, compare A\u2192B with B\u2192B and B\u2192A with A\u2192A. Reset hidden state to the same initial state before each source sequence, process identical source symbols and positions with only source context/cue differing, and carry the resulting state into matched destination inputs. Use four source transitions and destination positions 0\u20133 where available; record exact source/destination records and labels. Process each symbol once: document the streaming recurrence mapping and avoid re-encoding the full prefix into carried state. Use actual destination cues. Add a destination-reset control for every pair using identical frozen parameters and destination inputs. Save per-example probabilities, CE, paired switched-minus-repeat CE, directional positional summaries and reset-control differences. Save parameter hashes and ordinary reset-policy A/B/C/NoContext/Mixed loss immediately before and after the assay; never train C, NoContext or Mixed. Preserve existing training-boundary loss histories. Record whether source cues actually enter the recurrent state; if they do not, retain and report the predicted null without adding a new mechanism. Treat this as an auxiliary untrained carry-policy diagnostic, not proof of switching during learning. Preserve checkpoint, optimizer, RNG, data cursor and existing prediction artifact declarations; extend RESEARCH_METADATA.json with effective assay/state policy and explicit omissions. Compile the complete assembled source if execution is available, otherwise state compilation is unverified. Keep this revision limited to this assay.",
+    "requested_new_id": "linear_recurrence_carried_switch_v2",
+    "overall_question": "Implement the smallest informative next switching measurement using an existing recurrent program; do not repeat the resolved stateless summary review.",
+    "implementation_request": {
+      "source_program": "linear_recurrence_shared_private_v1",
+      "patch_task": "Add one optional frozen carried-state switching assay after the existing A/B-only training, without changing architecture, training objectives, optimizer, default schedule or predict semantics. Use a new program identity. For each matched supplied sequence, compare A\u2192B with B\u2192B and B\u2192A with A\u2192A. Reset hidden state to the same initial state before each source sequence, process identical source symbols and positions with only source context/cue differing, and carry the resulting state into matched destination inputs. Use four source transitions and destination positions 0\u20133 where available; record exact source/destination records and labels. Process each symbol once: document the streaming recurrence mapping and avoid re-encoding the full prefix into carried state. Use actual destination cues. Add a destination-reset control for every pair using identical frozen parameters and destination inputs. Save per-example probabilities, CE, paired switched-minus-repeat CE, directional positional summaries and reset-control differences. Save parameter hashes and ordinary reset-policy A/B/C/NoContext/Mixed loss immediately before and after the assay; never train C, NoContext or Mixed. Preserve existing training-boundary loss histories. Record whether source cues actually enter the recurrent state; if they do not, retain and report the predicted null without adding a new mechanism. Treat this as an auxiliary untrained carry-policy diagnostic, not proof of switching during learning. Preserve checkpoint, optimizer, RNG, data cursor and existing prediction artifact declarations; extend RESEARCH_METADATA.json with effective assay/state policy and explicit omissions. Compile the complete assembled source if execution is available, otherwise state compilation is unverified. Keep this revision limited to this assay.",
+      "prospective_pilot": {
+        "seed": 1703,
+        "steps": 240,
+        "block_steps": 40,
+        "width": 32,
+        "evaluation_question": "Does frozen carried state produce directional transient destination CE excess relative to repeat-context controls, and does destination reset eliminate it?",
+        "status": "Proposed only; verify supported training field names before dispatch. CPU cost is unknown."
+      }
+    },
+    "deferred_request_fields": [
+      "prospective_pilot"
+    ],
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 295,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": null,
+              "source_sha256": null,
+              "audit": null,
+              "deferred_work": null,
+              "backlog_saved": null
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 296,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": "linear_shared_private_switch_null_v2",
+              "source_sha256": "da429225e05d89543bc16d7d7bbd34a5c3fdd499c007bc787db0cc0a51f3366d",
+              "audit": "Three unique anchors; the inserted helper continues across the second and third edits, before run. Existing training statements and predict are preserved apart from the new program identity and diagnostic dispatch. Static inspection covers indentation, delimiters and helper scope. Executable complete-source syntax validation could not be performed: the available execution tool returned 'code-mode host is disabled'. Host syntax validation is therefore still required before registration; no execution or measured null is claimed.",
+              "deferred_work": [
+                "Execute complete-source syntax validation before registration; execution was unavailable in this session.",
+                "Run the frozen diagnostic against a completed parent checkpoint and inspect its measured paired differences.",
+                "Stateful switching, learning during switching, continuation parity and representation assays remain separate work."
+              ],
+              "backlog_saved": true
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 297,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Execution blocker found: frozen_switch_null contains an unrelated budget-helper fragment after `inherited = {}`. It references undefined `names` and `budget`, then returns before metadata/report serialization. Consequently, the diagnostic cannot complete as intended. Dispatch is exactly top-level `mode: \"frozen_switch_null\"`; it requires parent_checkpoint/checkpoint.pt and accepts parent program linear_shared_private_v1 or the current PROGRAM_ID. Static inspection supports frozen parameters, no optimizer updates, stateless calls, matched four-position source content, byte-identical destination records, both directions, and construction of paired probabilities/CE. The intended artifact declarations are unreachable. No numerical result or executable syntax validation is recorded.",
+                "next_test": "Request one narrow develop revision under a new program ID, with source_program=\"linear_shared_private_switch_null_v2\": remove the misplaced budget-helper fragment from frozen_switch_null and restore budget_limit at module scope if absent, preserving its training behavior. Validate the complete revised source syntax and inspect the omitted encode helper for actual-cue handling. Then run a 5-CPU/15-wall-second pilot with parent=\"open-9537f90a77117c86aed4868958376d20\" and request_json=\"{\\\"mode\\\":\\\"frozen_switch_null\\\"}\". The host supplies parent_checkpoint; training data can fall back to the parent. Zero paired destination CE differences support only the frozen stateless null; nonzero differences require investigating inputs or mutable state. A failed run supplies no switching evidence.",
+                "uncertainties": "Coverage is partial: returned lexical bindings are complete individually, but encode, module globals/imports and complete-source syntax validation are unavailable. Actual parent compatibility, supplied-sequence ordering/matching, runtime cost and successful artifact writes remain unverified. The declared probabilities/CE saving and empty prediction_artifacts become effective only after repair. Stateful switching, selective learning, retention, transfer trajectories, representation explanations a"
+              },
+              "evidence_id": "5d7178073677d25cc14d7cf4d3a5218ac970cdf933c075900f7251eb11c23996",
+              "evidence_sha256": "b5380ff93e91e71ce9d334d657a57de0f28013fc4e1c9d801b0d1f18d24a608b",
+              "evidence_complete": false,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 298,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": "linear_shared_private_switch_null_v3",
+              "source_sha256": "a6b8a8aacf248f4a34015dd85697be8157630889fe230875b83aaf83ae20861c",
+              "audit": "Three unique anchors repair the premature return and undefined names/budget references, restoring reachable metadata/report writes. The module-level helper retains the fragment's minimum-positive-numeric-limit behavior. Static inspection confirms encode uses supplied actual cues with named fallback only when absent: Mixed=[0.5,0.5,0] remains distinct from NoContext=[0,0,0]. Compatibility with linear_shared_private_v1 parents remains explicit. Frozen parameters, zero optimizer updates, no carried hidden state, matched destination records, both directions, positions 0\u20133, raw paired probabilities/CE, RESEARCH_METADATA.json and empty diagnostic prediction_artifacts are preserved. Training, optimizer, architecture and encoding are unchanged. Complete-source Python compilation was unavailable: the execution tool returned 'code-mode host is disabled'. No runtime validation or measured null is claimed.",
+              "deferred_work": [
+                "Compile the complete assembled source in an execution-enabled environment.",
+                "Run the bounded frozen diagnostic against the completed v1 parent and inspect saved paired probabilities and CE; runtime compatibility and the measured null remain unverified."
+              ],
+              "backlog_saved": true
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 299,
+          "status": null,
+          "results": [
+            {
+              "job_id": "open-bde909e6254b55d9ea4b706c76408279",
+              "program": "linear_shared_private_switch_null_v3",
+              "mode": "pilot",
+              "passed": false,
+              "CPU_seconds": 2.450301877,
+              "status": "development_only",
+              "artifact_manifest_sha256": "81835dd29204404ab69d7f99a4de69ed5b6c4b4eb44f8ea8ac3367749da8dde6",
+              "untrusted_error_preview": "quest['mode'],parent_checkpoint='/checkpoint',budget=budget),'/output')\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/program/experiment.py\\\", line 363, in run\\n    raise ValueError('Parent checkpoint belongs to another program')\\nValueError: Parent checkpoint belongs to another program\\n\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 300,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": "linear_shared_private_switch_null_v4",
+              "source_sha256": "330e99c4511d70f1f16284c406bc9cd295832ad8954bad744d1f531844694e80",
+              "audit": "Two unique anchors change only program identity and the diagnostic dispatch key. The assay dispatch remains before the training parent guard; that guard is unchanged. Explicit linear_shared_private_v1 diagnostic compatibility remains intact. Encoding, prediction, training, matched destination records, both directions, positions 0\u20133, zero optimizer updates, no carried hidden state, raw paired probabilities/CE, and RESEARCH_METADATA.json behavior are preserved. Validation is static inspection of the supplied source and edits only; complete assembled-source compilation and runtime validation were not performed. No pilot execution or measured null is claimed.",
+              "deferred_work": [
+                "Compile the complete assembled Python source before execution; syntax validation remains unverified.",
+                "Run a bounded pilot with program linear_shared_private_switch_null_v4, completed parent open-9537f90a77117c86aed4868958376d20, and request_json=\"{\\\"assay\\\":\\\"frozen_switch_null\\\"}\". Inspect saved paired probabilities and CE; this pilot has not executed."
+              ],
+              "backlog_saved": true
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 301,
+          "status": null,
+          "results": [
+            {
+              "job_id": "open-78faf5ff6f6d710d5b71be893bfca4d3",
+              "program": "linear_shared_private_switch_null_v4",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 2.20826841,
+              "status": "development_only",
+              "evaluation": {
+                "status": "not_applicable_no_prediction_artifacts",
+                "reason": "No persisted prediction artifact; standalone diagnostic is not automatically sent to predict",
+                "diagnostic_job": "open-78faf5ff6f6d710d5b71be893bfca4d3",
+                "prediction_dispatched": false
+              },
+              "artifact_manifest_sha256": "72b50eaab7d296ac9cb3fa909b9beaf41559fac53e2d6c9bd556a3c7377c8e75",
+              "untrusted_claims_preview": "{\"artifact_sha256\": \"5045418ec8c76c838b46ca9e513b777ab42c97f90409bea1730c738a1a5f2c76\", \"omitted\": true, \"preview\": \"{\\\"program_id\\\": \\\"linear_shared_private_switch_null_v4\\\", \\\"mode\\\": \\\"frozen_switch_null\\\", \\\"prediction_artifacts\\\": [], \\\"completed_optimizer_updates_this_run\\\": 0, \\\"protocol\\\": {\\\"mode\\\": \\\"frozen_switch_null\\\", \\\"destination_positions\\\": [0, 1, 2, 3], \\\"source_length\\\": 4, \\\"d",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 302,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Saved report summaries support the predicted frozen stateless CE null. For A\u2192B versus B\u2192B, switched and repeat mean destination CE at positions 0\u20133 are both [1.354934, 1.289498, 1.289285, 1.300443]. For B\u2192A versus A\u2192A, both are [1.354948, 1.289104, 1.288967, 1.300323]. Every reported positional switched-minus-repeat mean is zero. Coverage is four sequences per direction, representing 16 paired destination occurrences per direction. The report records zero optimizer updates and identical initial/final parameter hashes. This supports the CE prediction at summary level; equality of every paired probability remains unverified because raw records were omitted. No transient switching cost is established.",
+                "next_test": "Retrieve report.json from completed job open-78faf5ff6f6d710d5b71be893bfca4d3 at json_path=[\"raw_pairs\"], offset=0, limit=8 (approximately 39,620 characters; paginate two records at a time if necessary). Verify paired probabilities, individual CE differences and destination-input matching across all eight records. Equal pairs close this diagnostic branch; discrepancies require an input/state investigation. No additional execution is warranted for this null check.",
+                "uncertainties": "Evidence coverage is partial: numerical directional summaries are available, but raw paired probabilities and record-level matching evidence are absent. Zero mean CE differences alone cannot exclude cancelling individual differences. Sequence construction, actual-cue use and no-carried-state behavior are reported protocol declarations rather than independently audited implementation findings. Adaptive/stateful switching, retention, representation mechanisms, host generalization and the full owne"
+              },
+              "evidence_id": "6b3fbdfaee760c87dfee6f1a97e6ff4b451e6d5dfd66b4ed59028372f429d881",
+              "evidence_sha256": "50150116d4484c5e15aaad191371da651afd440a137c6bd4c9de9693f0aa925f",
+              "evidence_complete": false,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 9,
+      "total_rounds": 17,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "A_B_training": [
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0
+          ],
+          "position": 1,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2
+          ],
+          "position": 2,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0
+          ],
+          "position": 3,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3
+          ],
+          "position": 4,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3,
+            1
+          ],
+          "position": 5,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3,
+            1,
+            2
+          ],
+          "position": 6,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0
+          ],
+          "position": 1,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2
+          ],
+          "position": 2,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0
+          ],
+          "position": 3,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3
+          ],
+          "position": 4,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3,
+            1
+          ],
+          "position": 5,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3,
+            1,
+            2
+          ],
+          "position": 6,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0
+          ],
+          "position": 0,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0
+          ],
+          "position": 1,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2
+          ],
+          "position": 2,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0
+          ],
+          "position": 3,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2
+          ],
+          "position": 4,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            3
+          ],
+          "position": 5,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            3,
+            3
+          ],
+          "position": 6,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0
+          ],
+          "position": 0,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0
+          ],
+          "position": 1,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2
+          ],
+          "position": 2,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0
+          ],
+          "position": 3,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2
+          ],
+          "position": 4,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            3
+          ],
+          "position": 5,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            3,
+            3
+          ],
+          "position": 6,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2
+          ],
+          "position": 1,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3
+          ],
+          "position": 2,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2
+          ],
+          "position": 3,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0
+          ],
+          "position": 4,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0,
+            0
+          ],
+          "position": 5,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0,
+            0,
+            1
+          ],
+          "position": 6,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2
+          ],
+          "position": 1,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3
+          ],
+          "position": 2,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2
+          ],
+          "position": 3,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0
+          ],
+          "position": 4,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0,
+            0
+          ],
+          "position": 5,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0,
+            0,
+            1
+          ],
+          "position": 6,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0
+          ],
+          "position": 0,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1
+          ],
+          "position": 1,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3
+          ],
+          "position": 2,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0
+          ],
+          "position": 3,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1
+          ],
+          "position": 4,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1,
+            2
+          ],
+          "position": 5,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1,
+            2,
+            3
+          ],
+          "position": 6,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0
+          ],
+          "position": 0,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1
+          ],
+          "position": 1,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3
+          ],
+          "position": 2,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0
+          ],
+          "position": 3,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1
+          ],
+          "position": 4,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1,
+            2
+          ],
+          "position": 5,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1,
+            2,
+            3
+          ],
+          "position": 6,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      }
+    ]
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
