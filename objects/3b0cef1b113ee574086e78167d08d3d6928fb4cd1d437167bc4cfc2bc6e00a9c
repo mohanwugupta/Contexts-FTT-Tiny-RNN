@@ -1,0 +1,50 @@
+{
+  "experiment_assessments": [],
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "linear_shared_private_source_state_diagnostic_v1",
+      "parent": "open-87ec391596597f69cd6fb1d5eb845fc8",
+      "cpu_seconds": 60,
+      "wall_seconds": 120,
+      "research_log": {
+        "prior_observations": [
+          "Evidence b4d1dfd35367d254d7371458dd6d167dc2a0c23e7952d65ebef1952171fc9220 establishes parent checkpoint.pt after 240 reported optimizer updates, with a trainable linear context recurrence and R spectral-norm cap 0.95.",
+          "Evidence fc4836a3a854c59d24b1538b9c551707bc56136f7dada7ca87414ebad0b54286 verifies assay='frozen_source_state_diagnostic' dispatches before training.",
+          "The diagnostic source SHA256 is 541bd5883ffd9b52a66d019749b7be0990021b6a55948efe343c2091ebd6cad6. Helper behavior and runtime compatibility remain unverified.",
+          "Earlier reviews describe directional switching-loss asymmetry; its numerical magnitude and dependence on source-content matching remain unavailable here."
+        ],
+        "changes": "Execute the existing frozen matched-source diagnostic on one saved checkpoint; request no optimizer updates or architecture changes.",
+        "rationale": "A bounded execution tests runtime compatibility and whether directional CE asymmetry persists when source content is matched. Another dispatch or parent-report review would not answer the behavioral question.",
+        "predictions": [
+          {
+            "metric": "Directional switched-minus-repeat cross-entropy by destination position",
+            "effect": "Asymmetry should persist if source-cue-dependent carried state contributes; it should diminish if source-content mismatch explains the earlier observation.",
+            "basis": "Competing explanations make different predictions under matched source content and identical destination inputs."
+          },
+          {
+            "metric": "Intact-minus-midpoint logit contrasts across destination cues",
+            "effect": "Destination-dependent contrasts would support context-dependent expression of source history; destination-invariant contrasts would favor a shared history contribution.",
+            "basis": "The diagnostic compares paired source states under different destination cues."
+          },
+          {
+            "metric": "Reset and stateless switched-minus-repeat CE controls",
+            "effect": "Paired differences should vanish when carried history is removed and destination inputs match.",
+            "basis": "Frozen parameters and identical destination inputs should eliminate source-history effects in these controls."
+          }
+        ],
+        "interpretation_criteria": "First establish successful parent loading, frozen parameters, actual input matching and measurement coverage from saved records. Persistent matched-source asymmetry weakens the source-content-mismatch explanation; disappearance supports it provisionally. Destination-dependent logit contrasts motivate further expression assays. Midpoint cancellation alone is algebraically expected and cannot establish a mechanism. Failed loading, incomplete coverage or unequal controls leave the mechanism inconclusive. This exploratory single-checkpoint assay does not assess the full owner target, replication, continuation parity or distinct underlying representations."
+      },
+      "reason": "Use the verified dispatch and existing checkpoint for the cheapest direct test of the unresolved source-history explanation, while treating loading and completion as runtime tests.",
+      "outcomes": "Retain directional positional CE levels and signed contrasts, paired logit measurements and available reset/stateless controls. Preserve compatibility failures and omissions. Use interpretable results to choose between further context-expression exploration and assay-matching repair; do not automatically replay a failed job.",
+      "request_json": "{\"assay\":\"frozen_source_state_diagnostic\",\"seed\":34201,\"trial_id\":\"matched_source_parent32501_diagnostic_34201\",\"notes\":{\"question\":\"Does directional switched-minus-repeat CE asymmetry persist with matched source content, and do source-state logit contrasts depend on destination cue?\",\"execution\":\"Use the registered frozen diagnostic and parent checkpoint.pt; no training or optimizer updates. Record actual supported configuration and any deviations from this requested protocol.\",\"protocol\":\"Pair identical source symbols/prefixes under A and B source cues. Within each destination cue, match destination inputs, labels and positions between switched and repeated-source conditions. Measure both A-to-B and B-to-A directional positional CE, intact-versus-paired-midpoint logits, and reset/stateless controls where implemented. Record source preparation, state carry/reset policy and destination timing explicitly.\",\"preservation\":\"Save RESEARCH_METADATA.json, raw measurements, effective settings, seeds, dependency versions and checkpoint provenance. Record frozen parameter verification, coverage and storage omissions. If no prediction checkpoint is produced, identify this as a standalone diagnostic without declaring prediction artifacts.\",\"limits\":\"Helper implementation and cost are unverified. Unsupported or missing measurements must be reported as unassessed. Do not train C, NoContext, Mixed or evaluation probes. Full-target success and formal linearity remain unassessed.\"}}"
+    }
+  ],
+  "reason": "Checkpoint availability and dispatch are resolved. A single bounded diagnostic now offers more information than another review of those facts. Its scope is source-history expression, with runtime compatibility and assay matching checked before behavioral interpretation.",
+  "stop": false,
+  "addressed_message_ids": [
+    "owner-fresh-restart-v2",
+    "quota-recovery-v3",
+    "evidence-throughput-v1"
+  ]
+}

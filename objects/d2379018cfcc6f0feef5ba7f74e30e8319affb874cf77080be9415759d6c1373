@@ -1,0 +1,149 @@
+{
+  "round": 342,
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "linear_shared_private_source_state_diagnostic_v1",
+      "parent": "open-87ec391596597f69cd6fb1d5eb845fc8",
+      "cpu_seconds": 60,
+      "wall_seconds": 120,
+      "research_log": {
+        "prior_observations": [
+          "Evidence b4d1dfd35367d254d7371458dd6d167dc2a0c23e7952d65ebef1952171fc9220 establishes parent checkpoint.pt after 240 reported optimizer updates, with a trainable linear context recurrence and R spectral-norm cap 0.95.",
+          "Evidence fc4836a3a854c59d24b1538b9c551707bc56136f7dada7ca87414ebad0b54286 verifies assay='frozen_source_state_diagnostic' dispatches before training.",
+          "The diagnostic source SHA256 is 541bd5883ffd9b52a66d019749b7be0990021b6a55948efe343c2091ebd6cad6. Helper behavior and runtime compatibility remain unverified.",
+          "Earlier reviews describe directional switching-loss asymmetry; its numerical magnitude and dependence on source-content matching remain unavailable here."
+        ],
+        "changes": "Execute the existing frozen matched-source diagnostic on one saved checkpoint; request no optimizer updates or architecture changes.",
+        "rationale": "A bounded execution tests runtime compatibility and whether directional CE asymmetry persists when source content is matched. Another dispatch or parent-report review would not answer the behavioral question.",
+        "predictions": [
+          {
+            "metric": "Directional switched-minus-repeat cross-entropy by destination position",
+            "effect": "Asymmetry should persist if source-cue-dependent carried state contributes; it should diminish if source-content mismatch explains the earlier observation.",
+            "basis": "Competing explanations make different predictions under matched source content and identical destination inputs."
+          },
+          {
+            "metric": "Intact-minus-midpoint logit contrasts across destination cues",
+            "effect": "Destination-dependent contrasts would support context-dependent expression of source history; destination-invariant contrasts would favor a shared history contribution.",
+            "basis": "The diagnostic compares paired source states under different destination cues."
+          },
+          {
+            "metric": "Reset and stateless switched-minus-repeat CE controls",
+            "effect": "Paired differences should vanish when carried history is removed and destination inputs match.",
+            "basis": "Frozen parameters and identical destination inputs should eliminate source-history effects in these controls."
+          }
+        ],
+        "interpretation_criteria": "First establish successful parent loading, frozen parameters, actual input matching and measurement coverage from saved records. Persistent matched-source asymmetry weakens the source-content-mismatch explanation; disappearance supports it provisionally. Destination-dependent logit contrasts motivate further expression assays. Midpoint cancellation alone is algebraically expected and cannot establish a mechanism. Failed loading, incomplete coverage or unequal controls leave the mechanism inconclusive. This exploratory single-checkpoint assay does not assess the full owner target, replication, continuation parity or distinct underlying representations."
+      },
+      "reason": "Use the verified dispatch and existing checkpoint for the cheapest direct test of the unresolved source-history explanation, while treating loading and completion as runtime tests.",
+      "outcomes": "Retain directional positional CE levels and signed contrasts, paired logit measurements and available reset/stateless controls. Preserve compatibility failures and omissions. Use interpretable results to choose between further context-expression exploration and assay-matching repair; do not automatically replay a failed job.",
+      "request_json": "{\"assay\":\"frozen_source_state_diagnostic\",\"seed\":34201,\"trial_id\":\"matched_source_parent32501_diagnostic_34201\",\"notes\":{\"question\":\"Does directional switched-minus-repeat CE asymmetry persist with matched source content, and do source-state logit contrasts depend on destination cue?\",\"execution\":\"Use the registered frozen diagnostic and parent checkpoint.pt; no training or optimizer updates. Record actual supported configuration and any deviations from this requested protocol.\",\"protocol\":\"Pair identical source symbols/prefixes under A and B source cues. Within each destination cue, match destination inputs, labels and positions between switched and repeated-source conditions. Measure both A-to-B and B-to-A directional positional CE, intact-versus-paired-midpoint logits, and reset/stateless controls where implemented. Record source preparation, state carry/reset policy and destination timing explicitly.\",\"preservation\":\"Save RESEARCH_METADATA.json, raw measurements, effective settings, seeds, dependency versions and checkpoint provenance. Record frozen parameter verification, coverage and storage omissions. If no prediction checkpoint is produced, identify this as a standalone diagnostic without declaring prediction artifacts.\",\"limits\":\"Helper implementation and cost are unverified. Unsupported or missing measurements must be reported as unassessed. Do not train C, NoContext, Mixed or evaluation probes. Full-target success and formal linearity remain unassessed.\"}}"
+    }
+  ],
+  "results": [
+    {
+      "untrusted_claims": {
+        "program_id": "linear_shared_private_source_state_diagnostic_v1",
+        "assay": "frozen_source_state_diagnostic",
+        "checkpoint_provenance": {
+          "parent_program_id": "linear_shared_private_bounded_context_v1",
+          "checkpoint_sha256": "b8efd75f3770468bb9fcbf1f0d761cd0c62ea44a3f5fd5a235ee687d1bc17247",
+          "checkpoint_step": 240
+        },
+        "completed_optimizer_updates_this_run": 0,
+        "completed_sequence_pairs": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "partial_sequence_pairs": [],
+        "skipped_sequence_pairs": [],
+        "initial_parameter_sha256": "cb33a8690acf74b948a266e64ca859c84b1f929d46c3b82d6e846ac85ad8ab42",
+        "final_parameter_sha256": "cb33a8690acf74b948a266e64ca859c84b1f929d46c3b82d6e846ac85ad8ab42",
+        "raw_measurements": "source_state_diagnostic.json",
+        "state_policy": {
+          "state_components": [
+            "context_state[0]",
+            "context_state[1]",
+            "context_state[2]"
+          ],
+          "completeness": "These three coefficients are the entire carried state; prefix/position features are supplied afresh; no other recurrent state or cache exists.",
+          "source": "Independent zero state; same A-sequence content at positions 0..6,0 for both source cues; only actual cue changes.",
+          "destination": "Matched sequence index, prefix, position and label across destination A/B; actual destination cue varies. Update s=R*s+U*cue before prediction.",
+          "intact": "Carry complete source-final state.",
+          "paired_midpoint": "Replace all three source-final components in both arms by (s_A+s_B)/2 before controls.",
+          "carried": "Carry selected state throughout destination.",
+          "reset": "Zero all components once before first destination update; then carry destination state.",
+          "no_carried_state": "Zero all components before EVERY destination update; distinct from one-time reset.",
+          "labels": "Same source/destination cue means repeat; different means switched, including after identity-erasing interventions.",
+          "isolation": "Independent state per sequence, source, destination, intervention and control."
+        },
+        "prediction_artifacts": [],
+        "claims": [
+          "Frozen training-derived mechanism diagnostic only; all negative results retained.",
+          "No training, optimizer, architecture or prediction algorithm changes in this diagnostic."
+        ],
+        "unassessed": [
+          "runtime validity before execution",
+          "independent replication",
+          "held-out switching",
+          "full owner target",
+          "distinct underlying representations",
+          "formal linearity",
+          "continuation parity"
+        ],
+        "artifacts": [
+          "source_state_diagnostic.json",
+          "RESEARCH_METADATA.json",
+          "report.json",
+          "parent_artifacts"
+        ]
+      },
+      "untrusted_log_tails": {
+        "STDOUT.log": "",
+        "STDERR.log": ""
+      },
+      "artifact_files": [
+        "ISOLATION.json",
+        "RESEARCH_METADATA.json",
+        "RETURN.json",
+        "STDERR.log",
+        "report.json",
+        "allowed.txt",
+        "STDOUT.log",
+        "source_state_diagnostic.json",
+        "parent_artifacts/checkpoint.pt",
+        "parent_artifacts/longitudinal_switching.json",
+        "parent_artifacts/ISOLATION.json",
+        "parent_artifacts/RESEARCH_METADATA.json",
+        "parent_artifacts/RETURN.json",
+        "parent_artifacts/STDERR.log",
+        "parent_artifacts/report.json",
+        "parent_artifacts/allowed.txt",
+        "parent_artifacts/STDOUT.log",
+        "parent_artifacts/training_history.json"
+      ],
+      "job_id": "open-41c6e47626acd521cd90a9e95f243030",
+      "program": "linear_shared_private_source_state_diagnostic_v1",
+      "mode": "pilot",
+      "passed": true,
+      "CPU_seconds": 2.956122965,
+      "optimizer_updates": null,
+      "artifact_manifest_sha256": "933cf0fc786921e275e192483c90ecd13eb19f301620ed7f0e7d24af295a8439",
+      "status": "development_only",
+      "source_sha256": "541bd5883ffd9b52a66d019749b7be0990021b6a55948efe343c2091ebd6cad6",
+      "program_manifest_sha256": "d26624ff6a86c70953b4aa3dce96f5af31853b9e4a80c43a17c47ca2523632b7",
+      "evaluation": {
+        "status": "not_applicable_no_prediction_artifacts",
+        "reason": "No persisted prediction artifact; standalone diagnostic is not automatically sent to predict",
+        "diagnostic_job": "open-41c6e47626acd521cd90a9e95f243030",
+        "prediction_dispatched": false
+      },
+      "experiment_id": "exp-r000342-p00"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
