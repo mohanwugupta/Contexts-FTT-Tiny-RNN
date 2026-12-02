@@ -1,0 +1,53 @@
+{
+  "context_sha256": "e9fb8c1246b89c9c052c15f8736bf210aab1195e15acc11cf2166f89a7cfeae0",
+  "reply": {
+    "experiment_assessments": [],
+    "plans": [
+      {
+        "action": "develop",
+        "program": "linear_shared_private_source_decomposition_v1",
+        "parent": "open-87ec391596597f69cd6fb1d5eb845fc8",
+        "cpu_seconds": 60,
+        "wall_seconds": 120,
+        "research_log": {
+          "prior_observations": [
+            "Completed job open-87ec391596597f69cd6fb1d5eb845fc8 preserves the bounded-recurrence checkpoint.",
+            "Evidence 1ccd6eeb6c28f70dc3d479abf4e9bdfbb55515a7d8e91a5dda7d790f97c0b00e reports final position-zero switched-minus-repeat CE of -0.049439 for A\u2192B and +0.049535 for B\u2192A; later positional differences are tiny.",
+            "Evidence 29901ce9e1da587de4c229a0f70ce3f3fa95dce240b0b84d637d6568333964c5 reports substantial carried-state/logit magnitudes, but the reviewed CE does not establish harmful amplification.",
+            "Evidence 1cf65c5223f1f261565c4b6f15495ead4296bb1bcfc312ce9d46fc896bf72054 supports early context-preferential learning and measured retention; later specificity narrows and C/NoContext transfer reverses slightly."
+          ],
+          "changes": "Add one frozen-checkpoint diagnostic decomposing destination logit differences into propagated source-state differences and a residual, with matched switching controls. Preserve existing training and prediction behavior.",
+          "rationale": "The unresolved decision is whether directional switching effects arise from source-history offsets under the existing protocol. A small diagnostic using the saved checkpoint is more discriminating than another training seed or another unchanged summary review.",
+          "predictions": [
+            {
+              "metric": "Sequence-level switched-minus-repeat CE and correct-label margin differences at destination positions 0\u20136",
+              "effect": "A directional offset explanation predicts opposing directional margin shifts and potentially opposing CE signs rather than positive early excess CE in both directions.",
+              "basis": "The saved final-boundary CE effects have opposite signs."
+            },
+            {
+              "metric": "Destination logit-difference decomposition residual",
+              "effect": "With identical destination forcing and frozen parameters, the propagated source-state difference should explain the logit difference to numerical precision if the implemented recurrence and readout admit this decomposition.",
+              "basis": "A linear state update propagates differences through its state operator; the actual source must determine the applicable readout map."
+            },
+            {
+              "metric": "Reset and no-carried-state paired CE/logit differences",
+              "effect": "Matched controls should remain zero up to numerical precision.",
+              "basis": "Their destination inputs, state policy and parameters are identical across source-context arms."
+            }
+          ],
+          "interpretation_criteria": "Opposing directional margin shifts explained by propagated source history would favor revising the mechanism or protocol. Positive early excess CE in both directions followed by decay, with null controls, would motivate exploratory replication. Mixed sequence-level signs, unexplained residuals or failed matching checks would leave the mechanism inconclusive. Neither result establishes held-out switching, transfer or distinct underlying representations."
+        },
+        "reason": "Implement the critic's focused source-history diagnostic without further training or repeated reviews.",
+        "outcomes": "A runnable new program revision for a subsequent cheap frozen-checkpoint pilot, preserving the parent checkpoint and existing negative results.",
+        "request_json": "{\"source_program\":\"linear_shared_private_bounded_context_v1\",\"patch_task\":\"Add one explicitly dispatched frozen-checkpoint source-history decomposition assay. Load the expected model file from parent_checkpoint only after checking that file exists; never train or update parameters in this assay. Reuse the existing switching protocol and its recorded training-derived sequences. For each source sequence, hold source tokens identical across A/B source-context arms, and hold destination tokens, labels, cue and initial pre-source state identical within each switched/repeated pair. Measure both A\u2192B and B\u2192A at positions 0\u20136 with existing carried, reset and no-carried-state policies. Using the actual recurrence and destination readout from this source, propagate the switched-minus-repeat source-state difference through the destination steps and map it to logits. Save actual logit differences, propagated contributions, remaining residuals, sequence-level switched/repeat CE, signed excess CE, correct-label margins and their signed differences. Define margin as correct-label logit minus maximum incorrect-label logit. Save matched inputs/labels, state policies, checkpoint identity, effective configuration, dependency versions and numerical residual summaries in a compact diagnostic report and RESEARCH_METADATA.json. Explicitly record any unsupported decomposition rather than assuming a formula. Preserve linear activations and existing run/predict behavior; no optimizer, architecture, training schedule, labels or evaluator changes. This is one diagnostic feature, not a new assay framework. Retain artifacts within 64MiB. A diagnostic-only execution may omit a prediction checkpoint and must say so explicitly.\",\"planned_assay\":\"frozen_source_history_decomposition\",\"question\":\"Do the opposing directional switching CE effects follow from propagated source-state offsets on matched inputs?\",\"training_updates\":0,\"prospective_parent_job\":\"open-87ec391596597f69cd6fb1d5eb845fc8\",\"measurement_scope\":\"Auxiliary training-derived frozen-checkpoint diagnostic; no held-out or full-target claim.\"}"
+      }
+    ],
+    "reason": "Existing evidence already resolves endpoint directional asymmetry and shows useful but incomplete learning behavior. The next informative step is one narrow executable mechanism diagnostic; further summary retrieval does not change that decision.",
+    "stop": false,
+    "addressed_message_ids": [
+      "owner-fresh-restart-v2",
+      "quota-recovery-v3",
+      "evidence-throughput-v1"
+    ]
+  }
+}
