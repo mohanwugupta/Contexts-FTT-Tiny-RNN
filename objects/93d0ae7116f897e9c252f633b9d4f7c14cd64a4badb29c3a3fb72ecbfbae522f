@@ -1,0 +1,105 @@
+{
+  "round": 292,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_v1",
+      "parent": "open-8d2efda82e08fe0077f6a3fcad8923e3",
+      "cpu_seconds": 1,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Seed-1702 control host endpoint CE equals 1.3703892257 across all five contexts.",
+          "Seed-1701 report review d423a8f466ea47e537cc8ea02aed224a0610eb3ccb4f740f3aed258fc3f81e98 found identical contextual trajectories.",
+          "Source review d7062914d2d0028458b09a93792f7fbf7db600ce28bcabdd87c7b6e5a882f638 resolved steps/block_steps parsing and measurement timing."
+        ],
+        "changes": "Review the new completed control report.json; no training or source revision.",
+        "rationale": "Saved trajectory evidence can distinguish equal shared learning from unexpected context differences more cheaply than retraining. Exact review cost is unknown.",
+        "predictions": [
+          {
+            "metric": "Initial and boundary five-context cross-entropy",
+            "effect": "Equal losses across contexts, decreasing across blocks.",
+            "basis": "Shared-only configuration and equal host endpoints."
+          },
+          {
+            "metric": "Active-minus-inactive loss gain and inactive signed loss change",
+            "effect": "Zero gain difference with no inactive deterioration.",
+            "basis": "Seed-1701 control trajectory and frozen zero-output private paths."
+          }
+        ],
+        "interpretation_criteria": "Equal decreasing trajectories support the shared baseline. Context differences or exposure mismatch prevent a clean paired interpretation. Missing fields remain unassessed; boundary retention cannot establish switching cost."
+      },
+      "reason": "Resolve the sealed longitudinal predictions using new saved evidence.",
+      "outcomes": "Recover control loss levels, signed block changes, gain differences, retention and reported exposure for comparison with the private arm.",
+      "request_json": "{\"artifact\":\"report.json\",\"question\":\"Review complete report coverage. Extract initial and every boundary A/B/C/NoContext/Mixed cross-entropy, signed after-minus-before changes, active gain minus inactive gain (gain=before-after), inactive deterioration and returning-context retention. Report effective settings and completed exposure only where present, distinguishing claims from independently verified counts. Identify missing comparability fields rather than assuming them. Keep legacy four-context and five-context results separate. Do not infer transient switching from boundary differences; no duplicate source audit is needed.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_v1",
+      "parent": "open-9537f90a77117c86aed4868958376d20",
+      "cpu_seconds": 1,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Seed-1702 private host endpoint CE: A=1.2940217651, B=1.2942170475, C/NoContext=1.3710762313, Mixed=1.2941193332.",
+          "Private C/NoContext endpoint CE is slightly higher than the seed-1702 shared-only control's 1.3703892257.",
+          "Seed-1701 report review 31519022558262aa5ea59da11849f956edd693b11de2f8ef8a0692dc739b5555 found larger active gains, beneficial inactive spillover and decreasing auxiliary probe losses."
+        ],
+        "changes": "Review the new completed private-arm report.json; retain the matched control as a separate evidence review.",
+        "rationale": "Endpoints cannot distinguish selective learning with retention from differing final expression alone. Existing blockwise evidence can answer that question without another neural execution.",
+        "predictions": [
+          {
+            "metric": "Active-minus-inactive cross-entropy gain",
+            "effect": "Positive across alternating blocks.",
+            "basis": "Seed-1701 trajectory and cue-weighted private updates."
+          },
+          {
+            "metric": "Inactive and returning-context loss",
+            "effect": "Small beneficial spillover and preservation of earlier gains.",
+            "basis": "Prior private-arm boundary measurements."
+          },
+          {
+            "metric": "C/NoContext and Mixed signed loss changes",
+            "effect": "Decrease from initialization; no Mixed ordering is required.",
+            "basis": "Shared-path learning and current endpoint pattern."
+          }
+        ],
+        "interpretation_criteria": "Replicated active-over-inactive gains, preserved inactive capability and decreasing C/NoContext loss motivate one narrow switching diagnostic. Similar active/inactive gains weaken specificity; deterioration weakens retention; absent probe improvement weakens transfer. Auxiliary labels are training-derived. Switching, representation explanations and confirmation remain unassessed."
+      },
+      "reason": "Test whether the seed-1701 selective-learning trajectory recurs at seed 1702.",
+      "outcomes": "Determine which longitudinal predictions replicate and whether a prospective switching diagnostic is justified.",
+      "request_json": "{\"artifact\":\"report.json\",\"question\":\"Review complete report coverage. Extract initial and every boundary A/B/C/NoContext/Mixed cross-entropy, signed after-minus-before changes, active gain minus inactive gain (gain=before-after), inactive deterioration and returning-context retention. Report effective settings and exposure only where available; do not assert matched initialization/data or exact update verification without evidence. Distinguish transfer from initialization from improvement relative to shared-only control. Keep legacy four-context scores separate. State whether results justify a narrow prospective switching diagnostic: matched destination inputs and labels, A-to-B versus B-to-B and B-to-A versus A-to-A, identical frozen parameters, immediate and subsequent measurements, explicit state/reset policy. The present stateless model predicts zero history-dependent excess at identical destination cue; boundary A/B differences are not switching cost.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Supported: the seed-1702 shared-only control shows equal decreasing auxiliary loss across A, B, C, NoContext and Mixed. Complete report.json coverage was supplied (SHA256 e3f391727cf7206f626e400e1109f8bd51c3dba548147d7bf225ba02c5715138). Initial CE and reconstructed boundary CE, identical in all five contexts: step 0=1.386294246; 40=1.383566260; 80=1.380871415; 120=1.378207803; 160=1.375573993; 200=1.372968316; 240=1.370389223. Successive active contexts are A/B/A/B/A/B. Each context's signed after-minus-before changes are \u22120.002727985, \u22120.002694845, \u22120.002663612, \u22120.002633810, \u22120.002605677 and \u22120.002579093. Active-minus-inactive gain is exactly zero as reported in every block. No inactive deterioration occurs; returning contexts retain and improve their previous boundary performance during intervening training. Total loss change is \u22120.015905023 in every context, supporting shared learning without demonstrating specificity. Auxiliary legacy four-context and five-context final means are separately reported and both equal 1.370389223. Independent host development CE is likewise equal across contexts at 1.370389226. Secondary auxiliary accuracy is 0.535714269 in every context.",
+        "next_test": "Use the completed seed-1702 private-arm report from open-9537f90a77117c86aed4868958376d20 for the paired trajectory comparison, reusing any existing review. Compare signed active/inactive gains and C/NoContext/Mixed transfer, then check effective configuration and exposure comparability. Larger active-specific gains with retained inactive capability would support private-path allocation; equal gains would favor shared learning; specificity without transfer would support only part of the hypothesis. Endpoint differences alone cannot resolve these alternatives. No additional control training or duplicate source audit is needed.",
+        "uncertainties": "The report claims 240 completed optimizer updates, global count 240 and requested_steps_completed; exact counts are not independently verified. The saved request specifies seed 1702, width 32, prefix_slots 16, position_slots 32, shared_lr 0.001, private_lr 0, steps 240 and block_steps 40. Effective architecture, initialization procedure, data identity, optimizer details and continuation state are not established by this report; metadata and checkpoint are catalogued but unread. Boundary levels were reconstructed from initial loss and reported changes. Boundary retention does not measure transient switching cost. Matched-repeat switching controls, representation mechanisms, formal linearity, continuation parity and untouched confirmation remain unassessed. The report claims actual Mixed-cue evaluation and no C/NoContext/Mixed training; this artifact review does not independently verify execution semantics."
+      },
+      "review_reused": false,
+      "evidence_id": "dcd7920b357556277025f4b60087165e2c343ef575343aa1e9f3728f2c44314f",
+      "evidence_sha256": "e3f391727cf7206f626e400e1109f8bd51c3dba548147d7bf225ba02c5715138",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000292-p00"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Complete report.json coverage reviewed for open-9537f90a77117c86aed4868958376d20 (SHA256 e2bd3cfd0cb83234d8e118ef07b87c973a407ba731cba328fda57f0bf48ecb3b). Auxiliary predictions are supported: all six blocks show larger active-context gains, beneficial inactive spillover, preserved boundary-level capability, and decreasing C/NoContext/Mixed loss. This qualitatively repeats the seed-1701 review; it does not establish the full owner target.\n\nBoundary CE, ordered [A,B,C,NoContext,Mixed], reconstructed from reported changes and rounded:\n0: [1.386294,1.386294,1.386294,1.386294,1.386294]\n40: [1.356856,1.383608,1.383608,1.383608,1.370135]\n80: [1.354284,1.354362,1.380954,1.380954,1.354323]\n120: [1.326154,1.351895,1.378411,1.378411,1.338934]\n160: [1.323784,1.323924,1.375892,1.375892,1.323853]\n200: [1.296218,1.321643,1.373475,1.373475,1.308841]\n240: [1.294022,1.294217,1.371076,1.371076,1.294119].\n\nSigned after-minus-before changes in that order:\nA block 0\u201340: [-0.029439,-0.002686,-0.002686,-0.002686,-0.016159]\nB block 40\u201380: [-0.002571,-0.029246,-0.002655,-0.002655,-0.015812]\nA block 80\u2013120: [-0.028130,-0.002467,-0.002543,-0.002543,-0.015390]\nB block 120\u2013160: [-0.002370,-0.027972,-0.002519,-0.002519,-0.015080]\nA block 160\u2013200: [-0.027565,-0.002281,-0.002417,-0.002417,-0.015012]\nB block 200\u2013240: [-0.002196,-0.027426,-0.002398,-0.002398,-0.014722].\n\nActive-minus-inactive gains are respectively 0.026753, 0.026675, 0.025664, 0.025602, 0.025285 and 0.025230. No inactive deterioration appears at measured boundaries. A improves during intervening B blocks before returning at steps 80 and 160; B improves during intervening A blocks before returning at steps 120 and 200. Within-block transients were not assessed.\n\nFinal-minus-initial CE is A=-0.092272, B=-0.092077, C/NoContext=-0.015218 and Mixed=-0.092175. Transfer from initialization is supported, but superiority over shared-only transfer is not: private-arm host C/NoContext CE=1.371076 versus control=1.370389, a disadvantage of approximately 0.000687. Host five-context mean CE=1.324902; legacy four-context mean CE=1.332598 remains separate. Secondary host accuracy is 0.607143 overall.",
+        "next_test": "Proceed to one narrow diagnostic revision using the saved checkpoint, with no additional training needed for the first assay. Compare A\u2192B against B\u2192B and B\u2192A against A\u2192A using identical destination inputs, labels, positions and cues, frozen identical parameters, and matched sequence lengths. Measure destination predictive CE immediately and at prespecified subsequent positions; report switched-minus-repeat CE separately by direction. Explicitly specify that this model has no carried hidden state and use identical destination prefixes in each pair. The stateless explanation predicts zero history-dependent excess loss. Equality would establish the diagnostic null and prevent boundary differences from being called switching costs; positive excess would first require investigation of input, state or parameter mismatches. A valid null would motivate a later, separate stateful linear revision if pursuing transient switching behavior. This is exploratory assay development, not confirmation.",
+        "uncertainties": "The request specifies seed 1702, width 32, prefix_slots=16, position_slots=32, shared_lr=0.001, private_lr=0.01, 240 steps and alternating 40-step blocks. The report declares 240 completed/global optimizer updates and requested completion; effective settings, exact exposure and update execution are not independently verified by this report. Metadata, training_history and source were not loaded. Matched initialization/data with the control therefore remain unverified here, and its blockwise comparison awaits its separate saved-evidence review. Measurements reviewed are auxiliary supplied-example diagnostics; host endpoints are development evaluation, not untouched confirmation. Actual Mixed-cue evaluation and absence of C/NoContext/Mixed training are reported claims. Formal linearity, continuation parity, switching cost and underlying representation explanations remain unassessed. Centroid separation alone would not resolve the representation alternatives."
+      },
+      "review_reused": false,
+      "evidence_id": "5282c298537c2b437c1484b98deaee1dcefe7d6d17f03f64e35806a1199facfd",
+      "evidence_sha256": "e2bd3cfd0cb83234d8e118ef07b87c973a407ba731cba328fda57f0bf48ecb3b",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000292-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
