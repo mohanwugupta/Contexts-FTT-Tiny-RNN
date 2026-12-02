@@ -1,0 +1,94 @@
+{
+  "round": 376,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_source_state_summary_v3",
+      "parent": "open-37934a1b4e4c8ff5a0679684d38a667a",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 812cdc619ed76f89558fae0f1ecb6a733584696ef1cf996408b37e30cf031f33 resolves measurement 1's positional CE: carried effects have opposing directional patterns; history-free source-arm contrasts are zero.",
+          "Measurement 1's global_step, boundary and completion status remain unavailable."
+        ],
+        "changes": "Retrieve measurement 1's saved timing and status identifiers; reuse its cached CE review.",
+        "rationale": "A longitudinal comparison requires identifying the training boundary. This review addresses missing metadata rather than repeating the resolved behavioral analysis.",
+        "predictions": [
+          {
+            "metric": "Measurement identity and completion status",
+            "effect": "No empirical prediction; determine whether this is a completed post-training boundary.",
+            "basis": "Array order alone does not verify training timing."
+          }
+        ],
+        "interpretation_criteria": "Explicit saved identifiers anchor the cached CE trajectory. Missing identifiers leave its training timing unverified; do not infer update counts from array position."
+      },
+      "reason": "Resolve the missing temporal anchor needed to compare the next saved boundary. Retrieval cost is unknown.",
+      "outcomes": "An identified measurement-1 boundary, or an explicit account of unavailable metadata.",
+      "request_json": "{\"artifact\":\"parent_artifacts/parent_artifacts/longitudinal_switching.json\",\"json_path\":[\"measurements\",1],\"question\":\"Extract the saved global_step, boundary and status identifiers, including their exact field names and values. Report coverage and any absent fields. Reuse evidence 812cdc619ed76f89558fae0f1ecb6a733584696ef1cf996408b37e30cf031f33 for directional CE; do not repeat its analysis or reproduce raw_pairs.\",\"reanalysis_reason\":\"The previous review covered only directional_positional_ce and explicitly lacked timing/status identifiers. These identifiers determine whether a longitudinal comparison is valid.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_source_state_summary_v3",
+      "parent": "open-37934a1b4e4c8ff5a0679684d38a667a",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Cached measurement-1 evidence 812cdc619ed76f89558fae0f1ecb6a733584696ef1cf996408b37e30cf031f33 shows A\u2192B benefit after position 0 and B\u2192A harm after position 0.",
+          "These observations do not establish a bidirectional transient switching cost.",
+          "Initialization magnitude evidence be2bd6559536bcc9c4d5dee3ea068b0aba36893e91715c6237be7b24e11b12cc does not explain later directional CE effects."
+        ],
+        "changes": "Inspect measurement 2's identifiers and directional positional CE using the existing saved artifact.",
+        "rationale": "The next boundary can distinguish persistent directional history effects from a boundary-dependent transient cost without new training or code.",
+        "predictions": [
+          {
+            "metric": "Carried switched-minus-repeat positional cross-entropy, separately A\u2192B and B\u2192A",
+            "effect": "Persistent opposing signs would favor directional history benefits and harms; early positive excess followed by decay in both directions would support boundary-dependent transient costs.",
+            "basis": "Competing explanations of the measured pattern at measurement 1."
+          },
+          {
+            "metric": "Reset and no-carried-state switched-minus-repeat positional cross-entropy",
+            "effect": "Source-arm contrasts should remain zero within each control condition.",
+            "basis": "The cached measurement-1 controls have zero contrasts; their absolute loss levels differ."
+          }
+        ],
+        "interpretation_criteria": "Compare only identified completed boundaries. Persistent directional asymmetry motivates a bounded mechanism intervention; bidirectional transient excess motivates trajectory replication; nonzero history-free contrasts prioritize assay repair. Missing timing, incomplete CE or mixed patterns leave the comparison inconclusive. Full-target success remains unassessed."
+      },
+      "reason": "Answer whether the directional pattern persists at the next saved training boundary before commissioning an intervention.",
+      "outcomes": "Loss-first comparison with measurement 1, explicit evidence coverage, and a concrete choice between mechanism intervention, trajectory replication or assay repair.",
+      "request_json": "{\"artifact\":\"parent_artifacts/parent_artifacts/longitudinal_switching.json\",\"json_path\":[\"measurements\",2],\"question\":\"Extract saved global_step, boundary and status identifiers and the complete directional_positional_ce section. Report switched CE, repeated CE and signed switched-minus-repeat differences by position for both directions and all state conditions. Compare with cached measurement-1 evidence 812cdc619ed76f89558fae0f1ecb6a733584696ef1cf996408b37e30cf031f33. Omit raw_pairs and source dumps. Explicitly distinguish section coverage from full-artifact coverage; report absent fields without guessing.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Measurement 1 explicitly records global_step=40, boundary=\"completed_training_block\", and status=\"completed\". These identifiers establish its saved identity as a completed post-training boundary; none of the requested fields is absent. Coverage includes these metadata fields but remains partial for the full artifact. Reuse evidence 812cdc619ed76f89558fae0f1ecb6a733584696ef1cf996408b37e30cf031f33 for directional CE. Equal initial_parameter_sha256 and final_parameter_sha256 values and training_rng_restored=true document the saved assay-state checks, without independently proving continuation equivalence.",
+        "next_test": "Retrieve measurements[2] from the same artifact, requesting global_step, boundary, status and directional_positional_ce. Compare its identified boundary with step 40 using the cached CE review. Early positive switched-minus-repeat loss that subsequently declines in both directions would support transient switching cost; persistent opposing directional effects would favor a directional-history interpretation. Use saved evidence before further execution.",
+        "uncertainties": "The recorded global_step is not an independently verified optimizer-update count. These fields alone do not establish that measurement 1 is the earliest post-training boundary. Its scope explicitly covers training-derived supplied labeled sequences, not host probes or held-out evidence. Later-boundary availability and behavior remain unknown; selective learning, retention, C/NoContext/Mixed transfer and underlying representation structure remain unassessed here."
+      },
+      "review_reused": false,
+      "evidence_id": "ce737bb5c0d7bc2eb8898dbfc3c7ea87ca257e6fd0ee96805fdc3c3838252cfb",
+      "evidence_sha256": "b0ecce89adfb83c66f8397daea6b1019fdc9904bc05dc49b1271964aa97efe1c",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000376-p00"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Measurement 2 is identified as global_step=80, boundary='completed_training_block', status='completed'. Its scope is training-derived supplied labeled sequences, not host probes or held-out evidence. The directional_positional_ce section is only indexed in this packet; none of its numerical contents are supplied. Therefore switched CE, repeated CE and signed differences cannot be reported or compared with measurement-1 evidence 812cdc619ed76f89558fae0f1ecb6a733584696ef1cf996408b37e30cf031f33. Both section coverage and full-artifact coverage are partial. The prediction that directional asymmetry persists remains inconclusive.",
+        "next_test": "Retrieve the complete section from completed job open-37934a1b4e4c8ff5a0679684d38a667a, artifact parent_artifacts/parent_artifacts/longitudinal_switching.json, json_path=['measurements',2,'directional_positional_ce']. Reuse the identifiers resolved here and the cached measurement-1 review. Persistent opposing directional signs would motivate a bounded source-state intervention; early positive excess declining in both directions would motivate trajectory replication; nonzero matched history-free contrasts would prioritize assay repair. This focused saved-evidence retrieval requires no neural execution; retrieval cost is unknown.",
+        "uncertainties": "Measurement-1 timing remains unverified. Measurement-2 directional loss levels, positional differences and control contrasts are unavailable, so the competing switching explanations cannot yet be distinguished. Unchanged parameter hashes and reported RNG restoration do not independently verify assay correctness. Per-input consistency, selective learning, retention, C/NoContext/Mixed transfer and representation mechanisms remain unassessed by this packet."
+      },
+      "review_reused": false,
+      "evidence_id": "063667019f9cf87fd9d078b5b61d3658b703225fc8f6645cce201a5ea5f3895f",
+      "evidence_sha256": "b0ecce89adfb83c66f8397daea6b1019fdc9904bc05dc49b1271964aa97efe1c",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000376-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
