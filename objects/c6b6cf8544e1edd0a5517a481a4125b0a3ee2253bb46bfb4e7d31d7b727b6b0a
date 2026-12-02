@@ -1,0 +1,94 @@
+{
+  "round": 289,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_v1",
+      "parent": "open-e5b88443c19a0061e9616f00894c88b4",
+      "cpu_seconds": 10,
+      "wall_seconds": 20,
+      "research_log": {
+        "prior_observations": [
+          "Report review d423a8f466ea47e537cc8ea02aed224a0610eb3ccb4f740f3aed258fc3f81e98 found equal five-context loss improvements, ending at 1.372804.",
+          "The request specified four 100-update blocks; the report described six 40-update blocks. Effective configuration remains unknown."
+        ],
+        "changes": "Review the saved effective configuration once; no training or source revision.",
+        "rationale": "Determine whether this was a valid shared-only control before paying for replication. Prior neural execution cost about four CPU seconds; review cost is unknown.",
+        "predictions": [
+          {
+            "metric": "Active-minus-inactive cross-entropy gain",
+            "effect": "The previously observed zero difference is consistent with an effectively shared-only control.",
+            "basis": "All five reported context trajectories were identical; metadata must establish the parameter-update configuration."
+          }
+        ],
+        "interpretation_criteria": "Compare effective settings with the private arm. Matching initialization, data and exposure apart from private learning rate supports a matched exploratory replication. A mismatch requires a narrow configuration correction. Missing metadata leaves causal attribution inconclusive; exact update counts require independent verification."
+      },
+      "reason": "The completed report review resolved behavior but did not resolve whether requested settings were honored.",
+      "outcomes": "Establish documented effective configuration and identify the smallest correction, if any, needed before replication.",
+      "request_json": "{\"artifact\":\"RESEARCH_METADATA.json\",\"question\":\"Review complete metadata for the shared-only arm. Extract effective architecture, seed and initialization, optimizer and parameter-group learning rates, input representation, data identity/order, schedule, completed exposure, measurement timing and continuation state. Explain whether metadata resolves why the request specified four 100-update blocks but the report describes six 40-update blocks. Distinguish documented claims from independently verified execution; mark missing fields unknown. Return the supported request keys/settings needed for a matched independent-seed replication. Do not repeat the report review.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_v1",
+      "parent": "open-7a2ee93bd30906845c949c24f7d39b01",
+      "cpu_seconds": 10,
+      "wall_seconds": 20,
+      "research_log": {
+        "prior_observations": [
+          "Report review 31519022558262aa5ea59da11849f956edd693b11de2f8ef8a0692dc739b5555 found active-context loss gains around 0.0255\u20130.0281 versus inactive gains around 0.0018\u20130.0023, without boundary-level forgetting.",
+          "Host development endpoint losses were A=1.299981, B=1.300157, C=NoContext=1.373465 and Mixed=1.300069.",
+          "Requested exposure was 400 updates; reported exposure was 240. Effective settings remain unknown."
+        ],
+        "changes": "Review the private arm's saved metadata independently of the control review; no neural execution.",
+        "rationale": "Resolve whether selective gains and modest probe improvement arose under the intended matched configuration. This new artifact question determines whether replication or a narrow correction is useful.",
+        "predictions": [
+          {
+            "metric": "Active-minus-inactive cross-entropy gain",
+            "effect": "Positive reported differences are consistent with faster private-path updates, conditional on metadata confirming the effective learning rates.",
+            "basis": "Saved blockwise loss changes show larger active gains than inactive gains."
+          },
+          {
+            "metric": "C/NoContext cross-entropy change",
+            "effect": "The reported modest decrease is consistent with an updating shared path.",
+            "basis": "Both auxiliary probe losses decreased from 1.386294 to 1.373465; independent longitudinal host transfer remains unmeasured."
+          }
+        ],
+        "interpretation_criteria": "If effective initialization and exposure match the control apart from private learning rate, proceed to a cheap matched-pair replication with a distinct seed and supported schedule. Configuration differences motivate one focused correction. Metadata cannot establish switching costs, representation mechanisms, exact continuation parity or the full owner target."
+      },
+      "reason": "A single metadata review addresses the unresolved configuration discrepancy without repeating cached behavioral reviews.",
+      "outcomes": "Recover the effective private-arm configuration and replication settings; preserve missing information as unknown.",
+      "request_json": "{\"artifact\":\"RESEARCH_METADATA.json\",\"question\":\"Review complete metadata for the private-path arm. Extract effective architecture, seed and initialization, optimizer and parameter-group learning rates, input representation, data identity/order, schedule, completed exposure, measurement timing and continuation state. Explain whether metadata resolves why the request specified four 100-update blocks but the report describes six 40-update blocks. Distinguish documented claims from independently verified execution; mark missing fields unknown. Return supported request keys/settings for a matched independent-seed replication measuring before/after five-context losses, active versus inactive gains and retention without training C/NoContext/Mixed. Do not repeat the report review.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Complete coverage of RESEARCH_METADATA.json for open-e5b88443c19a0061e9616f00894c88b4 (SHA256 37cc9c3403c9520553ecaf93e1994dfd8e426db952425e3e73f130c61d514761). Source, checkpoint and raw history were not reviewed.\n\nMetadata documents a width-32 factorized shared path plus three cue-weighted private linear paths, identity hidden activations, and actual Mixed-cue multiplication. Features encode the last 16 prefix symbols as right-aligned positional one-hots, position in 32 clipped slots, and a constant. Seed 1701 initialized Python, NumPy and Torch; input weights used Xavier uniform, private input matrices started identical, and all output weights/biases started at zero. SGD used shared_lr=0.001, private_lr=0, no momentum, weight decay or clipping. Thus the documented configuration is a valid shared-only learning control: private outputs start zero and their parameters receive no updates.\n\nThe supplied-data hash is 64b38cc556d7b9492c1e1e0d33f5dd06e9112f73e843fed195a5aa17e3093d9c, with 56 rows, full active-context batches and no shuffling. Auxiliary transfer labels derive from deduplicated supplied A examples, retaining contradictory labels. Training alternates A/B by absolute optimizer step in 40-update blocks. Metadata claims 240 requested and completed additional updates, from step 0 to 240, giving six blocks. This agrees with the report but differs from the submitted four 100-update blocks and 400 updates. Metadata resolves the documented effective schedule; it does not explain which request fields were ignored or why.\n\nThe prior behavioral review supports the predicted equal A/B improvement and auxiliary transfer descriptively: every context decreased from CE 1.38629425 to 1.37280440, a signed change of \u22120.01348984, with zero active-minus-inactive gain. The metadata makes shared-only learning a coherent explanation. It does not yet establish a matched causal comparison with the private arm.",
+        "next_test": "Use the separately requested private-arm metadata review to compare architecture, initialization, data hash, optimizer and exposure. If these match except private_lr, proceed to a cheap paired independent-seed exploratory replication, for example seed 1702, targeting the observed 240-update, six-by-40 schedule. Retain five-context losses before training and after every block, signed changes, active-minus-inactive gains and inactive-context retention. Persistent larger active gains in the private arm alongside C/NoContext improvement would justify a small switching-versus-repeat assay; equal gains or absent transfer would weaken the proposed allocation mechanism.\n\nDocumented effective settings to reproduce are width=32, prefix_slots=16, position_slots=32, shared_lr=0.001, private_lr=0 for the control, block_steps=40, alternating A/B, full batches and no shuffling. Use a distinct seed/trial identifier. Metadata does not establish the request keys controlling total updates or block length. If the private-arm review does not supply that mapping, request one bounded source bundle containing run and its configuration/schedule helpers before dispatch; do not reuse training_steps or steps_per_block as though they were honored. A schedule correction is unnecessary if both arms can reproducibly use the observed defaults.",
+        "uncertainties": "All effective settings and update counts remain artifact claims rather than independently verified execution. Private-arm comparability is pending. Metadata omits exact loss-measurement timing, within-context row order and explicit initialization gains; source/history or a replication must resolve details when material. No parent was loaded; metadata says model, optimizer, all three RNG states, data, history and absolute-step/block cursor were saved, with A next and no storage omissions. Checkpoint contents and continuation parity remain unverified. Formal linearity, switching costs, underlying representation structure, independent reproducibility and untouched confirmation are unassessed. Host endpoints do not establish longitudinal held-out transfer, and the full owner target remains unassessed."
+      },
+      "review_reused": false,
+      "evidence_id": "91b8e7d60f6e9ec433d69d4b8bfd13a189acb7da98636a87dadae9a8bc685986",
+      "evidence_sha256": "37cc9c3403c9520553ecaf93e1994dfd8e426db952425e3e73f130c61d514761",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000289-p00"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Complete coverage of private-arm RESEARCH_METADATA.json (5,140 bytes; SHA256 8f9d8ade6dec1aeda295473e2749aadc1155a2e07fc77edfb2b8196350d648b2). Source, checkpoint and raw history were not inspected.\n\nMetadata documents width 32, 16 prefix slots, 32 position slots, seed 1701, identity hidden activations and shared plus three cue-weighted private linear paths. Logits are affine in encoded features conditional on cue; joint cue\u2013feature interactions are bilinear. Formal linearity remains unverified. Input matrices use Xavier initialization, private input matrices initially match, and output weights/biases start at zero. SGD uses shared_lr=0.001, private_lr=0.01, no momentum, weight decay, clipping or shuffling, and full active-context batches.\n\nInputs encode right-aligned one-hot prefix lags, clipped position and a constant feature. Actual supplied cues are used, including Mixed=[0.5,0.5,0] and distinct NoContext=[0,0,0]. Training uses 56 supplied rows, data SHA256 64b38cc556d7b9492c1e1e0d33f5dd06e9112f73e843fed195a5aa17e3093d9c. Auxiliary probe labels derive from deduplicated supplied A examples, retaining distinct contradictory labels; they are not independent evaluation labels.\n\nThe effective schedule is documented as alternating A/B every 40 absolute optimizer steps, starting at step 0 and completing 240 updates. Metadata internally calls 240 the requested additional steps and reports requested_steps_completed, despite the saved external request specifying 400 updates in four 100-update blocks. This resolves what configuration was recorded, but not why the requested schedule was replaced; budget exhaustion is not the documented cause.\n\nNo parent was loaded. Metadata declares preservation of model, optimizer, Python/NumPy/Torch RNG, absolute step/block cursor, training data and measurement history, with A next and no storage omissions. Exact continuation parity remains unverified. Python/NumPy/Torch versions are 3.12.16/2.2.6/2.8.0+cpu.\n\nHypothesis assessment: partially_supported by the previously reviewed losses and the documented private/shared learning rates. Selective auxiliary gains and modest C/NoContext improvement are consistent with the mechanism. This metadata does not independently verify execution or establish that the control differs only in private learning rate.",
+        "next_test": "Use the separately commissioned control metadata review to check matching architecture, initialization procedure, data identity, shared learning rate and effective exposure. If those match, proceed to a cheap exploratory matched-pair replication with a distinct seed, for example 1702, and private_lr=0 versus 0.01. Retain width=32 and shared_lr=0.001. These requested values agree with documented effective fields, although accepted request-key semantics require source confirmation. Do not reuse context_order, steps_per_block or training_steps as verified schedule controls: the previous request did not produce that schedule. If the control review supplies no resolved parser information, obtain one bounded source bundle for run and its schedule/configuration helpers before dispatch; revise code only if necessary.\n\nTarget the documented six alternating 40-update blocks, measuring matched-input mean cross-entropy immediately before training and after each block for A/B/C/NoContext/Mixed. Train only A/B. Record signed loss changes, active-minus-inactive gains, inactive deterioration and returning-context retention; evaluate Mixed through its actual cue. Replicated active-over-inactive gains with retained capability and decreasing C/NoContext loss would justify a subsequent switching-versus-repeat assay. Similar active/inactive gains would weaken specificity; absent transfer or forgetting would limit support. Replication alone would not assess transient switching or distinguish representation explanations.",
+        "uncertainties": "Metadata is a saved execution claim, not an independent update-count or checkpoint audit. Exact initial tensors, data ordering beyond no-shuffling/full-batch policy, measurement timing, and raw before/after records were not inspected. The schedule discrepancy's parser-level cause and supported schedule request keys remain unknown. Private/control initialization identity and matched exposure await the separate control evidence. Auxiliary transfer is measured on training-derived inputs; host endpoint agreement does not establish longitudinal generalization. Switching costs, representation mechanisms, independent-seed reproducibility, untouched confirmation, formal linearity and continuation equivalence remain unassessed. Additional execution and coordination costs are unknown."
+      },
+      "review_reused": false,
+      "evidence_id": "2508f8fc2745df26069b4d4820def9047bbc767982db8e1d88fd9652876556b9",
+      "evidence_sha256": "8f9d8ade6dec1aeda295473e2749aadc1155a2e07fc77edfb2b8196350d648b2",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000289-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
