@@ -1,0 +1,49 @@
+{
+  "original_plan": {
+    "action": "develop",
+    "program": "linear_shared_private_source_state_summary_v4",
+    "parent": null,
+    "cpu_seconds": 60,
+    "wall_seconds": 120,
+    "research_log": {
+      "prior_observations": [
+        "Completed job open-41c6e47626acd521cd90a9e95f243030 saved source_state_diagnostic.json.",
+        "Saved pair-0 reviews report first-position switched-minus-repeat CE of +0.00179610 for A\u2192B and \u22120.00172792 for B\u2192A.",
+        "Round-359 evidence packets exposed descriptors rather than measurements for pairs 1\u20133.",
+        "Experiment exp-r000363-p00 failed in run at unsupported-assay validation; no summary or new behavioral measurements were produced."
+      ],
+      "changes": "Add an explicit extraction-only dispatch before training-assay validation, using the existing summary extraction logic and prohibiting neural fallback.",
+      "rationale": "The observed failure identifies a concrete execution obstacle. A narrow dispatch repair enables reuse of saved measurements without retraining or repeating incomplete reviews.",
+      "predictions": [
+        {
+          "metric": "Extraction-path completion and provenance",
+          "effect": "An extraction-only request should reach saved-artifact summarization without encountering training-assay validation.",
+          "basis": "The failed pilot stopped at assay validation before producing its intended summary."
+        },
+        {
+          "metric": "Optimizer updates and neural execution",
+          "effect": "The extraction-only path should perform zero optimizer updates and no model inference.",
+          "basis": "All required measurements already reside in the completed parent's diagnostic artifact."
+        },
+        {
+          "metric": "Positional cross-entropy summary coverage",
+          "effect": "A subsequent runtime test should expose available pairwise CE levels, signed differences, matching checks and control differences, with missing observations explicit.",
+          "basis": "The existing summary revision was designed to extract these fields; runtime validity remains unverified."
+        }
+      ],
+      "interpretation_criteria": "Static checks establish only patch validity. A subsequent extraction-only pilot must establish runtime completion and coverage. Recurring opposing directional signs would support source-history asymmetry at this checkpoint; varying signs would motivate input-dependent investigation; positive transient excess in both directions would motivate longitudinal switching tests. Unequal matched history-free controls require assay repair. Failure or missing measurements remains inconclusive."
+    },
+    "reason": "Repair the demonstrated dispatch failure with one small revision before spending another numerical budget.",
+    "outcomes": "A new runnable extraction-only revision, ready for a cheap pilot against the completed diagnostic parent. Behavioral findings remain unchanged until that pilot completes.",
+    "request": {
+      "source_program": "linear_shared_private_source_state_summary_v3",
+      "patch_task": "Repair only saved-summary dispatch. Add an explicit request.get('extraction_only', False) path at the beginning of run, before incompatible training-assay validation. Reuse the existing compact summary extractor to read source_state_diagnostic.json from request['parent_checkpoint']; check the expected file exists. This path must never fall back to training, model inference or regeneration of the diagnostic. If the file is absent or malformed, return explicit missing/error coverage normally. Save the compact summary and provenance under output_dir, retain available positional CE levels, both signed-difference conventions, destination matching and history-free control comparisons, and preserve existing artifact/metadata handling. Do not alter ordinary training, architecture, objectives or predict. Use the new program id linear_shared_private_source_state_summary_v4. Report the exact supported extraction request fields and output filenames for the next pilot. The observed failure was ValueError: Unsupported assay; use longitudinal_switching for measurements during training, at run line 1088 in failed job open-e9ee498c2c5b1253abb184dc052f5a7b. The complete failed request is unavailable in this packet; do not invent its contents.",
+      "prospective_runtime_parent": "open-41c6e47626acd521cd90a9e95f243030",
+      "prospective_runtime_request": {
+        "extraction_only": true
+      },
+      "scope": "One dispatch repair; no neural execution in this development plan."
+    }
+  },
+  "scope": "One coherent runnable requested change; unrelated requirements retained for later planning"
+}
