@@ -1,0 +1,21 @@
+{
+  "id": "linear_shared_private_source_state_summary_v4",
+  "hypothesis": "An explicit saved_source_state_summary dispatch before training-assay validation will enable extraction in pilot mode without training or model inference.",
+  "alternative": "Missing parent evidence or incompatible saved fields may prevent complete extraction; repairing dispatch alone cannot resolve those conditions.",
+  "base_source_sha256": "e25479b1218906504016513c31e57a93ec8d9a5c41a52d5f9aee36ee81732db1",
+  "edits": [
+    {
+      "old": "PROGRAM_ID = 'linear_shared_private_source_state_summary_v3'",
+      "new": "PROGRAM_ID = 'linear_shared_private_source_state_summary_v4'"
+    },
+    {
+      "old": "def run(request, output_dir):\n    if request.get('assay') == 'frozen_source_state_diagnostic':\n        return run_source_state_summary(request, output_dir)\n",
+      "new": "def run(request, output_dir):\n    # Explicit extraction route, independent of host mode='pilot'.\n    # Later pilot: program=linear_shared_private_source_state_summary_v4,\n    # parent=open-2f34b6ac74363491873def75e97de077, mode=pilot,\n    # request_json={\"assay\":\"saved_source_state_summary\",\"training_updates\":0}.\n    # The host supplies parent_checkpoint; require saved raw evidence so the\n    # existing helper cannot fall back to model-based diagnostic execution.\n    if request.get('assay') == 'saved_source_state_summary':\n        parent_dir = request.get('parent_checkpoint')\n        if not parent_dir or not os.path.isfile(os.path.join(parent_dir, 'source_state_diagnostic.json')):\n            raise ValueError('saved_source_state_summary requires parent_checkpoint/source_state_diagnostic.json; no diagnostic fallback')\n        return run_source_state_summary(request, output_dir)\n    if request.get('assay') == 'frozen_source_state_diagnostic':\n        return run_source_state_summary(request, output_dir)\n"
+    }
+  ],
+  "audit": "Inspected supplied source: its sole run definition is the final exported binding; only predict follows, with no later run reassignment. Both anchors occur once by inspection. Checked indentation, syntax structure and direct request-key interface statically; no parser or execution was run. The supplied base digest is retained, not independently recomputed. The new early route requires the exact saved raw filename before calling the existing helper, selecting extraction rather than its inference fallback. Existing calculations, missing_fields, pair status/coverage, artifact preservation, training, prediction and activation scope remain unchanged. The failed job's actual request and full traceback were not supplied; its assay value remains unknown. Only the stated rejection location and truncated history were available. Later pilot specification: program=linear_shared_private_source_state_summary_v4, parent=open-2f34b6ac74363491873def75e97de077, mode=pilot, request_json=\"{\\\"assay\\\":\\\"saved_source_state_summary\\\",\\\"training_updates\\\":0}\". No failed job was executed or replayed. Runtime behavior and saved-artifact compatibility remain unverified.",
+  "deferred_work": [
+    "A separately allocated later pilot may exercise the documented extraction request against the completed parent; this patch does not launch it.",
+    "Interpret numerical results only after extraction, retaining missing-field and partial-coverage qualifications."
+  ]
+}
