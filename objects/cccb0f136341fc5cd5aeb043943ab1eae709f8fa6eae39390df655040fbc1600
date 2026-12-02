@@ -1,0 +1,48 @@
+{
+  "original_plan": {
+    "action": "develop",
+    "program": "linear_shared_private_paired_learning_v1",
+    "parent": null,
+    "cpu_seconds": 60,
+    "wall_seconds": 90,
+    "research_log": {
+      "prior_observations": [
+        "Evidence e247204e6640fd09da80123744632da173e669bb878e9045ce9a0b9d0be7ff04 supports frozen complete-state mediation for pair 0, destination B; longitudinal selective learning remains unassessed.",
+        "Rounds 406\u2013411 established no usable revision or new behavioral evidence. Round 411 failed because the patch base source hash differed.",
+        "The registered linear_shared_private_bounded_context_v1 source hash is 5c1e53d9b260705f05aa09c7305ac8d26b8fbfc930c50581e3b73f8f21e2b0b1."
+      ],
+      "changes": "Add one bounded paired A-only versus B-only learning assay to the authoritative supplied bounded-context source, preserving its architecture and ordinary prediction path.",
+      "rationale": "Before adding more switching diagnostics, determine whether a small amount of context-specific training produces useful active-context CE improvement and preserves inactive capability. Another exchange review would not resolve this question.",
+      "predictions": [
+        {
+          "metric": "Active-context predictive CE, after minus before",
+          "effect": "A-only updates may lower A CE, and B-only updates may lower B CE.",
+          "basis": "The corresponding predictive CE is the training objective; useful improvement remains an empirical question."
+        },
+        {
+          "metric": "Active versus inactive CE decrease in each arm",
+          "effect": "Preferential active-context decreases would support specificity; comparable decreases would favor shared learning.",
+          "basis": "Matched initialization, inputs and update counts isolate the training cue as the intended difference between arms."
+        },
+        {
+          "metric": "Inactive-context predictive CE, after minus before",
+          "effect": "Preserved or modestly improved inactive loss would support retention; increased loss would expose interference.",
+          "basis": "Retention is required alongside useful active learning, with beneficial spillover allowed."
+        }
+      ],
+      "interpretation_criteria": "Interpret training-set CE explicitly as training-set evidence. Preferential active improvement with retained inactive capability supports a narrow specificity hypothesis; comparable A/B improvement favors shared learning; negligible improvement everywhere remains inconclusive about useful specificity. Missing or unequal completed update counts limit the paired comparison. Transfer, switching, representation structure and the full owner target remain unassessed by this assay."
+    },
+    "reason": "Implement the smallest runnable learning comparison using the exact registered base, addressing the consequential behavioral uncertainty and the previous patch-base failure.",
+    "outcomes": "A statically validated revision ready for a cheap pilot; static validation supplies no runtime or behavioral evidence.",
+    "request": {
+      "source_program": "linear_shared_private_bounded_context_v1",
+      "expected_source_sha256": "5c1e53d9b260705f05aa09c7305ac8d26b8fbfc930c50581e3b73f8f21e2b0b1",
+      "patch_task": "Add one paired_learning assay dispatched through request.get('assay') before incompatible ordinary-assay validation. Use the actual supplied source as the patch base; do not reconstruct source or reuse stale patch anchors. Preserve existing architecture, linear activations, recurrence bound, optimizer defaults and ordinary predict behavior. For this assay initialize one fresh model using request.get('seed',41201), then snapshot model, optimizer, Python/numpy/torch RNG and data cursor. Restore that identical snapshot separately for A-only and B-only arms. Use only provided_training_data, pairing identical prefix/position/label rows across A and B; validate matching and report failures explicitly. Each arm performs request.get('paired_updates',16) full-batch predictive-CE optimizer updates using its active context and the existing optimizer. Evaluate both matched A and B training sets immediately before and after each arm, with the same explicit hidden-state reset policy and no parameter updates during measurement. Save raw per-example CE, mean CE, signed after-minus-before changes, active/inactive gains, actual completed update counts and matching checks in paired_learning.json. Label all these losses as training-set measurements. Save the common initial checkpoint and both arm checkpoints, including optimizer/RNG/cursor state; declare actual model filenames in prediction_artifacts. Permit predict to select the saved A or B arm through request.get('prediction_arm','A'), preserving four-element normalized outputs and passing actual cue vectors including Mixed directly through the model. Save RESEARCH_METADATA.json with complete effective configuration, seeds, data identity, dependency versions, reset policy, continuation state and explicit unavailable fields or storage omissions. Respect request['budget'], reserve time to save and return normally, and report incomplete arms without presenting them as matched completed experiments. Do not add switching, representation, transfer-label generation or broader framework changes. Check for actual checkpoint files before any loading. Keep this revision small and use the authoritative base hash for static validation.",
+      "seed": 41201,
+      "paired_updates": 16,
+      "prediction_arm": "A",
+      "evaluation_question": "Does matched A-only versus B-only training preferentially decrease active-context CE while preserving inactive-context capability?"
+    }
+  },
+  "scope": "One coherent runnable requested change; unrelated requirements retained for later planning"
+}
