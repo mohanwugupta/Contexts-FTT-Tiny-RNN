@@ -1,0 +1,110 @@
+{
+  "round": 288,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_v1",
+      "parent": "open-e5b88443c19a0061e9616f00894c88b4",
+      "cpu_seconds": 1,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000287-p00 completed with a saved report.json and checkpoint.pt.",
+          "Final host cross-entropy was 1.372804 in all five contexts.",
+          "The return preview claims 240 updates; effective settings and completed exposure remain unverified."
+        ],
+        "changes": "Review the completed shared-only arm's report.json without neural execution.",
+        "rationale": "Saved measurements can distinguish similar A/B learning from negligible learning more cheaply than retraining.",
+        "predictions": [
+          {
+            "metric": "Blockwise A/B cross-entropy changes",
+            "effect": "Matched A/B losses should decrease similarly.",
+            "basis": "The requested control disables private updates and uses identical matched A/B labels."
+          },
+          {
+            "metric": "C, NoContext and Mixed auxiliary loss trajectories",
+            "effect": "Loss should decrease alongside shared learning.",
+            "basis": "All conditions retain the shared prediction path."
+          }
+        ],
+        "interpretation_criteria": "Report loss levels and signed after-minus-before changes. Similar A/B decreases support shared learning; negligible decreases motivate an optimization check. Missing trajectories motivate a narrow measurement revision. Auxiliary substituted-cue results cannot establish host transfer or switching."
+      },
+      "reason": "Resolve missing dynamics using existing evidence before allocating another training run.",
+      "outcomes": "Establish available trajectory coverage, effective configuration and reported exposure; identify whether shared learning and auxiliary transfer occurred.",
+      "request_json": "{\"artifact\":\"report.json\",\"question\":\"Review the complete saved report and state coverage explicitly. Extract effective seed, architecture, shared/private learning rates, optimizer, requested schedule, completed exposure and its verification status. Extract initial and every available blockwise five-context cross-entropy, active context and measurement timing. Compute signed after-minus-before changes, active and inactive gains, returning-context retention, and C/NoContext/Mixed trajectories where supported. Distinguish training-derived diagnostics from host evaluation. Identify missing fields and whether training_history.json would resolve them. Do not infer switching costs or representation mechanisms from endpoint scores.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_v1",
+      "parent": "open-7a2ee93bd30906845c949c24f7d39b01",
+      "cpu_seconds": 1,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000287-p01 completed with a saved report.json and checkpoint.pt.",
+          "Final host cross-entropy was A=1.299981, B=1.300157, C=NoContext=1.373465 and Mixed=1.300069.",
+          "Private learning improved A/B/Mixed endpoint losses relative to control; blockwise specificity and retention remain unassessed."
+        ],
+        "changes": "Review the completed private-learning arm's report.json without neural execution.",
+        "rationale": "Final A/B equality is compatible with selective gains during alternating blocks. Saved trajectories provide the next discriminating observation.",
+        "predictions": [
+          {
+            "metric": "Active-minus-inactive cross-entropy gain per block",
+            "effect": "Active-context gains should exceed inactive-context gains.",
+            "basis": "Cue-weighted private updates preferentially affect the active context."
+          },
+          {
+            "metric": "Inactive and returning-context cross-entropy",
+            "effect": "Earlier learning should remain available.",
+            "basis": "Inactive private paths are preserved while shared parameters continue learning."
+          },
+          {
+            "metric": "C and NoContext auxiliary cross-entropy",
+            "effect": "Loss should decrease during accumulated A/B learning, potentially less than in the shared-only control.",
+            "basis": "Shared updates remain enabled, but private paths can absorb predictive learning."
+          },
+          {
+            "metric": "Mixed auxiliary cross-entropy",
+            "effect": "May decrease without a prescribed ordering.",
+            "basis": "The actual mixed cue accesses shared and private contributions."
+          }
+        ],
+        "interpretation_criteria": "Useful active-specific decreases with retention and probe improvement motivate independent-seed replication. Similar active/inactive gains favor shared learning; specificity without probe improvement supports allocation alone. Missing trajectories require a narrow measurement revision. Comparability depends on effective settings and exposure from both reviews; switching and representation explanations remain unassessed."
+      },
+      "reason": "Determine whether the favorable endpoint comparison reflects the predicted learning dynamics.",
+      "outcomes": "Recover available specificity, retention and auxiliary transfer evidence, and identify the smallest justified next experiment.",
+      "request_json": "{\"artifact\":\"report.json\",\"question\":\"Review the complete saved report and state coverage explicitly. Extract effective seed, architecture, shared/private learning rates, optimizer, requested schedule, completed exposure and its verification status. Extract initial and every available blockwise five-context cross-entropy, active context and measurement timing. Compute signed after-minus-before changes, active-minus-inactive loss gains, inactive-context retention and returning-context losses. Describe C/NoContext/Mixed trajectories separately. Distinguish training-derived diagnostics from host evaluation. Identify missing fields and whether training_history.json would resolve them. This review has access only to this arm; do not assume the other arm's effective settings or trajectories.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Complete coverage of report.json (4,846 bytes; SHA256 5db1fa5a4a5b2d374ac93fe1c0a6b35b63e04822fd013f7e01c7348ebda97c71); other artifacts and source were not reviewed. Auxiliary cross-entropy was identical across A/B/C/NoContext/Mixed at every reported boundary: step 0=1.38629425, 40=1.38398361, 80=1.38169968, 120=1.37944126, 160=1.37720680, 200=1.37499499, 240=1.37280440. The six reported segments alternate A/B/A/B/A/B. Their signed after-minus-before changes were respectively \u22120.00231063, \u22120.00228393, \u22120.00225842, \u22120.00223446, \u22120.00221181 and \u22120.00219059 in every context. Active and inactive gains were equal throughout; active-minus-inactive gain was zero. Total change was \u22120.01348984 in each context. Boundary measurements show no inactive-context deterioration, with lower loss whenever a context returns; immediate switching behavior was not measured. Thus the predicted similar A/B improvement and auxiliary probe improvement are supported descriptively, while context specificity is absent in this control. Independently scored host development endpoints agree at CE 1.37280449 in every context, but provide no host longitudinal transfer measurement. Legacy four-context and five-context endpoint means coincide. Secondary accuracy was 0.5 throughout the final context scores.",
+        "next_test": "Review this job's saved RESEARCH_METADATA.json before allocating more training, alongside the separately requested private-arm report review. The discriminating question is whether the effective configuration implemented the intended shared-only control and matched the other arm's initialization and exposure. The submitted request specifies seed 1701, width 32, shared_lr=0.001, private_lr=0, four alternating 100-step blocks and 400 updates; the report instead describes six 40-step blocks and claims 240 updates. Metadata can resolve effective settings and schedule handling. If both arms used comparable effective settings, compare their blockwise active-minus-inactive gains and probe trajectories; otherwise correct the specific configuration mismatch in one narrow revision before a matched pilot. This review costs less than retraining; its exact cost is unknown.",
+        "uncertainties": "Effective seed, architecture, optimizer, learning rates, initialization and data identity are absent from the reviewed report; requested values are not verified effective values. The 240 completed updates and requested_steps_completed stop reason are self-reported, not independently verified. Boundary losses above are reconstructed from initial loss plus reported segment changes; exact measurement timing and raw records require training_history.json. That artifact could clarify timing and trajectories, but cannot by itself prove optimizer execution counts. Actual Mixed-cue use and absence of probe-context training remain program claims without source verification. Host transfer dynamics, transient switching cost versus matched repeat-context controls, representation mechanisms, independent replication, formal linearity, continuation parity and untouched confirmation remain unassessed. The owner's full target is not established."
+      },
+      "review_reused": false,
+      "evidence_id": "d423a8f466ea47e537cc8ea02aed224a0610eb3ccb4f740f3aed258fc3f81e98",
+      "evidence_sha256": "5db1fa5a4a5b2d374ac93fe1c0a6b35b63e04822fd013f7e01c7348ebda97c71",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000288-p00"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Coverage: complete report.json for open-7a2ee93bd30906845c949c24f7d39b01, SHA256 f8fda940a6b623d10370dc7a427cf77600a463cbe049a01eb56d5a1bd3570a6a. Metadata, training history, checkpoint contents and source were not supplied. Findings below concern auxiliary supplied-example diagnostics; host development evaluation independently corroborates endpoint losses but provides no blockwise validation.\n\nLoss levels at segment boundaries, reconstructed by accumulating reported signed changes, are listed as A/B/C/NoContext/Mixed:\n0: 1.386294/1.386294/1.386294/1.386294/1.386294\n40, after A: 1.358201/1.384024/1.384024/1.384024/1.370998\n80, after B: 1.356035/1.356109/1.381779/1.381779/1.356072\n120, after A: 1.329505/1.354036/1.379637/1.379637/1.341663\n160, after B: 1.327517/1.327648/1.377512/1.377512/1.327582\n200, after A: 1.301819/1.325738/1.375482/1.375482/1.313673\n240, after B: 1.299981/1.300157/1.373465/1.373465/1.300069.\n\nSigned after-minus-before changes, in the same context order:\nA block 0\u201340: \u22120.028093/\u22120.002270/\u22120.002270/\u22120.002270/\u22120.015297\nB block 40\u201380: \u22120.002166/\u22120.027915/\u22120.002245/\u22120.002245/\u22120.014926\nA block 80\u2013120: \u22120.026530/\u22120.002073/\u22120.002142/\u22120.002142/\u22120.014409\nB block 120\u2013160: \u22120.001988/\u22120.026389/\u22120.002124/\u22120.002124/\u22120.014080\nA block 160\u2013200: \u22120.025698/\u22120.001910/\u22120.002031/\u22120.002031/\u22120.013909\nB block 200\u2013240: \u22120.001839/\u22120.025581/\u22120.002017/\u22120.002017/\u22120.013604.\n\nActive-minus-inactive loss gains are respectively +0.025823, +0.025749, +0.024457, +0.024401, +0.023788 and +0.023742. Every block shows useful active-context improvement and smaller beneficial inactive-context improvement. No inactive-context deterioration appears at these boundaries. A returns at steps 80 and 160 with losses 1.356035 and 1.327517, below its preceding post-A losses of 1.358201 and 1.329505. B returns at steps 120 and 200 with losses 1.354036 and 1.325738, below its preceding post-B losses of 1.356109 and 1.327648. This supports retention on the measured examples, with no resolution of within-block transients.\n\nC and NoContext each improve monotonically by 0.012830 overall. Mixed improves monotonically by 0.086225; its actual cue is reported as evaluated, but implementation was not audited. Overall A/B changes are \u22120.086314/\u22120.086137. These observations support the predicted within-arm specificity and transfer pattern on auxiliary examples. The stronger causal prediction relative to the shared-only arm remains unassessed here. Full owner-target support is partial: switching, representation explanations and reproducibility remain unassessed. Endpoint accuracy is secondary, 0.571429 in every context.",
+        "next_test": "First retrieve RESEARCH_METADATA.json from this completed job to resolve effective settings and the schedule discrepancy; this is a new, necessary evidence question, not another review of report.json. Retrieve focused training_history.json fields only if metadata leaves exposure or measurement timing unresolved. Then run a cheap independent-seed exploratory replication using explicitly supported effective settings and the same before/after five-context loss protocol. Persistent active-over-inactive gains with retention and C/NoContext improvement would justify a small matched switching-versus-repeat assay; similar active/inactive gains, forgetting or absent probe improvement would weaken the proposed mechanism. Replication alone would leave transient switching costs and underlying representation structure inconclusive.",
+        "uncertainties": "The saved request specifies seed 1701, width 32, shared_lr=0.001, private_lr=0.01 and four A/B/A/B blocks of 100 updates, totaling 400. These are requested settings, not verified effective settings. The report instead declares 240 updates across six alternating 40-update segments and requested_steps_completed. Thus exposure demonstrably differs from the request, while exact optimizer update counts remain independently unverified. Effective architecture, initialization, seed, learning rates, optimizer, batch size, example exposure, data cursor and checkpoint state are absent from this report. Metadata should document these; training history may clarify measurement timing, losses and reported update progression, but neither alone proves actual optimizer execution or continuation parity. Boundary timing is inferred from segment labels. Equal C/NoContext losses do not establish equivalent internal representations. This review cannot verify actual Mixed-cue routing, absence of probe training or formal linearity. The control arm's effective configuration and trajectories are unavailable here, so paired comparability and comparative mechanism claims remain unresolved. No untouched confirmation or full-target attainment is established."
+      },
+      "review_reused": false,
+      "evidence_id": "31519022558262aa5ea59da11849f956edd693b11de2f8ef8a0692dc739b5555",
+      "evidence_sha256": "f8fda940a6b623d10370dc7a427cf77600a463cbe049a01eb56d5a1bd3570a6a",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000288-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
