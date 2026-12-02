@@ -1,0 +1,92 @@
+{
+  "round": 324,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_learned_context_v1",
+      "parent": "open-4707cd43a729b329a8812e83ebd69a97",
+      "cpu_seconds": 20,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "Completed job open-4707cd43a729b329a8812e83ebd69a97 saved report.json, training_history.json, longitudinal_switching.json and checkpoint.pt.",
+          "Host endpoint CE shows low A/B/Mixed loss and higher C/NoContext loss; baseline and signed training changes remain unavailable.",
+          "No cached review covers this learned-context pilot's trajectories."
+        ],
+        "changes": "Review report.json without changing code or training.",
+        "rationale": "Saved longitudinal evidence can distinguish selective useful learning and transfer from shared gains or weak transfer without another numerical run. Review cost is unknown.",
+        "predictions": [
+          {
+            "metric": "Signed A/B cross-entropy changes across completed blocks",
+            "effect": "The mechanism predicts larger active-context loss decreases than inactive-context decreases, with earlier gains remaining available.",
+            "basis": "The pilot retained shared/private learning paths intended to allocate updates by context."
+          },
+          {
+            "metric": "C, NoContext and Mixed cross-entropy trajectories",
+            "effect": "C and NoContext may improve alongside accumulated A/B learning; Mixed must be reported separately without a prescribed ordering.",
+            "basis": "Shared learning could transfer, but endpoint losses do not establish its direction."
+          }
+        ],
+        "interpretation_criteria": "Active-specific useful gains with retention support the selective-learning component; similar active/inactive gains weaken specificity. Decreasing C/NoContext loss supports auxiliary transfer on the measured inputs. Missing baselines or omitted trajectories remain inconclusive. These development measurements do not establish held-out generalization or representation mechanisms."
+      },
+      "reason": "Determine whether the completed pilot learned selectively and transferred before choosing replication or a mechanism revision.",
+      "outcomes": "Identify completed boundaries, available signed loss changes and retention/transfer evidence, with explicit coverage and missing fields.",
+      "request_json": "{\"artifact\":\"report.json\",\"question\":\"Review this new saved report for actual completed training boundaries and update-count provenance; initial and boundary A/B/C/NoContext/Mixed CE; signed after-minus-before block changes; active versus inactive gains; and retention of prior gains. Distinguish training-derived diagnostics from host evaluation. Report complete versus partial coverage. If trajectories reside only in another saved artifact, identify the exact filename and useful JSON paths rather than inferring values. Identify whether recurrent learning diagnostics or effective R/U matrices are actually recorded. Recommend replication, a narrow revision, or a focused missing-evidence retrieval based on what is observed.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_learned_context_v1",
+      "parent": "open-4707cd43a729b329a8812e83ebd69a97",
+      "cpu_seconds": 20,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "The learned-context pilot completed, but its directional switching measurements have not been reviewed.",
+          "Evidence 06a299c3771b0bfb04a63c5630cf1f9b677f8278bf4af295afac00d5d3443de2 found opposite-sign directional effects under the earlier imposed trace, with zero reported reset/stateless differences.",
+          "The new pilot attempted six alternating blocks; completion of all six boundaries is not yet established."
+        ],
+        "changes": "Retrieve the expected final directional switching section from the new pilot's saved longitudinal_switching.json.",
+        "rationale": "This directly tests whether learned recurrence changes the earlier directional asymmetry. Additional training is premature while these new measurements remain unread.",
+        "predictions": [
+          {
+            "metric": "Directional positional switched-minus-repeat cross-entropy",
+            "effect": "The candidate signature is positive early excess in both directions that diminishes across destination observations; absent or opposite-sign effects are competing outcomes.",
+            "basis": "Learned recurrence may alter context adjustment, but recurrence alone does not guarantee switching costs."
+          },
+          {
+            "metric": "Reset and no-carried-state paired cross-entropy differences",
+            "effect": "Matched frozen destination predictions should yield zero differences when source-history dependence is removed.",
+            "basis": "These controls remove carried source context under the prospective assay."
+          }
+        ],
+        "interpretation_criteria": "Bidirectional positive transient excess with equal controls motivates independent replication and held-out switching tests. Absent or asymmetric effects weaken the proposed switching mechanism and favor a narrow revision. Unequal controls require implementation investigation. A missing measurement index, omitted values or incomplete schedule remains inconclusive; do not substitute the earlier program's evidence."
+      },
+      "reason": "Resolve the new recurrence's switching signs and controls using saved evidence before paying for another pilot.",
+      "outcomes": "Recover both directional positional CE profiles and control differences, or explicitly identify missing coverage.",
+      "request_json": "{\"artifact\":\"longitudinal_switching.json\",\"json_path\":[\"measurements\",6,\"directional_positional_ce\"],\"question\":\"Review the expected sixth-block endpoint section. Preserve switched CE, repeated CE and signed switched-minus-repeat CE by destination position for both A->B and B->A, including carried, reset and no_carried_state controls. Assess positive early excess and subsequent decay separately by direction, without inventing magnitude thresholds. State whether evidence is aggregate or per-sequence. If measurement index 6 is absent, report that explicitly and identify available measurement indices if exposed; do not assume six blocks completed. This is new learned-context evidence, distinct from the cached imposed-trace review.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Partially supported: useful selective learning and retention; weak transfer; switching unassessed. Complete report.json coverage, partial coverage of the saved experiment. The report records 240 updates across six alternating 40-update A/B blocks, ending normally; update counts remain implementation-reported, not independently verified. Boundary CE at steps 0/40/80/120/160/200/240 was A=[1.386294,0.353041,0.227891,0.183236,0.165087,0.148268,0.139446], B=[1.386294,1.355488,0.228918,0.194594,0.166124,0.154172,0.140297], C=NoContext=[1.386294,1.355488,1.352759,1.354347,1.355765,1.357267,1.358381], Mixed=[1.386294,0.502454,0.228337,0.188046,0.165541,0.150879,0.139836]; intermediate levels are reconstructed from recorded signed changes. Active/inactive loss gains were respectively 1.033253/0.030806, 1.126570/0.125150, 0.044656/0.034324, 0.028470/0.018148, 0.016819/0.011952, and 0.013875/0.008822. Initial learning was strongly selective; later gains became more similar. Both A/B losses decreased every block, supporting measured boundary retention. C/NoContext improved only 0.027913 overall and worsened after step 80, weakening sustained-transfer expectations. Mixed improved 1.246458. These are supplied-example diagnostics; the separate host development endpoint closely agrees but supplies no independent trajectory. Despite the requested assay, longitudinal switching was disabled with no completed measurements. Descriptive recurrence semantics are recorded, but effective R/U values and recurrent gradients are absent from this report.",
+        "next_test": "Prioritize one narrow develop revision of linear_shared_private_learned_context_v1: inspect and correct the longitudinal-assay dispatch so the requested assay executes, preserving the learning method and recording effective R/U plus enabled status. Then run a cheap fresh pilot with the same six alternating blocks, matched switched/repeated destination inputs, frozen parameters, initialization and boundary measurements, and reset/stateless controls. Positive early switched-minus-repeat CE in both directions that diminishes across destination observations would motivate independent replication; absent or asymmetric effects would weaken the switching mechanism despite useful A/B learning. Unequal paired controls would require execution repair. Replicating the current disabled configuration cannot answer the central switching question.",
+        "uncertainties": "The cause of disabled measurement is unknown. The catalog lists longitudinal_switching.json (116 bytes), training_history.json and RESEARCH_METADATA.json, but their contents were not reviewed; internal JSON paths cannot be established from filenames. report.json directly provides initial_losses, final_losses, segments and learned_context_state. Actual R/U learning, effective configuration, raw trajectories and continuation parity remain unverified. Boundary retention does not establish transient switching behavior. Independent seeds, held-out transfer/switching, representation explanations, formal linearity and untouched confirmation remain unassessed; the owner's full target is not established."
+      },
+      "review_reused": false,
+      "evidence_id": "2051b373abcef729ad8cf2faef54d393a8fb03fd049d6b5d412f86af1a25d9d6",
+      "evidence_sha256": "fd054a2aedd3a3a90628a4a8f5205cdcdd21ad12c00cb7184960e3c6975ea3ea",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000324-p00"
+    },
+    {
+      "status": "invalid_plan",
+      "error": "Unavailable JSON section",
+      "experiment_id": "exp-r000324-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
