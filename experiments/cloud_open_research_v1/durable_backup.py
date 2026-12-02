@@ -1,0 +1,59 @@
+"""Content-addressed scientific recovery snapshots; credentials never selected."""
+import json,os,shutil,sqlite3,subprocess,tempfile,time,uuid,hashlib
+from pathlib import Path
+from research_search.common import read,write,sha
+
+DIRS={'source','replies','open_programs','open_rounds','open_evaluations','open_evaluations_v2','analysis_reviews','communication','research_records'}
+ROOT_FILES={'definition.json','state.json','TRAINING.json','EVALUATION.json','EVALUATION_MIXED_v2.json','PRIOR_EVIDENCE.json','FRESH_RESTART.json','PRIOR_UNKNOWN_USAGE_HOLDS.json','DURABLE_BACKUP.json'}
+
+def selected_files(root):
+ root=Path(root).resolve();paths=[]
+ for p in root.rglob('*'):
+  rel=p.relative_to(root);parts=rel.parts
+  if p.is_symlink():continue
+  if not p.is_file() or p.name=='auth.json' or any(x in parts for x in ['credential_renewals','runtime_cache','private']):continue
+  keep=(len(parts)==1 and p.name in ROOT_FILES) or parts[0] in DIRS
+  if parts[0]=='open_attempts' and len(parts)>=3:
+   keep=parts[2] in ['artifacts','program','request','PROCESS.json','RESULT.json','LIFECYCLE.json','ARTIFACTS.json']
+  if parts[0]=='calls':
+   keep=(len(parts)==2 and (p.name.endswith('-request.json') or p.name.endswith('-REJECTED_REPLY.json'))) or (len(parts)==3 and p.name=='RECEIPT.json')
+  if keep:paths.append(p)
+ return sorted(paths)
+
+
+def collect(root,repository,store=None):
+ """Build a recoverable manifest and unique raw blobs, including consistent SQL."""
+ root=Path(root).resolve();repository=Path(repository).resolve();objects=repository/'objects';objects.mkdir(parents=True,exist_ok=True)
+ entries={}
+ def put(name,path):
+  identity=sha(path);target=objects/identity
+  if not target.exists():shutil.copyfile(path,target)
+  if sha(target)!=identity:raise ValueError('Backup object differs')
+  entries[name]=dict(sha256=identity,bytes=target.stat().st_size)
+ for p in selected_files(root):put(str(p.relative_to(root)),p)
+ with tempfile.TemporaryDirectory() as temporary:
+  snapshot=Path(temporary)/'campaign.sqlite'
+  connection=store.db if store is not None else sqlite3.connect((root/'data/campaign.sqlite').as_uri()+'?mode=ro',uri=True)
+  try:
+   with sqlite3.connect(snapshot) as destination:connection.backup(destination)
+  finally:
+   if store is None:connection.close()
+  put('data/campaign.sqlite',snapshot)
+ return dict(version='scientific-durable-snapshot-v1',created_at=time.time(),original_root=str(root),files=entries,
+  credential_files_included=False,missing_runtime_auth_requires_new_login=True,
+  restore='Fetch this backup branch; verify object SHA256 and copy each object to its manifest path. Restore exact source/runtime/dependencies separately; reconcile any interrupted usage before dispatch.')
+
+
+def checkpoint(root,store,label,config):
+ repository=Path(config['repository']);environment=dict(os.environ,GH_CONFIG_DIR=config['github_config'])
+ for key in ['GH_TOKEN','GITHUB_TOKEN']:environment.pop(key,None)
+ def git(*args):
+  completed=subprocess.run(['git','-C',str(repository),*args],env=environment,capture_output=True,text=True,timeout=120)
+  if completed.returncode:raise RuntimeError('Durable backup git operation failed: '+args[0]+' (exit '+str(completed.returncode)+')')
+  return completed.stdout.strip()
+ manifest=collect(root,repository,store);manifest['round_label']=label
+ identifier=str(label)+'-'+str(time.time_ns());path=repository/'checkpoints'/(identifier+'.json');write(path,manifest,True)
+ git('add','objects','checkpoints');git('commit','-m','Scientific recovery checkpoint '+identifier);git('push','origin','HEAD:refs/heads/'+config['branch'])
+ receipt=dict(at=time.time(),round_label=label,branch=config['branch'],commit=git('rev-parse','HEAD'),files=len(manifest['files']),manifest='checkpoints/'+path.name,credentials_excluded=True,remote_push_succeeded=True)
+ write(Path(root)/'DURABLE_BACKUP.json',receipt)
+ return receipt

@@ -187,6 +187,9 @@ def run(out,auth,*,call=None,execute=None):
   with worker_lock(root/'dispatcher'):
    from . import evidence
    evidence.install(store)
+   if definition.get('durable_backup'):
+    from .durable_backup import checkpoint
+    checkpoint(root,store,'startup',definition['durable_backup'])
    heartbeat=threading.Thread(target=progress,daemon=True);heartbeat.start()
    if store.db.execute("SELECT 1 FROM open_jobs WHERE status IN ('running','unknown')").fetchone():raise RuntimeError('Interrupted/unknown open jobs require explicit reconciliation; no replay')
    from .recovery import validate_acknowledged_holds
@@ -277,6 +280,9 @@ def run(out,auth,*,call=None,execute=None):
     history.append(result)
     with store.transaction():store.set('open_history',history);store.set('open_next_round',number+1)
     c.state(root,status='running',round=number,phase='open_review',completed_open_jobs=store.db.execute("SELECT count(*) FROM open_jobs WHERE status='completed'").fetchone()[0])
+    if definition.get('durable_backup'):
+     from .durable_backup import checkpoint
+     checkpoint(root,store,number,definition['durable_backup'])
     if budget_errors:raise budget_errors[0]
    else:c.state(root,status='completed',phase='round_limit')
    return dict(out=str(root),history=history,status=read(root/'state.json').get('status'))
