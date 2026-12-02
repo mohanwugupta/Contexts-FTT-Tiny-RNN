@@ -1,0 +1,393 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "linear_shared_private_state_swap_v1",
+      "parent": "open-2f34b6ac74363491873def75e97de077",
+      "cpu_seconds": 1,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "Review cb8ccec01ab3e5dedcd36392957c6eb7dc10732fe5aec4f58a33fc623eabf1f9 resolved the compatible parent checkpoint.",
+          "Experiment exp-r000385-p00 completed and preserved report.json and source_state_diagnostic.json; numerical results are absent from the supplied preview.",
+          "This diagnostic received no host prediction evaluation."
+        ],
+        "changes": "Review the complete new report.json without training or source changes.",
+        "rationale": "Saved measurements are the cheapest evidence distinguishing state-assignment mediation from incorrect matching or an omitted history channel. The answer determines whether to close this diagnostic branch or investigate discrepancies.",
+        "predictions": [
+          {
+            "metric": "Opposite-intact state, logit and positional predictive CE residuals",
+            "effect": "Swapped arms reproduce opposite intact arms on completed matched pairs.",
+            "basis": "All three carried-state components are exchanged while destination observations and parameters remain fixed."
+          },
+          {
+            "metric": "Switched-minus-repeat positional CE contrasts",
+            "effect": "Swapping state assignments reverses the corresponding intact contrasts.",
+            "basis": "The contrasts should follow assigned state rather than nominal source context."
+          },
+          {
+            "metric": "Midpoint, reset and no-carried-state source CE contrasts",
+            "effect": "Source contrasts vanish under identical complete states and destination inputs.",
+            "basis": "Matched frozen computations should eliminate source-history differences."
+          }
+        ],
+        "interpretation_criteria": "Report actual CE levels, signed contrasts, numerical equality residuals and completed versus requested pair coverage without adding thresholds. Agreement supports state-assignment mediation within this checkpoint and closes this diagnostic branch. Discrepancies despite verified matching motivate focused assay investigation. Missing measurements or partial coverage leave affected predictions inconclusive. Positive bidirectional switching costs, learning specificity, retention, transfer, Mixed behavior and representation explanations remain unassessed."
+      },
+      "reason": "The completed pilot produced new, unreviewed evidence needed to assess its sealed predictions; another execution would add cost before those results are understood.",
+      "outcomes": "Resolve whether the state-swap predictions hold on completed pairs and identify any missing raw evidence needed for a focused follow-up.",
+      "request": {
+        "artifact": "report.json",
+        "question": "Assess exp-r000385-p00 against its sealed predictions. Report completed/requested pair coverage, positional CE levels and signed switched-minus-repeat contrasts, swapped-versus-opposite-intact state/logit/CE residuals, contrast-reversal residuals, and midpoint/reset/no-carried-state source contrasts. Distinguish measured results from claims. State whether these findings close the state-assignment diagnostic branch or require focused investigation. If necessary measurements are absent, identify their exact paths in source_state_diagnostic.json for a subsequent targeted retrieval. Do not repeat the prior source audit or infer broader target success."
+      }
+    },
+    "program": {
+      "id": "linear_shared_private_state_swap_v1",
+      "hypothesis": "With identical source content and destination observations, exchanging complete A/B source states will exchange positional predictive CE with the opposite intact arm and reverse switched-minus-repeat contrasts. Reset and no-carried-state controls should erase this assignment effect.",
+      "alternative": "Failure of swapped losses to follow opposite intact states despite verified assignments and matching would indicate an assay defect or an unaccounted history channel. Successful exchange supports state mediation within this checkpoint, without establishing bidirectional switching costs or distinct underlying representations.",
+      "source_sha256": "d894a2ed64b0e54f32fed792a80c72b011844d0b1f4d4b7fe28c22ee9afaf6d2",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "84c6b51a65d36b2fe77d4ab95d450ce8b2adb9b15e16e1ef11bd92febfa8d052",
+      "artifact": "report.json",
+      "bytes": 6536,
+      "complete": true,
+      "content": {
+        "program_id": "linear_shared_private_state_swap_v1",
+        "assay": "frozen_source_state_diagnostic",
+        "checkpoint_provenance": {
+          "parent_program_id": "linear_shared_private_bounded_context_v1",
+          "checkpoint_sha256": "b8efd75f3770468bb9fcbf1f0d761cd0c62ea44a3f5fd5a235ee687d1bc17247",
+          "checkpoint_step": 240,
+          "loaded_filename": "checkpoint.pt",
+          "required_saved_keys": [
+            "program_id",
+            "config",
+            "model",
+            "data_hash"
+          ],
+          "required_config": "Complete Model configuration including explicit context_recurrence_norm_cap; saved R must satisfy that cap.",
+          "accepted_program_ids": [
+            "linear_shared_private_bounded_context_v1",
+            "linear_shared_private_state_swap_v1"
+          ],
+          "missing_prerequisite_policy": "Raise an explicit error for absent checkpoint.pt, unsupported program, missing/incompatible configuration or mismatched supplied data; no training or random-model fallback."
+        },
+        "completed_optimizer_updates_this_run": 0,
+        "completed_sequence_pairs": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "partial_sequence_pairs": [],
+        "skipped_sequence_pairs": [],
+        "initial_parameter_sha256": "cb33a8690acf74b948a266e64ca859c84b1f929d46c3b82d6e846ac85ad8ab42",
+        "final_parameter_sha256": "cb33a8690acf74b948a266e64ca859c84b1f929d46c3b82d6e846ac85ad8ab42",
+        "raw_measurements": "source_state_diagnostic.json",
+        "state_policy": {
+          "state_components": [
+            "context_state[0]",
+            "context_state[1]",
+            "context_state[2]"
+          ],
+          "completeness": "These three coefficients are the entire carried state; prefix/position features are supplied afresh; no other recurrent state or cache exists.",
+          "source": "Independent zero state; same A-sequence content at positions 0..6,0 for both source cues; only actual cue changes.",
+          "destination": "Matched sequence index, prefix, position and label across destination A/B; actual destination cue varies. Update s=R*s+U*cue before prediction.",
+          "intact": "Carry complete source-final state.",
+          "paired_midpoint": "Replace all three source-final components in both arms by (s_A+s_B)/2 before controls.",
+          "carried": "Carry selected state throughout destination.",
+          "reset": "Zero all components once before first destination update; then carry destination state.",
+          "no_carried_state": "Zero all components before EVERY destination update; distinct from one-time reset.",
+          "labels": "Same source/destination cue means repeat; different means switched, including after identity-erasing interventions.",
+          "isolation": "Independent state per sequence, source, destination, intervention and control.",
+          "complete_state_swap": "Exchange all three source-final components between A-source and B-source arms before applying the unchanged destination control.",
+          "state_inventory": {
+            "mutable_carried_components": [
+              {
+                "name": "context_state",
+                "shape": [
+                  1,
+                  3
+                ],
+                "components": [
+                  "context_state[0]",
+                  "context_state[1]",
+                  "context_state[2]"
+                ],
+                "source": "eight learned R/U cue updates from independent zero state",
+                "swap": "clone the opposite source-final tensor, exchanging all three components"
+              }
+            ],
+            "other_mutable_carried_components": [],
+            "coverage_basis": "context_step returns the only recurrent tensor; Model.forward has no mutable cache or other hidden state. Prefix and position are freshly encoded for each destination row.",
+            "fixed_shared_components": "Frozen model parameters and buffers, configuration, supplied rows and destination cue policy; these are not swapped.",
+            "arm_bookkeeping": "Source identity labels remain fixed, so switched/repeat refer to the original source cue even after exchange.",
+            "controls": "Assignment occurs before control handling. Reset zeros the complete assigned tensor once; no_carried_state zeros it before each destination update."
+          }
+        },
+        "prediction_artifacts": [],
+        "claims": [
+          "Frozen training-derived mechanism diagnostic only; all negative results retained.",
+          "No training, optimizer, architecture or prediction algorithm changes in this diagnostic."
+        ],
+        "unassessed": [
+          "runtime validity before execution",
+          "independent replication",
+          "held-out switching",
+          "full owner target",
+          "distinct underlying representations",
+          "formal linearity",
+          "continuation parity"
+        ],
+        "artifacts": [
+          "source_state_diagnostic.json",
+          "RESEARCH_METADATA.json",
+          "report.json",
+          "parent_artifacts"
+        ],
+        "state_inventory": {
+          "mutable_carried_components": [
+            {
+              "name": "context_state",
+              "shape": [
+                1,
+                3
+              ],
+              "components": [
+                "context_state[0]",
+                "context_state[1]",
+                "context_state[2]"
+              ],
+              "source": "eight learned R/U cue updates from independent zero state",
+              "swap": "clone the opposite source-final tensor, exchanging all three components"
+            }
+          ],
+          "other_mutable_carried_components": [],
+          "coverage_basis": "context_step returns the only recurrent tensor; Model.forward has no mutable cache or other hidden state. Prefix and position are freshly encoded for each destination row.",
+          "fixed_shared_components": "Frozen model parameters and buffers, configuration, supplied rows and destination cue policy; these are not swapped.",
+          "arm_bookkeeping": "Source identity labels remain fixed, so switched/repeat refer to the original source cue even after exchange.",
+          "controls": "Assignment occurs before control handling. Reset zeros the complete assigned tensor once; no_carried_state zeros it before each destination update."
+        },
+        "interventions": [
+          "intact",
+          "paired_midpoint",
+          "complete_state_swap"
+        ],
+        "parameter_unchanged": true,
+        "checks_recorded": [
+          "source prefix/position/label/content-row matching",
+          "component-wise assigned-state equality before reset handling",
+          "destination input/label/row matching",
+          "swapped versus opposite intact state/logit/CE equality",
+          "initial/final model parameter hash equality"
+        ],
+        "subsequent_pilot_request": {
+          "assay": "frozen_source_state_diagnostic",
+          "seed": 38201,
+          "training_updates": 0,
+          "parameters_frozen": true,
+          "source_observations": 8,
+          "destination_positions": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "source_cues": [
+            "A",
+            "B"
+          ],
+          "destination_cues": [
+            "A",
+            "B"
+          ],
+          "longitudinal_switching": false
+        },
+        "pilot_request_notes": {
+          "parent": "Select a completed bounded-context model job whose parent_checkpoint root contains checkpoint.pt; the existing diagnostic output has only parent_artifacts/checkpoint.pt and cannot be used directly as a root checkpoint.",
+          "host_fields": "Host supplies parent_checkpoint, budget and provided_training_data; provided rows must hash identically to the checkpoint data_hash.",
+          "state_interventions": "Omit this optional request field: all three interventions are executed internally. The inherited optional-field validator still accepts only its original two-item value.",
+          "seed": "Recorded trial identifier only; this frozen assay samples nothing and restores Torch RNG after overwritten initialization.",
+          "budget": "Use a bounded pilot reservation; execution cost is unknown. Budget/storage guards may retain partial pairs, which must not be treated as complete evidence."
+        }
+      },
+      "page": {
+        "json_path": [],
+        "offset": 0,
+        "total_items": null,
+        "returned_items": null
+      },
+      "next_action": null
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 384,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "The execution-parent gap is resolved. Completed diagnostic open-41c6e47626acd521cd90a9e95f243030 used parent open-87ec391596597f69cd6fb1d5eb845fc8 and preserved its root checkpoint.pt as parent_artifacts/checkpoint.pt, SHA256 b8efd75f3770468bb9fcbf1f0d761cd0c62ea44a3f5fd5a235ee687d1bc17247. The complete 18-file inventory includes metadata, reports, raw diagnostic measurements and preserved parent training/switching histories. The earlier diagnostic loaded this bounded-context checkpoint at reported step 240 and completed all four pairs. Current helpers require root checkpoint.pt, an accepted program_id, compatible config/model, and supplied A/B rows matching data_hash via canonical_hash. Rows must contain four matched seven-position sequences per context with canonical cues. The swap helper exchanges all three carried-state components and records opposite-intact state/logit/CE equality, positional loss contrasts and reset controls. This supports proceeding to a bounded runtime test; it supplies no new behavioral findings.",
+                "next_test": "Execute one frozen pilot of linear_shared_private_state_swap_v1 using parent open-87ec391596597f69cd6fb1d5eb845fc8, with 60 CPU seconds and 120 wall seconds. Set request_json to {\"assay\":\"frozen_source_state_diagnostic\",\"seed\":38201,\"trial_id\":\"complete_state_swap_38201\",\"training_updates\":0,\"parameters_frozen\":true,\"source_observations\":8,\"destination_positions\":[0,1,2,3,4,5,6],\"source_cues\":[\"A\",\"B\"],\"destination_cues\":[\"A\",\"B\"],\"longitudinal_switching\":false}. Omit state_interventions; the helper executes all three interventions internally despite its inherited optional-field validator. Host supplies parent_checkpoint, budget and identical provided_training_data. Assess completed pairs only: swapped positional CE should equal opposite intact CE, switched-minus-repeat contrasts should reverse, and midpoint/reset/no-carried-state source contrasts should vanish. Equality supports state-a",
+                "uncertainties": "Source coverage is partial: Model is explicitly omitted, and the run dispatcher is supported by the cached prior audit rather than this bundle. Metadata specifies an explicit context_recurrence_norm_cap and a saved recurrence satisfying it; the saved execution request cites cap 0.95, but checkpoint configuration was not directly inspected here. Current runtime compatibility, execution cost and complete-state coverage remain unverified until execution. The current source-file SHA256 and the earli"
+              },
+              "evidence_id": "cb8ccec01ab3e5dedcd36392957c6eb7dc10732fe5aec4f58a33fc623eabf1f9",
+              "evidence_sha256": "7b6788f6f783a34db61d5c1ccf35a4354f9a9ce81ae1a3082a79a9470e0fe82a",
+              "evidence_complete": true,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 385,
+          "status": null,
+          "results": [
+            {
+              "job_id": "open-2f34b6ac74363491873def75e97de077",
+              "program": "linear_shared_private_state_swap_v1",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 3.179165045,
+              "status": "development_only",
+              "evaluation": {
+                "status": "not_applicable_no_prediction_artifacts",
+                "reason": "No persisted prediction artifact; standalone diagnostic is not automatically sent to predict",
+                "diagnostic_job": "open-2f34b6ac74363491873def75e97de077",
+                "prediction_dispatched": false
+              },
+              "artifact_manifest_sha256": "4e3ea8fb89f3d6c9f6902c9f1b4d3df50ab238d79141e218b49ffd2cd4aa82f2",
+              "untrusted_claims_preview": "{\"artifact_sha256\": \"574d16c00342525e6c50106d08883f26a4c3a0842579159a6834b9c118631512\", \"omitted\": true, \"preview\": \"{\\\"program_id\\\": \\\"linear_shared_private_st",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 98,
+      "total_rounds": 100,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Assess exp-r000385-p00 against its sealed predictions. Report completed/requested pair coverage, positional CE levels and signed switched-minus-repeat contrasts, swapped-versus-opposite-intact state/logit/CE residuals, contrast-reversal residuals, and midpoint/reset/no-carried-state source contrasts. Distinguish measured results from claims. State whether these findings close the state-assignment diagnostic branch or require focused investigation. If necessary measurements are absent, identify their exact paths in source_state_diagnostic.json for a subsequent targeted retrieval. Do not repeat the prior source audit or infer broader target success.",
+      "decision_it_informs": "The completed pilot produced new, unreviewed evidence needed to assess its sealed predictions; another execution would add cost before those results are understood.",
+      "reanalysis_reason": null,
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-2f34b6ac74363491873def75e97de077",
+        "program": "linear_shared_private_state_swap_v1",
+        "mode": "pilot",
+        "parent": "open-87ec391596597f69cd6fb1d5eb845fc8",
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"linear_shared_private_state_swap_v1\", \"parent\": \"open-87ec391596597f69cd6fb1d5eb845fc8\", \"cpu_seconds\": 60, \"wall_seconds\": 120, \"research_log\": {\"prior_observations\": [\"Cached review cb8ccec01ab3e5dedcd36392957c6eb7dc10732fe5aec4f58a33fc623eabf1f9 identifies the completed parent with root checkpoint.pt and resolves the execution-parent uncertainty.\", \"Earlier diagnostic open-41c6e47626acd521cd90a9e95f243030 reportedly loaded this checkpoint at step 240 and completed four matched pairs.\", \"The swap implementation has static review evidence, but runtime compatibility and complete-state exchange remain unverified. No new behavioral result is available.\"], \"changes\": \"Execute the existing frozen complete-state swap diagnostic without training or source revision. Compare intact, swapped and midpoint states using matched source content and destination observations, plus reset and no-carried-state controls.\", \"rationale\": \"A bounded runtime test now discriminates state-assignment mediation from an assay defect or omitted history channel. Another unchanged evidence review would not change the execution decision. This deterministic diagnostic has limited bearing on the broader behavioral target.\", \"predictions\": [{\"metric\": \"Matched positional predictive cross-entropy and logits\", \"effect\": \"Swapped arms should reproduce the opposite intact source-state arm at each matched destination cue and position.\", \"basis\": \"The implementation exchanges all three carried-state components while holding parameters and destination inputs fixed.\"}, {\"metric\": \"Switched-minus-repeat positional cross-entropy\", \"effect\": \"Exchanging source-state assignments should reverse the corresponding intact contrasts.\", \"basis\": \"The contrast should follow carried-state assignment rather than the nominal source label.\"}, {\"metric\": \"Source-history cross-entropy contrasts under midpoint, reset and no-carried-state controls\", \"effect\": \"Contrasts should vanish when the paired arms receive identical complete states and destination inputs.\", \"basis\": \"Frozen matched computations should have no remaining source-history channel.\"}], \"interpretation_criteria\": \"Assess completed matched pairs and record numerical residuals without inventing acceptance thresholds. Opposite-intact state/logit/loss equality and reversed contrasts support state-following within this checkpoint. Discrepancies despite verified matching and assignments prioritize assay repair or investigation of omitted state. Loading failure or incomplete coverage is inconclusive; do not automatically replay. This assay does not establish positive bidirectional transient switching costs, selective learning, retention, C/NoContext transfer, Mixed behavior, or distinct underlying representations.\"}, \"reason\": \"The saved review resolves the prerequisite; execute the already-developed discriminating diagnostic instead of repeating review.\", \"outcomes\": \"Preserve raw positional losses, logits, state equality measurements, matching checks, checkpoint provenance and RESEARCH_METADATA.json within the artifact limit. Keep the parent model unchanged. Report failures and partial coverage explicitly; treat the result as exploratory.\", \"request\": {\"assay\": \"frozen_source_state_diagnostic\", \"seed\": 38201, \"trial_id\": \"complete_state_swap_38201\", \"training_updates\": 0, \"parameters_frozen\": true, \"source_observations\": 8, \"destination_positions\": [0, 1, 2, 3, 4, 5, 6], \"source_cues\": [\"A\", \"B\"], \"destination_cues\": [\"A\", \"B\"], \"longitudinal_switching\": false}}",
+      "request_complete": true,
+      "artifact_count": 18,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "ec08bef0fa11f1aa38255c227f8d61a6ebb4d975d47947872d3484b300032d54",
+          "bytes": 18059
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "574d16c00342525e6c50106d08883f26a4c3a0842579159a6834b9c118631512",
+          "bytes": 6722
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "parent_artifacts/ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "parent_artifacts/RESEARCH_METADATA.json",
+          "sha256": "841d4fce1505738c1cc430ab1490df22d1952d2d64f398928a110db0e3087447",
+          "bytes": 16576
+        },
+        {
+          "name": "parent_artifacts/RETURN.json",
+          "sha256": "856119e01eb564fa80d0f3f75093ab449f485fb47309a986025f28d3f804c430",
+          "bytes": 9761
+        },
+        {
+          "name": "parent_artifacts/STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "parent_artifacts/STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "parent_artifacts/allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "parent_artifacts/checkpoint.pt",
+          "sha256": "b8efd75f3770468bb9fcbf1f0d761cd0c62ea44a3f5fd5a235ee687d1bc17247",
+          "bytes": 1098485
+        },
+        {
+          "name": "parent_artifacts/longitudinal_switching.json",
+          "sha256": "b0ecce89adfb83c66f8397daea6b1019fdc9904bc05dc49b1271964aa97efe1c",
+          "bytes": 4502140
+        },
+        {
+          "name": "parent_artifacts/report.json",
+          "sha256": "498f16042129813dd9f77729a053a9cac7e3f8a286ab26ce1ee97c8c15a80a93",
+          "bytes": 11839
+        },
+        {
+          "name": "parent_artifacts/training_history.json",
+          "sha256": "66d7c32061e43a77fb35a16702f11f8bd4550637c57f92a0e1f9ece6a4775496",
+          "bytes": 206259
+        },
+        {
+          "name": "report.json",
+          "sha256": "84c6b51a65d36b2fe77d4ab95d450ce8b2adb9b15e16e1ef11bd92febfa8d052",
+          "bytes": 6536
+        },
+        {
+          "name": "source_state_diagnostic.json",
+          "sha256": "4c11a9a146028ef5b3226433379f042cf143a6bfd6defe9d5cc3f53790597290",
+          "bytes": 548093
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
