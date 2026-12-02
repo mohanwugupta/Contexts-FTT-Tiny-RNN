@@ -289,7 +289,13 @@ def run(out,auth,*,call=None,execute=None):
  except BudgetError as error:
   c.state(root,status='completed',phase='budget_boundary',error=str(error));return dict(out=str(root),history=history,status='completed')
  except BaseException as error:
-  c.state(root,status='blocked',phase='open_failure',error=str(error)[:1000]);raise
+  c.state(root,status='blocked',phase='open_failure',error=str(error)[:1000])
+  if definition.get('durable_backup'):
+   try:
+    from .durable_backup import checkpoint
+    checkpoint(root,store,'interrupted',definition['durable_backup'])
+   except Exception as backup_error:write(root/'EMERGENCY_BACKUP_FAILURE.json',dict(error=str(backup_error)[:500],original_error=str(error)[:500]))
+  raise
  finally:
   stopped.set()
   if heartbeat is not None:heartbeat.join(10)

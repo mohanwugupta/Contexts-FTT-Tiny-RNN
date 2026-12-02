@@ -19,3 +19,23 @@ def test_scientific_snapshot_retains_failure_checkpoint_and_consistent_SQL_witho
   assert db.execute('SELECT status FROM evidence').fetchone()[0]=='failed'
  second=collect(root,out);assert set(second['files'])==set(m['files'])
  assert len(list((out/'objects').iterdir()))==len({v['sha256'] for v in second['files'].values()})
+
+
+def test_ready_role_proof_is_selected_for_remote_recovery(tmp_path):
+ from experiments.cloud_open_research_v1.durable_backup import selected_files
+ write(tmp_path/'calls/role-READY.json',{'reconciled':True})
+ write(tmp_path/'calls/role/stage/auth/auth.json',{'secret':'exclude'})
+ assert [str(p.relative_to(tmp_path)) for p in selected_files(tmp_path)]==['calls/role-READY.json']
+
+
+def test_controller_failure_is_backed_up_without_restarting(tmp_path,monkeypatch):
+ import pytest
+ from tests.cloud_open_research_v1.test_open_manager import prepared
+ from experiments.cloud_open_research_v1 import manager,durable_backup
+ out,_=prepared(tmp_path);d=__import__('json').loads((out/'definition.json').read_text());d['durable_backup']={'fixture':True};write(out/'definition.json',d);seen=[]
+ def backup(root,store,label,config):seen.append((label,__import__('json').loads((root/'state.json').read_text()).get('status')))
+ def call(*a):raise RuntimeError('fixture quota interruption')
+ monkeypatch.setattr(durable_backup,'checkpoint',backup)
+ with pytest.raises(RuntimeError,match='quota interruption'):manager.run(out,None,call=call)
+ assert seen[-1]==('interrupted','blocked')
+ assert len(seen)==2

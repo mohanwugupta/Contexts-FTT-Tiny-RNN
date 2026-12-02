@@ -1,5 +1,5 @@
 """Fresh internal network, trusted CONNECT relay and nonroot per-role container."""
-import base64,fcntl,json,os,re,selectors,shutil,signal,socket,subprocess,time,uuid
+import errno,base64,fcntl,json,os,re,selectors,shutil,signal,socket,subprocess,time,uuid
 from pathlib import Path
 from .contract import ROOT,sha,save,redact,FIXTURE_MODES
 from .timing import OperationClock,SETUP_SECONDS
@@ -54,6 +54,21 @@ def verify(configuration,argv,kind,image,network,job,cpu_limit=None):
  if kind=='role' and set(configuration['NetworkSettings']['Networks'])!={network}:raise ValueError('Role has extra network')
 
 
+
+def stage_runtime_source(source,destination,expected_codex):
+ """Share a pinned read-only CLI inode, avoiding a full binary copy per read."""
+ def copy(src,dst):
+  src=Path(src)
+  if src.name=='codex':
+   if src.is_symlink() or src.stat().st_mode&0o222 or sha(src)!=expected_codex:raise ValueError('CLI snapshot must be pinned and read-only')
+   try:os.link(src,dst)
+   except OSError as error:
+    if error.errno!=errno.EXDEV:raise
+    shutil.copy2(src,dst)
+  else:shutil.copy2(src,dst)
+  return str(dst)
+ shutil.copytree(source,destination,copy_function=copy)
+
 def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check=None,cpu_seconds=None,setup_timeout=SETUP_SECONDS,campaign_timeout=None):
  clock=OperationClock(timeout,setup_timeout,campaign_timeout)
  out=Path(out).absolute()
@@ -69,7 +84,7 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
  if runtime.get('proxy_environment_sha')!=proxy_environment_sha():raise ValueError('Managed proxy environment changed; prepare a new runtime for review')
  out.mkdir(parents=True,mode=0o700);out=out.resolve();job=out/'stage';job.mkdir(mode=0o755)
  capture_streams(out,b'',b'',auth)
- shutil.copytree(runtime['source'],job/'source');(job/'request').mkdir();save(job/'request/schema.json',schema)
+ stage_runtime_source(runtime['source'],job/'source',runtime['source_hashes'].get('codex'));(job/'request').mkdir();save(job/'request/schema.json',schema)
  for p in [job,job/'source',job/'request']:p.chmod(0o755)
  for name in ['output','relay']:(job/name).mkdir(mode=0o777);(job/name).chmod(0o777)
  docker=[shutil.which('docker') or 'docker','--host=unix://'+runtime['socket']];env={k:os.environ[k] for k in ['PATH','HOME','LANG','DOCKER_CONFIG'] if k in os.environ}

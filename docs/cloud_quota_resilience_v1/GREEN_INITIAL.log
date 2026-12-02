@@ -1,0 +1,58 @@
+....s........s.....s...................................s..........F.s... [ 32%]
+....s..........................sss.........s............................ [ 65%]
+........................................................................ [ 98%]
+....                                                                     [100%]
+=================================== FAILURES ===================================
+___________ test_invalid_message_ack_is_feedback_not_a_research_stop ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-5/test_invalid_message_ack_is_fe0')
+
+    def test_invalid_message_ack_is_feedback_not_a_research_stop(tmp_path):
+        from experiments.cloud_development_search_v1 import native_auth,messaging
+        from research_search.common import write
+        root=tmp_path/'run';root.mkdir();store=Store(root/'data',c.LIMITS);store.control('running')
+        usage=dict(input_tokens=100,cached_input_tokens=0,output_tokens=5)
+        reply=dict(reason='fixture',open_questions=[],addressed_message_ids=['not-in-inbox'],diagnostic_requests=[])
+        result=dict(passed=True,resources_removed=True,isolation={'passed':True},CPU_seconds=.1,relay_CPU_seconds=.1,stdout='',returncode=0)
+        try:
+            with patch.object(native_auth,'refresh_auth',return_value=b'fixture'),patch.object(c,'quota_check',return_value=({},58)),patch.object(c,'assess',return_value=dict(passed=True,usage=usage,reply=reply)),patch.object(c,'launch',return_value=result),patch.object(messaging,'freeze_guidance',return_value=[]),patch.object(messaging,'mark_included'),patch.object(messaging,'acknowledge_messages',side_effect=ValueError('Unknown message ID')):
+>               assert c.call_role(root,{'communication_enabled':True},store,{},root/'auth',9,'delib_pi_diagnostics',{},time.time()+100)==reply
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/cloud_development_search_v1/test_deliberation_integration.py:70: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/cloud_development_search_v1/controller.py:668: in call_role
+    capture(root,store,label,role,context,schema,call_id,cpu_id,definition)
+experiments/cloud_development_search_v1/pending_role.py:28: in capture
+    paths,reply,actual,request=_verify(root,store,label,role,context,schema,call_id,cpu_id)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+experiments/cloud_development_search_v1/pending_role.py:14: in _verify
+    paths=_paths(root,label);request=read(paths['request']);reply=read(paths['reply']);receipt=read(paths['receipt'])
+                                                                                               ^^^^^^^^^^^^^^^^^^^^^^
+research_search/common.py:14: in read
+    def read(path):return json.loads(Path(path).read_text())
+                                     ^^^^^^^^^^^^^^^^^^^^^^
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-agent/pytest-5/test_invalid_message_ack_is_fe0/run/calls/round-09-delib_pi_diagnostics-exec/RECEIPT.json')
+mode = 'r', buffering = -1, encoding = 'locale', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-agent/pytest-5/test_invalid_message_ack_is_fe0/run/calls/round-09-delib_pi_diagnostics-exec/RECEIPT.json'
+
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py:1013: FileNotFoundError
+=========================== short test summary info ============================
+FAILED tests/cloud_development_search_v1/test_deliberation_integration.py::test_invalid_message_ack_is_feedback_not_a_research_stop
+1 failed, 209 passed, 10 skipped, 14 warnings in 58.14s

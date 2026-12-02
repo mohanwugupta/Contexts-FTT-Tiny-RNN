@@ -16,7 +16,7 @@ def selected_files(root):
   if parts[0]=='open_attempts' and len(parts)>=3:
    keep=parts[2] in ['artifacts','program','request','PROCESS.json','RESULT.json','LIFECYCLE.json','ARTIFACTS.json']
   if parts[0]=='calls':
-   keep=(len(parts)==2 and (p.name.endswith('-request.json') or p.name.endswith('-REJECTED_REPLY.json'))) or (len(parts)==3 and p.name=='RECEIPT.json')
+   keep=(len(parts)==2 and (p.name.endswith('-request.json') or p.name.endswith('-REJECTED_REPLY.json') or p.name.endswith('-READY.json'))) or (len(parts)==3 and p.name=='RECEIPT.json')
   if keep:paths.append(p)
  return sorted(paths)
 

@@ -65,8 +65,11 @@ def test_invalid_message_ack_is_feedback_not_a_research_stop(tmp_path):
     usage=dict(input_tokens=100,cached_input_tokens=0,output_tokens=5)
     reply=dict(reason='fixture',open_questions=[],addressed_message_ids=['not-in-inbox'],diagnostic_requests=[])
     result=dict(passed=True,resources_removed=True,isolation={'passed':True},CPU_seconds=.1,relay_CPU_seconds=.1,stdout='',returncode=0)
+    def launch_fixture(runtime,attempt,*args,**kwargs):
+        write(attempt/'RECEIPT.json',dict(passed=True,resources_removed=True,effective_configuration_verified=True,isolation={'passed':True}))
+        return result
     try:
-        with patch.object(native_auth,'refresh_auth',return_value=b'fixture'),patch.object(c,'quota_check',return_value=({},58)),patch.object(c,'assess',return_value=dict(passed=True,usage=usage,reply=reply)),patch.object(c,'launch',return_value=result),patch.object(messaging,'freeze_guidance',return_value=[]),patch.object(messaging,'mark_included'),patch.object(messaging,'acknowledge_messages',side_effect=ValueError('Unknown message ID')):
+        with patch.object(native_auth,'refresh_auth',return_value=b'fixture'),patch.object(c,'quota_check',return_value=({},58)),patch.object(c,'assess',return_value=dict(passed=True,usage=usage,reply=reply)),patch.object(c,'launch',side_effect=launch_fixture),patch.object(messaging,'freeze_guidance',return_value=[]),patch.object(messaging,'mark_included'),patch.object(messaging,'acknowledge_messages',side_effect=ValueError('Unknown message ID')):
             assert c.call_role(root,{'communication_enabled':True},store,{},root/'auth',9,'delib_pi_diagnostics',{},time.time()+100)==reply
         assert store.get('status')=='running' and store.totals()['tokens']==105
         assert 'message_ack_rejected' in (root/'events.jsonl').read_text()

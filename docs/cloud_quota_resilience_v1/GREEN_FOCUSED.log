@@ -1,0 +1,71 @@
+........F                                                                [100%]
+=================================== FAILURES ===================================
+___________ test_invalid_message_ack_is_feedback_not_a_research_stop ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-6/test_invalid_message_ack_is_fe0')
+
+    def test_invalid_message_ack_is_feedback_not_a_research_stop(tmp_path):
+        from experiments.cloud_development_search_v1 import native_auth,messaging
+        from research_search.common import write
+        root=tmp_path/'run';root.mkdir();store=Store(root/'data',c.LIMITS);store.control('running')
+        usage=dict(input_tokens=100,cached_input_tokens=0,output_tokens=5)
+        reply=dict(reason='fixture',open_questions=[],addressed_message_ids=['not-in-inbox'],diagnostic_requests=[])
+        result=dict(passed=True,resources_removed=True,isolation={'passed':True},CPU_seconds=.1,relay_CPU_seconds=.1,stdout='',returncode=0)
+        write(root/'calls/round-09-delib_pi_diagnostics-exec/RECEIPT.json',dict(passed=True,resources_removed=True,effective_configuration_verified=True,isolation={'passed':True}))
+        try:
+            with patch.object(native_auth,'refresh_auth',return_value=b'fixture'),patch.object(c,'quota_check',return_value=({},58)),patch.object(c,'assess',return_value=dict(passed=True,usage=usage,reply=reply)),patch.object(c,'launch',return_value=result),patch.object(messaging,'freeze_guidance',return_value=[]),patch.object(messaging,'mark_included'),patch.object(messaging,'acknowledge_messages',side_effect=ValueError('Unknown message ID')):
+>               assert c.call_role(root,{'communication_enabled':True},store,{},root/'auth',9,'delib_pi_diagnostics',{},time.time()+100)==reply
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/cloud_development_search_v1/test_deliberation_integration.py:71: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/cloud_development_search_v1/controller.py:547: in call_role
+    cached=reuse_completed_role(root,store,label,role,context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-of-agent/pytest-6/test_invalid_message_ack_is_fe0/run')
+store = <research_search.orchestration.store.Store object at 0x7fc3246f06b0>
+label = 'round-09-delib_pi_diagnostics', role = 'delib_pi_diagnostics'
+context = {}
+
+    def reuse_completed_role(root,store,label,role,context):
+        """Return one fully reconciled saved reply without dispatch or recharging."""
+        attempt=root/"calls"/(label+"-exec")
+        if not attempt.exists():
+            return None
+        pre_model=[json.loads(line)['value'] for line in (root/'events.jsonl').read_text().splitlines()
+                   if json.loads(line).get('kind')=='role_pre_model_rejected' and json.loads(line)['value'].get('label')==label] if (root/'events.jsonl').exists() else []
+        if pre_model:
+            if len(pre_model)!=1:raise RuntimeError('Ambiguous pre-model rejection')
+            saved=pre_model[0];receipt=read(attempt/'RECEIPT.json');request=read(root/'calls'/(label+'-request.json'))
+            row=store.db.execute('SELECT * FROM calls WHERE id=?',(saved['call_id'],)).fetchone()
+            cpu=store.db.execute('SELECT status FROM cpu WHERE id=?',(saved['cpu_id'],)).fetchone()
+            if (not row or row['status']!='reconciled' or row['total']!=0 or not cpu or cpu['status']!='reconciled'
+                or receipt.get('startup_rejected') is not True or receipt.get('process',{}).get('no_model_started') is not True
+                or receipt.get('resources_removed') is not True or receipt.get('effective_configuration_verified') is not True
+                or request['role']!=role or request['context']!=clean(context) or request['schema']!=role_schema(role)):
+                raise RuntimeError('Saved pre-model rejection evidence differs')
+            raise RecoverableRoleError('Saved pre-model startup rejection; no retry at '+label)
+        rejected=[json.loads(line)["value"] for line in (root/"events.jsonl").read_text().splitlines()
+                  if json.loads(line).get("kind")=="role_output_rejected" and json.loads(line)["value"].get("label")==label] if (root/"events.jsonl").exists() else []
+        if rejected:
+            if len(rejected)!=1:raise RuntimeError("Ambiguous rejected role receipt")
+            saved=rejected[0]
+            row=store.db.execute("SELECT * FROM calls WHERE id=?",(saved["call_id"],)).fetchone()
+            request=read(root/"calls"/(label+"-request.json"));receipt=read(attempt/"RECEIPT.json")
+            if (not row or row["status"]!="reconciled" or json.loads(row["raw"])!=saved["usage"]
+                or request["role"]!=role or request["context"]!=clean(context) or request["schema"]!=role_schema(role)
+                or receipt.get("resources_removed") is not True or receipt.get("isolation",{}).get("passed") is not True):
+                raise RuntimeError("Rejected role accounting or containment evidence differs")
+            raise RecoverableRoleError("Saved metered role output rejected at "+label)
+        required=[root/"replies"/(label+".json"),root/"events.jsonl",
+                  root/"calls"/(label+"-request.json"),attempt/"RECEIPT.json"]
+        if any(not p.is_file() for p in required):
+>           raise RuntimeError("Existing role attempt lacks complete evidence; no automatic replay")
+E           RuntimeError: Existing role attempt lacks complete evidence; no automatic replay
+
+experiments/cloud_development_search_v1/controller.py:466: RuntimeError
+=========================== short test summary info ============================
+FAILED tests/cloud_development_search_v1/test_deliberation_integration.py::test_invalid_message_ack_is_feedback_not_a_research_stop
+1 failed, 8 passed in 0.33s

@@ -353,21 +353,38 @@ def quota_check(root, definition, store, runtime, auth, label, deadline):
         raise RuntimeError("Unresolved numeric cleanup blocks work")
     output_label=definition.get("quota_read_recovery_labels",{}).get(label,label)
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,150}",output_label):raise ValueError("Invalid quota receipt label")
-    out = root / "calls" / output_label
-    cpu_id="quota-"+uuid.uuid4().hex
-    store.reserve_cpu(cpu_id,80)
-    host_start=time.process_time()
-    children_start=resource.getrusage(resource.RUSAGE_CHILDREN)
-    result = launch(runtime, out, "preflight", {}, auth=auth, timeout=35,
-                    setup_timeout=60, cpu_seconds=40,
-                    campaign_timeout=deadline-time.time(),
-                    cancel_check=lambda: time.time() >= deadline or (root/"STOP_REQUESTED").exists())
-    children_end=resource.getrusage(resource.RUSAGE_CHILDREN)
-    host_cpu=time.process_time()-host_start+children_end.ru_utime+children_end.ru_stime-children_start.ru_utime-children_start.ru_stime
-    if result.get("CPU_seconds") is not None and result.get("relay_CPU_seconds") is not None:
-        store.reconcile_cpu(cpu_id,host_cpu+result["CPU_seconds"]+result["relay_CPU_seconds"])
-    if not result.get("passed"):
-        raise RuntimeError("Restricted account/quota preflight failed at " + str(out))
+    from .quota_lifecycle import retryable_setup
+    for attempt_number in range(3):
+        if time.time()>=deadline or (root/"STOP_REQUESTED").exists():raise RuntimeError("Quota check admission closed")
+        out=root/"calls"/(output_label if attempt_number==0 else output_label+'-setup-retry-'+uuid.uuid4().hex[:12])
+        if out.exists():
+            saved=read(out/'RECEIPT.json') if (out/'RECEIPT.json').is_file() else {}
+            commands=read(out/'DOCKER_COMMANDS.json') if (out/'DOCKER_COMMANDS.json').is_file() else None
+            if not retryable_setup(saved,commands):raise RuntimeError('Existing quota attempt requires inspection; no overwrite')
+            out=root/'calls'/(output_label+'-setup-retry-'+uuid.uuid4().hex[:12])
+        cpu_id="quota-"+uuid.uuid4().hex
+        store.reserve_cpu(cpu_id,80)
+        host_start=time.process_time()
+        children_start=resource.getrusage(resource.RUSAGE_CHILDREN)
+        result = launch(runtime, out, "preflight", {}, auth=auth, timeout=35,
+                        setup_timeout=60, cpu_seconds=40,
+                        campaign_timeout=deadline-time.time(),
+                        cancel_check=lambda: time.time() >= deadline or (root/"STOP_REQUESTED").exists())
+        children_end=resource.getrusage(resource.RUSAGE_CHILDREN)
+        host_cpu=time.process_time()-host_start+children_end.ru_utime+children_end.ru_stime-children_start.ru_utime-children_start.ru_stime
+        commands=read(out/'DOCKER_COMMANDS.json') if (out/'DOCKER_COMMANDS.json').is_file() else None
+        closed_setup=retryable_setup(result,commands)
+        agent_cpu=result.get("CPU_seconds")
+        # Positive lifecycle proof establishes zero agent CPU before agent start.
+        # Missing relay/host usage is never guessed; its reservation stays held.
+        if agent_cpu is None and closed_setup:agent_cpu=0
+        if agent_cpu is not None and result.get("relay_CPU_seconds") is not None:
+            store.reconcile_cpu(cpu_id,host_cpu+agent_cpu+result["relay_CPU_seconds"])
+        if result.get('passed'):break
+        event(root,'quota_read_failed',dict(label=label,attempt=attempt_number+1,receipt_path=str(out.relative_to(root)),closed_setup_timeout=closed_setup,cpu_id=cpu_id))
+        if not closed_setup or attempt_number==2:
+            raise RuntimeError("Restricted account/quota preflight failed at " + str(out))
+        event(root,'quota_setup_retry',dict(label=label,after_receipt=str(out.relative_to(root)),new_model_call=False))
     percent = weekly_usage(result["process"]["quota"])
     window=weekly_window(result["process"]["quota"])
     allowance=advance_allowance(store.get("weekly_allowance"),window,definition["weekly_baseline"])
@@ -522,6 +539,11 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
         return reuse_archived_proposal(root,definition,store,label,role)
     if quarantine_saved_role(root,definition,store,label):
         raise RecoverableRoleError("Saved startup failure quarantined without retry; actual usage remains unknown and full token/CPU reservations remain held. Continue with other eligible proposals.")
+    from .pending_role import resume
+    from .native_auth import refresh_auth
+    resumed=resume(root,definition,store,runtime,auth_path,label,role,context,role_schema(role),deadline,
+                   quota_check=quota_check,refresh_auth=refresh_auth,event=event)
+    if resumed is not None:return resumed
     cached=reuse_completed_role(root,store,label,role,context)
     if cached is not None:
         return cached
@@ -628,9 +650,9 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
             raise RuntimeError("Role failed or usage/containment incomplete at "+label)
         if reply is not None:
             write(root/"calls"/(label+"-REJECTED_REPLY.json"),reply,True)
-        _,after_percent=quota_check(root,definition,store,runtime,auth,label+"-after",deadline)
         event(root,"role_output_rejected",dict(label=label,call_id=call_id,usage=actual,
-            reason=reason,weekly_before=percent,weekly_after=after_percent))
+            reason=reason,weekly_before=percent,weekly_after=None,post_quota_pending=True))
+        _,after_percent=quota_check(root,definition,store,runtime,auth,label+"-after",deadline)
         raise RecoverableRoleError(reason+" at "+label)
     if not result.get("passed") or not checked.get("passed") or actual is None:
         reject_metered_output("Metered output failed validation; not retried")
@@ -642,6 +664,8 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     except jsonschema.ValidationError:
         reject_metered_output("Metered reply failed role schema; not retried",reply)
     write(root/"replies"/(label+".json"),reply,True)
+    from .pending_role import capture
+    capture(root,store,label,role,context,schema,call_id,cpu_id,definition)
     _, after_percent = quota_check(root, definition, store, runtime, auth, label+"-after",deadline)
     event(root,"role_completed",dict(label=label,call_id=call_id,usage=actual,
         weekly_before=percent,weekly_after=after_percent,
