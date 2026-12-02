@@ -1,0 +1,53 @@
+{
+  "original_plan": {
+    "action": "develop",
+    "program": "linear_shared_private_carry_decomposition_v1",
+    "parent": "open-87ec391596597f69cd6fb1d5eb845fc8",
+    "cpu_seconds": 60,
+    "wall_seconds": 120,
+    "research_log": {
+      "prior_observations": [
+        "Completed checkpoint: open-87ec391596597f69cd6fb1d5eb845fc8, program linear_shared_private_bounded_context_v1.",
+        "Saved segment review 1cf65c5223f1f261565c4b6f15495ead4296bb1bcfc312ce9d46fc896bf72054 reports early active/inactive CE decreases of 0.825345/0.034694 and 1.047044/0.223139; later specificity narrows.",
+        "C and NoContext auxiliary loss improved cumulatively by 0.039425 each but worsened slightly during the last four blocks. Mixed improved cumulatively by 1.251457.",
+        "Prior followups report final directional switching asymmetry; numerical directional results are unavailable in this packet.",
+        "Round 336 failed syntax validation and supplied no new numerical evidence."
+      ],
+      "changes": "Add one frozen-checkpoint assay decomposing destination logits into inherited-state and destination-forcing contributions, with paired switched/repeated controls. Preserve existing training and prediction behavior.",
+      "rationale": "This isolates whether carried state causes extreme or asymmetric expression despite bounded recurrence. Another unchanged trajectory review would not answer this mechanistic question; a fresh training replicate would leave the source of amplification unresolved.",
+      "predictions": [
+        {
+          "metric": "Additive logit reconstruction residual",
+          "effect": "Direct logits and the sum of decomposed contributions should agree to numerical precision.",
+          "basis": "The decomposition must follow the actual linear recurrence and readout, including biases and private paths."
+        },
+        {
+          "metric": "Directional switched-minus-repeat destination CE",
+          "effect": "If inherited state causes the excess loss, removing it should eliminate the paired history effect.",
+          "basis": "Destination inputs, cues, labels and frozen parameters are matched; only inherited state differs."
+        },
+        {
+          "metric": "Reset/stateless CE and logit magnitudes",
+          "effect": "Large losses persisting after removal of inherited state would implicate destination forcing or readout contributions.",
+          "basis": "Bounding the previous-state operator alone does not bound all forcing and output contributions."
+        }
+      ],
+      "interpretation_criteria": "Small reconstruction residuals establish decomposition consistency only. Large inherited contributions accompanying carried CE excess, with matched reset/stateless differences disappearing, support a carry-based explanation. Persistent reset losses favor another amplification source. Negative excess in either direction weakens a bidirectional switching-cost interpretation. Small effects or reconstruction failures leave the mechanism inconclusive. This assay cannot establish longitudinal switching, generalization, distinct representations or full-target success."
+    },
+    "reason": "Implement the critic's focused diagnostic using the existing completed checkpoint; defer neural dispatch until the revision passes static checks.",
+    "outcomes": "A runnable, separately versioned frozen diagnostic ready for one cheap pilot. Retain negative results and explicit limitations.",
+    "request": {
+      "source_program": "linear_shared_private_bounded_context_v1",
+      "patch_task": "Add a single assay named frozen_carry_decomposition without changing training or predict behavior. Inspect the actual recurrence/readout and implement an exact additive decomposition of destination logits into inherited source-state and destination-forcing contributions, accounting explicitly for biases, shared/private paths and any other additive terms. Reuse the existing paired switching protocol and destination examples/labels; do not construct or train on host evaluation probes. Load the expected model file from parent_checkpoint only after checking its existence; fail clearly if absent. Freeze parameters and perform no optimizer updates. For A-to-B and B-to-A at destination positions 0 through 3, match destination inputs, labels and cues across switched and repeated source histories. Record the exact existing source duration, recurrence policy and input identities. Include carried-state, destination-reset and stateless controls. Reset each paired trial independently; preserve the existing destination-reset definition and record its exact initial state. Save direct paired CE levels, signed switched-minus-repeat CE, inherited and forcing state/logit vectors and magnitudes, total logits, additive reconstruction residuals, and raw matched trial identities in a compact JSON artifact. Record how each intervention removes or replaces inherited state. Preserve the original checkpoint and existing artifacts; declare actual prediction_artifacts only when saved. Write RESEARCH_METADATA.json with effective architecture, checkpoint identity, configuration, dependency versions, seeds, frozen-parameter status, input/label provenance and storage omissions. Respect budget and storage safeguards, returning normally with explicit partial coverage if necessary. Keep this revision limited to this coherent diagnostic. Static checks do not establish runtime validity.",
+      "assay": "frozen_carry_decomposition",
+      "seed": 7123,
+      "training_updates": 0,
+      "prospective_execution": {
+        "cpu_seconds": 30,
+        "wall_seconds": 60
+      },
+      "evaluation_question": "Does inherited source state explain directional excess CE and amplification under matched frozen destination inputs, or do large losses persist in destination forcing/readout controls?"
+    }
+  },
+  "scope": "One coherent runnable requested change; unrelated requirements retained for later planning"
+}
