@@ -1,0 +1,48 @@
+{
+  "round": 294,
+  "plans": [
+    {
+      "action": "develop",
+      "program": "linear_shared_private_switch_null_v2",
+      "parent": "open-9537f90a77117c86aed4868958376d20",
+      "cpu_seconds": 60,
+      "wall_seconds": 120,
+      "research_log": {
+        "prior_observations": [
+          "Saved review 5282c298537c2b437c1484b98deaee1dcefe7d6d17f03f64e35806a1199facfd reports larger active than inactive loss gains in all six seed-1702 private-path blocks, preserved boundary capability, and decreasing C/NoContext/Mixed loss.",
+          "Saved review dcd7920b357556277025f4b60087165e2c343ef575343aa1e9f3728f2c44314f reports equal five-context loss gains in the shared-only control.",
+          "Round 293 failed because its patch anchor was not unique; no revised program or diagnostic evidence resulted.",
+          "Transient switching loss remains unmeasured. The existing predictor carries no hidden state between calls."
+        ],
+        "changes": "Add one frozen-checkpoint switched-versus-repeat loss diagnostic without changing architecture, training, or prediction semantics.",
+        "rationale": "A matched diagnostic distinguishes history-dependent switching from differences caused by destination inputs or parameter updates. Reusing the saved checkpoint avoids training costs; another unchanged report review would not answer this question.",
+        "predictions": [
+          {
+            "metric": "Destination-position switched-minus-repeat cross-entropy, separately for A\u2192B versus B\u2192B and B\u2192A versus A\u2192A",
+            "effect": "Zero excess at positions 0\u20136 under identical destination inputs and frozen parameters.",
+            "basis": "The stateless predictor receives identical destination features and cues in each paired comparison."
+          },
+          {
+            "metric": "Checkpoint parameters before versus after the diagnostic",
+            "effect": "Unchanged.",
+            "basis": "The assay performs inference only and makes no optimizer updates."
+          }
+        ],
+        "interpretation_criteria": "Equal paired losses establish the stateless diagnostic null and motivate a separate stateful linear revision if pursuing transient switching. Positive excess first triggers investigation of input, parameter, or state mismatches. This assay cannot establish switching during adaptation, representation mechanisms, or the full owner target."
+      },
+      "reason": "Retry the failed narrow revision using the exact supplied source and verified unique patch anchors.",
+      "outcomes": "A runnable diagnostic revision ready for a subsequent cheap checkpoint-based pilot; no neural execution or new behavioral result is claimed by this development step.",
+      "request_json": "{\"source_program\":\"linear_shared_private_v1\",\"patch_task\":\"Add only an inference-only frozen-checkpoint switched-versus-repeat diagnostic mode. Inspect the supplied exact source and verify each patch anchor occurs exactly once before applying it; do not reuse the failed ambiguous anchor. Preserve existing training and predict behavior. In diagnostic mode load checkpoint.pt from request['parent_checkpoint'] only after checking that file exists; missing checkpoint must produce an explicit failure rather than fresh initialization. Use supplied A/B examples, preserving contradictory-label rows, and make matched destination sets for positions 0\u20136. Compare A\u2192B against B\u2192B and B\u2192A against A\u2192A. Each pair must have identical destination prefixes, labels, positions, actual destination cues, frozen parameters, and source/destination call counts. Use identical matched source inputs across history arms except context/cue. Explicitly record that there is no carried hidden state and each destination prediction is independent of previous calls. Perform no training or optimizer updates. Save raw paired probabilities, labels and per-row CE, per-position paired mean CE and switched-minus-repeat CE separately by direction, and parameter identity checks before/after. Save diagnostic protocol and effective configuration, dependencies, data identity, checkpoint provenance and unavailable continuation fields in RESEARCH_METADATA.json. Retain parent checkpoint bytes unchanged in output_dir and declare checkpoint.pt in prediction_artifacts if emitting a model checkpoint. Preserve actual Mixed-cue prediction semantics. Keep this revision limited to this diagnostic; do not add recurrence, representation assays, or a new training framework.\",\"diagnostic_mode\":\"frozen_switch_repeat\",\"training_steps\":0,\"destination_positions\":[0,1,2,3,4,5,6],\"checkpoint_source_job\":\"open-9537f90a77117c86aed4868958376d20\",\"evaluation_question\":\"Does a frozen stateless model show any destination loss dependence on preceding context when destination inputs are identical?\"}"
+    }
+  ],
+  "results": [
+    {
+      "status": "invalid_plan",
+      "error": "unterminated string literal (detected at line 249) (<unknown>, line 249)",
+      "experiment_id": "exp-r000294-p00"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
