@@ -1,0 +1,104 @@
+{
+  "round": 346,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_source_state_diagnostic_v1",
+      "parent": "open-41c6e47626acd521cd90a9e95f243030",
+      "cpu_seconds": 1,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "Review c0f66a6bddd1d1211a5db6cf0a681dd5b674ff3ee3f54d7a938e7a29e8e1de26 reports pair-0 destination-difference source-logit contrasts at most 2.8611e-6.",
+          "Source final states differ, but actual source matching and underlying behavioral effects remain unavailable."
+        ],
+        "changes": "Retrieve the previously omitted pair-0 source_observations section; no execution or model change.",
+        "rationale": "Establish whether source histories were matched before attributing downstream loss differences to carried context state.",
+        "predictions": [
+          {
+            "metric": "Source input and label matching",
+            "effect": "The paired source histories should match in content while differing in cue.",
+            "basis": "The diagnostic's stated matched-source design; implementation remains unverified."
+          },
+          {
+            "metric": "Source-state differences",
+            "effect": "Cue-dependent final-state differences may persist despite matched source content.",
+            "basis": "The cached review reports different source final states."
+          }
+        ],
+        "interpretation_criteria": "Verified matching weakens source-content confounding and permits interpretation of destination measurements. Failed matching motivates a narrow diagnostic repair. Missing checks remain unverified; state differences alone establish neither useful learning nor distinct underlying representations."
+      },
+      "reason": "This explicit evidence page can resolve source-content confounding without another numerical run.",
+      "outcomes": "Extract source conditions, content/label matching checks and available frozen-execution checks; report coverage and exact omitted child paths.",
+      "request_json": "{\"artifact\":\"source_state_diagnostic.json\",\"json_path\":[\"pairs\",0,\"source_observations\"],\"question\":\"Were pair-0 source inputs and labels matched across source cues, and what source-state differences and frozen-execution checks were actually recorded? Report available numerical values and explicit coverage.\",\"reanalysis_reason\":\"The cached review exposed destination-difference contrasts but omitted this named source-observations section. This new evidence page determines whether content confounding requires repair before interpreting carried-state effects.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_source_state_diagnostic_v1",
+      "parent": "open-41c6e47626acd521cd90a9e95f243030",
+      "cpu_seconds": 1,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "Review c0f66a6bddd1d1211a5db6cf0a681dd5b674ff3ee3f54d7a938e7a29e8e1de26 finds little displayed destination dependence in pair-0 source-logit contrasts.",
+          "Underlying source-logit magnitudes, positional cross-entropy and reset/stateless cross-entropy controls remain unseen.",
+          "Destination-invariant additive logit effects can produce direction-dependent cross-entropy differences."
+        ],
+        "changes": "Retrieve the previously omitted pair-0 destinations section; retain the cached contrast conclusion.",
+        "rationale": "Distinguish an appreciable destination-invariant carried-history contribution from negligible effects or failed history-free controls.",
+        "predictions": [
+          {
+            "metric": "Underlying source-logit contrasts by destination",
+            "effect": "Contrasts may be nonzero while remaining approximately destination invariant.",
+            "basis": "Different source final states and the cached small destination-difference contrasts."
+          },
+          {
+            "metric": "Positional switched-minus-repeat cross-entropy",
+            "effect": "Signed differences may persist and differ by direction even with destination-invariant logit contrasts.",
+            "basis": "Cross-entropy depends nonlinearly on baseline logits and target labels."
+          },
+          {
+            "metric": "Reset and stateless switched-minus-repeat cross-entropy",
+            "effect": "Matched history-free controls should yield zero differences.",
+            "basis": "Identical destination inputs under frozen parameters should remove source-history effects."
+          }
+        ],
+        "interpretation_criteria": "Nonzero underlying contrasts with matched histories and equal history-free controls support a carried-history contribution. Negligible contrasts weaken that explanation; unequal controls motivate repair. Directional loss differences alone do not demonstrate destination-dependent expression. Positive transient switching costs require the positional loss trajectory; longitudinal specificity, retention and transfer remain unassessed."
+      },
+      "reason": "The saved loss and logit measurements decide whether the next action should investigate carried history or repair the assay.",
+      "outcomes": "Report positional switched/repeated cross-entropy levels and signed differences, underlying source-logit contrasts, midpoint comparisons and reset/stateless controls. Identify any omitted child paths without treating partial coverage as complete.",
+      "request_json": "{\"artifact\":\"source_state_diagnostic.json\",\"json_path\":[\"pairs\",0,\"destinations\"],\"question\":\"What are pair-0 positional switched/repeated cross-entropy levels and signed differences, underlying source-logit and intact-minus-midpoint contrasts under each destination cue, and reset/stateless cross-entropy controls? Lead with loss measurements and distinguish destination-invariant logit effects from destination-dependent expression.\",\"reanalysis_reason\":\"The cached review did not contain this named destination section or underlying contrast magnitudes. These measurements distinguish appreciable carried-history effects from negligible effects or control failure and determine the next execution.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Pair-0 source-content matching is supported by all eight recorded observations: A and B have identical prefixes, positions, labels and content_row_index sequences; only context and cue differ. The label sequence is [0,2,0,3,1,2,3,0], with content row 0 repeated at observation 7. Final recorded states are A=[11.6949634552,1.2707142830,0] and B=[12.0447311401,2.0128560066,0], giving B\u2212A=[0.3497676849,0.7421417236,0]. Thus both source-matching and cue-associated state-difference predictions are supported for this pair. Source-content mismatch does not warrant a repair on this evidence. These state differences establish neither useful behavioral effects nor distinct underlying representations.",
+        "next_test": "Review the saved ['pairs',0,'destinations'] section of source_state_diagnostic.json from open-41c6e47626acd521cd90a9e95f243030. Extract matched destination inputs/labels, positional cross-entropy levels, signed switched-minus-repeat differences, underlying source-logit contrasts and reset/stateless controls. Persistent CE asymmetry with matched destinations and vanishing control differences would support a carried-history contribution; negligible underlying logit contrasts would weaken that explanation. Reuse the existing destination-difference finding rather than rerunning it. Retrieve frozen-execution verification from RESEARCH_METADATA.json only if the destination records omit it.",
+        "uncertainties": "Coverage includes the complete displayed pair-0 source_observations subtree, containing A and B records; it does not cover the full diagnostic despite the artifact-level complete flag. No source-observation child records are visibly omitted. Unreviewed paths include ['pairs',0,'destinations']; other pairs and artifact-level verification fields are outside this page. No explicit matching assertion, initial-state/reset verification, parameter-freeze check or checkpoint-load verification appears here. Recorded input equality is directly inspectable, but equal initial execution conditions remain unverified. CE effects, retention, longitudinal specificity, C/NoContext/Mixed transfer and underlying representation structure remain unassessed by this page."
+      },
+      "review_reused": false,
+      "evidence_id": "54ea7127c574663856eed89056fb7543228756c884b1edbf60ceb34df348204a",
+      "evidence_sha256": "d80ea94c49f31ad7d4566ffd52fc7e044250607e2e3e5e6214cfbfbf8b3d8afa",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000346-p00"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "The supplied destinations section is an index only: A and B each contain one omitted child, so no new positional cross-entropy levels, signed changes, underlying logit magnitudes, midpoint comparisons or history-free CE controls can be assessed. Cached evidence c0f66a6bddd1d1211a5db6cf0a681dd5b674ff3ee3f54d7a938e7a29e8e1de26 found destination differences in source-logit contrasts no larger than 2.8611e-6. That supports approximate destination invariance at displayed precision, but does not establish an appreciable carried-history contribution or a positive transient switching cost. The predictions remain inconclusive.",
+        "next_test": "Retrieve the existing source_state_diagnostic.json from completed job open-41c6e47626acd521cd90a9e95f243030 using separate paths ['pairs',0,'destinations','A'] and ['pairs',0,'destinations','B']; follow any explicitly returned child paths. This targeted saved-evidence retrieval is preferable to another execution because the requested measurements remain omitted. Nonzero source-logit contrasts with equal reset/stateless CE controls would favor investigating carried history; unequal controls would motivate assay repair; negligible contrasts would weaken that explanation. Assess transient switching cost from positional switched-minus-repeat CE, including its sign and decay.",
+        "uncertainties": "Coverage remains partial. Underlying contrast magnitudes, positional CE trajectories, midpoint effects and reset/stateless CE equality are unavailable. Input matching and frozen execution are not verified by this packet. Direction-dependent CE alone cannot establish destination-dependent expression. Longitudinal specificity, retention, C/NoContext/Mixed transfer, replication and underlying representation structure remain unassessed."
+      },
+      "review_reused": false,
+      "evidence_id": "0b2236b116b1e003cf05d9102abdc293574d095e00d001b9f5673cd996ef1213",
+      "evidence_sha256": "d80ea94c49f31ad7d4566ffd52fc7e044250607e2e3e5e6214cfbfbf8b3d8afa",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000346-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
