@@ -1,0 +1,51 @@
+{
+  "context_sha256": "1620024fce25d9aed9f44878b5cff2c3776c6f86abb8566724e00f8f488e1c07",
+  "reply": {
+    "experiment_assessments": [],
+    "plans": [
+      {
+        "action": "develop",
+        "program": "linear_shared_private_longitudinal_switch_v1",
+        "parent": null,
+        "cpu_seconds": 60,
+        "wall_seconds": 120,
+        "research_log": {
+          "prior_observations": [
+            "Private-arm report review 37b0e3462f7816c54dcd7349ed3db70e3207aaa95ec1816a18afcee74ded8696 found active-context CE gains larger than inactive-context gains, with modest C/NoContext improvement.",
+            "Shared-only review 86b410da89e78d7a7a497648ad4ee74c407987027e1146bfc30bfe91573d9470 found equal context gains; cross-arm initialization and exposure matching remain unverified.",
+            "Directional review 4269d26b8cc118e80b0c9ae0560dc9c50b65aa86dc1ee5cf2322320256f97752 found tiny, nearly opposite-sign switching effects at the balanced endpoint and zero reset/stateless differences."
+          ],
+          "changes": "Add the existing frozen switching measurement at initialization and each training-block boundary. Preserve architecture, training objective, optimizer and ordinary prediction behavior.",
+          "rationale": "A longitudinal measurement distinguishes switching effects confined to temporarily unequal A/B learning from negligible or direction-dependent cue modulation throughout. Another review of the unchanged endpoint cannot answer this question.",
+          "predictions": [
+            {
+              "metric": "Directional positional switched-minus-repeat CE",
+              "effect": "Effects may become larger after individual context blocks and shrink at balanced boundaries; consistently positive transient effects in both directions remain uncertain.",
+              "basis": "Selective updates temporarily differentiate context paths, whereas the balanced endpoint showed nearly cancelling directional effects."
+            },
+            {
+              "metric": "Reset and stateless switched-minus-repeat CE",
+              "effect": "Zero paired differences at every checkpoint.",
+              "basis": "Matched destination inputs and frozen parameters remove the carried-context mechanism."
+            },
+            {
+              "metric": "Active-minus-inactive context CE gain",
+              "effect": "Adding measurement should preserve the existing selective-learning trajectory.",
+              "basis": "The assay must perform no updates and restore any training RNG state it consumes."
+            }
+          ],
+          "interpretation_criteria": "Bidirectional positive early excess that diminishes across destination positions at multiple learning checkpoints would motivate replication of this auxiliary mechanism. Persistently negligible or opposite-sign effects favor deferring it. Effects confined to particular blocks indicate learning imbalance and leave persistent switching cost inconclusive. Training-derived measurements cannot establish held-out transfer, learned switching, representation splitting or the full owner target."
+        },
+        "reason": "Implement one coherent measurement addition before allocating a bounded training pilot; reuse the resolved endpoint review.",
+        "outcomes": "A runnable revision measuring switching across learning, with raw evidence and unchanged training behavior. Numerical conclusions await execution.",
+        "request_json": "{\"source_program\":\"linear_shared_private_context_state_v1\",\"patch_task\":\"Add one optional longitudinal switching assay to the ordinary A/B training path, reusing the existing frozen cue-trace measurement helper. Invoke at initialization and after every completed training block; the intended subsequent pilot uses six alternating A/B blocks of 40 updates. Do not change architecture, objective, optimizer defaults, training data, or ordinary predict semantics. Freeze parameters during measurement; compare A\u2192B with B\u2192B and B\u2192A with A\u2192A using identical destination prefixes, labels and positions, eight source observations, independent zero-initialized traces per arm, and the existing recurrence s=0.5*s_previous+0.5*actual_cue updated before prediction. Include destination-reset and stateless controls. Use available supplied labeled sequences only; identify these explicitly as training-derived diagnostics, never host evaluation probes or held-out evidence. Save per-sequence and positional switched/repeated CE levels, signed differences, and raw paired probabilities with input identities at every checkpoint. Retain existing five-context CE levels and blockwise active/inactive gains and retention, passing actual Mixed=[0.5,0.5,0] separately from NoContext=[0,0,0]. Train only A/B. Assert measurement parameter immutability and restore any consumed training RNG state. Preserve existing checkpoint saving and budget exit behavior; record completed measurement boundaries and mark skipped measurements explicitly. Save complete effective RESEARCH_METADATA.json, histories, raw measurements, model/optimizer/RNG/data-cursor state and prediction_artifacts within 64MiB; declare any omissions. Keep prior diagnostic dispatch functional. Perform syntax validation and a small synthetic smoke check if execution is available; otherwise state that these checks remain unperformed. This revision implements measurement only, with no new training schedule or hyperparameter intervention.\"}"
+      }
+    ],
+    "reason": "The endpoint mechanism result is negative and sufficiently reviewed. One longitudinal assay is the cheapest useful next change for determining whether switching effects arise during selective learning and disappear at balanced endpoints. Pilot settings and effective private learning rate must be recovered from saved configuration before execution; exact cost remains unknown.",
+    "stop": false,
+    "addressed_message_ids": [
+      "owner-fresh-restart-v2",
+      "quota-recovery-v3"
+    ]
+  }
+}
