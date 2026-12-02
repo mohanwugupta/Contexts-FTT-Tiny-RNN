@@ -1,0 +1,48 @@
+{
+  "experiment_assessments": [],
+  "plans": [
+    {
+      "action": "develop",
+      "program": "linear_shared_private_switch_null_v2",
+      "parent": "open-9537f90a77117c86aed4868958376d20",
+      "cpu_seconds": 15,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Private-arm review 5282c298537c2b437c1484b98deaee1dcefe7d5b235819678e328dbc58f5abe is unavailable; the actual saved review identity is 5282c298537c2b437c1484b98deaee1dcefe7d6d17f03f64e35806a1199facfd. That review reports larger active-context loss decreases in all six seed-1702 blocks, beneficial inactive spillover and decreasing C/NoContext/Mixed loss.",
+          "Control review dcd7920b357556277025f4b60087165e2c343ef575343aa1e9f3728f2c44314f reports equal loss decreases across all contexts.",
+          "Source review d7062914d2d0028458b09a93792f7fbf7db600ce28bcabdd87c7b6e5a882f638 establishes stateless prediction for the existing architecture; transient switching remains unassessed.",
+          "Rounds 293 and 294 failed patch validation through a nonunique anchor and an unterminated string; neither produced behavioral evidence."
+        ],
+        "changes": "Add one optional frozen-checkpoint switched-versus-repeat diagnostic to the existing program, preserving its training and prediction behavior.",
+        "rationale": "A matched assay can establish the expected stateless null before pursuing a stateful linear model. Repairing the small implementation is more informative than reviewing unchanged reports again.",
+        "predictions": [
+          {
+            "metric": "Destination predictive CE: A\u2192B minus B\u2192B, by destination position",
+            "effect": "Zero excess loss with matched destination inputs and frozen parameters.",
+            "basis": "The model carries no hidden state between calls."
+          },
+          {
+            "metric": "Destination predictive CE: B\u2192A minus A\u2192A, by destination position",
+            "effect": "Zero excess loss with matched destination inputs and frozen parameters.",
+            "basis": "Source-context calls cannot affect stateless destination prediction."
+          },
+          {
+            "metric": "Optimizer updates and parameter changes during diagnostic",
+            "effect": "Zero updates and unchanged parameter tensors.",
+            "basis": "This assay measures expression from a saved checkpoint without learning."
+          }
+        ],
+        "interpretation_criteria": "Zero paired excess establishes the diagnostic null, not a learned switching cost, and motivates a separate stateful revision. Positive excess requires checking input, parameter or state mismatches before scientific interpretation. Missing checkpoint/data or failed validation leaves switching unassessed. This assay cannot resolve representation mechanisms or establish the full owner target."
+      },
+      "reason": "Repair the narrowly scoped diagnostic after two implementation failures, using the existing source and completed checkpoint.",
+      "outcomes": "A syntax-validated runnable revision ready for a subsequent bounded diagnostic pilot; no new neural result is claimed by development.",
+      "request_json": "{\"source_program\":\"linear_shared_private_v1\",\"patch_task\":\"Add only an optional frozen_switch_diagnostic mode to run, using the exact supplied current source. Retain existing training and predict behavior and linear activations. Inspect the actual source before choosing a unique patch anchor; verify the anchor occurs exactly once and syntax-validate the complete revised module before returning it. Avoid embedding generated Python inside fragile multiline string replacements. Diagnostic mode must check for the expected checkpoint file under request['parent_checkpoint'], load the completed model and its saved training-derived diagnostic data, and fail clearly if required artifacts are absent rather than initialize or train. Execute zero optimizer updates. For each matched supplied-A diagnostic example and label, compare A\u2192B with B\u2192B and B\u2192A with A\u2192A. Source calls use identical prefixes and positions with only the source cue changed; source lengths are matched. Destination calls in each pair must have identical prefixes, labels, positions and destination cues. Parameters remain frozen and no hidden state carries between calls. Use eval/no_grad and verify parameter tensors remain unchanged. Save raw paired destination predictive cross-entropy for every available position and input, plus switched-minus-repeat CE by position and direction. Preserve contradictory-label rows under the existing diagnostic-data policy. Record source-call policy, destination matching, reset/stateless policy, parameter immutability and zero updates explicitly. Save RESEARCH_METADATA.json with effective architecture, settings, initialization/seed provenance, input/objective/data identities, dependency versions, continuation provenance and explicit unavailable fields. Preserve a prediction-ready copy of the loaded checkpoint and declare its actual filename in prediction_artifacts; retain optimizer/RNG/cursor state without claiming continuation parity. Do not add recurrence, change optimization or introduce other assays.\",\"diagnostic_mode\":\"frozen_switch_diagnostic\",\"planned_checkpoint_job\":\"open-9537f90a77117c86aed4868958376d20\",\"planned_pilot_budget\":{\"cpu_seconds\":5,\"wall_seconds\":15},\"evaluation_question\":\"Does a correctly matched frozen stateless predictor produce zero history-dependent destination excess CE in both switching directions?\",\"development_only\":true}"
+    }
+  ],
+  "reason": "Existing evidence supports exploratory selective learning and modest transfer, while switching remains unassessed. One narrow diagnostic repair addresses the current execution obstacle without another unchanged review or additional training.",
+  "stop": false,
+  "addressed_message_ids": [
+    "owner-fresh-restart-v2"
+  ]
+}
