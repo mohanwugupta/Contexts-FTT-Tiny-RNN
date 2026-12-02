@@ -1,0 +1,89 @@
+{
+  "experiment_assessments": [],
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "linear_shared_private_v1",
+      "parent": null,
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Fresh cohort: no completed experiments or available trained checkpoints.",
+          "Supplied matched A/B examples have identical labels, including conflicting labels for some identical prefixes.",
+          "Program descriptions are hypotheses; effective settings and runtime are unverified."
+        ],
+        "changes": "Run the shared-learning control with private_lr=0, paired with the private-learning arm using seed 1701 and the same requested schedule.",
+        "rationale": "Establish whether shared updates alone produce similar A/B gains and transfer before attributing specificity to private-path learning.",
+        "predictions": [
+          {
+            "metric": "A/B cross-entropy and signed blockwise loss changes",
+            "effect": "Both contexts should improve similarly, with limited active-context advantage.",
+            "basis": "Only shared parameters receive learning updates; matched A/B labels are identical."
+          },
+          {
+            "metric": "C and NoContext auxiliary cross-entropy",
+            "effect": "Loss should decrease as shared predictive structure is learned.",
+            "basis": "Both probe conditions retain access to the shared path."
+          },
+          {
+            "metric": "Mixed auxiliary cross-entropy",
+            "effect": "May decrease during shared learning; no ordering relative to other contexts is predicted.",
+            "basis": "The actual mixed cue passes through the model."
+          }
+        ],
+        "interpretation_criteria": "Use completed updates and effective settings to establish comparability. Similar A/B gains support the shared-learning explanation. Negligible gains motivate an optimization check. Substituted-cue measurements remain auxiliary; switching, representation mechanisms and full-target success remain unassessed."
+      },
+      "reason": "Cheap control for the proposed private-path allocation mechanism; no saved empirical work is available to reuse.",
+      "outcomes": "Obtain baseline and per-block five-context loss trajectories, retention measurements, host development results and a preserved checkpoint. Compare with the paired private-learning arm only after checking initialization, schedule and completed updates.",
+      "request_json": "{\"seed\":1701,\"trial_id\":\"fresh_shared_control_1701\",\"width\":32,\"shared_lr\":0.001,\"private_lr\":0.0,\"context_order\":[\"A\",\"B\",\"A\",\"B\"],\"steps_per_block\":100,\"training_steps\":400,\"use_provided_training_data\":true,\"evaluation_question\":\"How much useful learning and cross-context transfer occurs with shared updates alone?\",\"measurement_protocol\":{\"timing\":\"Before training and after every completed context block\",\"contexts\":[\"A\",\"B\",\"C\",\"NoContext\",\"Mixed\"],\"primary_metric\":\"mean predictive cross-entropy\",\"record\":[\"loss levels\",\"signed after-minus-before loss changes\",\"active and inactive loss gains\",\"inactive loss increases\",\"loss when each context returns\",\"completed optimizer updates\"],\"inputs\":\"Fixed matched supplied training examples, with substituted cues only for auxiliary probes\",\"mixed_cue\":[0.5,0.5,0],\"no_context_cue\":[0,0,0],\"train_probe_contexts\":false,\"switching\":\"unassessed\"},\"preservation\":{\"metadata\":\"RESEARCH_METADATA.json\",\"save\":[\"effective architecture and settings\",\"initialization and seed\",\"dependency versions\",\"data identity\",\"raw loss trajectories\",\"model\",\"optimizer\",\"RNG\",\"data cursor\",\"continuation state\"],\"declare_prediction_artifacts\":true},\"execution_notes\":\"Use the existing implementation's supported settings; report effective schedule and any unsupported requested fields explicitly. Save and return before budget exhaustion. Do not claim matched exposure if the arms complete different update counts. No continuation equivalence claim.\"}"
+    },
+    {
+      "action": "pilot",
+      "program": "linear_shared_private_v1",
+      "parent": null,
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "No empirical evidence is available in this fresh cohort.",
+          "Identical matched A/B labels allow shared learning; selective gains could reflect parameter routing.",
+          "The paired control disables private updates while retaining the same requested seed, width, shared learning rate and schedule."
+        ],
+        "changes": "Enable private learning at private_lr=0.01 while keeping the paired control's requested initialization and A\u2192B\u2192A\u2192B training exposure.",
+        "rationale": "Test whether private updates increase useful active-context gains while the shared path continues to support transfer and retention.",
+        "predictions": [
+          {
+            "metric": "Active-minus-inactive cross-entropy gain per block",
+            "effect": "A larger active-context advantage than in the private_lr=0 control.",
+            "basis": "Cue-weighted private updates preferentially affect the active context."
+          },
+          {
+            "metric": "Inactive-context loss and returning-context loss",
+            "effect": "Previously acquired gains should remain available, allowing small beneficial spillover.",
+            "basis": "Inactive private paths are preserved while shared updates can benefit both contexts."
+          },
+          {
+            "metric": "C and NoContext auxiliary cross-entropy",
+            "effect": "Loss should decrease across accumulated A/B learning, though private learning could reduce the amount of shared transfer.",
+            "basis": "Shared parameters still update at the control learning rate."
+          },
+          {
+            "metric": "Mixed auxiliary cross-entropy",
+            "effect": "May improve through combined shared and private learning; no required ordering is predicted.",
+            "basis": "Mixed uses its actual cue rather than averaged endpoint probabilities."
+          }
+        ],
+        "interpretation_criteria": "Greater active-context gains with retained inactive capability and decreasing C/NoContext losses motivate independent replication and a switching assay. Specificity without transfer supports only allocation. Similar A/B gains favor shared learning; negligible learning motivates an optimization check. Unequal completed exposure limits causal comparison. Training-derived probes cannot establish host generalization, and switching and representation explanations remain unassessed."
+      },
+      "reason": "The paired intervention directly tests the private-learning mechanism at low execution and coordination cost.",
+      "outcomes": "Compare loss levels and signed blockwise changes with the shared-only control. Preserve negative results and all artifacts. Use observed learning, specificity and transfer to select the next exploratory test; report accuracy only as a secondary diagnostic.",
+      "request_json": "{\"seed\":1701,\"trial_id\":\"fresh_private_learning_1701\",\"width\":32,\"shared_lr\":0.001,\"private_lr\":0.01,\"context_order\":[\"A\",\"B\",\"A\",\"B\"],\"steps_per_block\":100,\"training_steps\":400,\"use_provided_training_data\":true,\"evaluation_question\":\"Do private updates increase useful active-context loss gains while preserving inactive capability and shared transfer?\",\"comparison_arm\":\"fresh_shared_control_1701\",\"measurement_protocol\":{\"timing\":\"Before training and after every completed context block\",\"contexts\":[\"A\",\"B\",\"C\",\"NoContext\",\"Mixed\"],\"primary_metric\":\"mean predictive cross-entropy\",\"record\":[\"loss levels\",\"signed after-minus-before loss changes\",\"active and inactive loss gains\",\"inactive loss increases\",\"loss when each context returns\",\"completed optimizer updates\"],\"inputs\":\"Same fixed matched supplied training examples as the control, with substituted cues only for auxiliary probes\",\"mixed_cue\":[0.5,0.5,0],\"no_context_cue\":[0,0,0],\"train_probe_contexts\":false,\"switching\":\"unassessed\"},\"preservation\":{\"metadata\":\"RESEARCH_METADATA.json\",\"save\":[\"effective architecture and settings\",\"initialization and seed\",\"dependency versions\",\"data identity\",\"raw loss trajectories\",\"model\",\"optimizer\",\"RNG\",\"data cursor\",\"continuation state\"],\"declare_prediction_artifacts\":true},\"execution_notes\":\"Use the existing implementation's supported settings; report effective schedule and any unsupported requested fields explicitly. Save and return before budget exhaustion. Verify paired initialization and completed exposure from artifacts before interpreting the comparison. No continuation equivalence claim.\"}"
+    }
+  ],
+  "reason": "Run the critic's cheap matched-seed mechanism comparison. Existing evidence does not justify another review or a larger run. These are exploratory development pilots; the owner's switching, representation and prospective confirmation requirements remain open.",
+  "stop": false,
+  "addressed_message_ids": [
+    "owner-fresh-restart-v2"
+  ]
+}

@@ -1,0 +1,299 @@
+import os
+import json
+import time
+import math
+import hashlib
+import random
+import platform
+import copy
+import numpy as np
+import torch
+from torch import nn
+
+PROGRAM_ID = 'linear_shared_private_v1'
+CONTEXTS = {'A': [1., 0., 0.], 'B': [0., 1., 0.], 'C': [0., 0., 1.], 'NoContext': [0., 0., 0.], 'Mixed': [0.5, 0.5, 0.]}
+DEFAULTS = {'width': 32, 'prefix_slots': 16, 'position_slots': 32, 'shared_lr': 0.02, 'private_lr': 0.10, 'block_steps': 40, 'seed': 1729}
+
+
+def dump_json(path, value):
+    with open(path, 'w') as f:
+        json.dump(value, f, indent=2, allow_nan=False)
+
+
+def canonical_hash(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+class Model(nn.Module):
+    def __init__(self, config):
+        super().__init__()
+        self.config = dict(config)
+        d = 4 * config['prefix_slots'] + config['position_slots'] + 1
+        w = config['width']
+        self.shared_in = nn.Linear(d, w, bias=False)
+        self.shared_out = nn.Linear(w, 4, bias=True)
+        self.private_in = nn.ModuleList([nn.Linear(d, w, bias=False) for _ in range(3)])
+        self.private_out = nn.ModuleList([nn.Linear(w, 4, bias=False) for _ in range(3)])
+        nn.init.xavier_uniform_(self.shared_in.weight)
+        nn.init.zeros_(self.shared_out.weight)
+        nn.init.zeros_(self.shared_out.bias)
+        # Identical initial private features avoid attributing an A/B difference
+        # to different feature draws. The unused C output remains zero.
+        nn.init.xavier_uniform_(self.private_in[0].weight)
+        for k in (1, 2):
+            self.private_in[k].weight.data.copy_(self.private_in[0].weight.data)
+        for layer in self.private_out:
+            nn.init.zeros_(layer.weight)
+
+    def forward(self, x, cue, representations=False):
+        shared = self.shared_in(x)
+        private = [layer(x) for layer in self.private_in]
+        logits = self.shared_out(shared)
+        for k in range(3):
+            logits = logits + cue[:, k:k+1] * self.private_out[k](private[k])
+        if representations:
+            expressed = shared
+            for k in range(3):
+                expressed = expressed + cue[:, k:k+1] * private[k]
+            return logits, shared, expressed
+        return logits
+
+
+def encode(inputs, config):
+    n = len(inputs)
+    slots = config['prefix_slots']
+    positions = config['position_slots']
+    x = torch.zeros((n, 4 * slots + positions + 1), dtype=torch.float32)
+    cues = torch.zeros((n, 3), dtype=torch.float32)
+    for i, outer in enumerate(inputs):
+        item = outer.get('input', outer)
+        prefix = list(item.get('prefix', []))[-slots:]
+        # Right alignment gives each column a fixed lag relative to prediction.
+        start = slots - len(prefix)
+        for j, symbol in enumerate(prefix):
+            symbol = int(symbol)
+            if not 0 <= symbol < 4:
+                raise ValueError('Symbols must be integers in 0..3')
+            x[i, 4 * (start + j) + symbol] = 1.
+        pos = int(item.get('position', max(0, len(prefix)-1)))
+        x[i, 4 * slots + min(max(pos, 0), positions-1)] = 1.
+        x[i, -1] = 1.
+        actual_cue = item.get('cue')
+        if actual_cue is None:
+            actual_cue = CONTEXTS[item.get('context', 'NoContext')]
+        if len(actual_cue) != 3:
+            raise ValueError('A cue must have three components')
+        cues[i] = torch.tensor(actual_cue, dtype=torch.float32)
+    if not torch.isfinite(cues).all():
+        raise ValueError('Cue values must be finite')
+    return x, cues
+
+
+def make_optimizer(model, config):
+    shared = list(model.shared_in.parameters()) + list(model.shared_out.parameters())
+    private = list(model.private_in.parameters()) + list(model.private_out.parameters())
+    return torch.optim.SGD([{'params': shared, 'lr': config['shared_lr']}, {'params': private, 'lr': config['private_lr']}], momentum=0., weight_decay=0.)
+
+
+def prepare_data(rows, config):
+    arms = {}
+    for name in ('A', 'B'):
+        selected = [row for row in rows if row['input'].get('context') == name]
+        if not selected:
+            raise ValueError('provided_training_data must contain both A and B')
+        x, cue = encode([row['input'] for row in selected], config)
+        y = torch.tensor([int(row['label']) for row in selected], dtype=torch.long)
+        arms[name] = (x, cue, y)
+    # Auxiliary transfer labels come exclusively from supplied A training rows.
+    # These are not the hidden host probes and are never trained under C,
+    # NoContext, or Mixed.
+    matched = []
+    seen = set()
+    for row in rows:
+        if row['input'].get('context') != 'A':
+            continue
+        inp = row['input']
+        identity = (tuple(inp['prefix']), int(inp['position']), int(row['label']))
+        if identity in seen:
+            continue
+        seen.add(identity)
+        matched.append({'input': {'prefix': list(inp['prefix']), 'position': int(inp['position'])}, 'label': int(row['label'])})
+    return arms, matched
+
+
+@torch.no_grad()
+def measure(model, matched, config, step):
+    result = {'global_step': int(step), 'scope': 'auxiliary_matched_supplied_A_examples', 'contexts': {}}
+    centroids = {}
+    for name, cue in CONTEXTS.items():
+        inputs = [dict(row['input'], context=name, cue=cue) for row in matched]
+        x, c = encode(inputs, config)
+        y = torch.tensor([row['label'] for row in matched], dtype=torch.long)
+        logits, shared, expressed = model(x, c, representations=True)
+        losses = torch.nn.functional.cross_entropy(logits, y, reduction='none')
+        probs = torch.softmax(logits, dim=1)
+        centroids[name] = expressed.mean(0)
+        result['contexts'][name] = {'loss': float(losses.mean()), 'per_example_loss': losses.tolist(), 'probabilities': probs.tolist(), 'accuracy': float((probs.argmax(1) == y).float().mean())}
+    result['expressed_centroid_distance_A_B'] = float(torch.linalg.vector_norm(centroids['A'] - centroids['B']))
+    result['representation_interpretation'] = 'Descriptive only; cue offsets or transformations of shared features can separate centroids. No evidence of distinct underlying representations is claimed.'
+    result['legacy_four_context_mean_loss'] = float(np.mean([result['contexts'][c]['loss'] for c in ('A', 'B', 'C', 'NoContext')]))
+    result['five_context_mean_loss'] = float(np.mean([result['contexts'][c]['loss'] for c in CONTEXTS]))
+    return result
+
+
+def budget_limit(budget, names):
+    values = []
+    for name in names:
+        value = budget.get(name)
+        if isinstance(value, (float, int)) and value > 0:
+            values.append(float(value))
+    return min(values) if values else None
+
+
+def run(request, output_dir):
+    wall_start = time.monotonic()
+    cpu_start = time.process_time()
+    os.makedirs(output_dir, exist_ok=True)
+    torch.set_num_threads(1)
+    parent_dir = request.get('parent_checkpoint', '/checkpoint')
+    parent_file = os.path.join(parent_dir, 'checkpoint.pt') if parent_dir else ''
+    has_parent = bool(parent_file and os.path.isfile(parent_file))
+    parent = None
+    if has_parent:
+        parent = torch.load(parent_file, map_location='cpu', weights_only=False)
+        if parent.get('program_id') != PROGRAM_ID:
+            raise ValueError('Parent checkpoint belongs to another program')
+        config = dict(parent['config'])
+        for key in DEFAULTS:
+            if key in request and request[key] != config[key]:
+                raise ValueError('Continuation configuration mismatch: ' + key)
+    else:
+        config = {key: request.get(key, value) for key, value in DEFAULTS.items()}
+    for name in ('width', 'prefix_slots', 'position_slots', 'block_steps', 'seed'):
+        config[name] = int(config[name])
+    for name in ('shared_lr', 'private_lr'):
+        config[name] = float(config[name])
+    if min(config['width'], config['prefix_slots'], config['position_slots'], config['block_steps']) <= 0:
+        raise ValueError('Dimensions and block_steps must be positive')
+    if max(config['width'], config['prefix_slots'], config['position_slots']) > 512:
+        raise ValueError('This pilot supports dimensions at most 512 to preserve storage')
+    if min(config['shared_lr'], config['private_lr']) < 0:
+        raise ValueError('Learning rates must be nonnegative')
+    seed = config['seed']
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    model = Model(config)
+    optimizer = make_optimizer(model, config)
+    rows = request.get('provided_training_data')
+    if rows is None and parent is not None:
+        rows = parent['provided_training_data']
+    if not isinstance(rows, list) or not rows:
+        raise ValueError('Nonempty provided_training_data is required')
+    data_hash = canonical_hash(rows)
+    arms, matched = prepare_data(rows, config)
+    history = []
+    step = 0
+    if parent is not None:
+        if parent['data_hash'] != data_hash:
+            raise ValueError('Continuation data identity mismatch')
+        model.load_state_dict(parent['model'])
+        optimizer.load_state_dict(parent['optimizer'])
+        random.setstate(parent['python_rng'])
+        np.random.set_state(parent['numpy_rng'])
+        torch.set_rng_state(parent['torch_rng'])
+        step = int(parent['global_step'])
+        history = list(parent['history'])
+    initial_step = step
+    additional_steps = int(request.get('steps', 240))
+    if additional_steps < 0:
+        raise ValueError('steps must be nonnegative')
+    target_step = initial_step + additional_steps
+    budget = request.get('budget') or {}
+    cpu_limit = budget_limit(budget, ('remaining_cpu_seconds', 'cpu_seconds', 'cpu', 'remaining_cpu'))
+    wall_limit = budget_limit(budget, ('remaining_wall_seconds', 'wall_seconds', 'wall', 'remaining_wall'))
+    # Leave time for serialization. Unknown budget fields are explicitly reported.
+    def time_left():
+        cpu_ok = cpu_limit is None or time.process_time() - cpu_start < max(0., cpu_limit - max(0.5, 0.15 * cpu_limit))
+        wall_ok = wall_limit is None or time.monotonic() - wall_start < max(0., wall_limit - max(1., 0.15 * wall_limit))
+        return cpu_ok and wall_ok
+    if not history or history[-1]['global_step'] != step:
+        history.append(measure(model, matched, config, step))
+    stop_reason = 'requested_steps_completed'
+    model.train()
+    while step < target_step:
+        if not time_left():
+            stop_reason = 'budget_reserve_reached'
+            break
+        context = 'A' if (step // config['block_steps']) % 2 == 0 else 'B'
+        x, cue, labels = arms[context]
+        optimizer.zero_grad(set_to_none=True)
+        logits = model(x, cue)
+        loss = torch.nn.functional.cross_entropy(logits, labels)
+        if not torch.isfinite(loss):
+            stop_reason = 'nonfinite_loss_before_update'
+            break
+        loss.backward()
+        optimizer.step()
+        step += 1
+        if step % config['block_steps'] == 0:
+            history.append(measure(model, matched, config, step))
+    if history[-1]['global_step'] != step:
+        history.append(measure(model, matched, config, step))
+    segments = []
+    for before, after in zip(history[:-1], history[1:]):
+        start = before['global_step']
+        end = after['global_step']
+        if end <= start:
+            continue
+        first_block = start // config['block_steps']
+        last_block = (end-1) // config['block_steps']
+        active = ('A' if first_block % 2 == 0 else 'B') if first_block == last_block else None
+        signed = {c: after['contexts'][c]['loss'] - before['contexts'][c]['loss'] for c in CONTEXTS}
+        entry = {'start_step': start, 'end_step': end, 'active_context': active, 'signed_loss_change_after_minus_before': signed}
+        if active is not None:
+            inactive = 'B' if active == 'A' else 'A'
+            entry['active_loss_gain'] = -signed[active]
+            entry['inactive_loss_gain'] = -signed[inactive]
+            entry['active_minus_inactive_loss_gain'] = -signed[active] + signed[inactive]
+        segments.append(entry)
+    state = {'program_id': PROGRAM_ID, 'config': config, 'model': model.state_dict(), 'optimizer': optimizer.state_dict(), 'python_rng': random.getstate(), 'numpy_rng': np.random.get_state(), 'torch_rng': torch.get_rng_state(), 'global_step': step, 'data_cursor': {'global_step': step, 'next_context': 'A' if (step // config['block_steps']) % 2 == 0 else 'B', 'within_block': step % config['block_steps'], 'batch_policy': 'all supplied rows in active context, original order'}, 'data_hash': data_hash, 'provided_training_data': rows, 'history': history}
+    torch.save(state, os.path.join(output_dir, 'checkpoint.pt'))
+    dump_json(os.path.join(output_dir, 'training_history.json'), {'measurements': history, 'segments': segments, 'matched_auxiliary_inputs_and_labels': matched})
+    metadata = {'program_id': PROGRAM_ID, 'architecture': {'kind': 'factorized_shared_plus_three_cue_weighted_private_linear_paths', 'effective_config': config, 'hidden_activations': 'identity; no nonlinear hidden activations', 'output': 'four logits followed by softmax for prediction', 'cue_interaction': 'actual three-component cue multiplies each private path output; conditional on cue, logits are affine in encoded prefix features; jointly cue-feature interactions are bilinear', 'linearity_verification': 'not performed; architectural description is not a formal verification', 'recurrence': False, 'C_private_path': 'initialized with zero output weights and never directly trained'}, 'initialization': {'seed': seed, 'shared_and_private_input_weights': 'Xavier uniform; three private input matrices initially identical', 'all_output_weights_and_bias': 'zero', 'rng_libraries': ['Python random', 'NumPy', 'PyTorch CPU']}, 'training': {'objective': 'mean predictive cross entropy on active supplied A/B rows', 'optimizer': 'SGD', 'momentum': 0., 'weight_decay': 0., 'shared_lr': config['shared_lr'], 'private_lr': config['private_lr'], 'schedule': 'alternating A then B blocks indexed by absolute optimizer step', 'block_steps': config['block_steps'], 'initial_global_step': initial_step, 'requested_additional_steps': additional_steps, 'completed_additional_steps': step-initial_step, 'final_global_step': step, 'batch_policy': 'full active-context batch', 'gradient_clipping': None, 'data_shuffling': False}, 'input_representation': {'prefix': 'last prefix_slots symbols, right-aligned lag-position one-hot; longer prefixes truncated', 'position': 'one-hot with overflow clipped into last position slot', 'constant_feature': True, 'cue': 'supplied actual vector; named-context fallback only if cue absent', 'contexts': CONTEXTS}, 'data_identity': {'sha256': data_hash, 'source': 'request.provided_training_data', 'row_count': len(rows), 'auxiliary_transfer_labels': 'deduplicated supplied A labels only, including distinct contradictory labels; not hidden evaluation labels'}, 'dependencies': {'python': platform.python_version(), 'numpy': np.__version__, 'torch': torch.__version__}, 'continuation': {'loaded_parent': has_parent, 'parent_global_step': initial_step if has_parent else None, 'saved': ['model', 'optimizer', 'Python RNG', 'NumPy RNG', 'Torch RNG', 'absolute step and block cursor', 'training data', 'measurement history'], 'exact_continuation_equivalence': 'unverified; independent uninterrupted-versus-resumed parity test required', 'next_context': state['data_cursor']['next_context']}, 'budget': {'received': budget, 'recognized_cpu_seconds': cpu_limit, 'recognized_wall_seconds': wall_limit, 'elapsed_cpu_seconds_before_final_reports': time.process_time()-cpu_start, 'elapsed_wall_seconds_before_final_reports': time.monotonic()-wall_start, 'stop_reason': stop_reason}, 'storage_omissions': [], 'unassessed': ['host-owned generalization until host evaluation', 'transient switching cost versus repeated-context control', 'sequential hidden-state switching behavior; this model has no hidden state', 'distinct underlying representations', 'independent seed reproducibility', 'untouched confirmation', 'formal linearity', 'checkpoint continuation parity'], 'research_log': {'previous_empirical_observations': 'Fresh cohort; no saved experiments or trained checkpoints supplied.', 'saved_evidence_ids': [], 'proposed_change': 'Initial slow shared and faster cue-private linear predictor with alternating A/B full-batch updates.', 'rationale': 'Separate a route for common transfer from routes for context-specific learning in a cheap pilot.', 'predicted_effects': 'Private-path learning is expected to make active-context loss gains exceed inactive-context gains, while shared learning decreases C and NoContext loss. Mixed is measured without a prescribed ordering.', 'prospective_interpretation': 'Similar A/B gains suggest shared learning dominates; active-specific gains with absent transfer support only specificity; increased inactive loss indicates interference. All training-set findings require host development evaluation and independent replication. No switching conclusion follows.', 'experiment_assessments': []}}
+    dump_json(os.path.join(output_dir, 'RESEARCH_METADATA.json'), metadata)
+    report = {'program_id': PROGRAM_ID, 'prediction_artifacts': ['checkpoint.pt'], 'checkpoint': 'checkpoint.pt', 'completed_optimizer_updates_this_run': step-initial_step, 'global_optimizer_updates': step, 'stop_reason': stop_reason, 'measurement_scope': 'auxiliary supplied-example diagnostics; not host evaluation', 'initial_losses': {c: history[0]['contexts'][c]['loss'] for c in CONTEXTS}, 'final_losses': {c: history[-1]['contexts'][c]['loss'] for c in CONTEXTS}, 'signed_loss_changes_final_minus_initial': {c: history[-1]['contexts'][c]['loss']-history[0]['contexts'][c]['loss'] for c in CONTEXTS}, 'segments': segments, 'final_legacy_four_context_mean_loss': history[-1]['legacy_four_context_mean_loss'], 'final_five_context_mean_loss': history[-1]['five_context_mean_loss'], 'final_accuracy_secondary': {c: history[-1]['contexts'][c]['accuracy'] for c in CONTEXTS}, 'unassessed': metadata['unassessed'], 'claims': ['Actual Mixed cue is evaluated through the model.', 'C, NoContext and Mixed are never used as training contexts.', 'No claim of full scientific target attainment or formal linearity verification.'], 'artifacts': ['checkpoint.pt', 'RESEARCH_METADATA.json', 'training_history.json', 'report.json']}
+    dump_json(os.path.join(output_dir, 'report.json'), report)
+    return report
+
+
+def predict(request, checkpoint_dir):
+    torch.set_num_threads(1)
+    state = torch.load(os.path.join(checkpoint_dir, 'checkpoint.pt'), map_location='cpu', weights_only=False)
+    model = Model(state['config'])
+    model.load_state_dict(state['model'])
+    model.eval()
+    if isinstance(request, list):
+        inputs = request
+    else:
+        inputs = request.get('inputs')
+        if inputs is None:
+            inputs = request.get('examples')
+        if inputs is None:
+            inputs = request.get('evaluation_inputs')
+        if inputs is None and 'prefix' in request:
+            inputs = [request]
+        if inputs is None:
+            raise ValueError('Prediction request requires inputs')
+    if not inputs:
+        return {'probabilities': []}
+    probabilities = []
+    with torch.no_grad():
+        for start in range(0, len(inputs), 512):
+            x, cue = encode(inputs[start:start+512], state['config'])
+            p = torch.softmax(model(x, cue), dim=1).double()
+            if not torch.isfinite(p).all():
+                raise ValueError('Nonfinite model probabilities')
+            p = p / p.sum(dim=1, keepdim=True)
+            probabilities.extend(p.tolist())
+    return {'probabilities': probabilities}
