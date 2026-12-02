@@ -1,0 +1,379 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "linear_shared_private_source_state_summary_v3",
+      "parent": "open-e9ee498c2c5b1253abb184dc052f5a7b",
+      "cpu_seconds": 10,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Round 363: summary pilot open-e9ee498c2c5b1253abb184dc052f5a7b failed after 2.543345538 CPU seconds; the supplied traceback is truncated.",
+          "Round 364 supplies no verified revised program; round 365 returned Unavailable artifact.",
+          "Cached pair-0 evidence shows first-position switched-minus-repeat CE +0.00179610 for A\u2192B and \u22120.00172792 for B\u2192A; other pairs remain unassessed."
+        ],
+        "changes": "Inspect execution failure records and the exact registered summary source without rerunning the failed job or requesting guessed artifact filenames.",
+        "rationale": "The complete exception and manifest distinguish a local implementation defect from missing or incompatible parent evidence and determine whether a narrow repair is justified.",
+        "predictions": [
+          {
+            "metric": "Failure traceback and evidence coverage",
+            "effect": "May identify a specific failing operation and exception; availability is unknown.",
+            "basis": "The existing error preview omits the exception and relevant source location."
+          },
+          {
+            "metric": "Positional switched-minus-repeat cross-entropy",
+            "effect": "No new measurement or change expected from this inspection.",
+            "basis": "This is a saved execution-record and source review, with no neural execution."
+          }
+        ],
+        "interpretation_criteria": "An identified local defect warrants one narrow revision under a new program ID. A parent-artifact incompatibility warrants correcting evidence loading using verified filenames. If failure records are unavailable or incomplete, report the precise coverage limitation; do not infer a cause or replay the failed request. Scientific outcomes remain unassessed."
+      },
+      "reason": "Resolve the execution blocker before spending on another revision or frozen diagnostic.",
+      "outcomes": "Return the complete recorded exception and traceback, actual saved request and parent identity, available artifact manifest, and a source-linked diagnosis where supported. Explicitly distinguish unavailable records from absent artifacts.",
+      "request": {
+        "question": "What caused the failed summary pilot, and does the exact registered source support a narrow local repair? Inspect the host's recorded failure details, complete traceback and actual artifact manifest before selecting any artifact. Do not guess filenames. Compare the actual parent/request with the summary loading and dispatch code. If failed-job records cannot be reviewed through this interface, state that limitation explicitly.",
+        "include_source": true,
+        "source_symbols": [
+          "run"
+        ],
+        "include_helpers": true,
+        "source_limit": 24000,
+        "reanalysis_reason": "Earlier packets supplied only a truncated failure preview and an unavailable artifact response; neither resolved the execution cause. This inspection determines whether to repair code, correct evidence loading, or leave the branch deferred."
+      }
+    },
+    "program": {
+      "id": "linear_shared_private_source_state_summary_v3",
+      "hypothesis": "A compact extraction of all saved matched pairs will reveal whether the opposing directional CE effects recur across inputs while history-free controls remain equal.",
+      "alternative": "Directional effects may vary across pairs, or missing observations may prevent comparison. This summary alone cannot establish switching trajectories or the full scientific target.",
+      "source_sha256": "e25479b1218906504016513c31e57a93ec8d9a5c41a52d5f9aee36ee81732db1",
+      "source_sections": {
+        "run": {
+          "source": "def run(request, output_dir):\n    if request.get('assay') == 'frozen_source_state_diagnostic':\n        return run_source_state_summary(request, output_dir)\n    # mode is host bookkeeping; it must not select or disable measurements.\n    assay = request.get('assay')\n    if assay not in (None, 'longitudinal_switching', 'frozen_linear_context_state_switching'):\n        raise ValueError('Unsupported assay; use longitudinal_switching for measurements during training')\n    if 'longitudinal_switching' in request and not isinstance(request['longitudinal_switching'], bool):\n        raise ValueError('longitudinal_switching must be a boolean')\n    if assay == 'frozen_linear_context_state_switching':\n        if request.get('longitudinal_switching', False):\n            raise ValueError('Frozen-only assay is incompatible with longitudinal training measurements')\n        return run_frozen_switching(request, output_dir)\n    if assay == 'longitudinal_switching' and request.get('longitudinal_switching') is False:\n        raise ValueError('assay=longitudinal_switching conflicts with longitudinal_switching=false')\n    for key, expected in (('source_observations', 8), ('destination_positions', list(range(7)))):\n        if key in request and request[key] != expected:\n            raise ValueError('Fixed longitudinal protocol mismatch: ' + key)\n    for key in ('state_decay', 'training_updates'):\n        if key in request:\n            raise ValueError(key + ' is unsupported for learned longitudinal training; recurrence is learned and steps selects updates')\n    wall_start = time.monotonic()\n    cpu_start = time.process_time()\n    os.makedirs(output_dir, exist_ok=True)\n    torch.set_num_threads(1)\n    parent_dir = request.get('parent_checkpoint', '/checkpoint')\n    parent_file = os.path.join(parent_dir, 'checkpoint.pt') if parent_dir else ''\n    has_parent = bool(parent_file and os.path.isfile(parent_file))\n    parent = None\n    if has_parent:\n        parent = torch.load(parent_file, map_location='cpu', weights_only=False)\n        if parent.get('program_id') != PROGRAM_ID:\n            raise ValueError('Parent checkpoint belongs to another program')\n        config = dict(parent['config'])\n        for key in DEFAULTS:\n            if key in request and request[key] != config[key]:\n                raise ValueError('Continuation configuration mismatch: ' + key)\n    else:\n        config = {key: request.get(key, value) for key, value in DEFAULTS.items()}\n    for name in ('width', 'prefix_slots', 'position_slots', 'block_steps', 'seed'):\n        config[name] = int(config[name])\n    for name in ('shared_lr', 'private_lr'):\n        config[name] = float(config[name])\n    if min(config['width'], config['prefix_slots'], config['position_slots'], config['block_steps']) <= 0:\n        raise ValueError('Dimensions and block_steps must be positive')\n    if max(config['width'], config['prefix_slots'], config['position_slots']) > 512:\n        raise ValueError('This pilot supports dimensions at most 512 to preserve storage')\n    if min(config['shared_lr'], config['private_lr']) < 0:\n        raise ValueError('Learning rates must be nonnegative')\n    seed = config['seed']\n    random.seed(seed)\n    np.random.seed(seed)\n    torch.manual_seed(seed)\n    model = Model(config)\n    optimizer = make_optimizer(model, config)\n    rows = request.get('provided_training_data')\n    if rows is None and parent is not None:\n        rows = parent['provided_training_data']\n    if not isinstance(rows, list) or not rows:\n        raise ValueError('Nonempty provided_training_data is required')\n    data_hash = canonical_hash(rows)\n    arms, matched = prepare_data(rows, config)\n    history = []\n    step = 0\n    if parent is not None:\n        if parent['data_hash'] != data_hash:\n            raise ValueError('Continuation data identity mismatch')\n        model.load_state_dict(parent['model'])\n        optimizer.load_state_dict(parent['optimizer'])\n        random.setstate(parent['python_rng'])\n        np.random.set_state(parent['numpy_rng'])\n        torch.set_rng_state(parent['torch_rng'])\n        step = int(parent['global_step'])\n        history = list(parent['history'])\n    initial_step = step\n    additional_steps = int(request.get('steps', 240))\n    if additional_steps < 0:\n        raise ValueError('steps must be nonnegative')\n    target_step = initial_step + additional_steps\n    budget = request.get('budget') or {}\n    cpu_limit = budget_limit(budget, ('remaining_cpu_seconds', 'cpu_seconds', 'cpu', 'remaining_cpu'))\n    wall_limit = budget_limit(budget, ('remaining_wall_seconds', 'wall_seconds', 'wall', 'remaining_wall'))\n    # Leave time for serialization. Unknown budget fields are explicitly reported.\n    def time_left():\n        cpu_ok = cpu_limit is None or time.process_time() - cpu_start < max(0., cpu_limit - max(0.5, 0.15 * cpu_limit))\n        wall_ok = wall_limit is None or time.monotonic() - wall_start < max(0., wall_limit - max(1., 0.15 * wall_limit))\n        return cpu_ok and wall_ok\n    saved_switch = parent.get('longitudinal_switching', {}) if parent is not None else {}\n    switch_enabled = request.get('longitudinal_switching',\n        True if assay == 'longitudinal_switching' else saved_switch.get('enabled', False))\n    if not isinstance(switch_enabled, bool):\n        raise ValueError('Effective longitudinal_switching must be a boolean')\n    if not switch_enabled and any(key in request for key in ('source_observations', 'destination_positions')):\n        raise ValueError('Longitudinal protocol settings require explicit enablement')\n    enablement = {\n        'requested': {key: request[key] for key in\n            ('mode', 'assay', 'longitudinal_switching', 'source_observations', 'destination_positions')\n            if key in request},\n        'effective_enabled': switch_enabled,\n        'resolution': ('explicit_boolean' if 'longitudinal_switching' in request else\n                       'explicit_assay' if assay == 'longitudinal_switching' else\n                       'parent_setting' if parent is not None else 'fresh_default_false'),\n        'mode_effect': 'none; ordinary pilot/full/extend training uses the same enablement resolution',\n        'skips': 'budget/storage safeguards retain explicit skipped status and reason'}\n    def recurrent_matrices():\n        return {'R': model.context_recurrent.weight.detach().cpu().tolist(),\n                'U': model.context_input.weight.detach().cpu().tolist()}\n    initial_recurrent_matrices = recurrent_matrices()\n    switching_history = copy.deepcopy(saved_switch.get('measurements', []))\n    switch_sequences = switching_sequences(rows) if switch_enabled else None\n    switch_storage_limit = 4 * 1024 * 1024\n    switch_bytes = len(json.dumps(switching_history, separators=(',', ':'), allow_nan=False).encode())\n    switch_attempt_cpu = 0.\n    switch_attempt_wall = 0.\n    switch_max_entry_bytes = 0\n\n    def switching_boundary(boundary):\n        nonlocal switch_bytes, switch_attempt_cpu, switch_attempt_wall, switch_max_entry_bytes\n        if not switch_enabled:\n            return\n        if any(r['global_step'] == step and r['status'] == 'completed' for r in switching_history):\n            return\n        reason = None\n        # Existing training reserve remains authoritative; also reserve the\n        # observed cost of a full assay plus serialization time before starting.\n        if not time_left():\n            reason = 'budget_reserve_reached_before_measurement'\n        elif cpu_limit is not None and cpu_limit - (time.process_time()-cpu_start) < max(0.5, 0.15*cpu_limit) + 1.5*switch_attempt_cpu:\n            reason = 'insufficient_cpu_for_observed_measurement_cost'\n        elif wall_limit is not None and wall_limit - (time.monotonic()-wall_start) < max(1., 0.15*wall_limit) + 1.5*switch_attempt_wall:\n            reason = 'insufficient_wall_for_observed_measurement_cost'\n        elif switch_bytes + max(512 * 1024, 2*switch_max_entry_bytes) > switch_storage_limit:\n            reason = 'longitudinal_raw_storage_reserve_reached'\n        if reason is not None:\n            entry = {'global_step': int(step), 'boundary': boundary, 'status': 'skipped', 'reason': reason}\n        else:\n            assay_cpu, assay_wall = time.process_time(), time.monotonic()\n            entry = longitudinal_switch_measure(model, switch_sequences, config, step, boundary, time_left)\n            switch_attempt_cpu = max(switch_attempt_cpu, time.process_time()-assay_cpu)\n            switch_attempt_wall = max(switch_attempt_wall, time.monotonic()-assay_wall)\n            encoded_size = len(json.dumps(entry, separators=(',', ':'), allow_nan=False).encode())\n            switch_max_entry_bytes = max(switch_max_entry_bytes, encoded_size)\n            if switch_bytes + encoded_size > switch_storage_limit:\n                entry = {'global_step': int(step), 'boundary': boundary, 'status': 'skipped',\n                         'reason': 'longitudinal_raw_storage_reserve_reached',\n                         'storage_omissions': ['Measured raw pairs omitted because the 4MiB longitudinal reserve would be exceeded']}\n        switching_history.append(entry)\n        switch_bytes += len(json.dumps(entry, separators=(',', ':'), allow_nan=False).encode())\n\n    if not history or history[-1]['global_step'] != step:\n        history.append(measure(model, matched, config, step))\n    switching_boundary('initialization' if parent is None else 'extension_initialization')\n    stop_reason = 'requested_steps_completed'\n    model.train()\n    while step < target_step:\n        if not time_left():\n            stop_reason = 'budget_reserve_reached'\n            break\n        context = 'A' if (step // config['block_steps']) % 2 == 0 else 'B'\n        x, cue, labels = arms[context]\n        optimizer.zero_grad(set_to_none=True)\n        logits = model(x, cue)\n        loss = torch.nn.functional.cross_entropy(logits, labels)\n        if not torch.isfinite(loss):\n            stop_reason = 'nonfinite_loss_before_update'\n            break\n        loss.backward()\n        optimizer.step()\n        step += 1\n        if step % config['block_steps'] == 0:\n            history.append(measure(model, matched, config, step))\n            switching_boundary('completed_training_block')\n    if history[-1]['global_step'] != step:\n        history.append(measure(model, matched, config, step))\n    if switch_enabled and step != initial_step and step % config['block_steps']:\n        switching_history.append({'global_step': int(step), 'boundary': 'partial_block_exit',\n                                  'status': 'skipped', 'reason': 'not_a_completed_training_block'})\n    segments = []\n    for before, after in zip(history[:-1], history[1:]):\n        start = before['global_step']\n        end = after['global_step']\n        if end <= start:\n            continue\n        first_block = start // config['block_steps']\n        last_block = (end-1) // config['block_steps']\n        active = ('A' if first_block % 2 == 0 else 'B') if first_block == last_block else None\n        signed = {c: after['contexts'][c]['loss'] - before['contexts'][c]['loss'] for c in CONTEXTS}\n        entry = {'start_step': start, 'end_step': end, 'active_context': active, 'signed_loss_change_after_minus_before': signed}\n        if active is not None:\n            inactive = 'B' if active == 'A' else 'A'\n            entry['active_loss_gain'] = -signed[active]\n            entry['inactive_loss_gain'] = -signed[inactive]\n            entry['active_minus_inactive_loss_gain'] = -signed[active] + signed[inactive]\n        segments.append(entry)\n    state = {'program_id': PROGRAM_ID, 'config': config, 'model': model.state_dict(), 'optimizer': optimizer.state_dict(), 'python_rng': random.getstate(), 'numpy_rng': np.random.get_state(), 'torch_rng': torch.get_rng_state(), 'global_step': step, 'data_cursor': {'global_step': step, 'next_context': 'A' if (step // config['block_steps']) % 2 == 0 else 'B', 'within_block': step % config['block_steps'], 'batch_policy': 'all supplied rows in active context, original order'}, 'data_hash': data_hash, 'provided_training_data': rows, 'history': history}\n    torch.save(state, os.path.join(output_dir, 'checkpoint.pt'))\n    dump_json(os.path.join(output_dir, 'training_history.json'), {'measurements': history, 'segments': segments, 'matched_auxiliary_inputs_and_labels': matched})\n    metadata = {'program_id': PROGRAM_ID, 'architecture': {'kind': 'factorized_shared_plus_three_cue_weighted_private_linear_paths', 'effective_config': config, 'hidden_activations': 'identity; no nonlinear hidden activations', 'output': 'four logits followed by softmax for prediction', 'cue_interaction': 'actual three-component cue multiplies each private path output; conditional on cue, logits are affine in encoded prefix features; jointly cue-feature interactions are bilinear', 'linearity_verification': 'not performed; architectural description is not a formal verification', 'recurrence': False, 'C_private_path': 'initialized with zero output weights and never directly trained'}, 'initialization': {'seed': seed, 'shared_and_private_input_weights': 'Xavier uniform; three private input matrices initially identical', 'all_output_weights_and_bias': 'zero', 'rng_libraries': ['Python random', 'NumPy', 'PyTorch CPU']}, 'training': {'objective': 'mean predictive cross entropy on active supplied A/B rows', 'optimizer': 'SGD', 'momentum': 0., 'weight_decay': 0., 'shared_lr': config['shared_lr'], 'private_lr': config['private_lr'], 'schedule': 'alternating A then B blocks indexed by absolute optimizer step', 'block_steps': config['block_steps'], 'initial_global_step': initial_step, 'requested_additional_steps': additional_steps, 'completed_additional_steps': step-initial_step, 'final_global_step': step, 'batch_policy': 'full active-context batch', 'gradient_clipping': None, 'data_shuffling': False}, 'input_representation': {'prefix': 'last prefix_slots symbols, right-aligned lag-position one-hot; longer prefixes truncated', 'position': 'one-hot with overflow clipped into last position slot', 'constant_feature': True, 'cue': 'supplied actual vector; named-context fallback only if cue absent', 'contexts': CONTEXTS}, 'data_identity': {'sha256': data_hash, 'source': 'request.provided_training_data', 'row_count': len(rows), 'auxiliary_transfer_labels': 'deduplicated supplied A labels only, including distinct contradictory labels; not hidden evaluation labels'}, 'dependencies': {'python': platform.python_version(), 'numpy': np.__version__, 'torch': torch.__version__}, 'continuation': {'loaded_parent': has_parent, 'parent_global_step': initial_step if has_parent else None, 'saved': ['model', 'optimizer', 'Python RNG', 'NumPy RNG', 'Torch RNG', 'absolute step and block cursor', 'training data', 'measurement history'], 'exact_continuation_equivalence': 'unverified; independent uninterrupted-versus-resumed parity test required', 'next_context': state['data_cursor']['next_context']}, 'budget': {'received': budget, 'recognized_cpu_seconds': cpu_limit, 'recognized_wall_seconds': wall_limit, 'elapsed_cpu_seconds_before_final_reports': time.process_time()-cpu_start, 'elapsed_wall_seconds_before_final_reports': time.monotonic()-wall_start, 'stop_reason': stop_reason}, 'storage_omissions': [], 'unassessed': ['host-owned generalization until host evaluation', 'transient switching cost versus repeated-context control', 'sequential hidden-state switching behavior; this model has no hidden state', 'distinct underlying representations', 'independent seed reproducibility', 'untouched confirmation', 'formal linearity', 'checkpoint continuation parity'], 'research_log': {'previous_empirical_observations': 'Fresh cohort; no saved experiments or trained checkpoints supplied.', 'saved_evidence_ids': [], 'proposed_change': 'Initial slow shared and faster cue-private linear predictor with alternating A/B full-batch updates.', 'rationale': 'Separate a route for common transfer from routes for context-specific learning in a cheap pilot.', 'predicted_effects': 'Private-path learning is expected to make active-context loss gains exceed inactive-context gains, while shared learning decreases C and NoContext loss. Mixed is measured without a prescribed ordering.', 'prospective_interpretation': 'Similar A/B gains suggest shared learning dominates; active-specific gains with absent transfer support only specificity; increased inactive loss indicates interference. All training-set findings require host development evaluation and independent replication. No switching conclusion follows.', 'experiment_assessments': []}}\n    switching_record = {\n        'enabled': switch_enabled, 'enablement': enablement,\n        'effective_assay_settings': {\n            'timing': 'initialization and every completed alternating A/B training block',\n            'block_steps': config['block_steps'], 'initial_global_step': initial_step,\n            'target_global_step': target_step, 'final_global_step': step,\n            'source_observations': 8, 'source_positions': [0, 1, 2, 3, 4, 5, 6, 0],\n            'destination_positions': list(range(7)), 'sequences_per_direction': 4,\n            'comparisons': ['A->B versus B->B', 'B->A versus A->A'],\n            'primary_arm': 'carried',\n            'controls': {'reset': 'zero state immediately before first destination update in both arms',\n                         'no_carried_state': 'one learned context update from zero for each destination observation'},\n            'recurrence': 's = R*s_previous + U*actual_cue before prediction; identity activation',\n            'state_isolation': 'independent zero initial state per sequence, direction, control and arm',\n            'matching': 'same destination occurrence index, prefix, position, actual cue and label',\n            'freeze_policy': 'no_grad; parameters frozen; before/after parameter hashes equal; RNG restored',\n            'boundary_losses': ['A', 'B', 'C', 'NoContext', 'Mixed'],\n            'boundary_loss_scope': 'matched supplied A examples; actual Mixed cue; no probe-context training',\n            'raw_evidence': 'per-sequence positional CE, probabilities, states and matched inputs in measurements',\n            'raw_storage_reserve_bytes': switch_storage_limit},\n        'effective_recurrent_matrices': {\n            'initial_global_step': initial_step, 'final_global_step': step,\n            'initial': initial_recurrent_matrices, 'final': recurrent_matrices()},\n        'measurements': switching_history,\n        'completed_measurement_boundaries': [r['global_step'] for r in switching_history if r['status'] == 'completed'],\n        'skipped_measurements': [{k: v for k, v in r.items() if k != 'raw_pairs' and k != 'directional_positional_ce'}\n                                 for r in switching_history if r['status'] == 'skipped']}\n    # Store raw evidence both with continuation state and in a directly readable\n    # artifact. The dedicated raw-data reserve is 4MiB before duplication.\n    state['longitudinal_switching'] = switching_record\n    torch.save(state, os.path.join(output_dir, 'checkpoint.pt'))\n    dump_json(os.path.join(output_dir, 'longitudinal_switching.json'), switching_record)\n    omissions = [text for r in switching_history for text in r.get('storage_omissions', [])]\n    metadata['storage_omissions'].extend(omissions)\n    metadata['artifacts'] = ['checkpoint.pt', 'RESEARCH_METADATA.json', 'training_history.json',\n                             'longitudinal_switching.json', 'report.json']\n    metadata['prediction_artifacts'] = ['checkpoint.pt']\n    metadata['longitudinal_switching'] = {\n        'enabled': switch_enabled, 'measurement_only': True,\n        'scope': 'training-derived supplied labeled sequences; not host evaluation or held-out evidence',\n        'timing': 'initialization and every completed training block; partial-block exits explicitly skipped',\n        'state_policy': 'independent zero trace for every arm; s=0.5*s_previous+0.5*actual_cue before prediction',\n        'source_observations': 8, 'source_order': 'positions 0..6 then position 0',\n        'destination_positions': list(range(7)), 'sequences_per_direction': 4,\n        'comparisons': ['A->B versus B->B', 'B->A versus A->A'],\n        'controls': ['carried', 'destination reset before first destination update', 'no_carried_state'],\n        'matching': 'identical destination occurrence index, prefix, position, cue and label in paired arms',\n        'freeze_policy': 'no_grad, requires_grad disabled, parameter hashes asserted equal; training mode restored',\n        'rng_policy': 'Python, NumPy and Torch CPU states restored in finally',\n        'ordinary_prediction': 'unchanged stateless predictor; trace used only in auxiliary measurements',\n        'raw_storage_reserve_bytes': switch_storage_limit,\n        'completed_measurement_boundaries': switching_record['completed_measurement_boundaries'],\n        'skipped_measurements': switching_record['skipped_measurements'],\n        'raw_artifact': 'longitudinal_switching.json',\n        'interpretation': 'Signed CE differences may be positive, negative or null; contraction of state is not evidence of positive CE cost or learned switching'}\n    metadata['continuation']['saved'].append('longitudinal switching setting, raw measurements and boundary status')\n    if switch_enabled:\n        metadata['unassessed'] = [s for s in metadata['unassessed']\n            if s != 'transient switching cost versus repeated-context control']\n        metadata['unassessed'].append('learned switching; the auxiliary trace is imposed and ordinary predict is stateless')\n        metadata['research_log'] = {\n            'previous_empirical_observations': 'Saved endpoint review found tiny, nearly opposite directional CE differences; consistently positive declining costs were not observed. Reset/stateless controls were null. Earlier supplied-example trajectories showed selective learning and transfer.',\n            'saved_evidence_ids': ['4269d26b8cc118e80b0c9ae0560dc9c50b65aa86dc1ee5cf2322320256f97752',\n                                   '37b0e3462f7816c54dcd7349ed3db70e3207aaa95ec1816a18afcee74ded8696'],\n            'proposed_change': 'Optional longitudinal frozen cue-trace measurements only; architecture, training defaults and prediction semantics unchanged.',\n            'rationale': 'Observe whether endpoint mechanism effects change across A/B learning without inferring a trajectory from the endpoint.',\n            'predicted_effects': 'Reset/stateless paired CE differences should be exactly zero. Carried directional CE effects may change during training; no positive-cost magnitude or Mixed ordering is prescribed.',\n            'prospective_interpretation': 'Positive early directional excess that contracts would motivate replication of this imposed mechanism. Null, negative or direction-dependent effects constrain it. Control discrepancies invalidate matching. Active/inactive gains and C/NoContext/Mixed losses remain separate training-derived observations; full target remains unassessed.',\n            'experiment_assessments': []}\n    dump_json(os.path.join(output_dir, 'RESEARCH_METADATA.json'), metadata)\n    report = {'program_id': PROGRAM_ID, 'longitudinal_switching': {\n        'enabled': switch_enabled, 'artifact': 'longitudinal_switching.json',\n        'scope': 'training-derived diagnostic, not held-out evidence',\n        'completed_measurement_boundaries': switching_record['completed_measurement_boundaries'],\n        'skipped_measurements': switching_record['skipped_measurements'],\n        'storage_omissions': omissions}, 'prediction_artifacts': ['checkpoint.pt'], 'checkpoint': 'checkpoint.pt', 'completed_optimizer_updates_this_run': step-initial_step, 'global_optimizer_updates': step, 'stop_reason': stop_reason, 'measurement_scope': 'auxiliary supplied-example diagnostics; not host evaluation', 'initial_losses': {c: history[0]['contexts'][c]['loss'] for c in CONTEXTS}, 'final_losses': {c: history[-1]['contexts'][c]['loss'] for c in CONTEXTS}, 'signed_loss_changes_final_minus_initial': {c: history[-1]['contexts'][c]['loss']-history[0]['contexts'][c]['loss'] for c in CONTEXTS}, 'segments': segments, 'final_legacy_four_context_mean_loss': history[-1]['legacy_four_context_mean_loss'], 'final_five_context_mean_loss': history[-1]['five_context_mean_loss'], 'final_accuracy_secondary': {c: history[-1]['contexts'][c]['accuracy'] for c in CONTEXTS}, 'unassessed': metadata['unassessed'], 'claims': ['Actual Mixed cue is evaluated through the model.', 'C, NoContext and Mixed are never used as training contexts.', 'No claim of full scientific target attainment or formal linearity verification.'], 'artifacts': ['checkpoint.pt', 'RESEARCH_METADATA.json', 'training_history.json', 'report.json']}\n    dump_json(os.path.join(output_dir, 'report.json'), report)\n    return report",
+          "complete": true,
+          "first_line": 1082,
+          "last_line": 1357
+        },
+        "Model": {
+          "source": "class Model(nn.Module):\n    def __init__(self, config):\n        super().__init__()\n        self.config = dict(config)\n        d = 4 * config['prefix_slots'] + config['position_slots'] + 1\n        w = config['width']\n        self.shared_in = nn.Linear(d, w, bias=False)\n        self.shared_out = nn.Linear(w, 4, bias=True)\n        self.private_in = nn.ModuleList([nn.Linear(d, w, bias=False) for _ in range(3)])\n        self.private_out = nn.ModuleList([nn.Linear(w, 4, bias=False) for _ in range(3)])\n        nn.init.xavier_uniform_(self.shared_in.weight)\n        nn.init.zeros_(self.shared_out.weight)\n        nn.init.zeros_(self.shared_out.bias)\n        # Identical initial private features preserve the original comparison.\n        nn.init.xavier_uniform_(self.private_in[0].weight)\n        for k in (1, 2):\n            self.private_in[k].weight.data.copy_(self.private_in[0].weight.data)\n        for layer in self.private_out:\n            nn.init.zeros_(layer.weight)\n        self.context_recurrent = nn.Linear(3, 3, bias=False)\n        self.context_input = nn.Linear(3, 3, bias=False)\n        with torch.no_grad():\n            self.context_recurrent.weight.copy_(0.5 * torch.eye(3))\n            self.context_input.weight.copy_(0.5 * torch.eye(3))\n        if 'context_recurrence_norm_cap' not in self.config:\n            raise ValueError('Checkpoint/config lacks explicit context_recurrence_norm_cap; legacy migration is unsupported')\n        cap = self.config['context_recurrence_norm_cap']\n        if cap is not None:\n            if isinstance(cap, bool) or not isinstance(cap, (int, float)) or not math.isfinite(cap) or cap < 0:\n                raise ValueError('context_recurrence_norm_cap must be a finite nonnegative number or explicit null')\n            self.config['context_recurrence_norm_cap'] = float(cap)\n        self.project_context_recurrence()\n\n    @torch.no_grad()\n    def context_recurrence_spectral_norm(self):\n        weight = self.context_recurrent.weight.detach().double()\n        if not torch.isfinite(weight).all():\n            raise ValueError('Nonfinite previous-context-state operator R')\n        return float(torch.linalg.svdvals(weight)[0])\n\n    @torch.no_grad()\n    def project_context_recurrence(self):\n        cap = self.config['context_recurrence_norm_cap']\n        if cap is None:\n            return\n        weight = self.context_recurrent.weight\n        for _ in range(3):\n            norm = self.context_recurrence_spectral_norm()\n            if norm <= cap:\n                return\n            # Inward margin prevents a float32 rounding overshoot of the cap.\n            weight.mul_((cap / norm) * (1.0 - 8.0 * torch.finfo(weight.dtype).eps))\n        if self.context_recurrence_spectral_norm() > cap:\n            raise ValueError('Failed to project previous-context-state operator within cap')\n\n    def load_state_dict(self, state_dict, strict=True, **kwargs):\n        result = super().load_state_dict(state_dict, strict=strict, **kwargs)\n        cap = self.config['context_recurrence_norm_cap']\n        norm = self.context_recurrence_spectral_norm()\n        if cap is not None and norm > cap:\n            raise ValueError('Saved R exceeds saved context_recurrence_norm_cap; refusing silent checkpoint modification')\n        return result\n\n    def context_step(self, state, actual_cue):\n        return self.context_recurrent(state) + self.context_input(actual_cue)\n\n    def context_for_inputs(self, x, cue):\n        # Each supplied row belongs to a constant-context sequence. Reconstruct\n        # its context history from its encoded position, without carrying state\n        # between unrelated rows, optimizer updates, batches or predict calls.\n        offset = 4 * self.config['prefix_slots']\n        lengths = x[:, offset:offset+self.config['position_slots']].argmax(1) + 1\n        state = torch.zeros_like(cue)\n        for t in range(int(lengths.max().item()) if len(lengths) else 0):\n            candidate = self.context_step(state, cue)\n            mask = (lengths > t).to(cue.dtype).unsqueeze(1)\n            state = mask * candidate + (1.0-mask) * state\n        return state\n\n    def forward(self, x, cue, representations=False, context_is_state=False):\n        if not context_is_state:\n            cue = self.context_for_inputs(x, cue)\n        shared = self.shared_in(x)\n        private = [layer(x) for layer in self.private_in]\n        logits = self.shared_out(shared)\n        for k in range(3):\n            logits = logits + cue[:, k:k+1] * self.private_out[k](private[k])\n        if representations:\n            expressed = shared\n            for k in range(3):\n                expressed = expressed + cue[:, k:k+1] * private[k]\n            return logits, shared, expressed\n        return logits",
+          "complete": true,
+          "first_line": 151,
+          "last_line": 243
+        },
+        "make_optimizer": {
+          "source": "def make_optimizer(model, config):\n    shared = list(model.shared_in.parameters()) + list(model.shared_out.parameters())\n    private = list(model.private_in.parameters()) + list(model.private_out.parameters())\n    private += list(model.context_recurrent.parameters()) + list(model.context_input.parameters())\n    return ContextProjectedSGD([{'params': shared, 'lr': config['shared_lr']}, {'params': private, 'lr': config['private_lr']}], model=model, momentum=0., weight_decay=0.)",
+          "complete": true,
+          "first_line": 276,
+          "last_line": 280
+        },
+        "canonical_hash": {
+          "source": "def canonical_hash(value):\n    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()",
+          "complete": true,
+          "first_line": 147,
+          "last_line": 148
+        },
+        "prepare_data": {
+          "source": "def prepare_data(rows, config):\n    arms = {}\n    for name in ('A', 'B'):\n        selected = [row for row in rows if row['input'].get('context') == name]\n        if not selected:\n            raise ValueError('provided_training_data must contain both A and B')\n        x, cue = encode([row['input'] for row in selected], config)\n        y = torch.tensor([int(row['label']) for row in selected], dtype=torch.long)\n        arms[name] = (x, cue, y)\n    # Auxiliary transfer labels come exclusively from supplied A training rows.\n    # These are not the hidden host probes and are never trained under C,\n    # NoContext, or Mixed.\n    matched = []\n    seen = set()\n    for row in rows:\n        if row['input'].get('context') != 'A':\n            continue\n        inp = row['input']\n        identity = (tuple(inp['prefix']), int(inp['position']), int(row['label']))\n        if identity in seen:\n            continue\n        seen.add(identity)\n        matched.append({'input': {'prefix': list(inp['prefix']), 'position': int(inp['position'])}, 'label': int(row['label'])})\n    return arms, matched",
+          "complete": true,
+          "first_line": 283,
+          "last_line": 306
+        },
+        "budget_limit": {
+          "source": "def budget_limit(budget, names):\n    values = []\n    for name in names:\n        value = budget.get(name)\n        if isinstance(value, (float, int)) and value > 0:\n            values.append(float(value))\n    return min(values) if values else None",
+          "complete": true,
+          "first_line": 421,
+          "last_line": 427
+        },
+        "ContextProjectedSGD": {
+          "source": "class ContextProjectedSGD(torch.optim.SGD):\n    # Same SGD update and parameter groups; only R is projected afterwards.\n    def __init__(self, params, model, **kwargs):\n        super().__init__(params, **kwargs)\n        self.context_model = model\n\n    def step(self, closure=None):\n        result = super().step(closure)\n        self.context_model.project_context_recurrence()\n        return result",
+          "complete": true,
+          "first_line": 18,
+          "last_line": 27
+        }
+      },
+      "source_bundle_complete": false,
+      "source_complete": false,
+      "omitted_symbols": [
+        "dump_json",
+        "run_source_state_summary",
+        "run_frozen_switching",
+        "switching_sequences",
+        "longitudinal_switch_measure",
+        "measure",
+        "encode"
+      ],
+      "source_index": [
+        {
+          "name": "ContextProjectedSGD",
+          "characters": 398,
+          "first_line": 18,
+          "last_line": 27
+        },
+        {
+          "name": "dump_json",
+          "characters": 10833,
+          "first_line": 30,
+          "last_line": 144
+        },
+        {
+          "name": "canonical_hash",
+          "characters": 131,
+          "first_line": 147,
+          "last_line": 148
+        },
+        {
+          "name": "Model",
+          "characters": 4747,
+          "first_line": 151,
+          "last_line": 243
+        },
+        {
+          "name": "encode",
+          "characters": 1285,
+          "first_line": 246,
+          "last_line": 273
+        },
+        {
+          "name": "make_optimizer",
+          "characters": 480,
+          "first_line": 276,
+          "last_line": 280
+        },
+        {
+          "name": "prepare_data",
+          "characters": 1089,
+          "first_line": 283,
+          "last_line": 306
+        },
+        {
+          "name": "measure",
+          "characters": 1406,
+          "first_line": 310,
+          "last_line": 326
+        },
+        {
+          "name": "cue_state_step",
+          "characters": 155,
+          "first_line": 329,
+          "last_line": 331
+        },
+        {
+          "name": "parameter_hash",
+          "characters": 377,
+          "first_line": 334,
+          "last_line": 342
+        },
+        {
+          "name": "switching_sequences",
+          "characters": 1330,
+          "first_line": 345,
+          "last_line": 367
+        },
+        {
+          "name": "frozen_switch_arm",
+          "characters": 2917,
+          "first_line": 371,
+          "last_line": 418
+        },
+        {
+          "name": "budget_limit",
+          "characters": 245,
+          "first_line": 421,
+          "last_line": 427
+        },
+        {
+          "name": "source_state_pair",
+          "characters": 5259,
+          "first_line": 431,
+          "last_line": 512
+        },
+        {
+          "name": "run_frozen_switching",
+          "characters": 11566,
+          "first_line": 515,
+          "last_line": 665
+        },
+        {
+          "name": "longitudinal_switch_measure",
+          "characters": 4003,
+          "first_line": 669,
+          "last_line": 735
+        },
+        {
+          "name": "summarize_source_states",
+          "characters": 4645,
+          "first_line": 738,
+          "last_line": 821
+        },
+        {
+          "name": "run_source_state_diagnostic",
+          "characters": 11357,
+          "first_line": 824,
+          "last_line": 975
+        },
+        {
+          "name": "run_source_state_summary",
+          "characters": 6242,
+          "first_line": 978,
+          "last_line": 1079
+        },
+        {
+          "name": "run",
+          "characters": 24884,
+          "first_line": 1082,
+          "last_line": 1357
+        },
+        {
+          "name": "predict",
+          "characters": 1238,
+          "first_line": 1360,
+          "last_line": 1389
+        }
+      ],
+      "coverage": "Complete returned lexical bindings only. Latest top-level definitions and direct name aliases are followed; conditional assignments, dynamic rebinding and other globals remain unverified."
+    },
+    "saved_artifact_untrusted": {
+      "kind": "source_review",
+      "sha256": "e25479b1218906504016513c31e57a93ec8d9a5c41a52d5f9aee36ee81732db1",
+      "complete": false
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 360,
+          "status": null,
+          "results": [
+            {
+              "status": "invalid_plan",
+              "error": "Invalid evidence page"
+            },
+            {
+              "status": "invalid_plan",
+              "error": "Invalid evidence page"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 361,
+          "status": null,
+          "results": [
+            {
+              "status": "invalid_plan",
+              "error": "Patch anchor must be unique in the exact current source"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 362,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": "linear_shared_private_source_state_summary_v3",
+              "source_sha256": "7d54ed78607dff3070a53e31d472f862e1428754ba609981a32581b4d7b5b9d3",
+              "audit": "Four bounded edits use distinct anchors from the supplied source. Summary extraction reads the actual pairs/destinations/controls/arms/intervention/source/positions structure. It retains positional CE levels, both signed difference conventions and input/label/index matching for every control and intervention; absent observations are explicit. Saved evidence is preferred, with byte-preserved parent artifacts and source SHA-256. Otherwise the original frozen diagnostic executes without optimizer updates. Training functions and predict remain unchanged apart from the required program identifier. Existing metadata and storage omissions are retained. Source inspected manually; no execution, anchor-count tooling or runtime validation performed.",
+              "deferred_work": [
+                "Execute the bounded summary revision against the completed prospective parent and inspect all pair results.",
+                "Independent replication, longitudinal switching, selective learning, retention, transfer and representation assessments remain outside this summary-only revision."
+              ],
+              "backlog_saved": true
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 363,
+          "status": null,
+          "results": [
+            {
+              "job_id": "open-e9ee498c2c5b1253abb184dc052f5a7b",
+              "program": "linear_shared_private_source_state_summary_v3",
+              "mode": "pilot",
+              "passed": false,
+              "CPU_seconds": 2.543345538,
+              "status": "development_only",
+              "artifact_manifest_sha256": "ce610d4fb0d1cd3eae78e30b10780e99978aaa6949b6810e04ba35c2562da189",
+              "untrusted_error_preview": "')\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/program/experiment.p"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 364,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": null,
+              "source_sha256": null,
+              "audit": null,
+              "deferred_work": null,
+              "backlog_saved": null
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 365,
+          "status": null,
+          "results": [
+            {
+              "status": "invalid_plan",
+              "error": "Unavailable artifact"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 74,
+      "total_rounds": 80,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "What caused the failed summary pilot, and does the exact registered source support a narrow local repair? Inspect the host's recorded failure details, complete traceback and actual artifact manifest before selecting any artifact. Do not guess filenames. Compare the actual parent/request with the summary loading and dispatch code. If failed-job records cannot be reviewed through this interface, state that limitation explicitly.",
+      "decision_it_informs": "Resolve the execution blocker before spending on another revision or frozen diagnostic.",
+      "reanalysis_reason": "Earlier packets supplied only a truncated failure preview and an unavailable artifact response; neither resolved the execution cause. This inspection determines whether to repair code, correct evidence loading, or leave the branch deferred.",
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-e9ee498c2c5b1253abb184dc052f5a7b",
+        "program": "linear_shared_private_source_state_summary_v3",
+        "mode": "pilot",
+        "parent": "open-41c6e47626acd521cd90a9e95f243030",
+        "status": "failed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"linear_shared_private_source_state_summary_v3\", \"parent\": \"open-41c6e47626acd521cd90a9e95f243030\", \"cpu_seconds\": 30, \"wall_seconds\": 60, \"research_log\": {\"prior_observations\": [\"Completed parent open-41c6e47626acd521cd90a9e95f243030 saved source_state_diagnostic.json.\", \"Saved pair-0 reviews report first-position switched-minus-repeat CE of +0.00179610 for A\\u2192B and \\u22120.00172792 for B\\u2192A.\", \"Round-359 reviews exposed only descriptors for pairs 1\\u20133; their measurements remain unavailable.\", \"Round 362 registered the compact summary revision; runtime validity and extraction completeness remain unverified.\"], \"changes\": \"Execute the existing summary revision against the completed parent, preferring saved diagnostic evidence and performing no training.\", \"rationale\": \"A compact extraction is the cheapest available way to distinguish recurring directional history effects from input-dependent effects without repeating ineffective evidence reviews or training another model.\", \"predictions\": [{\"metric\": \"Positional switched-minus-repeat cross-entropy\", \"effect\": \"The working hypothesis predicts opposing early directional signs across additional matched pairs.\", \"basis\": \"Pair 0 shows an A\\u2192B penalty and B\\u2192A benefit; generalization across pairs is untested.\"}, {\"metric\": \"Reset, no-carried-state and paired-midpoint source-arm CE differences\", \"effect\": \"Matched history-free controls should have equal source-arm losses.\", \"basis\": \"Removing source-state differences should eliminate source-history effects when destination inputs, labels and parameters match.\"}, {\"metric\": \"Summary coverage and provenance\", \"effect\": \"Extraction should expose positional CE levels, signed differences and matching checks for all saved pairs without optimizer updates.\", \"basis\": \"The revision was designed to summarize the existing saved artifact; static inspection does not establish runtime success.\"}], \"interpretation_criteria\": \"Recurring opposing signs support directional source-history effects at this checkpoint. Positive early excess in both directions followed by decline motivates prospective longitudinal switching measurements. Variation across pairs motivates testing input dependence. Unequal matched history-free controls require assay repair. Missing values or runtime failure leave the affected comparisons inconclusive. None of these outcomes establishes selective learning, retention, transfer, independent replication or distinct underlying representations.\"}, \"reason\": \"Execute the ready summary revision to resolve the cross-pair evidence gap with one bounded diagnostic.\", \"outcomes\": \"Preserve the compact summary, original evidence and provenance. Use complete positional losses and controls to choose between input-dependent recurrence exploration, longitudinal switching measurement or assay repair.\", \"request\": {\"assay\": \"source_state_diagnostic\", \"seed\": 0, \"training_steps\": 0, \"prefer_saved_evidence\": true, \"artifact\": \"source_state_diagnostic.json\", \"question\": \"Across every saved matched pair, do opposing directional switched-minus-repeat CE effects recur, and are matched history-free controls equal?\", \"notes\": \"Prefer the parent's saved diagnostic without training. Report positional switched/repeated CE, both signed difference conventions, destination input/label/index matching, and reset/no-carried-state/paired-midpoint source-arm differences. Mark missing observations explicitly. Preserve parent artifacts and metadata; record effective settings and any fallback execution. This is a frozen-checkpoint diagnostic, not an independent training replicate or confirmation.\"}}",
+      "request_complete": true,
+      "artifact_count": 3,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "STDERR.log",
+          "sha256": "b47dbe6cd6b9c7ec8619135d3fa38488161f770a6606c18e831ef1d327c681de",
+          "bytes": 694
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
