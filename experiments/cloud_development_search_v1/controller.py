@@ -538,7 +538,8 @@ def quarantine_saved_role(root,definition,store,label):
 
 
 def call_role(root, definition, store, runtime, auth_path, round_number, role, context, deadline,label_override=None):
-    label = label_override or "round-%02d-%s" % (round_number, role)
+    original_label = "round-%02d-%s" % (round_number, role)
+    label = label_override or definition.get('role_setup_recovery_labels',{}).get(original_label,original_label)
     if not re.fullmatch(r"round-%02d-[A-Za-z0-9_-]{1,100}"%round_number,label):
         raise ValueError("Invalid registered role phase label")
     if label in definition.get('recovered_role_slots',{}):
@@ -625,6 +626,8 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     host_cpu=time.process_time()-host_start+children_end.ru_utime+children_end.ru_stime-children_start.ru_utime-children_start.ru_stime
     if result.get("CPU_seconds") is not None and result.get("relay_CPU_seconds") is not None:
         store.reconcile_cpu(cpu_id,host_cpu+result["CPU_seconds"]+result["relay_CPU_seconds"])
+    from .closed_role_setup import finish_closed
+    finish_closed(root,store,root/'calls'/(label+'-exec'),result,label,call_id,cpu_id)
     if (result.get('startup_rejected') is True and result.get('process',{}).get('no_model_started') is True
         and result.get('effective_configuration_verified') is True and result.get('resources_removed') is True
         and result.get('CPU_seconds') is not None and result.get('relay_CPU_seconds') is not None
