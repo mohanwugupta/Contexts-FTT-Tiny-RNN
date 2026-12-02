@@ -1,0 +1,285 @@
+{
+  "program_id": "linear_shared_private_selective_loss_v2",
+  "assay": "selective_learning",
+  "effective_config": {
+    "width": 32,
+    "prefix_slots": 8,
+    "position_slots": 32,
+    "shared_lr": 0.01,
+    "private_lr": 0.05,
+    "block_steps": 16,
+    "seed": 41701,
+    "context_recurrence_norm_cap": 0.9
+  },
+  "architecture": {
+    "kind": "shared plus three cue-weighted factorized private linear paths",
+    "feature_dimension": 65,
+    "width_per_path": 32,
+    "context_state_dimension": 3,
+    "hidden_activations": "identity",
+    "output_dimension": 4,
+    "output": "logits during CE training; softmax during prediction",
+    "biases": "shared output only",
+    "context_recurrence": "s_next = state @ R.T + actual_cue @ U.T; no bias",
+    "state_policy": "independent zero state per row; encoded clipped position+1 same-cue updates; differentiate through all updates; no persistent inference state",
+    "cue_interaction": "context-state components multiply private-path outputs; jointly cue-feature interactions are bilinear",
+    "R_norm_cap": 0.9,
+    "projection": "only R; float64 spectral norm and radial rescaling with inward floating-point margin after initialization and every SGD step",
+    "formal_linearity_verification": "unperformed"
+  },
+  "initialization": {
+    "seed": 41701,
+    "rng_libraries": [
+      "Python random",
+      "NumPy",
+      "Torch CPU"
+    ],
+    "input_matrices": "Xavier uniform; three private input matrices initially identical",
+    "output_weights_and_shared_bias": "zero",
+    "R_before_projection": "0.5*I_3",
+    "U": "0.5*I_3",
+    "initial_parameter_sha256": "30573c6e2eab8889cf1fa1a243ea90e46b4741fafdeda7b1bda0243eadb6d8a8",
+    "arm_matching": "deep copies of one initialized model, optimizer and RNG state"
+  },
+  "training": {
+    "objective": "mean predictive cross entropy",
+    "training_contexts": [
+      "A",
+      "B"
+    ],
+    "optimizer": "ContextProjectedSGD",
+    "momentum": 0.0,
+    "weight_decay": 0.0,
+    "shared_lr": 0.01,
+    "private_and_recurrence_lr": 0.05,
+    "gradient_clipping": null,
+    "data_shuffling": false,
+    "batch_policy": "all supplied active-context rows in supplied order",
+    "arm_orders": {
+      "A_then_B": [
+        "A",
+        "B"
+      ],
+      "B_then_A": [
+        "B",
+        "A"
+      ]
+    },
+    "updates_per_block": 16,
+    "requested_updates_per_arm": 32,
+    "completed_updates_per_arm": {
+      "A_then_B": 32,
+      "B_then_A": 32
+    },
+    "schedule": "two blocks per arm; alternate arms after each optimizer update",
+    "block_steps_config_note": "retained configuration field; selective schedule uses updates_per_block"
+  },
+  "input_representation": {
+    "prefix": "last prefix_slots symbols, right-aligned four-way one-hot per lag",
+    "position": "one-hot clipped to position_slots-1",
+    "constant_feature": true,
+    "contexts": {
+      "A": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "B": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "C": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "NoContext": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "Mixed": [
+        0.5,
+        0.5,
+        0.0
+      ]
+    },
+    "cue_policy": "actual cue processed by learned recurrence; Mixed evaluated directly; NoContext uses zero cue"
+  },
+  "measurement": {
+    "primary_metric": "predictive cross entropy",
+    "timing": "initialization, after each block, and after partial progress on exit",
+    "fixed_inputs": "deduplicated supplied A prefix/position/label triples; distinct contradictory labels retained",
+    "matched_example_count": 28,
+    "contexts": [
+      "A",
+      "B",
+      "C",
+      "NoContext",
+      "Mixed"
+    ],
+    "probe_context_training": false,
+    "scope": "counterfactual supplied-content measurements; not host evaluation probes",
+    "signed_changes": "after minus before; negative means improved loss",
+    "legacy_four_context_scores": "A/B/C/NoContext mean retained separately from five-context mean"
+  },
+  "data_identity": {
+    "sha256": "64b38cc556d7b9492c1e1e0d33f5dd06e9112f73e843fed195a5aa17e3093d9c",
+    "source": "request.provided_training_data",
+    "row_count": 56,
+    "complete_rows": "saved in both arm checkpoints",
+    "fixed_measurement_rows": "training_history.json"
+  },
+  "dependencies": {
+    "python": "3.12.16",
+    "numpy": "2.2.6",
+    "torch": "2.8.0+cpu"
+  },
+  "continuation": {
+    "fresh_initialization": true,
+    "saved_per_arm": [
+      "model",
+      "optimizer",
+      "Python RNG",
+      "NumPy RNG",
+      "Torch RNG",
+      "data cursor",
+      "training rows",
+      "history",
+      "initial RNG",
+      "initial optimizer"
+    ],
+    "automatic_selective_continuation": "unsupported",
+    "exact_continuation_parity": "unverified"
+  },
+  "storage_omissions": [],
+  "unavailable_fields": [
+    "independent runtime and continuation-parity validation"
+  ],
+  "research_log": {
+    "previous_empirical_observations": "Supplied development history contains failed patch validations; no numerical result for this completed assay is supplied.",
+    "saved_evidence_ids": [],
+    "proposed_change": "Complete persistence for the existing matched-initialization two-order selective-loss assay.",
+    "rationale": "Measure active/inactive loss changes and retention with matched initialization before further neural dispatch.",
+    "predicted_effects": "Active-context CE gains may exceed inactive-context gains; C/NoContext loss may decrease; Mixed has no prescribed ordering.",
+    "prospective_interpretation": "Similar A/B gains suggest shared learning; increased inactive loss indicates interference; retained earlier gains support supplied-content retention only. Missing or partial measurements remain inconclusive.",
+    "experiment_assessments": []
+  },
+  "prediction_arm": "A_then_B",
+  "prediction_artifacts": [
+    "checkpoint.pt"
+  ],
+  "prediction_semantics": "predict loads checkpoint.pt, a duplicate of the declared selected arm final checkpoint; independent zero state per input",
+  "arm_checkpoint_files": {
+    "A_then_B": "checkpoint_A_then_B.pt",
+    "B_then_A": "checkpoint_B_then_A.pt"
+  },
+  "artifacts": [
+    "checkpoint.pt",
+    "checkpoint_A_then_B.pt",
+    "checkpoint_B_then_A.pt",
+    "training_history.json",
+    "RESEARCH_METADATA.json",
+    "report.json"
+  ],
+  "unassessed": [
+    "held-out transfer",
+    "switching costs",
+    "distinct underlying representations",
+    "independent seed reproducibility",
+    "formal linearity",
+    "checkpoint continuation parity",
+    "full owner target"
+  ],
+  "budget": {
+    "received": {
+      "cpu_seconds": 60,
+      "remaining_cpu_seconds": 55.849455,
+      "wall_seconds": 90,
+      "remaining_wall_seconds": 85.84273171500536
+    },
+    "recognized_cpu_seconds": 55.849455,
+    "recognized_wall_seconds": 85.84273171500536,
+    "elapsed_cpu_seconds_before_final_reports": 1.2395186820000004,
+    "elapsed_wall_seconds_before_final_reports": 1.406938275002176,
+    "training_reserve": "25 percent, at least one CPU and two wall seconds",
+    "stop_reason": "requested_blocks_completed"
+  },
+  "effective_recurrent_matrices_by_arm": {
+    "A_then_B": {
+      "R": [
+        [
+          0.5357983112335205,
+          0.06387007981538773,
+          0.0
+        ],
+        [
+          0.004556594882160425,
+          0.5297326445579529,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.5
+        ]
+      ],
+      "U": [
+        [
+          0.5345218777656555,
+          0.07876463234424591,
+          0.0
+        ],
+        [
+          0.0,
+          0.536556601524353,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.5
+        ]
+      ],
+      "R_spectral_norm": 0.567937767251618
+    },
+    "B_then_A": {
+      "R": [
+        [
+          0.5297326445579529,
+          0.0045565953478217125,
+          0.0
+        ],
+        [
+          0.06387007981538773,
+          0.5357983112335205,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.5
+        ]
+      ],
+      "U": [
+        [
+          0.536556601524353,
+          0.0,
+          0.0
+        ],
+        [
+          0.07876463979482651,
+          0.5345218777656555,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.5
+        ]
+      ],
+      "R_spectral_norm": 0.5679377674705987
+    }
+  }
+}

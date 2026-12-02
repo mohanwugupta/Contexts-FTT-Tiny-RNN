@@ -1,0 +1,50 @@
+{
+  "experiment_assessments": [],
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "linear_shared_private_selective_loss_v2",
+      "parent": null,
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "Cached source review cc82e3d837e6965ec4785f0f5a02c160cc708b617b6d34966e2ad0b70fb97a31 supports selective-assay dispatch, matched initialization, two order arms, actual Mixed-cue processing and checkpoint persistence; runtime remains untested.",
+          "Supplied A/B training examples match in content and labels. Deduplicated measurement examples may have different weights from the native training distribution.",
+          "No numerical behavioral evidence is available for this revision. Earlier syntax and infrastructure failures provide no behavioral evidence."
+        ],
+        "changes": "Execute the existing revision once from fresh initialization with seed 41701, width 32 and 16 requested updates per block in matched A_then_B and B_then_A arms. No code revision or probe training.",
+        "rationale": "The cheapest discriminating observation is whether active-context CE decreases more than inactive-context CE while earlier improvement remains available. Shared improvement and interference are competing explanations. Another unchanged source review would not resolve runtime or behavioral uncertainty.",
+        "predictions": [
+          {
+            "metric": "Active-versus-inactive context CE change at each block boundary",
+            "effect": "Predict a more negative L_after\u2212L_before in the active context, allowing smaller beneficial inactive-context changes.",
+            "basis": "The context-specific pathway and larger private learning rate may concentrate learning in the active context; this is an exploratory hypothesis."
+          },
+          {
+            "metric": "First-context CE during the second block",
+            "effect": "Predict that earlier loss improvement remains available at the final measurement.",
+            "basis": "Private pathways may preserve earlier learning, while shared updates could instead cause interference."
+          },
+          {
+            "metric": "C, NoContext and Mixed CE from initialization through both blocks",
+            "effect": "Predict decreasing C and NoContext loss as A/B learning accumulates; measure Mixed separately without prescribing its ordering or effect magnitude.",
+            "basis": "Shared parameter learning may transfer across cues. These are counterfactual measurements on supplied training content, not held-out transfer evidence."
+          }
+        ],
+        "interpretation_criteria": "Verify saved effective configuration, completed update counts and both arm artifacts before interpreting trajectories. Report initial, boundary and final five-context CE and signed changes for each arm. Larger active gains with preserved earlier improvement support selective learning on this measurement distribution and motivate an independent seed. Similar A/B gains favor shared improvement; first-context deterioration indicates interference. Flat losses leave insufficient duration versus ineffective learning unresolved. The arms are matched controls, not independent replications. Switching costs, held-out transfer, representation explanations, formal linearity and continuation parity remain unassessed."
+      },
+      "reason": "Execute the bounded pilot recommended by the cached review and critic. Source evidence is sufficient for exploration; numerical behavior is the consequential unanswered question.",
+      "outcomes": "Preserve both checkpoints, selected prediction checkpoint, effective metadata, histories and raw losses. Review loss specificity, retention and separate C/NoContext/Mixed trajectories before choosing replication or a narrow revision. Retain negative and incomplete results; this development pilot cannot establish the full owner target.",
+      "request_json": "{\"assay\":\"selective_learning\",\"seed\":41701,\"width\":32,\"prefix_slots\":8,\"position_slots\":32,\"block_steps\":16,\"shared_lr\":0.01,\"private_lr\":0.05,\"context_recurrence_norm_cap\":0.9,\"updates_per_block\":16,\"prediction_arm\":\"A_then_B\",\"longitudinal_switching\":false}"
+    }
+  ],
+  "reason": "Proceed with one fresh exploratory execution using the reviewed implementation. Existing evidence supports this bounded test but provides no behavioral result to assess yet.",
+  "stop": false,
+  "addressed_message_ids": [
+    "owner-fresh-restart-v2",
+    "quota-recovery-v3",
+    "evidence-throughput-v1",
+    "controller-hardening-v1"
+  ]
+}
