@@ -1,0 +1,83 @@
+{
+  "context_sha256": "abc262951b79d9fc13b906a2d9f3a4b902b116c07582adad2be3174f5dc9aeae",
+  "reply": {
+    "experiment_assessments": [],
+    "plans": [
+      {
+        "action": "pilot",
+        "program": "linear_shared_private_v1",
+        "parent": null,
+        "cpu_seconds": 10,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "Saved review 5282c298537c2b437c1484b98deaee1dcefe7d6d17f03f64e35806a1199facfd reports seed-1702 active-context CE gains exceeding inactive gains in all six blocks, with beneficial spillover and decreasing auxiliary C/NoContext/Mixed CE.",
+            "Source review 2f576b14f9f1b09ee8cd6c180eb978c66869f1981d49b205de6fb83ad7684ec2 establishes that private_lr=0 freezes private parameters and supports a fresh matched-seed ablation without revision.",
+            "Historical shared-only control results are unavailable in this packet. Frozen switching evidence supplies a separate null, not transient switching behavior."
+          ],
+          "changes": "Fresh seed-1703 shared-only control: freeze private parameters while retaining the existing architecture, shared learning rate and alternating schedule.",
+          "rationale": "Establish the active-versus-inactive CE differential attributable to shared learning for comparison with the paired private-learning arm.",
+          "predictions": [
+            {
+              "metric": "Blockwise active CE gain minus inactive CE gain",
+              "effect": "Smaller differential than the private-learning arm; A and B should improve similarly.",
+              "basis": "Only the shared path updates, and supplied matched A/B labels are identical."
+            },
+            {
+              "metric": "C, NoContext and Mixed auxiliary CE changes",
+              "effect": "CE should decrease as shared learning accumulates.",
+              "basis": "Shared parameters contribute under every actual cue."
+            }
+          ],
+          "interpretation_criteria": "Compare boundary CE and signed changes only at verified matched update counts and matching data/initialization. Similar A/B gains provide the control baseline. Failure to learn makes the mechanism comparison inconclusive. These supplied-example measurements cannot establish held-out transfer, transient switching or representation mechanisms."
+        },
+        "reason": "A cheap fresh control directly tests the competing shared-learning explanation without another source revision or summary review.",
+        "outcomes": "Obtain shared-only loss trajectories, completed exposure and preserved artifacts for a matched exploratory comparison.",
+        "request_json": "{\"seed\":1703,\"width\":32,\"prefix_slots\":16,\"position_slots\":32,\"shared_lr\":0.001,\"private_lr\":0.0,\"block_steps\":40,\"steps\":240,\"trial_id\":\"shared_only_1703\",\"evaluation_question\":\"Does shared-only learning produce similar active and inactive CE gains compared with the matched private-learning arm?\",\"notes\":\"Fresh initialization; use provided A/B training data only. Compare initial and each 40-update boundary CE on identical matched supplied inputs across A/B/C/NoContext/Mixed using actual cues. No training on C/NoContext/Mixed or host probes. Retain model, optimizer/RNG/data cursor, effective configuration, initialization/data hashes, training histories, raw CE and RESEARCH_METADATA.json where implemented; explicitly identify unavailable evidence. Report actual completed updates. No switching or exact-continuation claim.\"}"
+      },
+      {
+        "action": "pilot",
+        "program": "linear_shared_private_v1",
+        "parent": null,
+        "cpu_seconds": 10,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "Review 5282c298537c2b437c1484b98deaee1dcefe7d6d17f03f64e35806a1199facfd reports seed-1702 auxiliary A/B CE decreasing from 1.386294 to approximately 1.294, with active gains exceeding inactive gains.",
+            "The same review reports final C/NoContext CE approximately 1.371076 and Mixed CE approximately 1.294119; these are supplied-example diagnostics.",
+            "Source review 2f576b14f9f1b09ee8cd6c180eb978c66869f1981d49b205de6fb83ad7684ec2 supports identical fresh initialization across private_lr settings at equal seed."
+          ],
+          "changes": "Fresh seed-1703 private-learning arm with private_lr=0.01; all other explicit settings match the shared-only control.",
+          "rationale": "Intervene on private learning to distinguish context-specific parameter allocation from shared learning alone.",
+          "predictions": [
+            {
+              "metric": "Blockwise active CE gain minus inactive CE gain",
+              "effect": "Larger positive differential than the shared-only arm.",
+              "basis": "Cue-weighted private updates supplement the slower shared updates in the active context."
+            },
+            {
+              "metric": "Inactive-context boundary CE change",
+              "effect": "Previously acquired capability remains available, with small beneficial spillover expected.",
+              "basis": "Inactive private parameters remain unchanged while the shared path learns."
+            },
+            {
+              "metric": "C/NoContext/Mixed CE trajectories",
+              "effect": "C and NoContext CE decrease through shared learning; Mixed CE also decreases under its actual cue.",
+              "basis": "Prior seed-1702 auxiliary trajectories showed these effects."
+            }
+          ],
+          "interpretation_criteria": "At matching exposure and verified matching inputs/initialization, a larger active-minus-inactive gain than control supports the allocation hypothesis. Similar differentials weaken it. Specificity with absent transfer supports only part of the hypothesis; inactive loss increases indicate interference. Truncation or unmatched initialization/data limits causal interpretation. No numerical acceptance threshold or full-target success is inferred."
+        },
+        "reason": "The paired intervention adds more information about selective learning than repeating the completed frozen switching diagnostic.",
+        "outcomes": "Measure an independent exploratory allocation effect and retain negative or inconclusive outcomes alongside control evidence.",
+        "request_json": "{\"seed\":1703,\"width\":32,\"prefix_slots\":16,\"position_slots\":32,\"shared_lr\":0.001,\"private_lr\":0.01,\"block_steps\":40,\"steps\":240,\"trial_id\":\"private_learning_1703\",\"evaluation_question\":\"Does private learning increase active-minus-inactive CE gains relative to shared-only learning while preserving inactive capability and auxiliary transfer?\",\"notes\":\"Fresh initialization; match the shared_only_1703 arm's provided A/B data and settings except private_lr. Compare initial and each 40-update boundary CE on identical matched supplied inputs across A/B/C/NoContext/Mixed using actual cues. No training on C/NoContext/Mixed or host probes. Retain model, optimizer/RNG/data cursor, effective configuration, initialization/data hashes, training histories, raw CE and RESEARCH_METADATA.json where implemented; explicitly identify unavailable evidence. Report actual completed updates. Compare only matched exposure. Switching and representation mechanisms remain unassessed.\"}"
+      }
+    ],
+    "reason": "Proceed with the explicit matched seed-1703 ablation recommended by the critic. Existing evidence supports an informative cheap intervention; the completed frozen-null assay supersedes round 306's diagnostic recommendation. Both pilots are exploratory development work, with total requested bounds of 20 CPU seconds and 60 wall seconds.",
+    "stop": false,
+    "addressed_message_ids": [
+      "owner-fresh-restart-v2",
+      "quota-recovery-v3"
+    ]
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "program_id": "linear_shared_private_v1",
+  "architecture": {
+    "kind": "factorized_shared_plus_three_cue_weighted_private_linear_paths",
+    "effective_config": {
+      "width": 32,
+      "prefix_slots": 16,
+      "position_slots": 32,
+      "shared_lr": 0.001,
+      "private_lr": 0.01,
+      "block_steps": 40,
+      "seed": 1703
+    },
+    "hidden_activations": "identity; no nonlinear hidden activations",
+    "output": "four logits followed by softmax for prediction",
+    "cue_interaction": "actual three-component cue multiplies each private path output; conditional on cue, logits are affine in encoded prefix features; jointly cue-feature interactions are bilinear",
+    "linearity_verification": "not performed; architectural description is not a formal verification",
+    "recurrence": false,
+    "C_private_path": "initialized with zero output weights and never directly trained"
+  },
+  "initialization": {
+    "seed": 1703,
+    "shared_and_private_input_weights": "Xavier uniform; three private input matrices initially identical",
+    "all_output_weights_and_bias": "zero",
+    "rng_libraries": [
+      "Python random",
+      "NumPy",
+      "PyTorch CPU"
+    ]
+  },
+  "training": {
+    "objective": "mean predictive cross entropy on active supplied A/B rows",
+    "optimizer": "SGD",
+    "momentum": 0.0,
+    "weight_decay": 0.0,
+    "shared_lr": 0.001,
+    "private_lr": 0.01,
+    "schedule": "alternating A then B blocks indexed by absolute optimizer step",
+    "block_steps": 40,
+    "initial_global_step": 0,
+    "requested_additional_steps": 240,
+    "completed_additional_steps": 240,
+    "final_global_step": 240,
+    "batch_policy": "full active-context batch",
+    "gradient_clipping": null,
+    "data_shuffling": false
+  },
+  "input_representation": {
+    "prefix": "last prefix_slots symbols, right-aligned lag-position one-hot; longer prefixes truncated",
+    "position": "one-hot with overflow clipped into last position slot",
+    "constant_feature": true,
+    "cue": "supplied actual vector; named-context fallback only if cue absent",
+    "contexts": {
+      "A": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "B": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "C": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "NoContext": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "Mixed": [
+        0.5,
+        0.5,
+        0.0
+      ]
+    }
+  },
+  "data_identity": {
+    "sha256": "64b38cc556d7b9492c1e1e0d33f5dd06e9112f73e843fed195a5aa17e3093d9c",
+    "source": "request.provided_training_data",
+    "row_count": 56,
+    "auxiliary_transfer_labels": "deduplicated supplied A labels only, including distinct contradictory labels; not hidden evaluation labels"
+  },
+  "dependencies": {
+    "python": "3.12.16",
+    "numpy": "2.2.6",
+    "torch": "2.8.0+cpu"
+  },
+  "continuation": {
+    "loaded_parent": false,
+    "parent_global_step": null,
+    "saved": [
+      "model",
+      "optimizer",
+      "Python RNG",
+      "NumPy RNG",
+      "Torch RNG",
+      "absolute step and block cursor",
+      "training data",
+      "measurement history"
+    ],
+    "exact_continuation_equivalence": "unverified; independent uninterrupted-versus-resumed parity test required",
+    "next_context": "A"
+  },
+  "budget": {
+    "received": {
+      "cpu_seconds": 10,
+      "remaining_cpu_seconds": 4.972345,
+      "wall_seconds": 30,
+      "remaining_wall_seconds": 25.044027562995325
+    },
+    "recognized_cpu_seconds": 4.972345,
+    "recognized_wall_seconds": 25.044027562995325,
+    "elapsed_cpu_seconds_before_final_reports": 1.5887029520000002,
+    "elapsed_wall_seconds_before_final_reports": 1.734320656003547,
+    "stop_reason": "requested_steps_completed"
+  },
+  "storage_omissions": [],
+  "unassessed": [
+    "host-owned generalization until host evaluation",
+    "transient switching cost versus repeated-context control",
+    "sequential hidden-state switching behavior; this model has no hidden state",
+    "distinct underlying representations",
+    "independent seed reproducibility",
+    "untouched confirmation",
+    "formal linearity",
+    "checkpoint continuation parity"
+  ],
+  "research_log": {
+    "previous_empirical_observations": "Fresh cohort; no saved experiments or trained checkpoints supplied.",
+    "saved_evidence_ids": [],
+    "proposed_change": "Initial slow shared and faster cue-private linear predictor with alternating A/B full-batch updates.",
+    "rationale": "Separate a route for common transfer from routes for context-specific learning in a cheap pilot.",
+    "predicted_effects": "Private-path learning is expected to make active-context loss gains exceed inactive-context gains, while shared learning decreases C and NoContext loss. Mixed is measured without a prescribed ordering.",
+    "prospective_interpretation": "Similar A/B gains suggest shared learning dominates; active-specific gains with absent transfer support only specificity; increased inactive loss indicates interference. All training-set findings require host development evaluation and independent replication. No switching conclusion follows.",
+    "experiment_assessments": []
+  }
+}
