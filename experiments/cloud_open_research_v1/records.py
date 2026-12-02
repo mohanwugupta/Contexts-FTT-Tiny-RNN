@@ -373,7 +373,9 @@ def import_history(root):
     result=folder/'RESULT.json'
     if result.exists():finish_proposal(root,eid,dict(status='historical_recorded',round_result=reference(root,result),interpretation='Original round result retained; no prospective timing or hypothesis verdict manufactured.'))
    for path in folder.glob('open_*.json'):
-    reply=read(path).get('reply',{})
+    saved_role=read(path)
+    if not isinstance(saved_role,dict) or not any(k in saved_role for k in ['reply','recoverable_error']):continue
+    reply=saved_role.get('reply',{})
     record_role(root,reply,number,path.stem,path)
    if (folder/'RESULT.json').exists():seal_round(root,store,number)
   jobs=[]

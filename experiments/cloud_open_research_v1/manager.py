@@ -95,8 +95,8 @@ def compact_history(history,max_chars=22000):
    elif result.get('action')=='develop':item={k:result.get(k) for k in ['action','program','source_sha256','audit','deferred_work','backlog_saved']}
    else:
     item={k:result[k] for k in ['job_id','program','mode','passed','CPU_seconds','status','evaluation','artifact_manifest_sha256','error'] if k in result}
-    if result.get('untrusted_claims') is not None:item['untrusted_claims_preview']=str(result['untrusted_claims'])[:400]
-    if result.get('untrusted_log_tails'):item['untrusted_error_preview']=str(result['untrusted_log_tails'])[-400:]
+    if result.get('untrusted_claims') is not None:item['untrusted_claims_preview']=json.dumps(result['untrusted_claims'],sort_keys=True,ensure_ascii=False)[:400]
+    if result.get('untrusted_log_tails'):item['untrusted_error_preview']=json.dumps(result['untrusted_log_tails'],sort_keys=True,ensure_ascii=False)[-400:]
     if not item:item=dict(action=result.get('action'),preview=str(result)[:500])
    results.append(item)
   recent.append(dict(round=entry.get('round'),status=entry.get('status'),results=results,errors=entry.get('errors',[])[:4],proposal_feedback=entry.get('proposal_feedback',[])[:4]))
@@ -149,6 +149,8 @@ def run(out,auth,*,call=None,execute=None):
    stopped.wait(5)
  heartbeat=None
  def ask(role,context,number):
+  from .context_records import freeze
+  context=freeze(root,number,role,context)
   path=root/'open_rounds'/str(number)/(role+'.json');identity=digest(context)
   if path.exists():
    saved=read(path)
