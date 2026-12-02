@@ -16,3 +16,8 @@ def test_jitter_does_not_hide_usage_decrease_or_large_future_jump():
 def test_real_rollover_charges_new_usage_and_retains_prior_spend():
  p=dict(reset=10000,last_percent=14,spent=21)
  assert advance_allowance(p,dict(resetsAt=614800,usedPercent=2),58,observed_at=10001)==dict(reset=614800,last_percent=2,spent=23)
+
+
+def test_provider_advanced_epoch_with_usage_drop_keeps_all_prior_spend():
+ previous=dict(reset=1796586847,last_percent=27,spent=34)
+ assert advance_allowance(previous,dict(resetsAt=1796791904,usedPercent=1),58,observed_at=1796215160)==dict(reset=1796791904,last_percent=1,spent=35)

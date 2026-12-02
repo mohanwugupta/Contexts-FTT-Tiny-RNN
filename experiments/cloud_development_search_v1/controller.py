@@ -83,7 +83,8 @@ def advance_allowance(previous,window,baseline,*,observed_at=None):
             raise ValueError("Unexplained quota decrease; previous allowance retained")
         spent=previous["spent"]+percent-previous["last_percent"]
     else:
-        if previous["reset"] is None or reset<=previous["reset"] or previous["reset"]>observed_at:
+        if (previous["reset"] is None or reset<=previous["reset"]
+            or (previous["reset"]>observed_at and percent>=previous["last_percent"])):
             raise ValueError("Cannot account for quota reset")
         spent=previous["spent"]+percent
     return dict(reset=reset,last_percent=percent,spent=spent)
@@ -385,9 +386,15 @@ def quota_check(root, definition, store, runtime, auth, label, deadline):
         if not closed_setup or attempt_number==2:
             raise RuntimeError("Restricted account/quota preflight failed at " + str(out))
         event(root,'quota_setup_retry',dict(label=label,after_receipt=str(out.relative_to(root)),new_model_call=False))
-    percent = weekly_usage(result["process"]["quota"])
-    window=weekly_window(result["process"]["quota"])
-    allowance=advance_allowance(store.get("weekly_allowance"),window,definition["weekly_baseline"])
+    try:
+        percent = weekly_usage(result["process"]["quota"])
+        window=weekly_window(result["process"]["quota"])
+        previous=store.get("weekly_allowance")
+        allowance=advance_allowance(previous,window,definition["weekly_baseline"])
+    except ValueError as error:
+        raise RuntimeError('Quota accounting requires inspection: '+str(error)) from error
+    if previous and window['resetsAt']!=previous['reset'] and allowance['reset']!=previous['reset']:
+        event(root,'quota_epoch_advanced',dict(label=label,previous=previous,new=allowance,reported_reset=window['resetsAt'],old_spend_retained=True))
     spent=allowance["spent"]
     store.set("weekly_allowance",allowance)
     event(root,"quota",dict(label=label,weekly_used=percent,cumulative_percentage_points=spent,reset=allowance["reset"],reported_reset=window["resetsAt"],receipt_path=str(out.relative_to(root))))
