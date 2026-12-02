@@ -1,0 +1,451 @@
+{
+  "role": "open_review_1",
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "linear_shared_private_v1",
+      "parent": "open-eacf220e637f10f94d9e9e9dfc04cdba",
+      "cpu_seconds": 5,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Seed-1703 private-learning host CE is A=1.309443, B=1.309608, Mixed=1.309526 and C=NoContext=1.374376.",
+          "Review 5282c298537c2b437c1484b98deaee1dcefe7d6d17f03f64e35806a1199facfd reports larger active gains with beneficial spillover and decreasing auxiliary transfer CE for seed 1702.",
+          "The new private arm's temporal predictions remain unassessed from endpoint evidence."
+        ],
+        "changes": "Review the saved private-learning report; perform no training or source revision.",
+        "rationale": "Blockwise loss changes distinguish context-specific learning from an endpoint offset and reveal whether transfer improves within this arm.",
+        "predictions": [
+          {
+            "metric": "Blockwise active CE gain minus inactive CE gain",
+            "effect": "Positive differential, predicted to exceed the shared-only baseline at matched exposure.",
+            "basis": "Active private-path updates supplement slower shared learning."
+          },
+          {
+            "metric": "Inactive-context after-minus-before CE",
+            "effect": "Small beneficial changes with previously acquired gains preserved.",
+            "basis": "Inactive private parameters remain unchanged during the other context's block."
+          },
+          {
+            "metric": "C/NoContext/Mixed after-minus-initial CE",
+            "effect": "Negative changes despite the C/NoContext endpoint disadvantage relative to control.",
+            "basis": "Prior seed-1702 trajectories showed accumulated shared transfer."
+          }
+        ],
+        "interpretation_criteria": "Larger active gains, preserved inactive capability and decreasing transfer CE support the auxiliary allocation hypothesis. Similar active/inactive gains weaken specificity; inactive deterioration indicates interference; absent transfer supports only part of the hypothesis. Compare arms only where exposure and identities can be matched. Switching and representation mechanisms remain unassessed."
+      },
+      "reason": "Use the completed intervention trajectory to test the mechanism prediction before further training.",
+      "outcomes": "Private-arm loss trajectory and signed changes, retention and within-arm transfer evidence, reported update counts, available matching identities and explicit limitations for subsequent paired comparison.",
+      "request": {
+        "artifact": "report.json",
+        "question": "Review the seed-1703 private-learning trajectory: report initial and every saved block-boundary CE for A/B/C/NoContext/Mixed, signed after-minus-before changes, active gain minus inactive gain using gain=before CE minus after CE, and inactive-context retention. Extract completed/global update counts and available configuration, data and initialization identities. Distinguish reported counts from independently verified execution. Determine within-arm C/NoContext/Mixed improvement without treating the between-arm endpoint disadvantage as deterioration. Identify missing evidence explicitly. This plan loads only this arm; do not claim that the control artifact was inspected. Lead with loss and return compact tables rather than raw per-example records."
+      }
+    },
+    "program": {
+      "id": "linear_shared_private_v1",
+      "hypothesis": "A linear predictor with a slowly updated shared path and faster cue-weighted private paths can produce larger active-context loss gains than inactive-context gains while gradually transferring shared learning to C and NoContext. A cheap sequential A/B pilot will measure signed loss changes on matched supplied examples and retain actual Mixed-cue predictions. Comparing private_lr=0 with private_lr>0 in later matched-seed pilots would distinguish shared learning from the proposed allocation mechanism. This initial program does not assess transient switching costs or establish distinct underlying representations.",
+      "alternative": "Because the supplied A/B examples have identical labels, shared learning may improve both contexts similarly, or private paths may memorize active-context examples while limiting useful transfer. Active-specific gains without C/NoContext improvement would support only part of the hypothesis. Falling aggregate loss or separated centroids alone would remain inconclusive about the owner's full target. All measurements on supplied examples are auxiliary training-set diagnostics; host development evaluation remains independent, and generalization, switching, and prospective replication remain unassessed.",
+      "source_sha256": "7cd9b496725e30431080e098c7359aebbe42f5be1f58f09995090bebd10f3e86",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "de3a68f636fea5792531ebfc4ef80bd484769dae58c6125cd716dbfc6685dc09",
+      "artifact": "report.json",
+      "bytes": 5006,
+      "complete": true,
+      "content": {
+        "program_id": "linear_shared_private_v1",
+        "prediction_artifacts": [
+          "checkpoint.pt"
+        ],
+        "checkpoint": "checkpoint.pt",
+        "completed_optimizer_updates_this_run": 240,
+        "global_optimizer_updates": 240,
+        "stop_reason": "requested_steps_completed",
+        "measurement_scope": "auxiliary supplied-example diagnostics; not host evaluation",
+        "initial_losses": {
+          "A": 1.3862942457199097,
+          "B": 1.3862942457199097,
+          "C": 1.3862942457199097,
+          "NoContext": 1.3862942457199097,
+          "Mixed": 1.3862942457199097
+        },
+        "final_losses": {
+          "A": 1.3094435930252075,
+          "B": 1.3096078634262085,
+          "C": 1.3743760585784912,
+          "NoContext": 1.3743760585784912,
+          "Mixed": 1.3095256090164185
+        },
+        "signed_loss_changes_final_minus_initial": {
+          "A": -0.07685065269470215,
+          "B": -0.07668638229370117,
+          "C": -0.011918187141418457,
+          "NoContext": -0.011918187141418457,
+          "Mixed": -0.07676863670349121
+        },
+        "segments": [
+          {
+            "start_step": 0,
+            "end_step": 40,
+            "active_context": "A",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.025078773498535156,
+              "B": -0.0021352767944335938,
+              "C": -0.0021352767944335938,
+              "NoContext": -0.0021352767944335938,
+              "Mixed": -0.013722419738769531
+            },
+            "active_loss_gain": 0.025078773498535156,
+            "inactive_loss_gain": 0.0021352767944335938,
+            "active_minus_inactive_loss_gain": 0.022943496704101562
+          },
+          {
+            "start_step": 40,
+            "end_step": 80,
+            "active_context": "B",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.002015352249145508,
+              "B": -0.02487814426422119,
+              "C": -0.0021055936813354492,
+              "NoContext": -0.0021055936813354492,
+              "Mixed": -0.013331294059753418
+            },
+            "active_loss_gain": 0.02487814426422119,
+            "inactive_loss_gain": 0.002015352249145508,
+            "active_minus_inactive_loss_gain": 0.022862792015075684
+          },
+          {
+            "start_step": 80,
+            "end_step": 120,
+            "active_context": "A",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.023496627807617188,
+              "B": -0.0019114017486572266,
+              "C": -0.0019892454147338867,
+              "NoContext": -0.0019892454147338867,
+              "Mixed": -0.012803316116333008
+            },
+            "active_loss_gain": 0.023496627807617188,
+            "inactive_loss_gain": 0.0019114017486572266,
+            "active_minus_inactive_loss_gain": 0.02158522605895996
+          },
+          {
+            "start_step": 120,
+            "end_step": 160,
+            "active_context": "B",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.0018208026885986328,
+              "B": -0.023356199264526367,
+              "C": -0.0019676685333251953,
+              "NoContext": -0.0019676685333251953,
+              "Mixed": -0.01248931884765625
+            },
+            "active_loss_gain": 0.023356199264526367,
+            "inactive_loss_gain": 0.0018208026885986328,
+            "active_minus_inactive_loss_gain": 0.021535396575927734
+          },
+          {
+            "start_step": 160,
+            "end_step": 200,
+            "active_context": "A",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.02276909351348877,
+              "B": -0.0017408132553100586,
+              "C": -0.0018678903579711914,
+              "NoContext": -0.0018678903579711914,
+              "Mixed": -0.012345314025878906
+            },
+            "active_loss_gain": 0.02276909351348877,
+            "inactive_loss_gain": 0.0017408132553100586,
+            "active_minus_inactive_loss_gain": 0.02102828025817871
+          },
+          {
+            "start_step": 200,
+            "end_step": 240,
+            "active_context": "B",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.0016700029373168945,
+              "B": -0.022664546966552734,
+              "C": -0.0018525123596191406,
+              "NoContext": -0.0018525123596191406,
+              "Mixed": -0.012076973915100098
+            },
+            "active_loss_gain": 0.022664546966552734,
+            "inactive_loss_gain": 0.0016700029373168945,
+            "active_minus_inactive_loss_gain": 0.02099454402923584
+          }
+        ],
+        "final_legacy_four_context_mean_loss": 1.3419508934020996,
+        "final_five_context_mean_loss": 1.3354658365249634,
+        "final_accuracy_secondary": {
+          "A": 0.5357142686843872,
+          "B": 0.5357142686843872,
+          "C": 0.5357142686843872,
+          "NoContext": 0.5357142686843872,
+          "Mixed": 0.5357142686843872
+        },
+        "unassessed": [
+          "host-owned generalization until host evaluation",
+          "transient switching cost versus repeated-context control",
+          "sequential hidden-state switching behavior; this model has no hidden state",
+          "distinct underlying representations",
+          "independent seed reproducibility",
+          "untouched confirmation",
+          "formal linearity",
+          "checkpoint continuation parity"
+        ],
+        "claims": [
+          "Actual Mixed cue is evaluated through the model.",
+          "C, NoContext and Mixed are never used as training contexts.",
+          "No claim of full scientific target attainment or formal linearity verification."
+        ],
+        "artifacts": [
+          "checkpoint.pt",
+          "RESEARCH_METADATA.json",
+          "training_history.json",
+          "report.json"
+        ]
+      },
+      "page": {
+        "json_path": [],
+        "offset": 0,
+        "total_items": null,
+        "returned_items": null
+      },
+      "next_action": null
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 307,
+          "status": null,
+          "results": [
+            {
+              "job_id": "open-c4cca1b8867a77b2b94b342fccdb74ac",
+              "program": "linear_shared_private_v1",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 4.998077343,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-512e78c33e38fe506ccd2c43958a39a7",
+                "evaluation_version": "five-context-development-v2",
+                "evaluation_sha256": "274e62af685aa75d6fe374b6cdc99b70c3d432ddcc676d989096019f36c28c7a",
+                "scores": {
+                  "ce": 1.3736548273891507,
+                  "accuracy": 0.4642857142857143,
+                  "n": 140
+                },
+                "legacy_four_context_scores": {
+                  "ce": 1.373654827389151,
+                  "accuracy": 0.4642857142857143,
+                  "n": 112
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 1.373654827389151,
+                    "accuracy": 0.4642857142857143,
+                    "n": 28
+                  },
+                  "B": {
+                    "ce": 1.373654827389151,
+                    "accuracy": 0.4642857142857143,
+                    "n": 28
+                  },
+                  "C": {
+                    "ce": 1.373654827389151,
+                    "accuracy": 0.4642857142857143,
+                    "n": 28
+                  },
+                  "Mixed": {
+                    "ce": 1.373654827389151,
+                    "accuracy": 0.4642857142857143,
+                    "n": 28
+                  },
+                  "NoContext": {
+                    "ce": 1.373654827389151,
+                    "accuracy": 0.4642857142857143,
+                    "n": 28
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "checkpoint.pt"
+                  ],
+                  "identity": "b6108c76071fbb47ea81617ca07630006e73ee504bcd650d6b7616bb218f8253",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "64fc9094f5ba1902b05768792cd1e538be7714efcbed474a8526b62eb9bb81c7",
+              "untrusted_claims_preview": "{\"artifacts\": [\"checkpoint.pt\", \"RESEARCH_METADATA.json\", \"training_history.json\", \"report.json\"], \"checkpoint\": \"checkpoint.pt\", \"claims\": [\"Actual Mixed cue i",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            },
+            {
+              "job_id": "open-eacf220e637f10f94d9e9e9dfc04cdba",
+              "program": "linear_shared_private_v1",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 5.150527524999999,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-1c2d5a4db359e113a33a89ff41b24b24",
+                "evaluation_version": "five-context-development-v2",
+                "evaluation_sha256": "274e62af685aa75d6fe374b6cdc99b70c3d432ddcc676d989096019f36c28c7a",
+                "scores": {
+                  "ce": 1.3354658006106699,
+                  "accuracy": 0.5357142857142857,
+                  "n": 140
+                },
+                "legacy_four_context_scores": {
+                  "ce": 1.3419508579852846,
+                  "accuracy": 0.5357142857142857,
+                  "n": 112
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 1.3094434729378102,
+                    "accuracy": 0.5357142857142857,
+                    "n": 28
+                  },
+                  "B": {
+                    "ce": 1.3096078901737946,
+                    "accuracy": 0.5357142857142857,
+                    "n": 28
+                  },
+                  "C": {
+                    "ce": 1.3743760344147664,
+                    "accuracy": 0.5357142857142857,
+                    "n": 28
+                  },
+                  "Mixed": {
+                    "ce": 1.3095255711122111,
+                    "accuracy": 0.5357142857142857,
+                    "n": 28
+                  },
+                  "NoContext": {
+                    "ce": 1.3743760344147664,
+                    "accuracy": 0.5357142857142857,
+                    "n": 28
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "checkpoint.pt"
+                  ],
+                  "identity": "41994ec1ea87b302ab69cd7e29914063185e11e11cfb9df5624eebba096c7618",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "be681b8ea70436210304cb1081fe6c8c86d0c3b89947bb377f6e7586ee1fa629",
+              "untrusted_claims_preview": "{\"artifacts\": [\"checkpoint.pt\", \"RESEARCH_METADATA.json\", \"training_history.json\", \"report.json\"], \"checkpoint\": \"checkpoint.pt\", \"claims\": [\"Actual Mixed cue i",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 21,
+      "total_rounds": 22,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-eacf220e637f10f94d9e9e9dfc04cdba",
+        "program": "linear_shared_private_v1",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"linear_shared_private_v1\", \"parent\": null, \"cpu_seconds\": 10, \"wall_seconds\": 30, \"research_log\": {\"prior_observations\": [\"Review 5282c298537c2b437c1484b98deaee1dcefe7d6d17f03f64e35806a1199facfd reports seed-1702 auxiliary A/B CE decreasing from 1.386294 to approximately 1.294, with active gains exceeding inactive gains.\", \"The same review reports final C/NoContext CE approximately 1.371076 and Mixed CE approximately 1.294119; these are supplied-example diagnostics.\", \"Source review 2f576b14f9f1b09ee8cd6c180eb978c66869f1981d49b205de6fb83ad7684ec2 supports identical fresh initialization across private_lr settings at equal seed.\"], \"changes\": \"Fresh seed-1703 private-learning arm with private_lr=0.01; all other explicit settings match the shared-only control.\", \"rationale\": \"Intervene on private learning to distinguish context-specific parameter allocation from shared learning alone.\", \"predictions\": [{\"metric\": \"Blockwise active CE gain minus inactive CE gain\", \"effect\": \"Larger positive differential than the shared-only arm.\", \"basis\": \"Cue-weighted private updates supplement the slower shared updates in the active context.\"}, {\"metric\": \"Inactive-context boundary CE change\", \"effect\": \"Previously acquired capability remains available, with small beneficial spillover expected.\", \"basis\": \"Inactive private parameters remain unchanged while the shared path learns.\"}, {\"metric\": \"C/NoContext/Mixed CE trajectories\", \"effect\": \"C and NoContext CE decrease through shared learning; Mixed CE also decreases under its actual cue.\", \"basis\": \"Prior seed-1702 auxiliary trajectories showed these effects.\"}], \"interpretation_criteria\": \"At matching exposure and verified matching inputs/initialization, a larger active-minus-inactive gain than control supports the allocation hypothesis. Similar differentials weaken it. Specificity with absent transfer supports only part of the hypothesis; inactive loss increases indicate interference. Truncation or unmatched initialization/data limits causal interpretation. No numerical acceptance threshold or full-target success is inferred.\"}, \"reason\": \"The paired intervention adds more information about selective learning than repeating the completed frozen switching diagnostic.\", \"outcomes\": \"Measure an independent exploratory allocation effect and retain negative or inconclusive outcomes alongside control evidence.\", \"request\": {\"seed\": 1703, \"width\": 32, \"prefix_slots\": 16, \"position_slots\": 32, \"shared_lr\": 0.001, \"private_lr\": 0.01, \"block_steps\": 40, \"steps\": 240, \"trial_id\": \"private_learning_1703\", \"evaluation_question\": \"Does private learning increase active-minus-inactive CE gains relative to shared-only learning while preserving inactive capability and auxiliary transfer?\", \"notes\": \"Fresh initialization; match the shared_only_1703 arm's provided A/B data and settings except private_lr. Compare initial and each 40-update boundary CE on identical matched supplied inputs across A/B/C/NoContext/Mixed using actual cues. No training on C/NoContext/Mixed or host probes. Retain model, optimizer/RNG/data cursor, effective configuration, initialization/data hashes, training histories, raw CE and RESEARCH_METADATA.json where implemented; explicitly identify unavailable evidence. Report actual completed updates. Compare only matched exposure. Switching and representation mechanisms remain unassessed.\"}}",
+      "request_complete": true,
+      "artifact_count": 9,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "6a93cbc1e53fb166e769e4438e43de590d12007a66027b12b537478048171ae5",
+          "bytes": 5146
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "b473d60d022bb5d4e0c41ac3ba6e4d64ac44adead9c0a3069cf1e56c0e8b0769",
+          "bytes": 4190
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "checkpoint.pt",
+          "sha256": "438b5e0e2170ca61d2c299b0a7dc2197ec4f67b216d5aa62899816226a99f25b",
+          "bytes": 128565
+        },
+        {
+          "name": "report.json",
+          "sha256": "de3a68f636fea5792531ebfc4ef80bd484769dae58c6125cd716dbfc6685dc09",
+          "bytes": 5006
+        },
+        {
+          "name": "training_history.json",
+          "sha256": "bd8e04a6fc34395a0caf83e9359176e986c7e39e485a41502103334047871e1a",
+          "bytes": 203387
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "assessment",
+      "next_test",
+      "uncertainties"
+    ],
+    "properties": {
+      "assessment": {
+        "type": "string"
+      },
+      "next_test": {
+        "type": "string"
+      },
+      "uncertainties": {
+        "type": "string"
+      }
+    }
+  },
+  "prompt": "OPEN EXPERIMENT DEVELOPMENT, VERSION open-research-v1.\nYou are a research collaborator. Proposers write executable Python implementing run(request, output_dir) and predict(request, checkpoint_dir). Change pretraining objectives, curricula, duration, model width, training algorithms, combinations and diagnostics as the hypothesis requires. There is no single-DEFAULT-field rule and no fixed 1920/330 training schedule in this version. Keep the owner scientific scope: linear activations; recurrence is allowed. Use a new program id for any code revision. Predict must return probabilities (one four-element normalized vector per input); it may return auxiliary representations. Evaluation inputs contain prefix (previous symbols), position, context and cue vector. The five-context development version includes Mixed=[0.5,0.5,0] alongside A,B,C,NoContext; feed the actual mixed cue through the model rather than averaging A/B predictions. NoContext=[0,0,0] is distinct. Mixed is evaluated without direct training. Versioned reports retain legacy four-context scores separately. A/B training examples are supplied in context; C and NoContext are held-out probe conditions. run receives the fixed A/B examples in request['provided_training_data']; it may use them or generate its own A/B pretraining examples. Do not train on evaluation probes or claim formal linearity has been verified merely from a declaration.\nUse installed CPU PyTorch/numpy and standard Python; original baseline modules are importable from /baseline and /baseline/src. No installation/network/subprocess/fork access. Write artifacts under output_dir (64MiB total), and load an extension's prior artifacts from request['parent_checkpoint']. No credentials or campaign ledger are available. run receives request['budget'] with remaining CPU/wall estimates after import overhead. Save model, optimizer, RNG and data cursor before exhaustion and return normally if you want a completed checkpoint that can be extended. A killed/failed run is never automatically resumed. Your code owns the correctness of checkpoint continuation; independent parity tests are needed before claiming exact equivalence. run returns a JSON object of claims/artifact information; predict returns {'probabilities': [...]}. Predictions are independently scored by the host; your self-reported scores do not determine evaluation. Source and all results are versioned. To enable host prediction, persist the actual model artifact and declare prediction_artifacts as a list of saved filenames (or checkpoint as its filename). Legacy checkpoint names remain supported. A standalone diagnostic that saves no prediction checkpoint is preserved without dispatching a doomed model evaluation. Checkpoint format is your choice inside the sandbox; the host never unpickles it.\nInterface details: the host JSON-decodes PI request_json and passes its keys DIRECTLY to run(request, output_dir). Read request.get('seed'), request.get('width'), etc.; there is no nested request['request_json']. For a fresh run parent_checkpoint still names the empty read-only /checkpoint directory. Check for the expected checkpoint FILE before loading; a truthy directory path does not mean a parent model exists. On extension it contains the completed parent artifacts.\nPI: propose up to four pilot/full/extend/analyze/develop/defer plans. Pilot budgets should be cheap; encode arbitrary experiment settings as a JSON object string in request_json; use its fields to specify the actual training schedule/seed and evaluation question. full is larger exploratory work, NOT confirmation. extend must identify a completed parent job; it gets read-only exact parent artifacts, a new job and a new budget reservation. Failed/unknown work cannot be automatically replayed. analyze asks for another saved-evidence review, not neural execution; to review a complete saved JSON report set parent to its completed job id and request_json.artifact to report.json (or RETURN.json); use separate plans for the two arms. request_json.history_round retrieves only a bounded round summary, not the underlying artifact contents. An arbitrary requested_evidence or job_ids list does not load those artifacts. Evidence access reports complete versus partial coverage explicitly; large JSON documents can be retrieved with request_json.json_path (a list of keys/indices) and offset/limit pages. Completed reviews are content-cached and appear in review_memory: use those conclusions rather than asking for the same unchanged summary. For a genuinely unanswered new question on identical evidence, give question plus reanalysis_reason explaining what the saved review did not answer. New evidence, source revisions or evidence pages get distinct identities. Use include_source/source_symbol/source_offset/source_limit for explicit source audits; artifact reviews otherwise omit a duplicate full source dump; develop asks one code-author to revise or add a program and makes it available to the next plan; when assigning a new program id to a revision, put the existing program id in request_json.source_program so its actual source is supplied to the author; defer preserves the branch. Make replications explicit with distinct seeds or trial identifiers in request_json; reusing an identical completed request returns saved evidence rather than a new independent replicate. Record randomization and checkpoint state. No plan can increase global budgets. Choose CPU 1..600 seconds and wall 2..900 seconds (wall >= CPU). Set stop only when the investigation should conclude, not merely one branch is uninformative.\nChoose the cheapest discriminating test: state the question, competing explanation, what each possible outcome changes, and what would remain inconclusive. Reuse saved work before training; mark unavailable evidence/costs unknown. Differentiate exploratory pilots, development evaluation, and untouched confirmation. The common evaluation labels are host-owned and immutable. Novel assays are welcome as auxiliary evidence but cannot replace the core evaluation or silently redefine success. Unknown exact optimizer update counts remain unverified; CPU and wall bounds are independently enforced. Do not claim the owner's full target is met without the still-required prospective switching/selective-learning/representation assessments.\nReturn only JSON matching the role schema. Initial independent program proposals are generated once. Thereafter develop requests new code only when useful; do not repeatedly pay four authors for unchanged programs. No manual owner approval is needed for each bounded code revision or pilot; the PI allocates work within this interface and the recorded resource policy.\n\nDEVELOPMENT PLANNING: Keep each develop plan to one small scientific change or diagnostic. Use request.patch_task for a specific narrow task and request.source_program for the existing source. Implement larger ideas through successive runnable revisions rather than bundling a complete experiment framework and every assay into one response. This limits response size per turn, not the scientific methods available.\n\nRESEARCH LOGGING (documentation only; no change to scientific objectives or available methods): For every plan, fill research_log with previous empirical observations and saved evidence IDs, proposed changes, rationale, predicted effects naming specific behavioral metrics, and prospective interpretation criteria. State unknowns honestly; do not fabricate precision or add acceptance thresholds. Host assigns a unique experiment ID and seals this before dispatch. Existing critic/PI turns should fill experiment_assessments for pending_assessments: compare the original predictions with measured outcomes, distinguish observations from interpretation, state implications, and use supported/partially_supported/contradicted/inconclusive. These are hypothesis assessments, not new behavioral acceptance gates. Empty assessments are valid when no result can be assessed. Preserve rejected ideas and inconclusive results. Do not launch extra work merely to populate logs.\nARTIFACT PRESERVATION: For every executed neural experiment, save RESEARCH_METADATA.json containing complete effective architecture, training settings/hyperparameters, initialization and seeds, input representation, objective, data identity, dependency versions and continuation state. Mark unavailable fields explicitly. Save training histories and raw behavioral measurements, final checkpoints and, where applicable, optimizer/RNG/data-cursor state within the existing envelope. Host retains request, source, inputs, evaluator identities and receipts independently. Never prune a model because another scored better. If a checkpoint cannot fit, save reconstruction details and an explicit storage_omissions list naming what was not saved and why; exact reconstruction remains unverified until tested. This requirement documents work rather than restricting the methods.\n\nEMPIRICAL DECISION FLOW\nConnect each important uncertainty to the next discriminating observation. Compare the expected information and total coordination cost of another review, a bounded pilot, and a coherent assay implementation. Proceed when evidence is sufficient for a useful exploratory test; unresolved confirmation questions need not block exploration. A critic should recommend the concrete next action and the result that would change the decision, without requiring every uncertainty be resolved first. Give a scientific or execution reason if another review is still preferable. Soft no-execution advisories never force training or change budgets, actions, acceptance rules or stopping safeguards.\nFor a source audit, request source_symbols=['run', 'relevant_helper'] with include_helpers=true to receive a bounded coherent bundle and explicit coverage. source_limit/source_offset for legacy pages are CHARACTERS, not lines; avoid tiny pages unless intentional. Review packets include actual saved job request, parent, filenames and available evaluation identity; do not guess artifact names. Reuse resolved conclusions and the supplied followups, verifying whether later evidence supersedes them. State what a review resolved and what decision follows rather than repeatedly auditing the same issue.\nWhen behavioral measurement is missing, specify one coherent auxiliary pilot protocol: named loss metrics, before/after timing, active versus inactive context, matched seeds/inputs and comparison arms; for switching, specify switched versus repeated-context controls and hidden-state/reset policy; for transfer, probe C/NoContext/Mixed at defined training checkpoints without training those probes. These are design prompts, not a fixed assay, new thresholds or a claim that code implements them. Define needed details prospectively in request/notes, then implement/test the smallest runnable version. Mark missing measurements unassessed. Interpret a pilot narrowly and retain negative results. Use independent worker slots where informative, without manufacturing duplicates to increase counts.\nDevelop requests may implement a complete small measurement or experimental feature, including a needed diagnostic or switching control. A request is not automatically redirected into a correctness-only audit. Keep one coherent runnable change per revision, retain code/checkpoints and leave unrelated work deferred. Preserve linear-activation scope and the owner loss-based target. No model architecture, optimizer, data or evaluator is changed by this guidance itself.\n\nOWNER SCIENTIFIC TARGET\nPredictive cross-entropy loss is the primary scientific outcome: whether loss improves and exhibits the context-dependent behavioral signature. Accuracy is a secondary descriptive diagnostic, not a success criterion or prerequisite; there is no accuracy floor. Do not require high or perfect accuracy before examining loss dynamics, and do not discard meaningful loss improvement because accuracy stays flat.\nTraining in context A should primarily improve A while preserving B, and training in B should primarily improve B while preserving A. Small beneficial spillover to the inactive context is acceptable; exact zero improvement is not required. Learning should remain meaningfully context-specific: substantial cross-context gains that make the two contexts improve similarly do not demonstrate the intended specificity. Previously learned capability should remain available. Improvements must reflect useful learning rather than suppressing learning everywhere. A recognizable context-dependent behavioral gap and transient switching cost should persist across training; their magnitude may shrink. A switching cost concerns context-dependent expression or adjustment, not destruction of the other context's learned capability. As learning accumulates under A and B, C and NoContext should also improve without direct training in those conditions. The desired transfer to C/NoContext is improvement alongside accumulated A/B learning, with no small-spillover restriction on that desired transfer and no expectation that training worsens B.\nTwo internal explanations remain open. One is differentiated A/B representations that persist during learning, with matched-input centroid separation as a minimum observation. The other is one shared underlying representation expressed in context-specific ways. Either may explain the desired behavior. Centroid separation alone does not distinguish them: offsets or context-dependent transformations of a shared representation can also separate centroids. Do not equate behavioral scores or centroid distance with proof of distinct underlying representations.\nMeasure improvement as decreasing loss. Lead reports with loss levels and signed changes across training, active-versus-inactive context loss gains, and transient excess loss after switching A\u2194B relative to a matched repeat-context baseline. Track C/NoContext loss transfer as A/B learning accumulates, without directly training those conditions. Include Mixed=[0.5,0.5,0] loss, distinct from NoContext=[0,0,0]; no particular Mixed ordering or effect magnitude is prescribed. Falling aggregate loss alone does not establish splitting: matched inputs, switching and retention controls, and reproducible trajectories are needed. Put accuracy after the loss findings.\nThis is a narrative research target, not an already implemented acceptance gate. Quantitative tolerances, switching protocol, representation assay and decision thresholds still need prospective specification. Report unmeasured aspects as unassessed; do not invent thresholds or retroactively declare historical candidates successful.\nROLE open_review_1\nOWNER MESSAGES [{\"id\": \"owner-fresh-restart-v2\", \"at\": 1796178550.4684074, \"text\": \"Fresh cohort after the old Cloud run state became unavailable. The round label287 is administrative, not reconstructed experiments1..286. No prior trained model/checkpoint is available. Use published summaries cautiously; full target is unassessed. Preserve linear activations, loss-first specificity/switching/retention and C/NoContext transfer goals, and assess Mixed separately. Small beneficial A/B spillover is allowed. Favor informative cheap pilots and broad empirical exploration; avoid repeated review loops. Retain exact configurations, predictions, model artifacts and negative results. The original deadline and50/48quota policy remain enforced.\", \"target\": \"all\", \"request_report\": false, \"kind\": \"guidance\", \"persistent\": true}]\nCONTEXT {\"plan\": {\"action\": \"analyze\", \"program\": \"linear_shared_private_v1\", \"parent\": \"open-eacf220e637f10f94d9e9e9dfc04cdba\", \"cpu_seconds\": 5, \"wall_seconds\": 30, \"research_log\": {\"prior_observations\": [\"Seed-1703 private-learning host CE is A=1.309443, B=1.309608, Mixed=1.309526 and C=NoContext=1.374376.\", \"Review 5282c298537c2b437c1484b98deaee1dcefe7d6d17f03f64e35806a1199facfd reports larger active gains with beneficial spillover and decreasing auxiliary transfer CE for seed 1702.\", \"The new private arm's temporal predictions remain unassessed from endpoint evidence.\"], \"changes\": \"Review the saved private-learning report; perform no training or source revision.\", \"rationale\": \"Blockwise loss changes distinguish context-specific learning from an endpoint offset and reveal whether transfer improves within this arm.\", \"predictions\": [{\"metric\": \"Blockwise active CE gain minus inactive CE gain\", \"effect\": \"Positive differential, predicted to exceed the shared-only baseline at matched exposure.\", \"basis\": \"Active private-path updates supplement slower shared learning.\"}, {\"metric\": \"Inactive-context after-minus-before CE\", \"effect\": \"Small beneficial changes with previously acquired gains preserved.\", \"basis\": \"Inactive private parameters remain unchanged during the other context's block.\"}, {\"metric\": \"C/NoContext/Mixed after-minus-initial CE\", \"effect\": \"Negative changes despite the C/NoContext endpoint disadvantage relative to control.\", \"basis\": \"Prior seed-1702 trajectories showed accumulated shared transfer.\"}], \"interpretation_criteria\": \"Larger active gains, preserved inactive capability and decreasing transfer CE support the auxiliary allocation hypothesis. Similar active/inactive gains weaken specificity; inactive deterioration indicates interference; absent transfer supports only part of the hypothesis. Compare arms only where exposure and identities can be matched. Switching and representation mechanisms remain unassessed.\"}, \"reason\": \"Use the completed intervention trajectory to test the mechanism prediction before further training.\", \"outcomes\": \"Private-arm loss trajectory and signed changes, retention and within-arm transfer evidence, reported update counts, available matching identities and explicit limitations for subsequent paired comparison.\", \"request\": {\"artifact\": \"report.json\", \"question\": \"Review the seed-1703 private-learning trajectory: report initial and every saved block-boundary CE for A/B/C/NoContext/Mixed, signed after-minus-before changes, active gain minus inactive gain using gain=before CE minus after CE, and inactive-context retention. Extract completed/global update counts and available configuration, data and initialization identities. Distinguish reported counts from independently verified execution. Determine within-arm C/NoContext/Mixed improvement without treating the between-arm endpoint disadvantage as deterioration. Identify missing evidence explicitly. This plan loads only this arm; do not claim that the control artifact was inspected. Lead with loss and return compact tables rather than raw per-example records.\"}}, \"program\": {\"id\": \"linear_shared_private_v1\", \"hypothesis\": \"A linear predictor with a slowly updated shared path and faster cue-weighted private paths can produce larger active-context loss gains than inactive-context gains while gradually transferring shared learning to C and NoContext. A cheap sequential A/B pilot will measure signed loss changes on matched supplied examples and retain actual Mixed-cue predictions. Comparing private_lr=0 with private_lr>0 in later matched-seed pilots would distinguish shared learning from the proposed allocation mechanism. This initial program does not assess transient switching costs or establish distinct underlying representations.\", \"alternative\": \"Because the supplied A/B examples have identical labels, shared learning may improve both contexts similarly, or private paths may memorize active-context examples while limiting useful transfer. Active-specific gains without C/NoContext improvement would support only part of the hypothesis. Falling aggregate loss or separated centroids alone would remain inconclusive about the owner's full target. All measurements on supplied examples are auxiliary training-set diagnostics; host development evaluation remains independent, and generalization, switching, and prospective replication remain unassessed.\", \"source_sha256\": \"7cd9b496725e30431080e098c7359aebbe42f5be1f58f09995090bebd10f3e86\", \"source_access\": \"Use include_source or source_symbol for an explicit source audit\"}, \"saved_artifact_untrusted\": {\"sha256\": \"de3a68f636fea5792531ebfc4ef80bd484769dae58c6125cd716dbfc6685dc09\", \"artifact\": \"report.json\", \"bytes\": 5006, \"complete\": true, \"content\": {\"program_id\": \"linear_shared_private_v1\", \"prediction_artifacts\": [\"checkpoint.pt\"], \"checkpoint\": \"checkpoint.pt\", \"completed_optimizer_updates_this_run\": 240, \"global_optimizer_updates\": 240, \"stop_reason\": \"requested_steps_completed\", \"measurement_scope\": \"auxiliary supplied-example diagnostics; not host evaluation\", \"initial_losses\": {\"A\": 1.3862942457199097, \"B\": 1.3862942457199097, \"C\": 1.3862942457199097, \"NoContext\": 1.3862942457199097, \"Mixed\": 1.3862942457199097}, \"final_losses\": {\"A\": 1.3094435930252075, \"B\": 1.3096078634262085, \"C\": 1.3743760585784912, \"NoContext\": 1.3743760585784912, \"Mixed\": 1.3095256090164185}, \"signed_loss_changes_final_minus_initial\": {\"A\": -0.07685065269470215, \"B\": -0.07668638229370117, \"C\": -0.011918187141418457, \"NoContext\": -0.011918187141418457, \"Mixed\": -0.07676863670349121}, \"segments\": [{\"start_step\": 0, \"end_step\": 40, \"active_context\": \"A\", \"signed_loss_change_after_minus_before\": {\"A\": -0.025078773498535156, \"B\": -0.0021352767944335938, \"C\": -0.0021352767944335938, \"NoContext\": -0.0021352767944335938, \"Mixed\": -0.013722419738769531}, \"active_loss_gain\": 0.025078773498535156, \"inactive_loss_gain\": 0.0021352767944335938, \"active_minus_inactive_loss_gain\": 0.022943496704101562}, {\"start_step\": 40, \"end_step\": 80, \"active_context\": \"B\", \"signed_loss_change_after_minus_before\": {\"A\": -0.002015352249145508, \"B\": -0.02487814426422119, \"C\": -0.0021055936813354492, \"NoContext\": -0.0021055936813354492, \"Mixed\": -0.013331294059753418}, \"active_loss_gain\": 0.02487814426422119, \"inactive_loss_gain\": 0.002015352249145508, \"active_minus_inactive_loss_gain\": 0.022862792015075684}, {\"start_step\": 80, \"end_step\": 120, \"active_context\": \"A\", \"signed_loss_change_after_minus_before\": {\"A\": -0.023496627807617188, \"B\": -0.0019114017486572266, \"C\": -0.0019892454147338867, \"NoContext\": -0.0019892454147338867, \"Mixed\": -0.012803316116333008}, \"active_loss_gain\": 0.023496627807617188, \"inactive_loss_gain\": 0.0019114017486572266, \"active_minus_inactive_loss_gain\": 0.02158522605895996}, {\"start_step\": 120, \"end_step\": 160, \"active_context\": \"B\", \"signed_loss_change_after_minus_before\": {\"A\": -0.0018208026885986328, \"B\": -0.023356199264526367, \"C\": -0.0019676685333251953, \"NoContext\": -0.0019676685333251953, \"Mixed\": -0.01248931884765625}, \"active_loss_gain\": 0.023356199264526367, \"inactive_loss_gain\": 0.0018208026885986328, \"active_minus_inactive_loss_gain\": 0.021535396575927734}, {\"start_step\": 160, \"end_step\": 200, \"active_context\": \"A\", \"signed_loss_change_after_minus_before\": {\"A\": -0.02276909351348877, \"B\": -0.0017408132553100586, \"C\": -0.0018678903579711914, \"NoContext\": -0.0018678903579711914, \"Mixed\": -0.012345314025878906}, \"active_loss_gain\": 0.02276909351348877, \"inactive_loss_gain\": 0.0017408132553100586, \"active_minus_inactive_loss_gain\": 0.02102828025817871}, {\"start_step\": 200, \"end_step\": 240, \"active_context\": \"B\", \"signed_loss_change_after_minus_before\": {\"A\": -0.0016700029373168945, \"B\": -0.022664546966552734, \"C\": -0.0018525123596191406, \"NoContext\": -0.0018525123596191406, \"Mixed\": -0.012076973915100098}, \"active_loss_gain\": 0.022664546966552734, \"inactive_loss_gain\": 0.0016700029373168945, \"active_minus_inactive_loss_gain\": 0.02099454402923584}], \"final_legacy_four_context_mean_loss\": 1.3419508934020996, \"final_five_context_mean_loss\": 1.3354658365249634, \"final_accuracy_secondary\": {\"A\": 0.5357142686843872, \"B\": 0.5357142686843872, \"C\": 0.5357142686843872, \"NoContext\": 0.5357142686843872, \"Mixed\": 0.5357142686843872}, \"unassessed\": [\"host-owned generalization until host evaluation\", \"transient switching cost versus repeated-context control\", \"sequential hidden-state switching behavior; this model has no hidden state\", \"distinct underlying representations\", \"independent seed reproducibility\", \"untouched confirmation\", \"formal linearity\", \"checkpoint continuation parity\"], \"claims\": [\"Actual Mixed cue is evaluated through the model.\", \"C, NoContext and Mixed are never used as training contexts.\", \"No claim of full scientific target attainment or formal linearity verification.\"], \"artifacts\": [\"checkpoint.pt\", \"RESEARCH_METADATA.json\", \"training_history.json\", \"report.json\"]}, \"page\": {\"json_path\": [], \"offset\": 0, \"total_items\": null, \"returned_items\": null}, \"next_action\": null}, \"history\": {\"recent_rounds\": [{\"round\": 307, \"status\": null, \"results\": [{\"job_id\": \"open-c4cca1b8867a77b2b94b342fccdb74ac\", \"program\": \"linear_shared_private_v1\", \"mode\": \"pilot\", \"passed\": true, \"CPU_seconds\": 4.998077343, \"status\": \"development_only\", \"evaluation\": {\"status\": \"development_only\", \"evaluation_job\": \"open-512e78c33e38fe506ccd2c43958a39a7\", \"evaluation_version\": \"five-context-development-v2\", \"evaluation_sha256\": \"274e62af685aa75d6fe374b6cdc99b70c3d432ddcc676d989096019f36c28c7a\", \"scores\": {\"ce\": 1.3736548273891507, \"accuracy\": 0.4642857142857143, \"n\": 140}, \"legacy_four_context_scores\": {\"ce\": 1.373654827389151, \"accuracy\": 0.4642857142857143, \"n\": 112}, \"by_context\": {\"A\": {\"ce\": 1.373654827389151, \"accuracy\": 0.4642857142857143, \"n\": 28}, \"B\": {\"ce\": 1.373654827389151, \"accuracy\": 0.4642857142857143, \"n\": 28}, \"C\": {\"ce\": 1.373654827389151, \"accuracy\": 0.4642857142857143, \"n\": 28}, \"Mixed\": {\"ce\": 1.373654827389151, \"accuracy\": 0.4642857142857143, \"n\": 28}, \"NoContext\": {\"ce\": 1.373654827389151, \"accuracy\": 0.4642857142857143, \"n\": 28}}, \"prediction_readiness\": {\"ready\": true, \"files\": [\"checkpoint.pt\"], \"identity\": \"b6108c76071fbb47ea81617ca07630006e73ee504bcd650d6b7616bb218f8253\", \"provenance\": \"program declaration checked against saved files; semantics remain unverified\"}, \"owner_target_status\": \"unassessed: switching/selective-learning/representation assays require prospective definitions\", \"activation_scope\": \"linear required by instructions; arbitrary source is not a formal proof of linearity\", \"optimizer_updates\": \"unverified\", \"confirmation\": false}, \"artifact_manifest_sha256\": \"64fc9094f5ba1902b05768792cd1e538be7714efcbed474a8526b62eb9bb81c7\", \"untrusted_claims_preview\": \"{\\\"artifacts\\\": [\\\"checkpoint.pt\\\", \\\"RESEARCH_METADATA.json\\\", \\\"training_history.json\\\", \\\"report.json\\\"], \\\"checkpoint\\\": \\\"checkpoint.pt\\\", \\\"claims\\\": [\\\"Actual Mixed cue i\", \"untrusted_error_preview\": \"{\\\"STDERR.log\\\": \\\"\\\", \\\"STDOUT.log\\\": \\\"\\\"}\"}, {\"job_id\": \"open-eacf220e637f10f94d9e9e9dfc04cdba\", \"program\": \"linear_shared_private_v1\", \"mode\": \"pilot\", \"passed\": true, \"CPU_seconds\": 5.150527524999999, \"status\": \"development_only\", \"evaluation\": {\"status\": \"development_only\", \"evaluation_job\": \"open-1c2d5a4db359e113a33a89ff41b24b24\", \"evaluation_version\": \"five-context-development-v2\", \"evaluation_sha256\": \"274e62af685aa75d6fe374b6cdc99b70c3d432ddcc676d989096019f36c28c7a\", \"scores\": {\"ce\": 1.3354658006106699, \"accuracy\": 0.5357142857142857, \"n\": 140}, \"legacy_four_context_scores\": {\"ce\": 1.3419508579852846, \"accuracy\": 0.5357142857142857, \"n\": 112}, \"by_context\": {\"A\": {\"ce\": 1.3094434729378102, \"accuracy\": 0.5357142857142857, \"n\": 28}, \"B\": {\"ce\": 1.3096078901737946, \"accuracy\": 0.5357142857142857, \"n\": 28}, \"C\": {\"ce\": 1.3743760344147664, \"accuracy\": 0.5357142857142857, \"n\": 28}, \"Mixed\": {\"ce\": 1.3095255711122111, \"accuracy\": 0.5357142857142857, \"n\": 28}, \"NoContext\": {\"ce\": 1.3743760344147664, \"accuracy\": 0.5357142857142857, \"n\": 28}}, \"prediction_readiness\": {\"ready\": true, \"files\": [\"checkpoint.pt\"], \"identity\": \"41994ec1ea87b302ab69cd7e29914063185e11e11cfb9df5624eebba096c7618\", \"provenance\": \"program declaration checked against saved files; semantics remain unverified\"}, \"owner_target_status\": \"unassessed: switching/selective-learning/representation assays require prospective definitions\", \"activation_scope\": \"linear required by instructions; arbitrary source is not a formal proof of linearity\", \"optimizer_updates\": \"unverified\", \"confirmation\": false}, \"artifact_manifest_sha256\": \"be681b8ea70436210304cb1081fe6c8c86d0c3b89947bb377f6e7586ee1fa629\", \"untrusted_claims_preview\": \"{\\\"artifacts\\\": [\\\"checkpoint.pt\\\", \\\"RESEARCH_METADATA.json\\\", \\\"training_history.json\\\", \\\"report.json\\\"], \\\"checkpoint\\\": \\\"checkpoint.pt\\\", \\\"claims\\\": [\\\"Actual Mixed cue i\", \"untrusted_error_preview\": \"{\\\"STDERR.log\\\": \\\"\\\", \\\"STDOUT.log\\\": \\\"\\\"}\"}], \"errors\": [], \"proposal_feedback\": []}], \"older_rounds_retained\": 21, \"total_rounds\": 22, \"retrieval\": \"Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached\"}, \"saved_execution\": {\"job\": {\"id\": \"open-eacf220e637f10f94d9e9e9dfc04cdba\", \"program\": \"linear_shared_private_v1\", \"mode\": \"pilot\", \"parent\": null, \"status\": \"completed\"}, \"request_untrusted_preview\": \"{\\\"action\\\": \\\"pilot\\\", \\\"program\\\": \\\"linear_shared_private_v1\\\", \\\"parent\\\": null, \\\"cpu_seconds\\\": 10, \\\"wall_seconds\\\": 30, \\\"research_log\\\": {\\\"prior_observations\\\": [\\\"Review 5282c298537c2b437c1484b98deaee1dcefe7d6d17f03f64e35806a1199facfd reports seed-1702 auxiliary A/B CE decreasing from 1.386294 to approximately 1.294, with active gains exceeding inactive gains.\\\", \\\"The same review reports final C/NoContext CE approximately 1.371076 and Mixed CE approximately 1.294119; these are supplied-example diagnostics.\\\", \\\"Source review 2f576b14f9f1b09ee8cd6c180eb978c66869f1981d49b205de6fb83ad7684ec2 supports identical fresh initialization across private_lr settings at equal seed.\\\"], \\\"changes\\\": \\\"Fresh seed-1703 private-learning arm with private_lr=0.01; all other explicit settings match the shared-only control.\\\", \\\"rationale\\\": \\\"Intervene on private learning to distinguish context-specific parameter allocation from shared learning alone.\\\", \\\"predictions\\\": [{\\\"metric\\\": \\\"Blockwise active CE gain minus inactive CE gain\\\", \\\"effect\\\": \\\"Larger positive differential than the shared-only arm.\\\", \\\"basis\\\": \\\"Cue-weighted private updates supplement the slower shared updates in the active context.\\\"}, {\\\"metric\\\": \\\"Inactive-context boundary CE change\\\", \\\"effect\\\": \\\"Previously acquired capability remains available, with small beneficial spillover expected.\\\", \\\"basis\\\": \\\"Inactive private parameters remain unchanged while the shared path learns.\\\"}, {\\\"metric\\\": \\\"C/NoContext/Mixed CE trajectories\\\", \\\"effect\\\": \\\"C and NoContext CE decrease through shared learning; Mixed CE also decreases under its actual cue.\\\", \\\"basis\\\": \\\"Prior seed-1702 auxiliary trajectories showed these effects.\\\"}], \\\"interpretation_criteria\\\": \\\"At matching exposure and verified matching inputs/initialization, a larger active-minus-inactive gain than control supports the allocation hypothesis. Similar differentials weaken it. Specificity with absent transfer supports only part of the hypothesis; inactive loss increases indicate interference. Truncation or unmatched initialization/data limits causal interpretation. No numerical acceptance threshold or full-target success is inferred.\\\"}, \\\"reason\\\": \\\"The paired intervention adds more information about selective learning than repeating the completed frozen switching diagnostic.\\\", \\\"outcomes\\\": \\\"Measure an independent exploratory allocation effect and retain negative or inconclusive outcomes alongside control evidence.\\\", \\\"request\\\": {\\\"seed\\\": 1703, \\\"width\\\": 32, \\\"prefix_slots\\\": 16, \\\"position_slots\\\": 32, \\\"shared_lr\\\": 0.001, \\\"private_lr\\\": 0.01, \\\"block_steps\\\": 40, \\\"steps\\\": 240, \\\"trial_id\\\": \\\"private_learning_1703\\\", \\\"evaluation_question\\\": \\\"Does private learning increase active-minus-inactive CE gains relative to shared-only learning while preserving inactive capability and auxiliary transfer?\\\", \\\"notes\\\": \\\"Fresh initialization; match the shared_only_1703 arm's provided A/B data and settings except private_lr. Compare initial and each 40-update boundary CE on identical matched supplied inputs across A/B/C/NoContext/Mixed using actual cues. No training on C/NoContext/Mixed or host probes. Retain model, optimizer/RNG/data cursor, effective configuration, initialization/data hashes, training histories, raw CE and RESEARCH_METADATA.json where implemented; explicitly identify unavailable evidence. Report actual completed updates. Compare only matched exposure. Switching and representation mechanisms remain unassessed.\\\"}}\", \"request_complete\": true, \"artifact_count\": 9, \"catalog_offset\": 0, \"artifact_catalog\": [{\"name\": \"ISOLATION.json\", \"sha256\": \"1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8\", \"bytes\": 761}, {\"name\": \"RESEARCH_METADATA.json\", \"sha256\": \"6a93cbc1e53fb166e769e4438e43de590d12007a66027b12b537478048171ae5\", \"bytes\": 5146}, {\"name\": \"RETURN.json\", \"sha256\": \"b473d60d022bb5d4e0c41ac3ba6e4d64ac44adead9c0a3069cf1e56c0e8b0769\", \"bytes\": 4190}, {\"name\": \"STDERR.log\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", \"bytes\": 0}, {\"name\": \"STDOUT.log\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", \"bytes\": 0}, {\"name\": \"allowed.txt\", \"sha256\": \"76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33\", \"bytes\": 14}, {\"name\": \"checkpoint.pt\", \"sha256\": \"438b5e0e2170ca61d2c299b0a7dc2197ec4f67b216d5aa62899816226a99f25b\", \"bytes\": 128565}, {\"name\": \"report.json\", \"sha256\": \"de3a68f636fea5792531ebfc4ef80bd484769dae58c6125cd716dbfc6685dc09\", \"bytes\": 5006}, {\"name\": \"training_history.json\", \"sha256\": \"bd8e04a6fc34395a0caf83e9359176e986c7e39e485a41502103334047871e1a\", \"bytes\": 203387}], \"next_action\": \"Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them\"}}\nSCHEMA {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"assessment\", \"next_test\", \"uncertainties\"], \"properties\": {\"assessment\": {\"type\": \"string\"}, \"next_test\": {\"type\": \"string\"}, \"uncertainties\": {\"type\": \"string\"}}}",
+  "message_ids": [
+    "owner-fresh-restart-v2"
+  ]
+}

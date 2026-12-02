@@ -1,0 +1,95 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "exp-r000307-p00",
+      "comparison": "Predicted similar blockwise A/B gains and decreasing transfer CE. Host endpoint CE is identical across five contexts at 1.373655; initial and blockwise losses are unavailable in this packet.",
+      "interpretation": "Endpoint equality is consistent with shared learning, but does not establish improvement over time.",
+      "implications": "Review the saved control trajectory before evaluating the private-learning differential.",
+      "verdict": "inconclusive"
+    },
+    {
+      "experiment_id": "exp-r000307-p01",
+      "comparison": "Predicted larger active-minus-inactive gains, preserved inactive capability and decreasing transfer CE. Relative to control, endpoint A/B/Mixed CE is approximately 0.064 lower, while C/NoContext CE is approximately 0.000721 higher.",
+      "interpretation": "The endpoint contrast supports context-dependent private-path benefits, but does not establish selective updates, retention or within-arm transfer improvement.",
+      "implications": "Inspect both saved trajectories. The between-arm transfer disadvantage must not be interpreted as within-arm deterioration.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_v1",
+      "parent": "open-c4cca1b8867a77b2b94b342fccdb74ac",
+      "cpu_seconds": 5,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Seed-1703 shared-only host endpoint CE is 1.373655 in every context.",
+          "Source review 2f576b14f9f1b09ee8cd6c180eb978c66869f1981d49b205de6fb83ad7684ec2 supports private_lr=0 as the shared-only intervention.",
+          "Initial losses, blockwise changes and matching evidence for this completed job have not been reviewed."
+        ],
+        "changes": "Review the saved shared-only report; perform no training or source revision.",
+        "rationale": "The existing trajectory can distinguish useful shared learning from endpoint equality without learning, at lower cost than another pilot.",
+        "predictions": [
+          {
+            "metric": "Blockwise A/B CE gains",
+            "effect": "Similar active and inactive gains.",
+            "basis": "Only shared parameters update on matched A/B labels."
+          },
+          {
+            "metric": "C/NoContext/Mixed after-minus-initial CE",
+            "effect": "Negative changes as shared learning accumulates.",
+            "basis": "The shared path contributes under all five cues."
+          }
+        ],
+        "interpretation_criteria": "Decreasing, similar A/B trajectories establish the shared-learning comparison baseline. Flat losses weaken the useful-learning premise. Missing baseline, boundary or matching evidence leaves the corresponding claim inconclusive. These supplied-example diagnostics do not establish host transfer or switching."
+      },
+      "reason": "Recover the completed control's loss trajectory before allocating more execution.",
+      "outcomes": "Initial and boundary five-context CE, signed block changes, active-minus-inactive gains, reported update counts, available configuration/data identities and explicit evidence coverage.",
+      "request_json": "{\"artifact\":\"report.json\",\"question\":\"Review the seed-1703 shared-only trajectory: report initial and every saved block-boundary CE for A/B/C/NoContext/Mixed, signed after-minus-before changes, active gain minus inactive gain using gain=before CE minus after CE, and inactive-context retention. Extract completed/global update counts and available configuration, data and initialization identities. Distinguish reported counts from independently verified execution. Identify absent evidence explicitly; do not infer identities from matching seeds or endpoints. Lead with loss; accuracy is secondary. Return compact tables rather than raw per-example records.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_v1",
+      "parent": "open-eacf220e637f10f94d9e9e9dfc04cdba",
+      "cpu_seconds": 5,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Seed-1703 private-learning host CE is A=1.309443, B=1.309608, Mixed=1.309526 and C=NoContext=1.374376.",
+          "Review 5282c298537c2b437c1484b98deaee1dcefe7d6d17f03f64e35806a1199facfd reports larger active gains with beneficial spillover and decreasing auxiliary transfer CE for seed 1702.",
+          "The new private arm's temporal predictions remain unassessed from endpoint evidence."
+        ],
+        "changes": "Review the saved private-learning report; perform no training or source revision.",
+        "rationale": "Blockwise loss changes distinguish context-specific learning from an endpoint offset and reveal whether transfer improves within this arm.",
+        "predictions": [
+          {
+            "metric": "Blockwise active CE gain minus inactive CE gain",
+            "effect": "Positive differential, predicted to exceed the shared-only baseline at matched exposure.",
+            "basis": "Active private-path updates supplement slower shared learning."
+          },
+          {
+            "metric": "Inactive-context after-minus-before CE",
+            "effect": "Small beneficial changes with previously acquired gains preserved.",
+            "basis": "Inactive private parameters remain unchanged during the other context's block."
+          },
+          {
+            "metric": "C/NoContext/Mixed after-minus-initial CE",
+            "effect": "Negative changes despite the C/NoContext endpoint disadvantage relative to control.",
+            "basis": "Prior seed-1702 trajectories showed accumulated shared transfer."
+          }
+        ],
+        "interpretation_criteria": "Larger active gains, preserved inactive capability and decreasing transfer CE support the auxiliary allocation hypothesis. Similar active/inactive gains weaken specificity; inactive deterioration indicates interference; absent transfer supports only part of the hypothesis. Compare arms only where exposure and identities can be matched. Switching and representation mechanisms remain unassessed."
+      },
+      "reason": "Use the completed intervention trajectory to test the mechanism prediction before further training.",
+      "outcomes": "Private-arm loss trajectory and signed changes, retention and within-arm transfer evidence, reported update counts, available matching identities and explicit limitations for subsequent paired comparison.",
+      "request_json": "{\"artifact\":\"report.json\",\"question\":\"Review the seed-1703 private-learning trajectory: report initial and every saved block-boundary CE for A/B/C/NoContext/Mixed, signed after-minus-before changes, active gain minus inactive gain using gain=before CE minus after CE, and inactive-context retention. Extract completed/global update counts and available configuration, data and initialization identities. Distinguish reported counts from independently verified execution. Determine within-arm C/NoContext/Mixed improvement without treating the between-arm endpoint disadvantage as deterioration. Identify missing evidence explicitly. This plan loads only this arm; do not claim that the control artifact was inspected. Lead with loss and return compact tables rather than raw per-example records.\"}"
+    }
+  ],
+  "reason": "Two focused saved-report reviews are the cheapest discriminating next step. They address new seed-1703 temporal evidence without repeating the frozen switching null or training duplicates. Further exploration depends on whether the paired trajectories support selective learning and transfer; the full owner target remains unassessed.",
+  "stop": false,
+  "addressed_message_ids": [
+    "owner-fresh-restart-v2",
+    "quota-recovery-v3"
+  ]
+}
