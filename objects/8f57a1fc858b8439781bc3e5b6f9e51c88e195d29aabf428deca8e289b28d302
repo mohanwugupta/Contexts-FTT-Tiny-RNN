@@ -1,0 +1,407 @@
+{
+  "role": "open_review_0",
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "linear_shared_private_source_state_diagnostic_v1",
+      "parent": "open-41c6e47626acd521cd90a9e95f243030",
+      "cpu_seconds": 1,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "Reviews 499a322a09473246ae5c2911915b87e6444b99d11c1f7f2191a3b38f44e33dce and e41aa72001019fd79b2318635070ebb8f9fc793eeb36cb66efbc2a038c0c2eaf show pair-1 initial switched-minus-repeat CE of +0.04299974 toward A and -0.042876482 toward B.",
+          "Pair-1 source-A-minus-B logit contrasts agree across destinations within approximately 0.000004 in displayed values, supporting a shared history contribution.",
+          "Initial CE signs reverse across the two reviewed content pairs; a general positive switching cost is unsupported.",
+          "Longitudinal measurements, selective learning, retention and five-context transfer trajectories remain unassessed by these frozen-pair reviews."
+        ],
+        "changes": "Review the existing longitudinal switching artifact without new execution or another frozen-pair review.",
+        "rationale": "The unanswered question is whether transient positive switching excess recurs across training checkpoints and content. Its answer determines whether to pursue longitudinal switching replication, broader history mechanisms, or a narrow measurement revision. Saved-evidence retrieval is cheaper than repeating training; actual retrieval cost and coverage are unknown.",
+        "predictions": [
+          {
+            "metric": "Positional switched-minus-repeat predictive cross-entropy",
+            "effect": "The history-and-margin explanation predicts content-dependent signs rather than consistently positive early excess across both directions.",
+            "basis": "The reviewed frozen content pairs exhibit opposite initial signs."
+          },
+          {
+            "metric": "Reset and stateless switched-minus-repeat cross-entropy",
+            "effect": "Matched controls should show zero differences up to numerical precision.",
+            "basis": "Removing source history should eliminate paired differences when destination inputs and parameters match."
+          }
+        ],
+        "interpretation_criteria": "Recurring positive early excess followed by recovery across content and checkpoints would motivate a bounded longitudinal replication. Mixed signs would favor investigating history effects without calling them a general switching cost. Missing checkpoints, unmatched destinations or unequal history-free controls would leave this question inconclusive and motivate one narrow assay revision. No outcome alone establishes specificity, retention, transfer or distinct representations."
+      },
+      "reason": "Resolve the longitudinal question using already saved evidence before commissioning another neural experiment.",
+      "outcomes": "A coverage-explicit account of available checkpoint-level loss trajectories and controls, followed by a concrete choice between replication, history-mechanism exploration and assay repair.",
+      "request": {
+        "artifact": "parent_artifacts/longitudinal_switching.json",
+        "question": "Across available training checkpoints and matched content pairs, does positive early switched-minus-repeat predictive CE recur in both A-to-B and B-to-A directions and then recover, or do signs remain content-dependent? Summarize recorded repeat and switched CE levels, signed positional excess, checkpoint/update identities, content coverage and carry/reset/stateless policies. Check destination input/label matching and report missing measurements explicitly. Use compact cross-checkpoint summaries rather than serial individual-pair reviews; identify omitted child paths if coverage is partial.",
+        "reanalysis_reason": "Completed reviews concern frozen source_state_diagnostic.json pairs and resolve destination invariance of their logit contrasts. They did not examine longitudinal_switching.json or establish how CE excess evolves during learning. Reuse those conclusions without rereviewing the frozen subtrees.",
+        "include_source": false
+      }
+    },
+    "program": {
+      "id": "linear_shared_private_source_state_diagnostic_v1",
+      "hypothesis": "With matched source content, source-cue-dependent carried states explain directional CE asymmetry. Replacing the complete carried state by its paired midpoint should remove source contrasts; intact-minus-midpoint logits measure their expression under each destination cue.",
+      "alternative": "Matching source content may remove the asymmetry. Destination-invariant source logit contrasts would support a source-history contribution without destination-dependent expression. Neither outcome establishes the full scientific target.",
+      "source_sha256": "541bd5883ffd9b52a66d019749b7be0990021b6a55948efe343c2091ebd6cad6",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "b0ecce89adfb83c66f8397daea6b1019fdc9904bc05dc49b1271964aa97efe1c",
+      "artifact": "parent_artifacts/longitudinal_switching.json",
+      "bytes": 4502140,
+      "complete": false,
+      "content": {
+        "enabled": true,
+        "enablement": {
+          "requested": {
+            "mode": "pilot",
+            "assay": "longitudinal_switching",
+            "longitudinal_switching": true,
+            "source_observations": 8,
+            "destination_positions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "effective_enabled": true,
+          "resolution": "explicit_boolean",
+          "mode_effect": "none; ordinary pilot/full/extend training uses the same enablement resolution",
+          "skips": "budget/storage safeguards retain explicit skipped status and reason"
+        },
+        "effective_assay_settings": {
+          "timing": "initialization and every completed alternating A/B training block",
+          "block_steps": 40,
+          "initial_global_step": 0,
+          "target_global_step": 240,
+          "final_global_step": 240,
+          "source_observations": 8,
+          "source_positions": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            0
+          ],
+          "destination_positions": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "sequences_per_direction": 4,
+          "comparisons": [
+            "A->B versus B->B",
+            "B->A versus A->A"
+          ],
+          "primary_arm": "carried",
+          "controls": {
+            "reset": "zero state immediately before first destination update in both arms",
+            "no_carried_state": "one learned context update from zero for each destination observation"
+          },
+          "recurrence": "s = R*s_previous + U*actual_cue before prediction; identity activation",
+          "state_isolation": "independent zero initial state per sequence, direction, control and arm",
+          "matching": "same destination occurrence index, prefix, position, actual cue and label",
+          "freeze_policy": "no_grad; parameters frozen; before/after parameter hashes equal; RNG restored",
+          "boundary_losses": [
+            "A",
+            "B",
+            "C",
+            "NoContext",
+            "Mixed"
+          ],
+          "boundary_loss_scope": "matched supplied A examples; actual Mixed cue; no probe-context training",
+          "raw_evidence": "per-sequence positional CE, probabilities, states and matched inputs in measurements",
+          "raw_storage_reserve_bytes": 4194304
+        },
+        "effective_recurrent_matrices": {
+          "initial_global_step": 0,
+          "final_global_step": 240,
+          "initial": {
+            "R": [
+              [
+                0.5,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.5
+              ]
+            ],
+            "U": [
+              [
+                0.5,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.5
+              ]
+            ]
+          },
+          "final": {
+            "R": [
+              [
+                0.9166898131370544,
+                0.22282759845256805,
+                0.0
+              ],
+              [
+                0.10569930821657181,
+                0.038951799273490906,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.010691829025745392
+              ]
+            ],
+            "U": [
+              [
+                1.8000105619430542,
+                1.7129740715026855,
+                0.0
+              ],
+              [
+                0.11474845558404922,
+                0.7967652082443237,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.5
+              ]
+            ]
+          }
+        },
+        "measurements": {
+          "type": "list",
+          "items": 7,
+          "characters": 1582491,
+          "fetch_json_path": [
+            "measurements"
+          ]
+        },
+        "completed_measurement_boundaries": [
+          0,
+          40,
+          80,
+          120,
+          160,
+          200,
+          240
+        ],
+        "skipped_measurements": []
+      },
+      "page": {
+        "json_path": [],
+        "offset": 0,
+        "total_items": null,
+        "returned_items": null
+      },
+      "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 349,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Partially supported: pair 1 shows positive initial B\u2192A switching excess, contradicting a content-independent source-B benefit. At destination positions 0\u20136, repeat CE is [1.54498506, 6.079655e-6, 2.145765e-6, 6.615897e-5, 8.689980e-5, 0, 0]; switched CE is [1.58798480, 4.053108e-6, 1.430510e-6, 5.161629e-5, 6.961580e-5, 0, 0]. Switched-minus-repeat CE is [0.04299974, -2.026547e-6, -7.152545e-7, -1.454267e-5, -1.728399e-5, 0, 0]. Thus the initial cost reverses into tiny later benefits. Reusing pair-0 review 3df4eaabfb6081bb3868f6f8152ee28ae5ee59d9cb6a205055a4642e96f6848f, its initial B\u2192A difference was -0.001727918: the sign changes across content.\n\nDestination inputs and labels match exactly between source arms: rows 14\u201320, positions 0\u20136, prefixes [0], [0,0], [0,0,2], [0,0,2,0], [0,0,2,0,2], [0,0,2,0,2,3], [0,0,2,0,2,3,3]; labels [0,2,0,2,3,3,1]; actual A cue [1,0,0]. Source-A-minus-B logits by position are [[-0.455305,-0.509733,-0.198291,1.163328],[0.100120,0.148896,-0.331205,0.082190],[-0.556324,0.864883,-0.142114,-0.166445],[0.481050,-0.016322,-0.355607,-0.109121],[0.332346,0.289124,-0.200157,-0.421312],[0.441374,0.705452,-0.225578,-0.921249],[0.127803,-0.462002,0.038535,0.295665]]. These class-dependent contrasts persist when CE differences become negligible.\n\nCarried paired-",
+                "next_test": "Use the existing parent_artifacts/longitudinal_switching.json from completed job open-41c6e47626acd521cd90a9e95f243030 before commissioning another neural run. Request its available checkpoint-level, matched switch/repeat positional CE summaries for both directions and carry/reset controls, with explicit coverage. The question is whether positive early excess recurs across content and training checkpoints, versus a source-history confidence effect whose loss sign follows prediction margins. Consistent positive early excess followed by recovery would support longitudinal switching-cost exploration; content-dependent sign reversals would favor measuring the broader source-state effect without labeling it a general switching cost. Missing longitudinal measurements would justify one narrow assay revision. Further serial reviews of individual frozen pairs have lower expected value now that th",
+                "uncertainties": "Coverage is complete for the supplied ['pairs',1,'destinations','A'] subtree: all three state policies, intact/midpoint interventions, both source arms and seven positions are present. Whole-artifact review coverage remains partial. Pair-1 destination B, source-preparation records, metadata, checkpoint-loading verification and frozen-parameter verification are outside this page. Destination invariance of pair-1 logit contrasts cannot be assessed here. Later near-zero CE and reported zeros limit "
+              },
+              "evidence_id": "499a322a09473246ae5c2911915b87e6444b99d11c1f7f2191a3b38f44e33dce",
+              "evidence_sha256": "d80ea94c49f31ad7d4566ffd52fc7e044250607e2e3e5e6214cfbfbf8b3d8afa",
+              "evidence_complete": true,
+              "review_reused": false
+            },
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Pair-1 destination B contradicts recurrence of pair-0's initial positive A\u2192B excess: switching initially helps. Intact switched CE at positions 0\u20136 is [1.534476399, 6.079655e-6, 1.788138e-6, 5.936447e-5, 7.950944e-5, 0, 0]; repeated CE is [1.577352881, 4.053108e-6, 1.311301e-6, 4.625213e-5, 6.377493e-5, 0, 0]. Switched-minus-repeat CE is [-0.042876482, 2.026547e-6, 4.768365e-7, 1.311233e-5, 1.573451e-5, 0, 0]. Thus source A benefits the initially mispredicted item, whereas source B benefits positions 1\u20134 slightly; positions 5\u20136 have recorded zero CE. A general source-B loss advantage is contradicted in this example. Source-A-minus-B logit contrasts are [[-0.455303,-0.509732,-0.198291,1.163328],[0.100120,0.148896,-0.331205,0.082190],[-0.556326,0.864883,-0.142114,-0.166445],[0.481049,-0.016322,-0.355609,-0.109120],[0.332348,0.289124,-0.200157,-0.421316],[0.441374,0.705452,-0.225579,-0.921246],[0.127804,-0.462002,0.038535,0.295666]]. These class-dependent contrasts remain appreciable despite tiny later CE differences. Destination inputs and labels match across source arms and controls: rows 21\u201327, positions 0\u20136, prefixes progressively extending [0,0,2,0,2,3,3], labels [0,2,0,2,3,3,1], actual B cue [0,1,0]. Carried source states are A=[11.694963,1.270714,0] and B=[12.044731,2.012856,",
+                "next_test": "Combine these measurements with the separately requested pair-1 destination-A review when available; do not rereview this subtree. Compare source-A-minus-B logits using that fixed orientation across destinations, while retaining destination-specific switched-minus-repeat CE signs. Similar logit contrasts alongside differing loss effects would favor a shared history contribution interacting with content and margins. Destination-dependent contrasts would motivate an expression assay. The observed initial sign reversal already weakens a general positive switching-cost claim. If broader testing is needed, prefer one bounded frozen-checkpoint assay across additional matched content pairs before another training run: preserve source content across A/B, match destination inputs and labels, measure both destinations with carry/reset/stateless controls, and retain positional CE, signed excess, co",
+                "uncertainties": "Coverage is complete for the displayed ['pairs',1,'destinations','B'] subtree of source_state_diagnostic.json, SHA256 d80ea94c49f31ad7d4566ffd52fc7e044250607e2e3e5e6214cfbfbf8b3d8afa, from completed job open-41c6e47626acd521cd90a9e95f243030. Whole-artifact review coverage is partial. Missing here are ['pairs',1,'destinations','A'], source-preparation records outside this subtree, other pairs, RESEARCH_METADATA.json and source implementation. Destination matching is visible; source-content matchi"
+              },
+              "evidence_id": "e41aa72001019fd79b2318635070ebb8f9fc793eeb36cb66efbc2a038c0c2eaf",
+              "evidence_sha256": "d80ea94c49f31ad7d4566ffd52fc7e044250607e2e3e5e6214cfbfbf8b3d8afa",
+              "evidence_complete": true,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 63,
+      "total_rounds": 64,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Across available training checkpoints and matched content pairs, does positive early switched-minus-repeat predictive CE recur in both A-to-B and B-to-A directions and then recover, or do signs remain content-dependent? Summarize recorded repeat and switched CE levels, signed positional excess, checkpoint/update identities, content coverage and carry/reset/stateless policies. Check destination input/label matching and report missing measurements explicitly. Use compact cross-checkpoint summaries rather than serial individual-pair reviews; identify omitted child paths if coverage is partial.",
+      "decision_it_informs": "Resolve the longitudinal question using already saved evidence before commissioning another neural experiment.",
+      "reanalysis_reason": "Completed reviews concern frozen source_state_diagnostic.json pairs and resolve destination invariance of their logit contrasts. They did not examine longitudinal_switching.json or establish how CE excess evolves during learning. Reuse those conclusions without rereviewing the frozen subtrees.",
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-41c6e47626acd521cd90a9e95f243030",
+        "program": "linear_shared_private_source_state_diagnostic_v1",
+        "mode": "pilot",
+        "parent": "open-87ec391596597f69cd6fb1d5eb845fc8",
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"linear_shared_private_source_state_diagnostic_v1\", \"parent\": \"open-87ec391596597f69cd6fb1d5eb845fc8\", \"cpu_seconds\": 60, \"wall_seconds\": 120, \"research_log\": {\"prior_observations\": [\"Evidence b4d1dfd35367d254d7371458dd6d167dc2a0c23e7952d65ebef1952171fc9220 establishes parent checkpoint.pt after 240 reported optimizer updates, with a trainable linear context recurrence and R spectral-norm cap 0.95.\", \"Evidence fc4836a3a854c59d24b1538b9c551707bc56136f7dada7ca87414ebad0b54286 verifies assay='frozen_source_state_diagnostic' dispatches before training.\", \"The diagnostic source SHA256 is 541bd5883ffd9b52a66d019749b7be0990021b6a55948efe343c2091ebd6cad6. Helper behavior and runtime compatibility remain unverified.\", \"Earlier reviews describe directional switching-loss asymmetry; its numerical magnitude and dependence on source-content matching remain unavailable here.\"], \"changes\": \"Execute the existing frozen matched-source diagnostic on one saved checkpoint; request no optimizer updates or architecture changes.\", \"rationale\": \"A bounded execution tests runtime compatibility and whether directional CE asymmetry persists when source content is matched. Another dispatch or parent-report review would not answer the behavioral question.\", \"predictions\": [{\"metric\": \"Directional switched-minus-repeat cross-entropy by destination position\", \"effect\": \"Asymmetry should persist if source-cue-dependent carried state contributes; it should diminish if source-content mismatch explains the earlier observation.\", \"basis\": \"Competing explanations make different predictions under matched source content and identical destination inputs.\"}, {\"metric\": \"Intact-minus-midpoint logit contrasts across destination cues\", \"effect\": \"Destination-dependent contrasts would support context-dependent expression of source history; destination-invariant contrasts would favor a shared history contribution.\", \"basis\": \"The diagnostic compares paired source states under different destination cues.\"}, {\"metric\": \"Reset and stateless switched-minus-repeat CE controls\", \"effect\": \"Paired differences should vanish when carried history is removed and destination inputs match.\", \"basis\": \"Frozen parameters and identical destination inputs should eliminate source-history effects in these controls.\"}], \"interpretation_criteria\": \"First establish successful parent loading, frozen parameters, actual input matching and measurement coverage from saved records. Persistent matched-source asymmetry weakens the source-content-mismatch explanation; disappearance supports it provisionally. Destination-dependent logit contrasts motivate further expression assays. Midpoint cancellation alone is algebraically expected and cannot establish a mechanism. Failed loading, incomplete coverage or unequal controls leave the mechanism inconclusive. This exploratory single-checkpoint assay does not assess the full owner target, replication, continuation parity or distinct underlying representations.\"}, \"reason\": \"Use the verified dispatch and existing checkpoint for the cheapest direct test of the unresolved source-history explanation, while treating loading and completion as runtime tests.\", \"outcomes\": \"Retain directional positional CE levels and signed contrasts, paired logit measurements and available reset/stateless controls. Preserve compatibility failures and omissions. Use interpretable results to choose between further context-expression exploration and assay-matching repair; do not automatically replay a failed job.\", \"request\": {\"assay\": \"frozen_source_state_diagnostic\", \"seed\": 34201, \"trial_id\": \"matched_source_parent32501_diagnostic_34201\", \"notes\": {\"question\": \"Does directional switched-minus-repeat CE asymmetry persist with matched source content, and do source-state logit contrasts depend on destination cue?\", \"execution\": \"Use the registered frozen diagnostic and parent checkpoint.pt; no training or optimizer updates. Record actual supported configuration and any deviations from this requested protocol.\", \"protocol\": \"Pair identical source symbols/prefixes under A and B source cues. Within each destination cue, match destination inputs, labels and positions between switched and repeated-source conditions. Measure both A-to-B and B-to-A directional positional CE, intact-versus-paired-midpoint logits, and reset/stateless controls where implemented. Record source preparation, state carry/reset policy and destination timing explicitly.\", \"preservation\": \"Save RESEARCH_METADATA.json, raw measurements, effective settings, seeds, dependency versions and checkpoint provenance. Record frozen parameter verification, coverage and storage omissions. If no prediction checkpoint is produced, identify this as a standalone diagnostic without declaring prediction artifacts.\", \"limits\": \"Helper implementation and cost are unverified. Unsupported or missing measurements must be reported as unassessed. Do not train C, NoContext, Mixed or evaluation probes. Full-target success and formal linearity remain unassessed.\"}}}",
+      "request_complete": true,
+      "artifact_count": 18,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "31c4027c871ec15a50500bf9d4694c6b25be806806f72d666b35ae2e674c65c8",
+          "bytes": 13767
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "7b6788f6f783a34db61d5c1ccf35a4354f9a9ce81ae1a3082a79a9470e0fe82a",
+          "bytes": 2429
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "parent_artifacts/ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "parent_artifacts/RESEARCH_METADATA.json",
+          "sha256": "841d4fce1505738c1cc430ab1490df22d1952d2d64f398928a110db0e3087447",
+          "bytes": 16576
+        },
+        {
+          "name": "parent_artifacts/RETURN.json",
+          "sha256": "856119e01eb564fa80d0f3f75093ab449f485fb47309a986025f28d3f804c430",
+          "bytes": 9761
+        },
+        {
+          "name": "parent_artifacts/STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "parent_artifacts/STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "parent_artifacts/allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "parent_artifacts/checkpoint.pt",
+          "sha256": "b8efd75f3770468bb9fcbf1f0d761cd0c62ea44a3f5fd5a235ee687d1bc17247",
+          "bytes": 1098485
+        },
+        {
+          "name": "parent_artifacts/longitudinal_switching.json",
+          "sha256": "b0ecce89adfb83c66f8397daea6b1019fdc9904bc05dc49b1271964aa97efe1c",
+          "bytes": 4502140
+        },
+        {
+          "name": "parent_artifacts/report.json",
+          "sha256": "498f16042129813dd9f77729a053a9cac7e3f8a286ab26ce1ee97c8c15a80a93",
+          "bytes": 11839
+        },
+        {
+          "name": "parent_artifacts/training_history.json",
+          "sha256": "66d7c32061e43a77fb35a16702f11f8bd4550637c57f92a0e1f9ece6a4775496",
+          "bytes": 206259
+        },
+        {
+          "name": "report.json",
+          "sha256": "8f33f0a483810f640e3badae38e305038750f9d103943398b6fa593d87e7fb87",
+          "bytes": 2359
+        },
+        {
+          "name": "source_state_diagnostic.json",
+          "sha256": "d80ea94c49f31ad7d4566ffd52fc7e044250607e2e3e5e6214cfbfbf8b3d8afa",
+          "bytes": 261320
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "assessment",
+      "next_test",
+      "uncertainties"
+    ],
+    "properties": {
+      "assessment": {
+        "type": "string"
+      },
+      "next_test": {
+        "type": "string"
+      },
+      "uncertainties": {
+        "type": "string"
+      }
+    }
+  },
+  "prompt": "OPEN EXPERIMENT DEVELOPMENT, VERSION open-research-v1.\nYou are a research collaborator. Proposers write executable Python implementing run(request, output_dir) and predict(request, checkpoint_dir). Change pretraining objectives, curricula, duration, model width, training algorithms, combinations and diagnostics as the hypothesis requires. There is no single-DEFAULT-field rule and no fixed 1920/330 training schedule in this version. Keep the owner scientific scope: linear activations; recurrence is allowed. Use a new program id for any code revision. Predict must return probabilities (one four-element normalized vector per input); it may return auxiliary representations. Evaluation inputs contain prefix (previous symbols), position, context and cue vector. The five-context development version includes Mixed=[0.5,0.5,0] alongside A,B,C,NoContext; feed the actual mixed cue through the model rather than averaging A/B predictions. NoContext=[0,0,0] is distinct. Mixed is evaluated without direct training. Versioned reports retain legacy four-context scores separately. A/B training examples are supplied in context; C and NoContext are held-out probe conditions. run receives the fixed A/B examples in request['provided_training_data']; it may use them or generate its own A/B pretraining examples. Do not train on evaluation probes or claim formal linearity has been verified merely from a declaration.\nUse installed CPU PyTorch/numpy and standard Python; original baseline modules are importable from /baseline and /baseline/src. No installation/network/subprocess/fork access. Write artifacts under output_dir (64MiB total), and load an extension's prior artifacts from request['parent_checkpoint']. No credentials or campaign ledger are available. run receives request['budget'] with remaining CPU/wall estimates after import overhead. Save model, optimizer, RNG and data cursor before exhaustion and return normally if you want a completed checkpoint that can be extended. A killed/failed run is never automatically resumed. Your code owns the correctness of checkpoint continuation; independent parity tests are needed before claiming exact equivalence. run returns a JSON object of claims/artifact information; predict returns {'probabilities': [...]}. Predictions are independently scored by the host; your self-reported scores do not determine evaluation. Source and all results are versioned. To enable host prediction, persist the actual model artifact and declare prediction_artifacts as a list of saved filenames (or checkpoint as its filename). Legacy checkpoint names remain supported. A standalone diagnostic that saves no prediction checkpoint is preserved without dispatching a doomed model evaluation. Checkpoint format is your choice inside the sandbox; the host never unpickles it.\nInterface details: the host JSON-decodes PI request_json and passes its keys DIRECTLY to run(request, output_dir). Read request.get('seed'), request.get('width'), etc.; there is no nested request['request_json']. For a fresh run parent_checkpoint still names the empty read-only /checkpoint directory. Check for the expected checkpoint FILE before loading; a truthy directory path does not mean a parent model exists. On extension it contains the completed parent artifacts.\nPI: propose up to four pilot/full/extend/analyze/develop/defer plans. Pilot budgets should be cheap; encode arbitrary experiment settings as a JSON object string in request_json; use its fields to specify the actual training schedule/seed and evaluation question. full is larger exploratory work, NOT confirmation. extend must identify a completed parent job; it gets read-only exact parent artifacts, a new job and a new budget reservation. Failed/unknown work cannot be automatically replayed. analyze asks for another saved-evidence review, not neural execution; to review a complete saved JSON report set parent to its completed job id and request_json.artifact to report.json (or RETURN.json); use separate plans for the two arms. request_json.history_round retrieves only a bounded round summary, not the underlying artifact contents. An arbitrary requested_evidence or job_ids list does not load those artifacts. Evidence access reports complete versus partial coverage explicitly; large JSON documents can be retrieved with request_json.json_path (a list of keys/indices) and offset/limit pages. Completed reviews are content-cached and appear in review_memory: use those conclusions rather than asking for the same unchanged summary. For a genuinely unanswered new question on identical evidence, give question plus reanalysis_reason explaining what the saved review did not answer. New evidence, source revisions or evidence pages get distinct identities. Use include_source/source_symbol/source_offset/source_limit for explicit source audits; artifact reviews otherwise omit a duplicate full source dump; develop asks one code-author to revise or add a program and makes it available to the next plan; when assigning a new program id to a revision, put the existing program id in request_json.source_program so its actual source is supplied to the author; defer preserves the branch. Make replications explicit with distinct seeds or trial identifiers in request_json; reusing an identical completed request returns saved evidence rather than a new independent replicate. Record randomization and checkpoint state. No plan can increase global budgets. Choose CPU 1..600 seconds and wall 2..900 seconds (wall >= CPU). Set stop only when the investigation should conclude, not merely one branch is uninformative.\nChoose the cheapest discriminating test: state the question, competing explanation, what each possible outcome changes, and what would remain inconclusive. Reuse saved work before training; mark unavailable evidence/costs unknown. Differentiate exploratory pilots, development evaluation, and untouched confirmation. The common evaluation labels are host-owned and immutable. Novel assays are welcome as auxiliary evidence but cannot replace the core evaluation or silently redefine success. Unknown exact optimizer update counts remain unverified; CPU and wall bounds are independently enforced. Do not claim the owner's full target is met without the still-required prospective switching/selective-learning/representation assessments.\nReturn only JSON matching the role schema. Initial independent program proposals are generated once. Thereafter develop requests new code only when useful; do not repeatedly pay four authors for unchanged programs. No manual owner approval is needed for each bounded code revision or pilot; the PI allocates work within this interface and the recorded resource policy.\n\nDEVELOPMENT PLANNING: Keep each develop plan to one small scientific change or diagnostic. Use request.patch_task for a specific narrow task and request.source_program for the existing source. Implement larger ideas through successive runnable revisions rather than bundling a complete experiment framework and every assay into one response. This limits response size per turn, not the scientific methods available.\n\nRESEARCH LOGGING (documentation only; no change to scientific objectives or available methods): For every plan, fill research_log with previous empirical observations and saved evidence IDs, proposed changes, rationale, predicted effects naming specific behavioral metrics, and prospective interpretation criteria. State unknowns honestly; do not fabricate precision or add acceptance thresholds. Host assigns a unique experiment ID and seals this before dispatch. Existing critic/PI turns should fill experiment_assessments for pending_assessments: compare the original predictions with measured outcomes, distinguish observations from interpretation, state implications, and use supported/partially_supported/contradicted/inconclusive. These are hypothesis assessments, not new behavioral acceptance gates. Empty assessments are valid when no result can be assessed. Preserve rejected ideas and inconclusive results. Do not launch extra work merely to populate logs.\nARTIFACT PRESERVATION: For every executed neural experiment, save RESEARCH_METADATA.json containing complete effective architecture, training settings/hyperparameters, initialization and seeds, input representation, objective, data identity, dependency versions and continuation state. Mark unavailable fields explicitly. Save training histories and raw behavioral measurements, final checkpoints and, where applicable, optimizer/RNG/data-cursor state within the existing envelope. Host retains request, source, inputs, evaluator identities and receipts independently. Never prune a model because another scored better. If a checkpoint cannot fit, save reconstruction details and an explicit storage_omissions list naming what was not saved and why; exact reconstruction remains unverified until tested. This requirement documents work rather than restricting the methods.\n\nEMPIRICAL DECISION FLOW\nConnect each important uncertainty to the next discriminating observation. Compare the expected information and total coordination cost of another review, a bounded pilot, and a coherent assay implementation. Proceed when evidence is sufficient for a useful exploratory test; unresolved confirmation questions need not block exploration. A critic should recommend the concrete next action and the result that would change the decision, without requiring every uncertainty be resolved first. Give a scientific or execution reason if another review is still preferable. Soft no-execution advisories never force training or change budgets, actions, acceptance rules or stopping safeguards.\nFor a source audit, request source_symbols=['run', 'relevant_helper'] with include_helpers=true to receive a bounded coherent bundle and explicit coverage. source_limit/source_offset for legacy pages are CHARACTERS, not lines; avoid tiny pages unless intentional. Review packets include actual saved job request, parent, filenames and available evaluation identity; do not guess artifact names. Reuse resolved conclusions and the supplied followups, verifying whether later evidence supersedes them. State what a review resolved and what decision follows rather than repeatedly auditing the same issue.\nWhen behavioral measurement is missing, specify one coherent auxiliary pilot protocol: named loss metrics, before/after timing, active versus inactive context, matched seeds/inputs and comparison arms; for switching, specify switched versus repeated-context controls and hidden-state/reset policy; for transfer, probe C/NoContext/Mixed at defined training checkpoints without training those probes. These are design prompts, not a fixed assay, new thresholds or a claim that code implements them. Define needed details prospectively in request/notes, then implement/test the smallest runnable version. Mark missing measurements unassessed. Interpret a pilot narrowly and retain negative results. Use independent worker slots where informative, without manufacturing duplicates to increase counts.\nDevelop requests may implement a complete small measurement or experimental feature, including a needed diagnostic or switching control. A request is not automatically redirected into a correctness-only audit. Keep one coherent runnable change per revision, retain code/checkpoints and leave unrelated work deferred. Preserve linear-activation scope and the owner loss-based target. No model architecture, optimizer, data or evaluator is changed by this guidance itself.\n\nOWNER SCIENTIFIC TARGET\nPredictive cross-entropy loss is the primary scientific outcome: whether loss improves and exhibits the context-dependent behavioral signature. Accuracy is a secondary descriptive diagnostic, not a success criterion or prerequisite; there is no accuracy floor. Do not require high or perfect accuracy before examining loss dynamics, and do not discard meaningful loss improvement because accuracy stays flat.\nTraining in context A should primarily improve A while preserving B, and training in B should primarily improve B while preserving A. Small beneficial spillover to the inactive context is acceptable; exact zero improvement is not required. Learning should remain meaningfully context-specific: substantial cross-context gains that make the two contexts improve similarly do not demonstrate the intended specificity. Previously learned capability should remain available. Improvements must reflect useful learning rather than suppressing learning everywhere. A recognizable context-dependent behavioral gap and transient switching cost should persist across training; their magnitude may shrink. A switching cost concerns context-dependent expression or adjustment, not destruction of the other context's learned capability. As learning accumulates under A and B, C and NoContext should also improve without direct training in those conditions. The desired transfer to C/NoContext is improvement alongside accumulated A/B learning, with no small-spillover restriction on that desired transfer and no expectation that training worsens B.\nTwo internal explanations remain open. One is differentiated A/B representations that persist during learning, with matched-input centroid separation as a minimum observation. The other is one shared underlying representation expressed in context-specific ways. Either may explain the desired behavior. Centroid separation alone does not distinguish them: offsets or context-dependent transformations of a shared representation can also separate centroids. Do not equate behavioral scores or centroid distance with proof of distinct underlying representations.\nMeasure improvement as decreasing loss. Lead reports with loss levels and signed changes across training, active-versus-inactive context loss gains, and transient excess loss after switching A\u2194B relative to a matched repeat-context baseline. Track C/NoContext loss transfer as A/B learning accumulates, without directly training those conditions. Include Mixed=[0.5,0.5,0] loss, distinct from NoContext=[0,0,0]; no particular Mixed ordering or effect magnitude is prescribed. Falling aggregate loss alone does not establish splitting: matched inputs, switching and retention controls, and reproducible trajectories are needed. Put accuracy after the loss findings.\nThis is a narrative research target, not an already implemented acceptance gate. Quantitative tolerances, switching protocol, representation assay and decision thresholds still need prospective specification. Report unmeasured aspects as unassessed; do not invent thresholds or retroactively declare historical candidates successful.\nROLE open_review_0\nOWNER MESSAGES [{\"id\": \"owner-fresh-restart-v2\", \"at\": 1796178550.4684074, \"text\": \"Fresh cohort after the old Cloud run state became unavailable. The round label287 is administrative, not reconstructed experiments1..286. No prior trained model/checkpoint is available. Use published summaries cautiously; full target is unassessed. Preserve linear activations, loss-first specificity/switching/retention and C/NoContext transfer goals, and assess Mixed separately. Small beneficial A/B spillover is allowed. Favor informative cheap pilots and broad empirical exploration; avoid repeated review loops. Retain exact configurations, predictions, model artifacts and negative results. The original deadline and50/48quota policy remain enforced.\", \"target\": \"all\", \"request_report\": false, \"kind\": \"guidance\", \"persistent\": true}]\nCONTEXT {\"plan\": {\"action\": \"analyze\", \"program\": \"linear_shared_private_source_state_diagnostic_v1\", \"parent\": \"open-41c6e47626acd521cd90a9e95f243030\", \"cpu_seconds\": 1, \"wall_seconds\": 60, \"research_log\": {\"prior_observations\": [\"Reviews 499a322a09473246ae5c2911915b87e6444b99d11c1f7f2191a3b38f44e33dce and e41aa72001019fd79b2318635070ebb8f9fc793eeb36cb66efbc2a038c0c2eaf show pair-1 initial switched-minus-repeat CE of +0.04299974 toward A and -0.042876482 toward B.\", \"Pair-1 source-A-minus-B logit contrasts agree across destinations within approximately 0.000004 in displayed values, supporting a shared history contribution.\", \"Initial CE signs reverse across the two reviewed content pairs; a general positive switching cost is unsupported.\", \"Longitudinal measurements, selective learning, retention and five-context transfer trajectories remain unassessed by these frozen-pair reviews.\"], \"changes\": \"Review the existing longitudinal switching artifact without new execution or another frozen-pair review.\", \"rationale\": \"The unanswered question is whether transient positive switching excess recurs across training checkpoints and content. Its answer determines whether to pursue longitudinal switching replication, broader history mechanisms, or a narrow measurement revision. Saved-evidence retrieval is cheaper than repeating training; actual retrieval cost and coverage are unknown.\", \"predictions\": [{\"metric\": \"Positional switched-minus-repeat predictive cross-entropy\", \"effect\": \"The history-and-margin explanation predicts content-dependent signs rather than consistently positive early excess across both directions.\", \"basis\": \"The reviewed frozen content pairs exhibit opposite initial signs.\"}, {\"metric\": \"Reset and stateless switched-minus-repeat cross-entropy\", \"effect\": \"Matched controls should show zero differences up to numerical precision.\", \"basis\": \"Removing source history should eliminate paired differences when destination inputs and parameters match.\"}], \"interpretation_criteria\": \"Recurring positive early excess followed by recovery across content and checkpoints would motivate a bounded longitudinal replication. Mixed signs would favor investigating history effects without calling them a general switching cost. Missing checkpoints, unmatched destinations or unequal history-free controls would leave this question inconclusive and motivate one narrow assay revision. No outcome alone establishes specificity, retention, transfer or distinct representations.\"}, \"reason\": \"Resolve the longitudinal question using already saved evidence before commissioning another neural experiment.\", \"outcomes\": \"A coverage-explicit account of available checkpoint-level loss trajectories and controls, followed by a concrete choice between replication, history-mechanism exploration and assay repair.\", \"request\": {\"artifact\": \"parent_artifacts/longitudinal_switching.json\", \"question\": \"Across available training checkpoints and matched content pairs, does positive early switched-minus-repeat predictive CE recur in both A-to-B and B-to-A directions and then recover, or do signs remain content-dependent? Summarize recorded repeat and switched CE levels, signed positional excess, checkpoint/update identities, content coverage and carry/reset/stateless policies. Check destination input/label matching and report missing measurements explicitly. Use compact cross-checkpoint summaries rather than serial individual-pair reviews; identify omitted child paths if coverage is partial.\", \"reanalysis_reason\": \"Completed reviews concern frozen source_state_diagnostic.json pairs and resolve destination invariance of their logit contrasts. They did not examine longitudinal_switching.json or establish how CE excess evolves during learning. Reuse those conclusions without rereviewing the frozen subtrees.\", \"include_source\": false}}, \"program\": {\"id\": \"linear_shared_private_source_state_diagnostic_v1\", \"hypothesis\": \"With matched source content, source-cue-dependent carried states explain directional CE asymmetry. Replacing the complete carried state by its paired midpoint should remove source contrasts; intact-minus-midpoint logits measure their expression under each destination cue.\", \"alternative\": \"Matching source content may remove the asymmetry. Destination-invariant source logit contrasts would support a source-history contribution without destination-dependent expression. Neither outcome establishes the full scientific target.\", \"source_sha256\": \"541bd5883ffd9b52a66d019749b7be0990021b6a55948efe343c2091ebd6cad6\", \"source_access\": \"Use include_source or source_symbol for an explicit source audit\"}, \"saved_artifact_untrusted\": {\"sha256\": \"b0ecce89adfb83c66f8397daea6b1019fdc9904bc05dc49b1271964aa97efe1c\", \"artifact\": \"parent_artifacts/longitudinal_switching.json\", \"bytes\": 4502140, \"complete\": false, \"content\": {\"enabled\": true, \"enablement\": {\"requested\": {\"mode\": \"pilot\", \"assay\": \"longitudinal_switching\", \"longitudinal_switching\": true, \"source_observations\": 8, \"destination_positions\": [0, 1, 2, 3, 4, 5, 6]}, \"effective_enabled\": true, \"resolution\": \"explicit_boolean\", \"mode_effect\": \"none; ordinary pilot/full/extend training uses the same enablement resolution\", \"skips\": \"budget/storage safeguards retain explicit skipped status and reason\"}, \"effective_assay_settings\": {\"timing\": \"initialization and every completed alternating A/B training block\", \"block_steps\": 40, \"initial_global_step\": 0, \"target_global_step\": 240, \"final_global_step\": 240, \"source_observations\": 8, \"source_positions\": [0, 1, 2, 3, 4, 5, 6, 0], \"destination_positions\": [0, 1, 2, 3, 4, 5, 6], \"sequences_per_direction\": 4, \"comparisons\": [\"A->B versus B->B\", \"B->A versus A->A\"], \"primary_arm\": \"carried\", \"controls\": {\"reset\": \"zero state immediately before first destination update in both arms\", \"no_carried_state\": \"one learned context update from zero for each destination observation\"}, \"recurrence\": \"s = R*s_previous + U*actual_cue before prediction; identity activation\", \"state_isolation\": \"independent zero initial state per sequence, direction, control and arm\", \"matching\": \"same destination occurrence index, prefix, position, actual cue and label\", \"freeze_policy\": \"no_grad; parameters frozen; before/after parameter hashes equal; RNG restored\", \"boundary_losses\": [\"A\", \"B\", \"C\", \"NoContext\", \"Mixed\"], \"boundary_loss_scope\": \"matched supplied A examples; actual Mixed cue; no probe-context training\", \"raw_evidence\": \"per-sequence positional CE, probabilities, states and matched inputs in measurements\", \"raw_storage_reserve_bytes\": 4194304}, \"effective_recurrent_matrices\": {\"initial_global_step\": 0, \"final_global_step\": 240, \"initial\": {\"R\": [[0.5, 0.0, 0.0], [0.0, 0.5, 0.0], [0.0, 0.0, 0.5]], \"U\": [[0.5, 0.0, 0.0], [0.0, 0.5, 0.0], [0.0, 0.0, 0.5]]}, \"final\": {\"R\": [[0.9166898131370544, 0.22282759845256805, 0.0], [0.10569930821657181, 0.038951799273490906, 0.0], [0.0, 0.0, 0.010691829025745392]], \"U\": [[1.8000105619430542, 1.7129740715026855, 0.0], [0.11474845558404922, 0.7967652082443237, 0.0], [0.0, 0.0, 0.5]]}}, \"measurements\": {\"type\": \"list\", \"items\": 7, \"characters\": 1582491, \"fetch_json_path\": [\"measurements\"]}, \"completed_measurement_boundaries\": [0, 40, 80, 120, 160, 200, 240], \"skipped_measurements\": []}, \"page\": {\"json_path\": [], \"offset\": 0, \"total_items\": null, \"returned_items\": null}, \"next_action\": \"Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report\"}, \"history\": {\"recent_rounds\": [{\"round\": 349, \"status\": null, \"results\": [{\"action\": \"analyze\", \"review\": {\"assessment\": \"Partially supported: pair 1 shows positive initial B\u2192A switching excess, contradicting a content-independent source-B benefit. At destination positions 0\u20136, repeat CE is [1.54498506, 6.079655e-6, 2.145765e-6, 6.615897e-5, 8.689980e-5, 0, 0]; switched CE is [1.58798480, 4.053108e-6, 1.430510e-6, 5.161629e-5, 6.961580e-5, 0, 0]. Switched-minus-repeat CE is [0.04299974, -2.026547e-6, -7.152545e-7, -1.454267e-5, -1.728399e-5, 0, 0]. Thus the initial cost reverses into tiny later benefits. Reusing pair-0 review 3df4eaabfb6081bb3868f6f8152ee28ae5ee59d9cb6a205055a4642e96f6848f, its initial B\u2192A difference was -0.001727918: the sign changes across content.\\n\\nDestination inputs and labels match exactly between source arms: rows 14\u201320, positions 0\u20136, prefixes [0], [0,0], [0,0,2], [0,0,2,0], [0,0,2,0,2], [0,0,2,0,2,3], [0,0,2,0,2,3,3]; labels [0,2,0,2,3,3,1]; actual A cue [1,0,0]. Source-A-minus-B logits by position are [[-0.455305,-0.509733,-0.198291,1.163328],[0.100120,0.148896,-0.331205,0.082190],[-0.556324,0.864883,-0.142114,-0.166445],[0.481050,-0.016322,-0.355607,-0.109121],[0.332346,0.289124,-0.200157,-0.421312],[0.441374,0.705452,-0.225578,-0.921249],[0.127803,-0.462002,0.038535,0.295665]]. These class-dependent contrasts persist when CE differences become negligible.\\n\\nCarried paired-\", \"next_test\": \"Use the existing parent_artifacts/longitudinal_switching.json from completed job open-41c6e47626acd521cd90a9e95f243030 before commissioning another neural run. Request its available checkpoint-level, matched switch/repeat positional CE summaries for both directions and carry/reset controls, with explicit coverage. The question is whether positive early excess recurs across content and training checkpoints, versus a source-history confidence effect whose loss sign follows prediction margins. Consistent positive early excess followed by recovery would support longitudinal switching-cost exploration; content-dependent sign reversals would favor measuring the broader source-state effect without labeling it a general switching cost. Missing longitudinal measurements would justify one narrow assay revision. Further serial reviews of individual frozen pairs have lower expected value now that th\", \"uncertainties\": \"Coverage is complete for the supplied ['pairs',1,'destinations','A'] subtree: all three state policies, intact/midpoint interventions, both source arms and seven positions are present. Whole-artifact review coverage remains partial. Pair-1 destination B, source-preparation records, metadata, checkpoint-loading verification and frozen-parameter verification are outside this page. Destination invariance of pair-1 logit contrasts cannot be assessed here. Later near-zero CE and reported zeros limit \"}, \"evidence_id\": \"499a322a09473246ae5c2911915b87e6444b99d11c1f7f2191a3b38f44e33dce\", \"evidence_sha256\": \"d80ea94c49f31ad7d4566ffd52fc7e044250607e2e3e5e6214cfbfbf8b3d8afa\", \"evidence_complete\": true, \"review_reused\": false}, {\"action\": \"analyze\", \"review\": {\"assessment\": \"Pair-1 destination B contradicts recurrence of pair-0's initial positive A\u2192B excess: switching initially helps. Intact switched CE at positions 0\u20136 is [1.534476399, 6.079655e-6, 1.788138e-6, 5.936447e-5, 7.950944e-5, 0, 0]; repeated CE is [1.577352881, 4.053108e-6, 1.311301e-6, 4.625213e-5, 6.377493e-5, 0, 0]. Switched-minus-repeat CE is [-0.042876482, 2.026547e-6, 4.768365e-7, 1.311233e-5, 1.573451e-5, 0, 0]. Thus source A benefits the initially mispredicted item, whereas source B benefits positions 1\u20134 slightly; positions 5\u20136 have recorded zero CE. A general source-B loss advantage is contradicted in this example. Source-A-minus-B logit contrasts are [[-0.455303,-0.509732,-0.198291,1.163328],[0.100120,0.148896,-0.331205,0.082190],[-0.556326,0.864883,-0.142114,-0.166445],[0.481049,-0.016322,-0.355609,-0.109120],[0.332348,0.289124,-0.200157,-0.421316],[0.441374,0.705452,-0.225579,-0.921246],[0.127804,-0.462002,0.038535,0.295666]]. These class-dependent contrasts remain appreciable despite tiny later CE differences. Destination inputs and labels match across source arms and controls: rows 21\u201327, positions 0\u20136, prefixes progressively extending [0,0,2,0,2,3,3], labels [0,2,0,2,3,3,1], actual B cue [0,1,0]. Carried source states are A=[11.694963,1.270714,0] and B=[12.044731,2.012856,\", \"next_test\": \"Combine these measurements with the separately requested pair-1 destination-A review when available; do not rereview this subtree. Compare source-A-minus-B logits using that fixed orientation across destinations, while retaining destination-specific switched-minus-repeat CE signs. Similar logit contrasts alongside differing loss effects would favor a shared history contribution interacting with content and margins. Destination-dependent contrasts would motivate an expression assay. The observed initial sign reversal already weakens a general positive switching-cost claim. If broader testing is needed, prefer one bounded frozen-checkpoint assay across additional matched content pairs before another training run: preserve source content across A/B, match destination inputs and labels, measure both destinations with carry/reset/stateless controls, and retain positional CE, signed excess, co\", \"uncertainties\": \"Coverage is complete for the displayed ['pairs',1,'destinations','B'] subtree of source_state_diagnostic.json, SHA256 d80ea94c49f31ad7d4566ffd52fc7e044250607e2e3e5e6214cfbfbf8b3d8afa, from completed job open-41c6e47626acd521cd90a9e95f243030. Whole-artifact review coverage is partial. Missing here are ['pairs',1,'destinations','A'], source-preparation records outside this subtree, other pairs, RESEARCH_METADATA.json and source implementation. Destination matching is visible; source-content matchi\"}, \"evidence_id\": \"e41aa72001019fd79b2318635070ebb8f9fc793eeb36cb66efbc2a038c0c2eaf\", \"evidence_sha256\": \"d80ea94c49f31ad7d4566ffd52fc7e044250607e2e3e5e6214cfbfbf8b3d8afa\", \"evidence_complete\": true, \"review_reused\": false}], \"errors\": [], \"proposal_feedback\": []}], \"older_rounds_retained\": 63, \"total_rounds\": 64, \"retrieval\": \"Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached\"}, \"review_purpose\": {\"question\": \"Across available training checkpoints and matched content pairs, does positive early switched-minus-repeat predictive CE recur in both A-to-B and B-to-A directions and then recover, or do signs remain content-dependent? Summarize recorded repeat and switched CE levels, signed positional excess, checkpoint/update identities, content coverage and carry/reset/stateless policies. Check destination input/label matching and report missing measurements explicitly. Use compact cross-checkpoint summaries rather than serial individual-pair reviews; identify omitted child paths if coverage is partial.\", \"decision_it_informs\": \"Resolve the longitudinal question using already saved evidence before commissioning another neural experiment.\", \"reanalysis_reason\": \"Completed reviews concern frozen source_state_diagnostic.json pairs and resolve destination invariance of their logit contrasts. They did not examine longitudinal_switching.json or establish how CE excess evolves during learning. Reuse those conclusions without rereviewing the frozen subtrees.\", \"instruction\": \"Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate.\"}, \"saved_execution\": {\"job\": {\"id\": \"open-41c6e47626acd521cd90a9e95f243030\", \"program\": \"linear_shared_private_source_state_diagnostic_v1\", \"mode\": \"pilot\", \"parent\": \"open-87ec391596597f69cd6fb1d5eb845fc8\", \"status\": \"completed\"}, \"request_untrusted_preview\": \"{\\\"action\\\": \\\"pilot\\\", \\\"program\\\": \\\"linear_shared_private_source_state_diagnostic_v1\\\", \\\"parent\\\": \\\"open-87ec391596597f69cd6fb1d5eb845fc8\\\", \\\"cpu_seconds\\\": 60, \\\"wall_seconds\\\": 120, \\\"research_log\\\": {\\\"prior_observations\\\": [\\\"Evidence b4d1dfd35367d254d7371458dd6d167dc2a0c23e7952d65ebef1952171fc9220 establishes parent checkpoint.pt after 240 reported optimizer updates, with a trainable linear context recurrence and R spectral-norm cap 0.95.\\\", \\\"Evidence fc4836a3a854c59d24b1538b9c551707bc56136f7dada7ca87414ebad0b54286 verifies assay='frozen_source_state_diagnostic' dispatches before training.\\\", \\\"The diagnostic source SHA256 is 541bd5883ffd9b52a66d019749b7be0990021b6a55948efe343c2091ebd6cad6. Helper behavior and runtime compatibility remain unverified.\\\", \\\"Earlier reviews describe directional switching-loss asymmetry; its numerical magnitude and dependence on source-content matching remain unavailable here.\\\"], \\\"changes\\\": \\\"Execute the existing frozen matched-source diagnostic on one saved checkpoint; request no optimizer updates or architecture changes.\\\", \\\"rationale\\\": \\\"A bounded execution tests runtime compatibility and whether directional CE asymmetry persists when source content is matched. Another dispatch or parent-report review would not answer the behavioral question.\\\", \\\"predictions\\\": [{\\\"metric\\\": \\\"Directional switched-minus-repeat cross-entropy by destination position\\\", \\\"effect\\\": \\\"Asymmetry should persist if source-cue-dependent carried state contributes; it should diminish if source-content mismatch explains the earlier observation.\\\", \\\"basis\\\": \\\"Competing explanations make different predictions under matched source content and identical destination inputs.\\\"}, {\\\"metric\\\": \\\"Intact-minus-midpoint logit contrasts across destination cues\\\", \\\"effect\\\": \\\"Destination-dependent contrasts would support context-dependent expression of source history; destination-invariant contrasts would favor a shared history contribution.\\\", \\\"basis\\\": \\\"The diagnostic compares paired source states under different destination cues.\\\"}, {\\\"metric\\\": \\\"Reset and stateless switched-minus-repeat CE controls\\\", \\\"effect\\\": \\\"Paired differences should vanish when carried history is removed and destination inputs match.\\\", \\\"basis\\\": \\\"Frozen parameters and identical destination inputs should eliminate source-history effects in these controls.\\\"}], \\\"interpretation_criteria\\\": \\\"First establish successful parent loading, frozen parameters, actual input matching and measurement coverage from saved records. Persistent matched-source asymmetry weakens the source-content-mismatch explanation; disappearance supports it provisionally. Destination-dependent logit contrasts motivate further expression assays. Midpoint cancellation alone is algebraically expected and cannot establish a mechanism. Failed loading, incomplete coverage or unequal controls leave the mechanism inconclusive. This exploratory single-checkpoint assay does not assess the full owner target, replication, continuation parity or distinct underlying representations.\\\"}, \\\"reason\\\": \\\"Use the verified dispatch and existing checkpoint for the cheapest direct test of the unresolved source-history explanation, while treating loading and completion as runtime tests.\\\", \\\"outcomes\\\": \\\"Retain directional positional CE levels and signed contrasts, paired logit measurements and available reset/stateless controls. Preserve compatibility failures and omissions. Use interpretable results to choose between further context-expression exploration and assay-matching repair; do not automatically replay a failed job.\\\", \\\"request\\\": {\\\"assay\\\": \\\"frozen_source_state_diagnostic\\\", \\\"seed\\\": 34201, \\\"trial_id\\\": \\\"matched_source_parent32501_diagnostic_34201\\\", \\\"notes\\\": {\\\"question\\\": \\\"Does directional switched-minus-repeat CE asymmetry persist with matched source content, and do source-state logit contrasts depend on destination cue?\\\", \\\"execution\\\": \\\"Use the registered frozen diagnostic and parent checkpoint.pt; no training or optimizer updates. Record actual supported configuration and any deviations from this requested protocol.\\\", \\\"protocol\\\": \\\"Pair identical source symbols/prefixes under A and B source cues. Within each destination cue, match destination inputs, labels and positions between switched and repeated-source conditions. Measure both A-to-B and B-to-A directional positional CE, intact-versus-paired-midpoint logits, and reset/stateless controls where implemented. Record source preparation, state carry/reset policy and destination timing explicitly.\\\", \\\"preservation\\\": \\\"Save RESEARCH_METADATA.json, raw measurements, effective settings, seeds, dependency versions and checkpoint provenance. Record frozen parameter verification, coverage and storage omissions. If no prediction checkpoint is produced, identify this as a standalone diagnostic without declaring prediction artifacts.\\\", \\\"limits\\\": \\\"Helper implementation and cost are unverified. Unsupported or missing measurements must be reported as unassessed. Do not train C, NoContext, Mixed or evaluation probes. Full-target success and formal linearity remain unassessed.\\\"}}}\", \"request_complete\": true, \"artifact_count\": 18, \"catalog_offset\": 0, \"artifact_catalog\": [{\"name\": \"ISOLATION.json\", \"sha256\": \"1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8\", \"bytes\": 761}, {\"name\": \"RESEARCH_METADATA.json\", \"sha256\": \"31c4027c871ec15a50500bf9d4694c6b25be806806f72d666b35ae2e674c65c8\", \"bytes\": 13767}, {\"name\": \"RETURN.json\", \"sha256\": \"7b6788f6f783a34db61d5c1ccf35a4354f9a9ce81ae1a3082a79a9470e0fe82a\", \"bytes\": 2429}, {\"name\": \"STDERR.log\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", \"bytes\": 0}, {\"name\": \"STDOUT.log\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", \"bytes\": 0}, {\"name\": \"allowed.txt\", \"sha256\": \"76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33\", \"bytes\": 14}, {\"name\": \"parent_artifacts/ISOLATION.json\", \"sha256\": \"1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8\", \"bytes\": 761}, {\"name\": \"parent_artifacts/RESEARCH_METADATA.json\", \"sha256\": \"841d4fce1505738c1cc430ab1490df22d1952d2d64f398928a110db0e3087447\", \"bytes\": 16576}, {\"name\": \"parent_artifacts/RETURN.json\", \"sha256\": \"856119e01eb564fa80d0f3f75093ab449f485fb47309a986025f28d3f804c430\", \"bytes\": 9761}, {\"name\": \"parent_artifacts/STDERR.log\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", \"bytes\": 0}, {\"name\": \"parent_artifacts/STDOUT.log\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", \"bytes\": 0}, {\"name\": \"parent_artifacts/allowed.txt\", \"sha256\": \"76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33\", \"bytes\": 14}, {\"name\": \"parent_artifacts/checkpoint.pt\", \"sha256\": \"b8efd75f3770468bb9fcbf1f0d761cd0c62ea44a3f5fd5a235ee687d1bc17247\", \"bytes\": 1098485}, {\"name\": \"parent_artifacts/longitudinal_switching.json\", \"sha256\": \"b0ecce89adfb83c66f8397daea6b1019fdc9904bc05dc49b1271964aa97efe1c\", \"bytes\": 4502140}, {\"name\": \"parent_artifacts/report.json\", \"sha256\": \"498f16042129813dd9f77729a053a9cac7e3f8a286ab26ce1ee97c8c15a80a93\", \"bytes\": 11839}, {\"name\": \"parent_artifacts/training_history.json\", \"sha256\": \"66d7c32061e43a77fb35a16702f11f8bd4550637c57f92a0e1f9ece6a4775496\", \"bytes\": 206259}, {\"name\": \"report.json\", \"sha256\": \"8f33f0a483810f640e3badae38e305038750f9d103943398b6fa593d87e7fb87\", \"bytes\": 2359}, {\"name\": \"source_state_diagnostic.json\", \"sha256\": \"d80ea94c49f31ad7d4566ffd52fc7e044250607e2e3e5e6214cfbfbf8b3d8afa\", \"bytes\": 261320}], \"next_action\": \"Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them\"}}\nSCHEMA {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"assessment\", \"next_test\", \"uncertainties\"], \"properties\": {\"assessment\": {\"type\": \"string\"}, \"next_test\": {\"type\": \"string\"}, \"uncertainties\": {\"type\": \"string\"}}}",
+  "message_ids": [
+    "owner-fresh-restart-v2"
+  ]
+}
