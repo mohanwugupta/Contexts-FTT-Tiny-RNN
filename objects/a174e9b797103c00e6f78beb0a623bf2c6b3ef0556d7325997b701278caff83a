@@ -1,0 +1,213 @@
+{
+  "program_id": "linear_shared_private_switch_null_v4",
+  "mode": "frozen_switch_null",
+  "effective_architecture": {
+    "kind": "factorized shared plus three actual-cue-weighted private linear paths",
+    "effective_config": {
+      "width": 32,
+      "prefix_slots": 16,
+      "position_slots": 32,
+      "shared_lr": 0.001,
+      "private_lr": 0.01,
+      "block_steps": 40,
+      "seed": 1702
+    },
+    "hidden_activations": "identity",
+    "recurrence": false,
+    "model_description": "Model(\n  (shared_in): Linear(in_features=97, out_features=32, bias=False)\n  (shared_out): Linear(in_features=32, out_features=4, bias=True)\n  (private_in): ModuleList(\n    (0-2): 3 x Linear(in_features=97, out_features=32, bias=False)\n  )\n  (private_out): ModuleList(\n    (0-2): 3 x Linear(in_features=32, out_features=4, bias=False)\n  )\n)",
+    "tensor_shapes": {
+      "shared_in.weight": [
+        32,
+        97
+      ],
+      "shared_out.weight": [
+        4,
+        32
+      ],
+      "shared_out.bias": [
+        4
+      ],
+      "private_in.0.weight": [
+        32,
+        97
+      ],
+      "private_in.1.weight": [
+        32,
+        97
+      ],
+      "private_in.2.weight": [
+        32,
+        97
+      ],
+      "private_out.0.weight": [
+        4,
+        32
+      ],
+      "private_out.1.weight": [
+        4,
+        32
+      ],
+      "private_out.2.weight": [
+        4,
+        32
+      ]
+    },
+    "formal_linearity": "unverified"
+  },
+  "inherited_architecture_metadata": {
+    "kind": "factorized_shared_plus_three_cue_weighted_private_linear_paths",
+    "effective_config": {
+      "width": 32,
+      "prefix_slots": 16,
+      "position_slots": 32,
+      "shared_lr": 0.001,
+      "private_lr": 0.01,
+      "block_steps": 40,
+      "seed": 1702
+    },
+    "hidden_activations": "identity; no nonlinear hidden activations",
+    "output": "four logits followed by softmax for prediction",
+    "cue_interaction": "actual three-component cue multiplies each private path output; conditional on cue, logits are affine in encoded prefix features; jointly cue-feature interactions are bilinear",
+    "linearity_verification": "not performed; architectural description is not a formal verification",
+    "recurrence": false,
+    "C_private_path": "initialized with zero output weights and never directly trained"
+  },
+  "inherited_initialization_metadata": {
+    "seed": 1702,
+    "shared_and_private_input_weights": "Xavier uniform; three private input matrices initially identical",
+    "all_output_weights_and_bias": "zero",
+    "rng_libraries": [
+      "Python random",
+      "NumPy",
+      "PyTorch CPU"
+    ]
+  },
+  "inherited_training_metadata": {
+    "objective": "mean predictive cross entropy on active supplied A/B rows",
+    "optimizer": "SGD",
+    "momentum": 0.0,
+    "weight_decay": 0.0,
+    "shared_lr": 0.001,
+    "private_lr": 0.01,
+    "schedule": "alternating A then B blocks indexed by absolute optimizer step",
+    "block_steps": 40,
+    "initial_global_step": 0,
+    "requested_additional_steps": 240,
+    "completed_additional_steps": 240,
+    "final_global_step": 240,
+    "batch_policy": "full active-context batch",
+    "gradient_clipping": null,
+    "data_shuffling": false
+  },
+  "inherited_input_representation": {
+    "prefix": "last prefix_slots symbols, right-aligned lag-position one-hot; longer prefixes truncated",
+    "position": "one-hot with overflow clipped into last position slot",
+    "constant_feature": true,
+    "cue": "supplied actual vector; named-context fallback only if cue absent",
+    "contexts": {
+      "A": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "B": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "C": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "NoContext": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "Mixed": [
+        0.5,
+        0.5,
+        0.0
+      ]
+    }
+  },
+  "parent_identity": {
+    "program_id": "linear_shared_private_v1",
+    "checkpoint_sha256": "fda2296222e4a6be89bc1358e017709f318b05fab476728c21792b3d8d9463b3",
+    "global_step": 240,
+    "checkpoint_untouched": true
+  },
+  "diagnostic_settings": {
+    "mode": "frozen_switch_null",
+    "destination_positions": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "source_length": 4,
+    "destination_length": 4,
+    "optimizer_updates": 0,
+    "sequence_construction": "Context-filtered supplied order; require complete prefix-consistent 0..3 sequences, align A/B content multisets, retain every occurrence and contradictory-label branch; reject mismatches.",
+    "state_policy": "No hidden state is carried between examples. Each destination prefix is supplied in full, independently of source calls; prefixes are not generated or extended by this assay.",
+    "cue_policy": "Use actual supplied source and destination cues through encode and ordinary Model calls.",
+    "comparison_order": "Switched source then switched destination; repeat source then repeat destination, with frozen identical parameters.",
+    "scope": "Auxiliary supplied-training-example frozen replay; no hidden host probes or learning."
+  },
+  "data_identity": {
+    "sha256": "64b38cc556d7b9492c1e1e0d33f5dd06e9112f73e843fed195a5aa17e3093d9c",
+    "row_count": 56,
+    "source": "request.provided_training_data",
+    "parent_training_data_sha256": "64b38cc556d7b9492c1e1e0d33f5dd06e9112f73e843fed195a5aa17e3093d9c",
+    "sequence_counts": {
+      "A": 4,
+      "B": 4
+    },
+    "raw_used_inputs_labels_and_row_indices": "report.json raw_pairs"
+  },
+  "dependencies": {
+    "python": "3.12.16",
+    "numpy": "2.2.6",
+    "torch": "2.8.0+cpu"
+  },
+  "randomization": {
+    "requested_seed": 1702,
+    "policy": "Deterministic sorted sequence replay; no sampling or stochastic model operations; temporary constructor RNG isolated and all parameters overwritten by parent.",
+    "parent_rng_state": "Retained in untouched parent checkpoint; not advanced or copied."
+  },
+  "continuation": {
+    "policy": "Diagnostic only; parent model/optimizer/RNG/data cursor untouched.",
+    "parent_global_step": 240
+  },
+  "no_training_policy": "No optimizer constructed, no backward calls, gradients disabled, evaluation mode; zero updates.",
+  "parameter_identity": {
+    "initial_sha256": "9a244a67f732ebc140dab456ffbd515d269869b853bc6dfdd6ac74a7b7465f48",
+    "final_sha256": "9a244a67f732ebc140dab456ffbd515d269869b853bc6dfdd6ac74a7b7465f48",
+    "unchanged": true
+  },
+  "unavailable_fields": [
+    "Behavior with carried hidden state",
+    "Learning-dependent switching costs",
+    "Host generalization",
+    "Untouched confirmation",
+    "Formal linearity verification"
+  ],
+  "storage_omissions": [
+    {
+      "item": "Duplicate model/optimizer/RNG checkpoint",
+      "reason": "Standalone frozen diagnostic references the untouched parent checkpoint by SHA256."
+    }
+  ],
+  "research_log": {
+    "previous_empirical_observations": "Supplied review reports active-specific gains and transfer; transient switching remains unassessed.",
+    "saved_evidence_ids": [
+      "5282c298537c2b437c1484b98deaee1dcefe7d6d17f03f64e35806a1199facfd"
+    ],
+    "proposed_change": "Frozen paired switched-versus-repeat replay at positions 0..3.",
+    "rationale": "Distinguish stateless expression from a history-dependent switching cost.",
+    "predicted_effects": "Equal destination probabilities and CE in both directions at each index.",
+    "prospective_interpretation": "A measured null establishes only this stateless frozen replay null. Nonzero differences require input, parameter or mutable-state investigation before interpretation as a switching cost.",
+    "experiment_assessments": []
+  }
+}
