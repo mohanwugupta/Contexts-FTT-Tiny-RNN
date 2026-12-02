@@ -1,0 +1,77 @@
+{
+  "context_sha256": "f5d39b1757cb14f6fb8634261d5cb146d255c529199b031906970427aa9c80c1",
+  "reply": {
+    "experiment_assessments": [],
+    "plans": [
+      {
+        "action": "analyze",
+        "program": "linear_shared_private_learned_context_v2",
+        "parent": "open-41f323f4d6cfd46f64d5d1dde485d4a7",
+        "cpu_seconds": 1,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "Review adc992c445d1b86244ba32e5f01f569e66c8019a9cfffc87d24262ef4871bb93 exposed initialization structure but omitted numerical losses.",
+            "Initialization measurement reports matching endpoint parameter hashes and restored training RNG; matched-control equality remains unverified."
+          ],
+          "changes": "Retrieve the previously omitted initialization directional loss summary; no neural execution or source change.",
+          "rationale": "Establish the baseline needed to distinguish a training-associated switching effect from an initialization effect or control mismatch. Retrieval cost is unknown.",
+          "predictions": [
+            {
+              "metric": "Initialization switched-minus-repeat cross-entropy by direction and destination position",
+              "effect": "Expected to be zero under the initialization-null hypothesis.",
+              "basis": "Prospective null prediction; ordinary initialization losses alone do not verify it."
+            },
+            {
+              "metric": "Reset and stateless switched-minus-repeat cross-entropy",
+              "effect": "Expected to equal zero when destination inputs and parameters match.",
+              "basis": "Matched controls should remove carried-history effects."
+            }
+          ],
+          "interpretation_criteria": "A numerical null establishes a baseline only. Nonzero initialization effects require comparison with trained effects; unequal matched controls motivate repair. Missing controls or omitted values remain inconclusive."
+        },
+        "reason": "The exact numerical subsection is available but has never been exposed in prior reviews.",
+        "outcomes": "Report loss levels and signed differences with explicit coverage; determine whether baseline or control problems alter interpretation of the final measurement.",
+        "request_json": "{\"artifact\":\"longitudinal_switching.json\",\"json_path\":[\"measurements\",0,\"directional_positional_ce\"],\"offset\":0,\"limit\":20,\"question\":\"Expose the complete directional positional CE subsection, including switched and repeated loss levels, signed differences and any reset/stateless summaries. Report actual keys and missing controls explicitly.\",\"reanalysis_reason\":\"Prior review adc992c445d1b86244ba32e5f01f569e66c8019a9cfffc87d24262ef4871bb93 exposed only the containing object's structure; this numerical subsection was omitted.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "linear_shared_private_learned_context_v2",
+        "parent": "open-41f323f4d6cfd46f64d5d1dde485d4a7",
+        "cpu_seconds": 1,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "Review 8b5baa805050d862f4aeadc9aecb9ccd3f6cbdcac423e30074f19fae1e5090c9 records completed measurement at step 240 on training-derived sequences.",
+            "Its numerical directional_positional_ce subsection was omitted; switching effects and control equality remain unknown."
+          ],
+          "changes": "Retrieve the final directional loss summary without rerunning training.",
+          "rationale": "The saved summary can distinguish transient bidirectional switching costs from absent, negative or asymmetric effects before allocating another pilot.",
+          "predictions": [
+            {
+              "metric": "Step-240 directional switched-minus-repeat cross-entropy across destination positions",
+              "effect": "The switching hypothesis predicts positive early excess loss that diminishes with destination observations in both directions.",
+              "basis": "A learned history-dependent adjustment could transiently impair destination-context expression; recurrence alone does not guarantee this."
+            },
+            {
+              "metric": "Reset and stateless switched-minus-repeat cross-entropy",
+              "effect": "Expected to equal zero under matched destination inputs and frozen parameters.",
+              "basis": "Removing carried-history differences should eliminate the paired effect."
+            }
+          ],
+          "interpretation_criteria": "Bidirectional transient costs with valid controls motivate independent-seed replication. Absent, negative, asymmetric or growing effects favor a narrow recurrence revision; unequal controls favor repair. Missing controls prevent a firm interpretation. Endpoint evidence does not establish persistence across training or held-out switching."
+        },
+        "reason": "This unanswered numerical question determines replication versus mechanism revision; repeating the assay would cost more than inspecting its saved results.",
+        "outcomes": "Report directional loss levels, signed positional differences and control coverage, then recommend the concrete next experiment while leaving unmeasured owner targets unassessed.",
+        "request_json": "{\"artifact\":\"longitudinal_switching.json\",\"json_path\":[\"measurements\",6,\"directional_positional_ce\"],\"offset\":0,\"limit\":20,\"question\":\"Expose the complete final directional positional CE subsection. Report switched/repeated loss levels and signed differences at every destination position in both directions, numerical finiteness and any reset/stateless controls. Identify absent controls by actual available paths rather than assuming equality.\",\"reanalysis_reason\":\"Prior review 8b5baa805050d862f4aeadc9aecb9ccd3f6cbdcac423e30074f19fae1e5090c9 exposed only an index of this previously omitted numerical subsection. Its contents determine whether replication, recurrence revision or implementation repair is warranted.\"}"
+      }
+    ],
+    "reason": "Retrieve two small numerical sections from the completed assay. Existing reviews establish their locations but contain no switching losses; these focused pages can resolve the next experimental decision without new training.",
+    "stop": false,
+    "addressed_message_ids": [
+      "owner-fresh-restart-v2",
+      "quota-recovery-v3",
+      "evidence-throughput-v1"
+    ]
+  }
+}
