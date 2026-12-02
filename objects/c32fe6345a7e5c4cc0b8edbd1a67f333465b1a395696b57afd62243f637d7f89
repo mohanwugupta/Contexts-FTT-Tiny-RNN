@@ -1,0 +1,57 @@
+{
+  "original_plan": {
+    "action": "develop",
+    "program": "linear_shared_private_switch_null_v2",
+    "parent": "open-9537f90a77117c86aed4868958376d20",
+    "cpu_seconds": 15,
+    "wall_seconds": 30,
+    "research_log": {
+      "prior_observations": [
+        "Private-arm review 5282c298537c2b437c1484b98deaee1dcefe7d6d17f03f64e35806a1199facfd reports larger active than inactive CE decreases across all six seed-1702 blocks, beneficial spillover and decreasing C/NoContext/Mixed loss.",
+        "Control review dcd7920b357556277025f4b60087165e2c343ef575343aa1e9f3728f2c44314f reports equal loss decreases across contexts.",
+        "Switching behavior remains unmeasured; the existing predictor carries no hidden state between examples.",
+        "Rounds 293\u2013295 registered no revised program and executed no numerical job. Recovered round-295 patch failed syntax validation with an unclosed brace at line 233."
+      ],
+      "changes": "Add only a frozen-checkpoint switched-versus-repeat diagnostic to the existing program, under a new program ID. Preserve training and prediction behavior.",
+      "rationale": "A matched diagnostic can establish whether apparent boundary changes have any history-dependent component. Another unchanged report review cannot answer this measurement question. Development cost is unknown; dispatch a numerical diagnostic only after successful registration.",
+      "predictions": [
+        {
+          "metric": "Destination CE for A\u2192B minus B\u2192B, at destination indices 0\u20133",
+          "effect": "Zero paired excess loss with identical destination inputs and frozen parameters.",
+          "basis": "The predictor has no carried hidden state, so preceding context cannot affect the destination computation."
+        },
+        {
+          "metric": "Destination CE for B\u2192A minus A\u2192A, at destination indices 0\u20133",
+          "effect": "Zero paired excess loss in the reverse direction.",
+          "basis": "The same stateless conditional computation applies in both directions."
+        }
+      ],
+      "interpretation_criteria": "Equality supports the stateless diagnostic null and leaves the desired positive transient switching signature unassessed. Positive excess first triggers investigation of input, parameter or unintended-state mismatches. Missing or invalid pairs are inconclusive. Neither outcome establishes representation separation, exact continuation parity or the full owner target."
+    },
+    "reason": "Implement the smallest outstanding behavioral measurement using an existing checkpoint, incorporating the actual syntax failures without replaying failed work or assuming a quota reset.",
+    "outcomes": "A syntax-valid registered revision ready for one bounded, no-training diagnostic pilot; no new behavioral evidence is claimed during development.",
+    "request": {
+      "source_program": "linear_shared_private_v1",
+      "patch_task": "Add one diagnostic-only run mode named frozen_switch_null. Leave the existing training path and predict unchanged. In this mode, check for and load the expected checkpoint file from request['parent_checkpoint']; fail clearly if absent. Perform no optimizer updates. Using supplied A/B examples only, construct matched destination sequences covering positions 0,1,2,3, retaining contradictory-label examples rather than silently merging them. Compare A\u2192B against B\u2192B and B\u2192A against A\u2192A. Preceding-context conditions must have matched source inputs and lengths; within each pair use byte-identical destination prefixes, labels, positions and destination cues. Evaluate the source condition and then destination indices 0\u20133 with frozen identical parameters. Explicitly document that no hidden state is carried between examples and that each destination prefix is supplied in full. Save raw paired probabilities, labels, CE, per-index switched-minus-repeat CE, direction summaries, input identities and parameter-identity checks. Use ordinary model calls rather than hard-coding the predicted zero difference. Save report.json and RESEARCH_METADATA.json documenting the effective architecture/configuration inherited from the checkpoint, parent identity, diagnostic settings, data identity, dependency versions, no-training policy and unavailable fields. Keep the parent checkpoint untouched. This standalone diagnostic need not save or declare a prediction checkpoint. Preserve all existing linear activations and actual cue handling. Keep the patch small; use exact unique anchors from the supplied source, avoid broad report-dictionary replacement, and validate the complete resulting Python source for syntax before registration. Previous failed revisions are not registered sources: revise linear_shared_private_v1 directly.",
+      "diagnostic_protocol": {
+        "mode": "frozen_switch_null",
+        "destination_positions": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directions": [
+          "A_to_B_vs_B_to_B",
+          "B_to_A_vs_A_to_A"
+        ],
+        "updates": 0,
+        "state_policy": "No hidden state carried; full identical destination prefixes in each pair",
+        "measurement": "Paired destination predictive cross-entropy and switched-minus-repeat cross-entropy",
+        "seed": 1702
+      },
+      "development_only": true
+    }
+  },
+  "scope": "One coherent runnable requested change; unrelated requirements retained for later planning"
+}
