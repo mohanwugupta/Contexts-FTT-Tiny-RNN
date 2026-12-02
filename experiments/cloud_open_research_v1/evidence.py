@@ -46,7 +46,16 @@ def artifact_view(folder,name,request,max_chars=32000):
    elif isinstance(obj,list):
     obj=obj[:min(8,len(obj))]
     while len(json.dumps(obj,ensure_ascii=False))>max_chars and len(obj)>1:obj=obj[:-1]
-    if len(json.dumps(obj,ensure_ascii=False))>max_chars:obj=[dict(omitted_large_item=True,fetch_json_path=route+[offset])]
+    if len(json.dumps(obj,ensure_ascii=False))>max_chars:
+     item=obj[0];where=route+[offset]
+     fields={}
+     if isinstance(item,dict):
+      for key,value in item.items():
+       size=len(json.dumps(value,ensure_ascii=False))
+       fields[key]=value if size<=1400 else dict(type=type(value).__name__,characters=size,fetch_json_path=where+[key])
+     index=dict(omitted_large_item=True,fetch_json_path=where,fields=fields)
+     if len(json.dumps(index,ensure_ascii=False))>max_chars:index=dict(omitted_large_item=True,fetch_json_path=where,keys_preview=list(fields)[:50],next_action='Select the item then an explicit field')
+     obj=[index]
    else:obj=dict(type=type(obj).__name__,characters=len(packed),content_omitted=True)
   page=dict(json_path=route,offset=offset,total_items=total,returned_items=len(obj) if isinstance(obj,list) else None)
   return dict(sha256=identity,artifact=name,bytes=len(raw),complete=complete and not (total is not None and (offset or len(obj)<total)),content=obj,page=page,next_action=None if complete else 'Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report'),identity

@@ -53,7 +53,17 @@ def checkpoint(root,store,label,config):
   return completed.stdout.strip()
  manifest=collect(root,repository,store);manifest['round_label']=label
  identifier=str(label)+'-'+str(time.time_ns());path=repository/'checkpoints'/(identifier+'.json');write(path,manifest,True)
- git('add','objects','checkpoints');git('commit','-m','Scientific recovery checkpoint '+identifier);git('push','origin','HEAD:refs/heads/'+config['branch'])
- receipt=dict(at=time.time(),round_label=label,branch=config['branch'],commit=git('rev-parse','HEAD'),files=len(manifest['files']),manifest='checkpoints/'+path.name,credentials_excluded=True,remote_push_succeeded=True)
+ git('add','objects','checkpoints');git('commit','-m','Scientific recovery checkpoint '+identifier)
+ attempts=[]
+ for number in range(1,4):
+  failure=None
+  try:git('push','origin','HEAD:refs/heads/'+config['branch'])
+  except (RuntimeError,subprocess.TimeoutExpired) as error:failure=error
+  attempts.append(dict(at=time.time(),attempt=number,succeeded=failure is None,error_type=type(failure).__name__ if failure else None))
+  write(Path(root)/'research_records/backup_attempts'/(identifier+'-'+str(number)+'.json'),dict(round_label=label,manifest='checkpoints/'+path.name,attempts=attempts),True)
+  if failure is None:break
+  if number==3:raise RuntimeError('Durable backup push failed after3attempts; local snapshot retained') from failure
+  time.sleep(number)
+ receipt=dict(at=time.time(),round_label=label,branch=config['branch'],commit=git('rev-parse','HEAD'),files=len(manifest['files']),manifest='checkpoints/'+path.name,credentials_excluded=True,remote_push_succeeded=True,push_attempts=attempts)
  write(Path(root)/'DURABLE_BACKUP.json',receipt)
  return receipt

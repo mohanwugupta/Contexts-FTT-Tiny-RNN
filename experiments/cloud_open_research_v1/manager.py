@@ -164,14 +164,15 @@ def run(out,auth,*,call=None,execute=None):
    write(path,dict(context_sha256=identity,recoverable_error=str(error)),True)
    records.record_role(root,{},number,role,path)
    raise
+  else:
+   # Persist the phase before optional storage work, so a later maintenance
+   # failure cannot erase an already-accounted role or require another call.
+   write(path,dict(context_sha256=identity,reply=reply),True)
+   records.record_role(root,reply,number,role,path)
   finally:
    if call is None and store.get('status')=='running':
-    from .storage import compact_runtime_snapshots
-    cpu_id='open-storage-'+uuid.uuid4().hex;store.reserve_cpu(cpu_id,30);began=time.process_time()
-    try:compact_runtime_snapshots(root,definition)
-    finally:store.reconcile_cpu(cpu_id,time.process_time()-began)
-  write(path,dict(context_sha256=identity,reply=reply),True)
-  records.record_role(root,reply,number,role,path)
+    from .storage import maintain
+    maintain(root,definition,store)
   return reply
  def work(plan):
   local=open_usage_store(root/'data',definition)

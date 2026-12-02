@@ -1,0 +1,126 @@
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+________ test_backup_retries_push_without_recollecting_or_recommitting _________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-19/test_backup_retries_push_witho0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f1c23f74f50>
+
+    def test_backup_retries_push_without_recollecting_or_recommitting(tmp_path,monkeypatch):
+     from experiments.cloud_open_research_v1 import durable_backup as b
+     root=tmp_path/'run';repo=tmp_path/'repo';repo.mkdir();seen=[];sleeps=[]
+     monkeypatch.setattr(b,'collect',lambda *a:dict(files={}))
+     monkeypatch.setattr(b.time,'sleep',lambda n:sleeps.append(n))
+     def run(cmd,**kwargs):
+      op=cmd[3];seen.append(op)
+      return subprocess.CompletedProcess(cmd,1 if op=='push' and seen.count('push')<3 else 0,stdout='commit\n',stderr='')
+     monkeypatch.setattr(b.subprocess,'run',run)
+>    v=b.checkpoint(root,None,7,dict(repository=str(repo),github_config='existing',branch='archive'))
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/cloud_open_research_v1/test_controller_hardening.py:14: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/cloud_open_research_v1/durable_backup.py:56: in checkpoint
+    git('add','objects','checkpoints');git('commit','-m','Scientific recovery checkpoint '+identifier);git('push','origin','HEAD:refs/heads/'+config['branch'])
+                                                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = ('push', 'origin', 'HEAD:refs/heads/archive')
+completed = CompletedProcess(args=['git', '-C', '/tmp/pytest-of-agent/pytest-19/test_backup_retries_push_witho0/repo', 'push', 'origin', 'HEAD:refs/heads/archive'], returncode=1, stdout='commit\n', stderr='')
+
+    def git(*args):
+     completed=subprocess.run(['git','-C',str(repository),*args],env=environment,capture_output=True,text=True,timeout=120)
+>    if completed.returncode:raise RuntimeError('Durable backup git operation failed: '+args[0]+' (exit '+str(completed.returncode)+')')
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    RuntimeError: Durable backup git operation failed: push (exit 1)
+
+experiments/cloud_open_research_v1/durable_backup.py:52: RuntimeError
+__________ test_persistent_backup_failure_keeps_prior_success_receipt __________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-19/test_persistent_backup_failure0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f1c23dfdbb0>
+
+    def test_persistent_backup_failure_keeps_prior_success_receipt(tmp_path,monkeypatch):
+     from experiments.cloud_open_research_v1 import durable_backup as b
+     root=tmp_path/'run';repo=tmp_path/'repo';repo.mkdir();write(root/'DURABLE_BACKUP.json',{'commit':'previous'})
+     monkeypatch.setattr(b,'collect',lambda *a:dict(files={}))
+     monkeypatch.setattr(b.time,'sleep',lambda n:None)
+     seen=[]
+     def run(cmd,**kwargs):
+      seen.append(cmd[3]);return subprocess.CompletedProcess(cmd,1 if cmd[3]=='push' else 0,stdout='commit',stderr='private diagnostic must not appear')
+     monkeypatch.setattr(b.subprocess,'run',run)
+     with pytest.raises(RuntimeError):b.checkpoint(root,None,8,dict(repository=str(repo),github_config='existing',branch='archive'))
+>    assert seen.count('push')==3 and read(root/'DURABLE_BACKUP.json')['commit']=='previous'
+E    AssertionError: assert (1 == 3)
+E     +  where 1 = <built-in method count of list object at 0x7f1c23dc7b00>('push')
+E     +    where <built-in method count of list object at 0x7f1c23dc7b00> = ['add', 'commit', 'push'].count
+
+tests/cloud_open_research_v1/test_controller_hardening.py:28: AssertionError
+________ test_large_list_item_returns_nested_paths_and_remains_partial _________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-19/test_large_list_item_returns_n0')
+
+    def test_large_list_item_returns_nested_paths_and_remains_partial(tmp_path):
+     from experiments.cloud_open_research_v1.evidence import artifact_view
+     write(tmp_path/'report.json',{'measurements':[{'step':0,'raw_pairs':['x'*2000]*30,'directional_ce':{'A':.1,'B':.2}}]})
+     v,_=artifact_view(tmp_path,'report.json',{'json_path':['measurements'],'offset':0,'limit':1})
+     assert not v['complete'];item=v['content'][0]
+>    assert item['fields']['step']==0 and item['fields']['directional_ce']=={'A':.1,'B':.2}
+            ^^^^^^^^^^^^^^
+E    KeyError: 'fields'
+
+tests/cloud_open_research_v1/test_controller_hardening.py:35: KeyError
+________ test_only_closed_prestart_failure_may_have_absent_cli_snapshot ________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-19/test_only_closed_prestart_fail0')
+
+    def test_only_closed_prestart_failure_may_have_absent_cli_snapshot(tmp_path):
+     from tests.cloud_open_research_v1.test_open_storage import setup_snapshots
+     from experiments.cloud_open_research_v1.storage import compact_runtime_snapshots
+     r,d,paths=setup_snapshots(tmp_path);paths[0].unlink()
+     write(r/'calls/first/RECEIPT.json',dict(resources_removed=True,failure_stage='setup',role_start_requested=False,execution_wall_seconds=0))
+>    assert compact_runtime_snapshots(r,d)['missing_prestart_snapshot_paths']
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/cloud_open_research_v1/test_controller_hardening.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/cloud_open_research_v1/storage.py:21: in compact_runtime_snapshots
+    if path.is_symlink() or path.resolve()!=path or not stat.S_ISREG(path.stat().st_mode):raise ValueError('Unsafe CLI snapshot')
+                                                                     ^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-agent/pytest-19/test_only_closed_prestart_fail0/run/calls/first/stage/source/codex')
+
+    def stat(self, *, follow_symlinks=True):
+        """
+        Return the result of the stat() system call on this path, like
+        os.stat() does.
+        """
+>       return os.stat(self, follow_symlinks=follow_symlinks)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-agent/pytest-19/test_only_closed_prestart_fail0/run/calls/first/stage/source/codex'
+
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py:840: FileNotFoundError
+____ test_optional_maintenance_io_defers_but_integrity_is_operational_error ____
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-19/test_optional_maintenance_io_d0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f1c23f86150>
+
+    def test_optional_maintenance_io_defers_but_integrity_is_operational_error(tmp_path,monkeypatch):
+     from research_search.orchestration.store import Store
+     from experiments.cloud_development_search_v1.controller import LIMITS
+     from experiments.cloud_open_research_v1 import storage
+     s=Store(tmp_path/'data',LIMITS);s.control('running')
+     def fail(*a):raise OSError('temporary filesystem issue')
+     monkeypatch.setattr(storage,'compact_runtime_snapshots',fail)
+>    assert storage.maintain(tmp_path,{},s)['status']=='deferred'
+            ^^^^^^^^^^^^^^^^
+E    AttributeError: module 'experiments.cloud_open_research_v1.storage' has no attribute 'maintain'
+
+tests/cloud_open_research_v1/test_controller_hardening.py:54: AttributeError
+=========================== short test summary info ============================
+FAILED tests/cloud_open_research_v1/test_controller_hardening.py::test_backup_retries_push_without_recollecting_or_recommitting
+FAILED tests/cloud_open_research_v1/test_controller_hardening.py::test_persistent_backup_failure_keeps_prior_success_receipt
+FAILED tests/cloud_open_research_v1/test_controller_hardening.py::test_large_list_item_returns_nested_paths_and_remains_partial
+FAILED tests/cloud_open_research_v1/test_controller_hardening.py::test_only_closed_prestart_failure_may_have_absent_cli_snapshot
+FAILED tests/cloud_open_research_v1/test_controller_hardening.py::test_optional_maintenance_io_defers_but_integrity_is_operational_error
+5 failed in 0.20s
