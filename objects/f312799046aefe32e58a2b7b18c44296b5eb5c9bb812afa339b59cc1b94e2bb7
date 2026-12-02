@@ -1,0 +1,41 @@
+{
+  "original_plan": {
+    "action": "develop",
+    "program": "linear_shared_private_source_state_summary_v3",
+    "parent": null,
+    "cpu_seconds": 60,
+    "wall_seconds": 120,
+    "research_log": {
+      "prior_observations": [
+        "Completed diagnostic open-41c6e47626acd521cd90a9e95f243030 retains source_state_diagnostic.json.",
+        "Cached pair-0 reviews report first-position switched-minus-repeat CE of +0.00179610 for A\u2192B and \u22120.00172792 for B\u2192A.",
+        "Round-359 evidence IDs 151e6e15d5be4956c3cf08735e17af74724f3ebb6f8df1f6fc6c14089ca23604, 3d9b47188142de2a36769b50e9f0423f2be388f242233600532736aa85fb7084 and 07640fe793854b8d161d78a058b01f4c2612c0daa1f5d1602885bec896095f73 contain descriptors rather than pair 1\u20133 measurements.",
+        "Round 360 evidence-page requests were invalid; round 361 revision failed because its patch anchor was nonunique. Neither supplied behavioral evidence."
+      ],
+      "changes": "Add one compact numerical-summary artifact to the existing source-state diagnostic, preserving its measurements and protocol.",
+      "rationale": "A compact summary addresses the evidence-delivery failure and enables a cheap cross-input comparison before additional training. Another unchanged review would expose the same coverage gap.",
+      "predictions": [
+        {
+          "metric": "Positional switched-minus-repeat cross-entropy by pair and destination",
+          "effect": "Working prediction: opposing directional signs may recur beyond pair 0; unobserved pairs remain unknown.",
+          "basis": "Saved pair-0 reviews support directional history effects at one checkpoint."
+        },
+        {
+          "metric": "Reset, no-carried-state and paired-midpoint source-arm CE differences",
+          "effect": "Matched history-free controls are expected to have equal CE across source arms.",
+          "basis": "The controls remove the carried source-state contrast while retaining matched destination inputs."
+        }
+      ],
+      "interpretation_criteria": "Development checks establish only patch validity. A subsequent frozen diagnostic will test the behavioral predictions: recurring opposing signs favor directional history effects; positive early excess declining in both directions motivates switching exploration; unequal matched history-free controls motivate assay repair. Negligible or inconsistent effects remain inconclusive. Multiple pairs from one checkpoint do not establish independent replication or the owner's full target."
+    },
+    "reason": "Implement the critic's narrow summary repair using the exact registered source, avoiding another review loop and the previously rejected ambiguous patch anchor.",
+    "outcomes": "A runnable new revision that emits a compact, reviewable summary while retaining the original diagnostic artifacts. Frozen execution against the completed checkpoint will be scheduled only after registration.",
+    "request": {
+      "source_program": "linear_shared_private_source_state_diagnostic_v1",
+      "patch_task": "Inspect the supplied exact source and implement one change: emit source_state_summary.json containing compact numerical results for every existing pair and destination. Include switched and repeated positional cross-entropy levels, signed switched-minus-repeat differences, destination input and label matching, and positional reset, no-carried-state and paired-midpoint source-arm CE differences. Extract from existing report structures without transcribing state arrays. Preserve the original diagnostic protocol, original artifacts, training behavior and predict interface. Prefer reading parent_checkpoint/source_state_diagnostic.json when available; otherwise use the existing frozen diagnostic path without optimizer updates. Record whether values were extracted or recomputed, the source artifact identity when available, and missing fields explicitly. Do not invent schema keys: inspect the actual report construction. Use a unique exact-source patch anchor with sufficient surrounding context, addressing round 361's nonunique-anchor failure. Keep this revision limited to summary production; do not add new assays or training changes. Preserve applicable RESEARCH_METADATA.json and storage-omission reporting. Static checks do not establish runtime validity.",
+      "prospective_execution_parent": "open-41c6e47626acd521cd90a9e95f243030",
+      "evaluation_question": "Does pair-0 directional CE asymmetry recur across the existing matched input pairs, with equal history-free controls?"
+    }
+  },
+  "scope": "One coherent runnable requested change; unrelated requirements retained for later planning"
+}
