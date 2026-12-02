@@ -1,0 +1,58 @@
+{
+  "round": 306,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_v1",
+      "parent": "open-9537f90a77117c86aed4868958376d20",
+      "cpu_seconds": 10,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Source review 2f576b14f9f1b09ee8cd6c180eb978c66869f1981d49b205de6fb83ad7684ec2 established that the existing program supports private_lr=0 versus private_lr=0.01 without revision.",
+          "The completed seed-1702 private-learning job's numerical trajectories and completed update counts are unavailable in the supplied context.",
+          "Frozen-switch reviews support a stateless null on inspected records; they do not assess selective learning or transient switching costs."
+        ],
+        "changes": "Review the completed private-learning report and saved request; make no model or training changes.",
+        "rationale": "Recovering existing loss trajectories is cheaper than duplicating training and determines whether a matched control comparison is already possible.",
+        "predictions": [
+          {
+            "metric": "Blockwise active-minus-inactive cross-entropy gain",
+            "effect": "Private learning is hypothesized to yield larger active-context gains, with inactive capability retained.",
+            "basis": "Faster cue-weighted private learning alongside a slower shared path; numerical support remains unknown."
+          },
+          {
+            "metric": "C and NoContext cross-entropy across accumulated updates",
+            "effect": "Loss is hypothesized to decrease through shared learning; report Mixed separately without prescribing its ordering.",
+            "basis": "The shared path is updated during A/B training, while these probe cues receive no direct training."
+          }
+        ],
+        "interpretation_criteria": "Report loss levels and signed block changes at verified update counts. Distinguish active-specific improvement with retention and transfer from similar A/B gains or specificity without transfer. These substituted-cue training-data diagnostics do not establish host generalization. A causal private-learning comparison requires a separately retrieved control with matching initialization, data and exposure. Missing records remain unassessed."
+      },
+      "reason": "Resolve the outstanding empirical question using the completed training evidence before allocating another neural run.",
+      "outcomes": "Recover completed updates, five-context loss trajectories, retention measurements and data identities; identify any completed shared-only control from saved request references. Use those findings to choose a control review, a fresh matched pair, or a prospective switching assay.",
+      "request_json": "{\"artifact\":\"report.json\",\"question\":\"Recover actual completed optimizer updates and measured checkpoints; summarize initial/final A/B/C/NoContext/Mixed cross-entropy, signed blockwise changes, active-versus-inactive gains and retention. State whether exposure completed the requested six 40-update blocks. Inspect available saved-request references for the identity of a completed shared-only control and report data hashes/configuration needed for matching. References alone are not control evidence: explicitly mark its numerical results unavailable unless actually included. Separate auxiliary supplied-label measurements from host evaluation, and report evidence coverage and execution costs when available. Do not repeat the resolved source audit or frozen-null review.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Complete report.json coverage reviewed for open-9537f90a77117c86aed4868958376d20 (SHA256 e2bd3cfd0cb83234d8e118ef07b87c973a407ba731cba328fda57f0bf48ecb3b). Auxiliary predictions are supported: all six blocks show larger active-context gains, beneficial inactive spillover, preserved boundary-level capability, and decreasing C/NoContext/Mixed loss. This qualitatively repeats the seed-1701 review; it does not establish the full owner target.\n\nBoundary CE, ordered [A,B,C,NoContext,Mixed], reconstructed from reported changes and rounded:\n0: [1.386294,1.386294,1.386294,1.386294,1.386294]\n40: [1.356856,1.383608,1.383608,1.383608,1.370135]\n80: [1.354284,1.354362,1.380954,1.380954,1.354323]\n120: [1.326154,1.351895,1.378411,1.378411,1.338934]\n160: [1.323784,1.323924,1.375892,1.375892,1.323853]\n200: [1.296218,1.321643,1.373475,1.373475,1.308841]\n240: [1.294022,1.294217,1.371076,1.371076,1.294119].\n\nSigned after-minus-before changes in that order:\nA block 0\u201340: [-0.029439,-0.002686,-0.002686,-0.002686,-0.016159]\nB block 40\u201380: [-0.002571,-0.029246,-0.002655,-0.002655,-0.015812]\nA block 80\u2013120: [-0.028130,-0.002467,-0.002543,-0.002543,-0.015390]\nB block 120\u2013160: [-0.002370,-0.027972,-0.002519,-0.002519,-0.015080]\nA block 160\u2013200: [-0.027565,-0.002281,-0.002417,-0.002417,-0.015012]\nB block 200\u2013240: [-0.002196,-0.027426,-0.002398,-0.002398,-0.014722].\n\nActive-minus-inactive gains are respectively 0.026753, 0.026675, 0.025664, 0.025602, 0.025285 and 0.025230. No inactive deterioration appears at measured boundaries. A improves during intervening B blocks before returning at steps 80 and 160; B improves during intervening A blocks before returning at steps 120 and 200. Within-block transients were not assessed.\n\nFinal-minus-initial CE is A=-0.092272, B=-0.092077, C/NoContext=-0.015218 and Mixed=-0.092175. Transfer from initialization is supported, but superiority over shared-only transfer is not: private-arm host C/NoContext CE=1.371076 versus control=1.370389, a disadvantage of approximately 0.000687. Host five-context mean CE=1.324902; legacy four-context mean CE=1.332598 remains separate. Secondary host accuracy is 0.607143 overall.",
+        "next_test": "Proceed to one narrow diagnostic revision using the saved checkpoint, with no additional training needed for the first assay. Compare A\u2192B against B\u2192B and B\u2192A against A\u2192A using identical destination inputs, labels, positions and cues, frozen identical parameters, and matched sequence lengths. Measure destination predictive CE immediately and at prespecified subsequent positions; report switched-minus-repeat CE separately by direction. Explicitly specify that this model has no carried hidden state and use identical destination prefixes in each pair. The stateless explanation predicts zero history-dependent excess loss. Equality would establish the diagnostic null and prevent boundary differences from being called switching costs; positive excess would first require investigation of input, state or parameter mismatches. A valid null would motivate a later, separate stateful linear revision if pursuing transient switching behavior. This is exploratory assay development, not confirmation.",
+        "uncertainties": "The request specifies seed 1702, width 32, prefix_slots=16, position_slots=32, shared_lr=0.001, private_lr=0.01, 240 steps and alternating 40-step blocks. The report declares 240 completed/global optimizer updates and requested completion; effective settings, exact exposure and update execution are not independently verified by this report. Metadata, training_history and source were not loaded. Matched initialization/data with the control therefore remain unverified here, and its blockwise comparison awaits its separate saved-evidence review. Measurements reviewed are auxiliary supplied-example diagnostics; host endpoints are development evaluation, not untouched confirmation. Actual Mixed-cue evaluation and absence of C/NoContext/Mixed training are reported claims. Formal linearity, continuation parity, switching cost and underlying representation explanations remain unassessed. Centroid separation alone would not resolve the representation alternatives."
+      },
+      "review_reused": true,
+      "evidence_id": "5282c298537c2b437c1484b98deaee1dcefe7d6d17f03f64e35806a1199facfd",
+      "evidence_sha256": "e2bd3cfd0cb83234d8e118ef07b87c973a407ba731cba328fda57f0bf48ecb3b",
+      "review_origin_round": 292,
+      "evidence_complete": true,
+      "requested_focus_not_reassessed": true,
+      "next_action": "Use a specific question and reanalysis_reason for genuinely new analysis",
+      "experiment_id": "exp-r000306-p00"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
