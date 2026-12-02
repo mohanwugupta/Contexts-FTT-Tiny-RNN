@@ -204,6 +204,10 @@ def run(out,auth,*,call=None,execute=None):
     context=dict(empirical_flow=empirical_flow.summarize(history),prior_evidence=prior_view(read(root/'PRIOR_EVIDENCE.json')),review_memory=evidence.memory(store),history=compact_history(history),programs=[summarize_program(r) for r in store.db.execute('SELECT * FROM open_programs ORDER BY rowid DESC LIMIT 12')],A_B_training=read(root/'TRAINING.json'),evaluation_contract='Four-symbol probabilities on matched A/B/C/NoContext and, when enabled by the pinned evaluation version, Mixed=[0.5,0.5,0] prefixes. Mixed uses the actual cue through the model; it is not an average of predictions. NoContext=[0,0,0]. Host labels are not provided. Common evaluation is development-only.',evaluation_version=definition.get('evaluation_version','four-context-development-v1'),remaining_wall_seconds=max(0,deadline-time.time()),research_logging=dict(pending_assessments=records.pending(root),instruction='Use the same existing critic/PI turn to compare sealed predictions with observations; missing evidence is inconclusive. No new scientific acceptance gate.'))
     input_path=root/'open_rounds'/str(number)/'INPUT.json'
     if definition.get('evidence_throughput_version'):
+     # Replace overlapping long previews with bounded linked summaries rather
+     # than appending another full copy of the same evidence to every turn.
+     context['history']=compact_history(history,max_chars=8000)
+     context['review_memory']=evidence.memory(store,max_chars=4000)
      context['evidence_brief']=productivity.brief(history)
      context['research_efficiency']=productivity.metrics(store,history,root)
     if input_path.exists():context=read(input_path)
@@ -250,7 +254,7 @@ def run(out,auth,*,call=None,execute=None):
         from .revisions import apply_revision,patch_context,develop
         base=json.loads(row[0]);backlog=root/'open_rounds'/str(number)/('REVISION_BACKLOG_'+str(plan_index)+'.json')
         write(backlog,dict(original_plan=plan,scope='One coherent runnable requested change; unrelated requirements retained for later planning'),True)
-        patch_input=patch_context(plan,base,compact_history(history),read(root/'TRAINING.json'))
+        patch_input=patch_context(plan,base,compact_history(history,max_chars=8000 if definition.get('evidence_throughput_version') else 22000),read(root/'TRAINING.json'))
         if definition.get('evidence_throughput_version'):
          revised,patch_reply=develop(root,number,plan_index,base,patch_input,lambda role,ctx,n:ask(role,ctx,n))
         else:
