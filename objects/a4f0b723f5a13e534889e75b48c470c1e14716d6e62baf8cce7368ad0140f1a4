@@ -1,0 +1,86 @@
+{
+  "context_sha256": "d1076db30981245f1a75b5678ab383260ac255c51517013f4a7a8e2e96f4955f",
+  "reply": {
+    "experiment_assessments": [],
+    "plans": [
+      {
+        "action": "pilot",
+        "program": "linear_shared_private_v1",
+        "parent": null,
+        "cpu_seconds": 15,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "Seed-1701 control open-e5b88443c19a0061e9616f00894c88b4 decreased all five auxiliary context losses equally from 1.386294 to 1.372804.",
+            "Source review d7062914d2d0028458b09a93792f7fbf7db600ce28bcabdd87c7b6e5a882f638 resolved schedule keys as steps and block_steps; further unchanged review is unnecessary."
+          ],
+          "changes": "Fresh seed-1702 shared-only control; retain the documented architecture, data and 240-update schedule.",
+          "rationale": "Provide a matched baseline for distinguishing private-path specificity from ordinary shared learning at another initialization.",
+          "predictions": [
+            {
+              "metric": "Five-context cross-entropy and signed block changes",
+              "effect": "Loss decreases similarly across contexts.",
+              "basis": "Private outputs begin at zero and private_lr=0; seed-1701 control showed identical trajectories."
+            },
+            {
+              "metric": "Active-minus-inactive loss gain",
+              "effect": "Approximately zero, with inactive capability preserved.",
+              "basis": "Only the shared path learns."
+            }
+          ],
+          "interpretation_criteria": "Compare with the paired private arm only after checking matching effective settings, initialization procedure, data identity and completed exposure. Equal contextual gains support the shared baseline; unexpected differences require investigation. Neither endpoint loss nor boundary retention measures transient switching or representation mechanisms."
+        },
+        "reason": "A cheap independent-seed control makes the private-arm replication interpretable without another review round.",
+        "outcomes": "Retain initial and block-boundary five-context losses, signed changes, inactive retention, raw history, metadata and checkpoint. Incomplete exposure limits the paired comparison.",
+        "request_json": "{\"seed\":1702,\"trial_id\":\"shared_control_1702\",\"width\":32,\"prefix_slots\":16,\"position_slots\":32,\"shared_lr\":0.001,\"private_lr\":0.0,\"steps\":240,\"block_steps\":40,\"evaluation_question\":\"Exploratory paired replication: does shared-only learning improve active and inactive contexts equally? Use the fixed provided_training_data, identical to the paired private arm. Measure initial and every-block cross-entropy for A/B/C/NoContext/Mixed on matched auxiliary inputs; retain signed changes and returning-context retention. Mixed must use its actual cue. Train only A/B. Preserve RESEARCH_METADATA.json, raw histories, actual prediction checkpoint, optimizer/RNG/data cursor and effective exposure; report omissions explicitly. Host development evaluation remains separate; continuation parity and exact update counts remain unverified.\"}"
+      },
+      {
+        "action": "pilot",
+        "program": "linear_shared_private_v1",
+        "parent": null,
+        "cpu_seconds": 15,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "Seed-1701 private arm open-7a2ee93bd30906845c949c24f7d39b01 ended at auxiliary CE A=1.299981, B=1.300157, C/NoContext=1.373465 and Mixed=1.300069.",
+            "Report review 31519022558262aa5ea59da11849f956edd693b11de2f8ef8a0692dc739b5555 found larger active than inactive block gains, beneficial spillover and no boundary-level forgetting.",
+            "Metadata reviews documented matched seed-1701 architecture, data and exposure except private_lr; source review d7062914d2d0028458b09a93792f7fbf7db600ce28bcabdd87c7b6e5a882f638 resolved schedule handling."
+          ],
+          "changes": "Fresh seed-1702 private-learning arm, matched to the control except private_lr=0.01.",
+          "rationale": "Test whether the observed allocation of loss improvement recurs across initialization, versus being seed-specific or merely shared learning.",
+          "predictions": [
+            {
+              "metric": "Active-minus-inactive cross-entropy gain per block",
+              "effect": "Positive and larger than the shared-only control.",
+              "basis": "Cue-weighted private updates previously concentrated useful improvement in the active context."
+            },
+            {
+              "metric": "Inactive-context loss and returning-context retention",
+              "effect": "Small beneficial spillover with retained earlier gains.",
+              "basis": "Seed-1701 boundary measurements showed no inactive deterioration."
+            },
+            {
+              "metric": "C and NoContext loss change from initialization",
+              "effect": "Negative as A/B learning accumulates.",
+              "basis": "The shared path previously supplied modest auxiliary transfer."
+            },
+            {
+              "metric": "Mixed cross-entropy",
+              "effect": "Expected to decrease; no ordering relative to A/B/C/NoContext is prescribed.",
+              "basis": "Seed-1701 actual-cue Mixed loss decreased."
+            }
+          ],
+          "interpretation_criteria": "Replicated active-over-inactive gains exceeding the matched control, retained inactive capability and decreasing C/NoContext loss motivate one small prospective switched-versus-repeat assay. Similar active/inactive gains weaken specificity; inactive deterioration weakens retention; absent C/NoContext improvement weakens transfer. Mixed is assessed separately. Training-derived trajectories and host development endpoints leave generalization, switching and underlying representation explanations unresolved."
+        },
+        "reason": "This paired exploratory replication is the cheapest discriminating next observation supported by the completed reviews.",
+        "outcomes": "Compare loss levels and signed block changes before accuracy. Preserve negative results and both models. A favorable result advances assay development without declaring the full owner target met.",
+        "request_json": "{\"seed\":1702,\"trial_id\":\"private_learning_1702\",\"width\":32,\"prefix_slots\":16,\"position_slots\":32,\"shared_lr\":0.001,\"private_lr\":0.01,\"steps\":240,\"block_steps\":40,\"evaluation_question\":\"Exploratory paired replication: does private learning increase active-minus-inactive cross-entropy gains relative to private_lr=0 while preserving inactive capability and improving C/NoContext? Use the fixed provided_training_data, identical to the paired control. Measure initial and every-block five-context cross-entropy on matched auxiliary inputs, signed changes, active-minus-inactive gains and returning-context retention. Feed actual Mixed cue; train only A/B. Preserve RESEARCH_METADATA.json, raw histories, actual prediction checkpoint, optimizer/RNG/data cursor and effective exposure; report omissions explicitly. Host development evaluation remains separate. Switching, representation mechanisms, exact update counts and continuation parity remain unassessed.\"}"
+      }
+    ],
+    "reason": "Completed reviews resolve the configuration uncertainty sufficiently for two bounded pilots. Allocate 30 CPU and 60 wall seconds total, subject to host global quotas, whose remaining availability is unspecified. This is exploratory development replication; switching and representation assessments still require prospective protocols.",
+    "stop": false,
+    "addressed_message_ids": [
+      "owner-fresh-restart-v2"
+    ]
+  }
+}

@@ -1,0 +1,557 @@
+{
+  "round": 291,
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "linear_shared_private_v1",
+      "parent": null,
+      "cpu_seconds": 15,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Seed-1701 control open-e5b88443c19a0061e9616f00894c88b4 decreased all five auxiliary context losses equally from 1.386294 to 1.372804.",
+          "Source review d7062914d2d0028458b09a93792f7fbf7db600ce28bcabdd87c7b6e5a882f638 resolved schedule keys as steps and block_steps; further unchanged review is unnecessary."
+        ],
+        "changes": "Fresh seed-1702 shared-only control; retain the documented architecture, data and 240-update schedule.",
+        "rationale": "Provide a matched baseline for distinguishing private-path specificity from ordinary shared learning at another initialization.",
+        "predictions": [
+          {
+            "metric": "Five-context cross-entropy and signed block changes",
+            "effect": "Loss decreases similarly across contexts.",
+            "basis": "Private outputs begin at zero and private_lr=0; seed-1701 control showed identical trajectories."
+          },
+          {
+            "metric": "Active-minus-inactive loss gain",
+            "effect": "Approximately zero, with inactive capability preserved.",
+            "basis": "Only the shared path learns."
+          }
+        ],
+        "interpretation_criteria": "Compare with the paired private arm only after checking matching effective settings, initialization procedure, data identity and completed exposure. Equal contextual gains support the shared baseline; unexpected differences require investigation. Neither endpoint loss nor boundary retention measures transient switching or representation mechanisms."
+      },
+      "reason": "A cheap independent-seed control makes the private-arm replication interpretable without another review round.",
+      "outcomes": "Retain initial and block-boundary five-context losses, signed changes, inactive retention, raw history, metadata and checkpoint. Incomplete exposure limits the paired comparison.",
+      "request_json": "{\"seed\":1702,\"trial_id\":\"shared_control_1702\",\"width\":32,\"prefix_slots\":16,\"position_slots\":32,\"shared_lr\":0.001,\"private_lr\":0.0,\"steps\":240,\"block_steps\":40,\"evaluation_question\":\"Exploratory paired replication: does shared-only learning improve active and inactive contexts equally? Use the fixed provided_training_data, identical to the paired private arm. Measure initial and every-block cross-entropy for A/B/C/NoContext/Mixed on matched auxiliary inputs; retain signed changes and returning-context retention. Mixed must use its actual cue. Train only A/B. Preserve RESEARCH_METADATA.json, raw histories, actual prediction checkpoint, optimizer/RNG/data cursor and effective exposure; report omissions explicitly. Host development evaluation remains separate; continuation parity and exact update counts remain unverified.\"}"
+    },
+    {
+      "action": "pilot",
+      "program": "linear_shared_private_v1",
+      "parent": null,
+      "cpu_seconds": 15,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Seed-1701 private arm open-7a2ee93bd30906845c949c24f7d39b01 ended at auxiliary CE A=1.299981, B=1.300157, C/NoContext=1.373465 and Mixed=1.300069.",
+          "Report review 31519022558262aa5ea59da11849f956edd693b11de2f8ef8a0692dc739b5555 found larger active than inactive block gains, beneficial spillover and no boundary-level forgetting.",
+          "Metadata reviews documented matched seed-1701 architecture, data and exposure except private_lr; source review d7062914d2d0028458b09a93792f7fbf7db600ce28bcabdd87c7b6e5a882f638 resolved schedule handling."
+        ],
+        "changes": "Fresh seed-1702 private-learning arm, matched to the control except private_lr=0.01.",
+        "rationale": "Test whether the observed allocation of loss improvement recurs across initialization, versus being seed-specific or merely shared learning.",
+        "predictions": [
+          {
+            "metric": "Active-minus-inactive cross-entropy gain per block",
+            "effect": "Positive and larger than the shared-only control.",
+            "basis": "Cue-weighted private updates previously concentrated useful improvement in the active context."
+          },
+          {
+            "metric": "Inactive-context loss and returning-context retention",
+            "effect": "Small beneficial spillover with retained earlier gains.",
+            "basis": "Seed-1701 boundary measurements showed no inactive deterioration."
+          },
+          {
+            "metric": "C and NoContext loss change from initialization",
+            "effect": "Negative as A/B learning accumulates.",
+            "basis": "The shared path previously supplied modest auxiliary transfer."
+          },
+          {
+            "metric": "Mixed cross-entropy",
+            "effect": "Expected to decrease; no ordering relative to A/B/C/NoContext is prescribed.",
+            "basis": "Seed-1701 actual-cue Mixed loss decreased."
+          }
+        ],
+        "interpretation_criteria": "Replicated active-over-inactive gains exceeding the matched control, retained inactive capability and decreasing C/NoContext loss motivate one small prospective switched-versus-repeat assay. Similar active/inactive gains weaken specificity; inactive deterioration weakens retention; absent C/NoContext improvement weakens transfer. Mixed is assessed separately. Training-derived trajectories and host development endpoints leave generalization, switching and underlying representation explanations unresolved."
+      },
+      "reason": "This paired exploratory replication is the cheapest discriminating next observation supported by the completed reviews.",
+      "outcomes": "Compare loss levels and signed block changes before accuracy. Preserve negative results and both models. A favorable result advances assay development without declaring the full owner target met.",
+      "request_json": "{\"seed\":1702,\"trial_id\":\"private_learning_1702\",\"width\":32,\"prefix_slots\":16,\"position_slots\":32,\"shared_lr\":0.001,\"private_lr\":0.01,\"steps\":240,\"block_steps\":40,\"evaluation_question\":\"Exploratory paired replication: does private learning increase active-minus-inactive cross-entropy gains relative to private_lr=0 while preserving inactive capability and improving C/NoContext? Use the fixed provided_training_data, identical to the paired control. Measure initial and every-block five-context cross-entropy on matched auxiliary inputs, signed changes, active-minus-inactive gains and returning-context retention. Feed actual Mixed cue; train only A/B. Preserve RESEARCH_METADATA.json, raw histories, actual prediction checkpoint, optimizer/RNG/data cursor and effective exposure; report omissions explicitly. Host development evaluation remains separate. Switching, representation mechanisms, exact update counts and continuation parity remain unassessed.\"}"
+    }
+  ],
+  "results": [
+    {
+      "untrusted_claims": {
+        "program_id": "linear_shared_private_v1",
+        "prediction_artifacts": [
+          "checkpoint.pt"
+        ],
+        "checkpoint": "checkpoint.pt",
+        "completed_optimizer_updates_this_run": 240,
+        "global_optimizer_updates": 240,
+        "stop_reason": "requested_steps_completed",
+        "measurement_scope": "auxiliary supplied-example diagnostics; not host evaluation",
+        "initial_losses": {
+          "A": 1.3862942457199097,
+          "B": 1.3862942457199097,
+          "C": 1.3862942457199097,
+          "NoContext": 1.3862942457199097,
+          "Mixed": 1.3862942457199097
+        },
+        "final_losses": {
+          "A": 1.3703892230987549,
+          "B": 1.3703892230987549,
+          "C": 1.3703892230987549,
+          "NoContext": 1.3703892230987549,
+          "Mixed": 1.3703892230987549
+        },
+        "signed_loss_changes_final_minus_initial": {
+          "A": -0.015905022621154785,
+          "B": -0.015905022621154785,
+          "C": -0.015905022621154785,
+          "NoContext": -0.015905022621154785,
+          "Mixed": -0.015905022621154785
+        },
+        "segments": [
+          {
+            "start_step": 0,
+            "end_step": 40,
+            "active_context": "A",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.002727985382080078,
+              "B": -0.002727985382080078,
+              "C": -0.002727985382080078,
+              "NoContext": -0.002727985382080078,
+              "Mixed": -0.002727985382080078
+            },
+            "active_loss_gain": 0.002727985382080078,
+            "inactive_loss_gain": 0.002727985382080078,
+            "active_minus_inactive_loss_gain": 0.0
+          },
+          {
+            "start_step": 40,
+            "end_step": 80,
+            "active_context": "B",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.002694845199584961,
+              "B": -0.002694845199584961,
+              "C": -0.002694845199584961,
+              "NoContext": -0.002694845199584961,
+              "Mixed": -0.002694845199584961
+            },
+            "active_loss_gain": 0.002694845199584961,
+            "inactive_loss_gain": 0.002694845199584961,
+            "active_minus_inactive_loss_gain": 0.0
+          },
+          {
+            "start_step": 80,
+            "end_step": 120,
+            "active_context": "A",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.0026636123657226562,
+              "B": -0.0026636123657226562,
+              "C": -0.0026636123657226562,
+              "NoContext": -0.0026636123657226562,
+              "Mixed": -0.0026636123657226562
+            },
+            "active_loss_gain": 0.0026636123657226562,
+            "inactive_loss_gain": 0.0026636123657226562,
+            "active_minus_inactive_loss_gain": 0.0
+          },
+          {
+            "start_step": 120,
+            "end_step": 160,
+            "active_context": "B",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.002633810043334961,
+              "B": -0.002633810043334961,
+              "C": -0.002633810043334961,
+              "NoContext": -0.002633810043334961,
+              "Mixed": -0.002633810043334961
+            },
+            "active_loss_gain": 0.002633810043334961,
+            "inactive_loss_gain": 0.002633810043334961,
+            "active_minus_inactive_loss_gain": 0.0
+          },
+          {
+            "start_step": 160,
+            "end_step": 200,
+            "active_context": "A",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.0026056766510009766,
+              "B": -0.0026056766510009766,
+              "C": -0.0026056766510009766,
+              "NoContext": -0.0026056766510009766,
+              "Mixed": -0.0026056766510009766
+            },
+            "active_loss_gain": 0.0026056766510009766,
+            "inactive_loss_gain": 0.0026056766510009766,
+            "active_minus_inactive_loss_gain": 0.0
+          },
+          {
+            "start_step": 200,
+            "end_step": 240,
+            "active_context": "B",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.0025790929794311523,
+              "B": -0.0025790929794311523,
+              "C": -0.0025790929794311523,
+              "NoContext": -0.0025790929794311523,
+              "Mixed": -0.0025790929794311523
+            },
+            "active_loss_gain": 0.0025790929794311523,
+            "inactive_loss_gain": 0.0025790929794311523,
+            "active_minus_inactive_loss_gain": 0.0
+          }
+        ],
+        "final_legacy_four_context_mean_loss": 1.3703892230987549,
+        "final_five_context_mean_loss": 1.3703892230987549,
+        "final_accuracy_secondary": {
+          "A": 0.5357142686843872,
+          "B": 0.5357142686843872,
+          "C": 0.5357142686843872,
+          "NoContext": 0.5357142686843872,
+          "Mixed": 0.5357142686843872
+        },
+        "unassessed": [
+          "host-owned generalization until host evaluation",
+          "transient switching cost versus repeated-context control",
+          "sequential hidden-state switching behavior; this model has no hidden state",
+          "distinct underlying representations",
+          "independent seed reproducibility",
+          "untouched confirmation",
+          "formal linearity",
+          "checkpoint continuation parity"
+        ],
+        "claims": [
+          "Actual Mixed cue is evaluated through the model.",
+          "C, NoContext and Mixed are never used as training contexts.",
+          "No claim of full scientific target attainment or formal linearity verification."
+        ],
+        "artifacts": [
+          "checkpoint.pt",
+          "RESEARCH_METADATA.json",
+          "training_history.json",
+          "report.json"
+        ]
+      },
+      "untrusted_log_tails": {
+        "STDOUT.log": "",
+        "STDERR.log": ""
+      },
+      "artifact_files": [
+        "checkpoint.pt",
+        "ISOLATION.json",
+        "RESEARCH_METADATA.json",
+        "RETURN.json",
+        "STDERR.log",
+        "report.json",
+        "allowed.txt",
+        "STDOUT.log",
+        "training_history.json"
+      ],
+      "job_id": "open-8d2efda82e08fe0077f6a3fcad8923e3",
+      "program": "linear_shared_private_v1",
+      "mode": "pilot",
+      "passed": true,
+      "CPU_seconds": 4.133959236999999,
+      "optimizer_updates": null,
+      "artifact_manifest_sha256": "f0183cae0364c5972ccab49771f51a77f8d77b9703b0d60f8f24fcaae3afb676",
+      "status": "development_only",
+      "source_sha256": "7cd9b496725e30431080e098c7359aebbe42f5be1f58f09995090bebd10f3e86",
+      "program_manifest_sha256": "2b607d0e29fa195a96db1a37da07a798fb7de63e4882153ef67af02d9c969be6",
+      "evaluation": {
+        "status": "development_only",
+        "evaluation_job": "open-55a8ee0e8a209c551f537bc848ea6aa7",
+        "evaluation_version": "five-context-development-v2",
+        "evaluation_sha256": "274e62af685aa75d6fe374b6cdc99b70c3d432ddcc676d989096019f36c28c7a",
+        "scores": {
+          "ce": 1.3703892256856307,
+          "accuracy": 0.5357142857142857,
+          "n": 140
+        },
+        "legacy_four_context_scores": {
+          "ce": 1.3703892256856307,
+          "accuracy": 0.5357142857142857,
+          "n": 112
+        },
+        "by_context": {
+          "A": {
+            "ce": 1.3703892256856307,
+            "accuracy": 0.5357142857142857,
+            "n": 28
+          },
+          "B": {
+            "ce": 1.3703892256856307,
+            "accuracy": 0.5357142857142857,
+            "n": 28
+          },
+          "C": {
+            "ce": 1.3703892256856307,
+            "accuracy": 0.5357142857142857,
+            "n": 28
+          },
+          "Mixed": {
+            "ce": 1.3703892256856307,
+            "accuracy": 0.5357142857142857,
+            "n": 28
+          },
+          "NoContext": {
+            "ce": 1.3703892256856307,
+            "accuracy": 0.5357142857142857,
+            "n": 28
+          }
+        },
+        "prediction_readiness": {
+          "ready": true,
+          "files": [
+            "checkpoint.pt"
+          ],
+          "identity": "c75e1a889f51b180c4e9a75a84fac587fc8aca5119ddd70bc320d504af145f35",
+          "provenance": "program declaration checked against saved files; semantics remain unverified"
+        },
+        "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+        "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+        "optimizer_updates": "unverified",
+        "confirmation": false
+      },
+      "experiment_id": "exp-r000291-p00"
+    },
+    {
+      "untrusted_claims": {
+        "program_id": "linear_shared_private_v1",
+        "prediction_artifacts": [
+          "checkpoint.pt"
+        ],
+        "checkpoint": "checkpoint.pt",
+        "completed_optimizer_updates_this_run": 240,
+        "global_optimizer_updates": 240,
+        "stop_reason": "requested_steps_completed",
+        "measurement_scope": "auxiliary supplied-example diagnostics; not host evaluation",
+        "initial_losses": {
+          "A": 1.3862942457199097,
+          "B": 1.3862942457199097,
+          "C": 1.3862942457199097,
+          "NoContext": 1.3862942457199097,
+          "Mixed": 1.3862942457199097
+        },
+        "final_losses": {
+          "A": 1.2940218448638916,
+          "B": 1.2942171096801758,
+          "C": 1.3710763454437256,
+          "NoContext": 1.3710763454437256,
+          "Mixed": 1.2941192388534546
+        },
+        "signed_loss_changes_final_minus_initial": {
+          "A": -0.09227240085601807,
+          "B": -0.09207713603973389,
+          "C": -0.015217900276184082,
+          "NoContext": -0.015217900276184082,
+          "Mixed": -0.09217500686645508
+        },
+        "segments": [
+          {
+            "start_step": 0,
+            "end_step": 40,
+            "active_context": "A",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.02943861484527588,
+              "B": -0.0026857852935791016,
+              "C": -0.0026857852935791016,
+              "NoContext": -0.0026857852935791016,
+              "Mixed": -0.0161592960357666
+            },
+            "active_loss_gain": 0.02943861484527588,
+            "inactive_loss_gain": 0.0026857852935791016,
+            "active_minus_inactive_loss_gain": 0.026752829551696777
+          },
+          {
+            "start_step": 40,
+            "end_step": 80,
+            "active_context": "B",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.0025714635848999023,
+              "B": -0.029246211051940918,
+              "C": -0.002654552459716797,
+              "NoContext": -0.002654552459716797,
+              "Mixed": -0.015811800956726074
+            },
+            "active_loss_gain": 0.029246211051940918,
+            "inactive_loss_gain": 0.0025714635848999023,
+            "active_minus_inactive_loss_gain": 0.026674747467041016
+          },
+          {
+            "start_step": 80,
+            "end_step": 120,
+            "active_context": "A",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.028130412101745605,
+              "B": -0.0024667978286743164,
+              "C": -0.002543210983276367,
+              "NoContext": -0.002543210983276367,
+              "Mixed": -0.015389561653137207
+            },
+            "active_loss_gain": 0.028130412101745605,
+            "inactive_loss_gain": 0.0024667978286743164,
+            "active_minus_inactive_loss_gain": 0.02566361427307129
+          },
+          {
+            "start_step": 120,
+            "end_step": 160,
+            "active_context": "B",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.0023702383041381836,
+              "B": -0.027971744537353516,
+              "C": -0.0025186538696289062,
+              "NoContext": -0.0025186538696289062,
+              "Mixed": -0.015080094337463379
+            },
+            "active_loss_gain": 0.027971744537353516,
+            "inactive_loss_gain": 0.0023702383041381836,
+            "active_minus_inactive_loss_gain": 0.025601506233215332
+          },
+          {
+            "start_step": 160,
+            "end_step": 200,
+            "active_context": "A",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.027565360069274902,
+              "B": -0.002280592918395996,
+              "C": -0.002417325973510742,
+              "NoContext": -0.002417325973510742,
+              "Mixed": -0.015012383460998535
+            },
+            "active_loss_gain": 0.027565360069274902,
+            "inactive_loss_gain": 0.002280592918395996,
+            "active_minus_inactive_loss_gain": 0.025284767150878906
+          },
+          {
+            "start_step": 200,
+            "end_step": 240,
+            "active_context": "B",
+            "signed_loss_change_after_minus_before": {
+              "A": -0.0021963119506835938,
+              "B": -0.02742600440979004,
+              "C": -0.002398371696472168,
+              "NoContext": -0.002398371696472168,
+              "Mixed": -0.014721870422363281
+            },
+            "active_loss_gain": 0.02742600440979004,
+            "inactive_loss_gain": 0.0021963119506835938,
+            "active_minus_inactive_loss_gain": 0.025229692459106445
+          }
+        ],
+        "final_legacy_four_context_mean_loss": 1.3325979113578796,
+        "final_five_context_mean_loss": 1.3249021768569946,
+        "final_accuracy_secondary": {
+          "A": 0.6785714030265808,
+          "B": 0.6785714030265808,
+          "C": 0.5,
+          "NoContext": 0.5,
+          "Mixed": 0.6785714030265808
+        },
+        "unassessed": [
+          "host-owned generalization until host evaluation",
+          "transient switching cost versus repeated-context control",
+          "sequential hidden-state switching behavior; this model has no hidden state",
+          "distinct underlying representations",
+          "independent seed reproducibility",
+          "untouched confirmation",
+          "formal linearity",
+          "checkpoint continuation parity"
+        ],
+        "claims": [
+          "Actual Mixed cue is evaluated through the model.",
+          "C, NoContext and Mixed are never used as training contexts.",
+          "No claim of full scientific target attainment or formal linearity verification."
+        ],
+        "artifacts": [
+          "checkpoint.pt",
+          "RESEARCH_METADATA.json",
+          "training_history.json",
+          "report.json"
+        ]
+      },
+      "untrusted_log_tails": {
+        "STDOUT.log": "",
+        "STDERR.log": ""
+      },
+      "artifact_files": [
+        "checkpoint.pt",
+        "ISOLATION.json",
+        "RESEARCH_METADATA.json",
+        "RETURN.json",
+        "STDERR.log",
+        "report.json",
+        "allowed.txt",
+        "STDOUT.log",
+        "training_history.json"
+      ],
+      "job_id": "open-9537f90a77117c86aed4868958376d20",
+      "program": "linear_shared_private_v1",
+      "mode": "pilot",
+      "passed": true,
+      "CPU_seconds": 4.135781055,
+      "optimizer_updates": null,
+      "artifact_manifest_sha256": "ff17ceaeb9144b2b6d281975ba6bf7e3396297d5b235819678e328dbc58f5abe",
+      "status": "development_only",
+      "source_sha256": "7cd9b496725e30431080e098c7359aebbe42f5be1f58f09995090bebd10f3e86",
+      "program_manifest_sha256": "2b607d0e29fa195a96db1a37da07a798fb7de63e4882153ef67af02d9c969be6",
+      "evaluation": {
+        "status": "development_only",
+        "evaluation_job": "open-fa7699acf730fe65bb8e8d3140745d3c",
+        "evaluation_version": "five-context-development-v2",
+        "evaluation_sha256": "274e62af685aa75d6fe374b6cdc99b70c3d432ddcc676d989096019f36c28c7a",
+        "scores": {
+          "ce": 1.3249021216932033,
+          "accuracy": 0.6071428571428571,
+          "n": 140
+        },
+        "legacy_four_context_scores": {
+          "ce": 1.332597818806189,
+          "accuracy": 0.5892857142857143,
+          "n": 112
+        },
+        "by_context": {
+          "A": {
+            "ce": 1.2940217651236634,
+            "accuracy": 0.6785714285714286,
+            "n": 28
+          },
+          "B": {
+            "ce": 1.2942170474577497,
+            "accuracy": 0.6785714285714286,
+            "n": 28
+          },
+          "C": {
+            "ce": 1.3710762313216718,
+            "accuracy": 0.5,
+            "n": 28
+          },
+          "Mixed": {
+            "ce": 1.2941193332412602,
+            "accuracy": 0.6785714285714286,
+            "n": 28
+          },
+          "NoContext": {
+            "ce": 1.3710762313216718,
+            "accuracy": 0.5,
+            "n": 28
+          }
+        },
+        "prediction_readiness": {
+          "ready": true,
+          "files": [
+            "checkpoint.pt"
+          ],
+          "identity": "bd394136ec341c9787ba589e27467fd7e5daf694004288b8cab4db344703d653",
+          "provenance": "program declaration checked against saved files; semantics remain unverified"
+        },
+        "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+        "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+        "optimizer_updates": "unverified",
+        "confirmation": false
+      },
+      "experiment_id": "exp-r000291-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
