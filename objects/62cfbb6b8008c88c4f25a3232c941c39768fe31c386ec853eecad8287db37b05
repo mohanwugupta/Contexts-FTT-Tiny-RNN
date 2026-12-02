@@ -1,0 +1,1110 @@
+{
+  "context": {
+    "prior_program": {
+      "id": "linear_shared_private_longitudinal_switch_v1",
+      "hypothesis": "Training-derived longitudinal measurements may reveal changing directional switched-minus-repeat CE effects as A/B learning accumulates. Reset and stateless controls should remain exactly matched. These measurements test an imposed cue-trace mechanism, not learned switching or held-out generalization.",
+      "alternative": "Carried-trace CE effects may remain negligible, negative or direction-dependent despite selective learning and transfer. Positive transient costs need not emerge from contracting state differences.",
+      "source": "import os\nimport json\nimport time\nimport math\nimport hashlib\nimport random\nimport platform\nimport copy\nimport numpy as np\nimport torch\nfrom torch import nn\n\nPROGRAM_ID = 'linear_shared_private_longitudinal_switch_v1'\nCONTEXTS = {'A': [1., 0., 0.], 'B': [0., 1., 0.], 'C': [0., 0., 1.], 'NoContext': [0., 0., 0.], 'Mixed': [0.5, 0.5, 0.]}\nDEFAULTS = {'width': 32, 'prefix_slots': 16, 'position_slots': 32, 'shared_lr': 0.02, 'private_lr': 0.10, 'block_steps': 40, 'seed': 1729}\n\n\ndef dump_json(path, value):\n    with open(path, 'w') as f:\n        json.dump(value, f, indent=2, allow_nan=False)\n\n\ndef canonical_hash(value):\n    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()\n\n\nclass Model(nn.Module):\n    def __init__(self, config):\n        super().__init__()\n        self.config = dict(config)\n        d = 4 * config['prefix_slots'] + config['position_slots'] + 1\n        w = config['width']\n        self.shared_in = nn.Linear(d, w, bias=False)\n        self.shared_out = nn.Linear(w, 4, bias=True)\n        self.private_in = nn.ModuleList([nn.Linear(d, w, bias=False) for _ in range(3)])\n        self.private_out = nn.ModuleList([nn.Linear(w, 4, bias=False) for _ in range(3)])\n        nn.init.xavier_uniform_(self.shared_in.weight)\n        nn.init.zeros_(self.shared_out.weight)\n        nn.init.zeros_(self.shared_out.bias)\n        # Identical initial private features avoid attributing an A/B difference\n        # to different feature draws. The unused C output remains zero.\n        nn.init.xavier_uniform_(self.private_in[0].weight)\n        for k in (1, 2):\n            self.private_in[k].weight.data.copy_(self.private_in[0].weight.data)\n        for layer in self.private_out:\n            nn.init.zeros_(layer.weight)\n\n    def forward(self, x, cue, representations=False):\n        shared = self.shared_in(x)\n        private = [layer(x) for layer in self.private_in]\n        logits = self.shared_out(shared)\n        for k in range(3):\n            logits = logits + cue[:, k:k+1] * self.private_out[k](private[k])\n        if representations:\n            expressed = shared\n            for k in range(3):\n                expressed = expressed + cue[:, k:k+1] * private[k]\n            return logits, shared, expressed\n        return logits\n\n\ndef encode(inputs, config):\n    n = len(inputs)\n    slots = config['prefix_slots']\n    positions = config['position_slots']\n    x = torch.zeros((n, 4 * slots + positions + 1), dtype=torch.float32)\n    cues = torch.zeros((n, 3), dtype=torch.float32)\n    for i, outer in enumerate(inputs):\n        item = outer.get('input', outer)\n        prefix = list(item.get('prefix', []))[-slots:]\n        # Right alignment gives each column a fixed lag relative to prediction.\n        start = slots - len(prefix)\n        for j, symbol in enumerate(prefix):\n            symbol = int(symbol)\n            if not 0 <= symbol < 4:\n                raise ValueError('Symbols must be integers in 0..3')\n            x[i, 4 * (start + j) + symbol] = 1.\n        pos = int(item.get('position', max(0, len(prefix)-1)))\n        x[i, 4 * slots + min(max(pos, 0), positions-1)] = 1.\n        x[i, -1] = 1.\n        actual_cue = item.get('cue')\n        if actual_cue is None:\n            actual_cue = CONTEXTS[item.get('context', 'NoContext')]\n        if len(actual_cue) != 3:\n            raise ValueError('A cue must have three components')\n        cues[i] = torch.tensor(actual_cue, dtype=torch.float32)\n    if not torch.isfinite(cues).all():\n        raise ValueError('Cue values must be finite')\n    return x, cues\n\n\ndef make_optimizer(model, config):\n    shared = list(model.shared_in.parameters()) + list(model.shared_out.parameters())\n    private = list(model.private_in.parameters()) + list(model.private_out.parameters())\n    return torch.optim.SGD([{'params': shared, 'lr': config['shared_lr']}, {'params': private, 'lr': config['private_lr']}], momentum=0., weight_decay=0.)\n\n\ndef prepare_data(rows, config):\n    arms = {}\n    for name in ('A', 'B'):\n        selected = [row for row in rows if row['input'].get('context') == name]\n        if not selected:\n            raise ValueError('provided_training_data must contain both A and B')\n        x, cue = encode([row['input'] for row in selected], config)\n        y = torch.tensor([int(row['label']) for row in selected], dtype=torch.long)\n        arms[name] = (x, cue, y)\n    # Auxiliary transfer labels come exclusively from supplied A training rows.\n    # These are not the hidden host probes and are never trained under C,\n    # NoContext, or Mixed.\n    matched = []\n    seen = set()\n    for row in rows:\n        if row['input'].get('context') != 'A':\n            continue\n        inp = row['input']\n        identity = (tuple(inp['prefix']), int(inp['position']), int(row['label']))\n        if identity in seen:\n            continue\n        seen.add(identity)\n        matched.append({'input': {'prefix': list(inp['prefix']), 'position': int(inp['position'])}, 'label': int(row['label'])})\n    return arms, matched\n\n\n@torch.no_grad()\ndef measure(model, matched, config, step):\n    result = {'global_step': int(step), 'scope': 'auxiliary_matched_supplied_A_examples', 'contexts': {}}\n    centroids = {}\n    for name, cue in CONTEXTS.items():\n        inputs = [dict(row['input'], context=name, cue=cue) for row in matched]\n        x, c = encode(inputs, config)\n        y = torch.tensor([row['label'] for row in matched], dtype=torch.long)\n        logits, shared, expressed = model(x, c, representations=True)\n        losses = torch.nn.functional.cross_entropy(logits, y, reduction='none')\n        probs = torch.softmax(logits, dim=1)\n        centroids[name] = expressed.mean(0)\n        result['contexts'][name] = {'loss': float(losses.mean()), 'per_example_loss': losses.tolist(), 'probabilities': probs.tolist(), 'accuracy': float((probs.argmax(1) == y).float().mean())}\n    result['expressed_centroid_distance_A_B'] = float(torch.linalg.vector_norm(centroids['A'] - centroids['B']))\n    result['representation_interpretation'] = 'Descriptive only; cue offsets or transformations of shared features can separate centroids. No evidence of distinct underlying representations is claimed.'\n    result['legacy_four_context_mean_loss'] = float(np.mean([result['contexts'][c]['loss'] for c in ('A', 'B', 'C', 'NoContext')]))\n    result['five_context_mean_loss'] = float(np.mean([result['contexts'][c]['loss'] for c in CONTEXTS]))\n    return result\n\n\ndef cue_state_step(state, actual_cue):\n    # Caller owns state; no module or process-global carried state exists.\n    return 0.5 * state + 0.5 * actual_cue\n\n\ndef parameter_hash(model):\n    digest = hashlib.sha256()\n    for name, value in sorted(model.state_dict().items()):\n        array = value.detach().cpu().contiguous().numpy()\n        digest.update(name.encode())\n        digest.update(str(array.dtype).encode())\n        digest.update(str(array.shape).encode())\n        digest.update(array.tobytes())\n    return digest.hexdigest()\n\n\ndef switching_sequences(rows):\n    # Preserve occurrence order and contradictory labels; never deduplicate.\n    sequences = {}\n    for context in ('A', 'B'):\n        selected = [(i, copy.deepcopy(row)) for i, row in enumerate(rows)\n                    if row['input'].get('context') == context]\n        if len(selected) != 28:\n            raise ValueError('Switching assay requires four seven-row sequences per A/B context')\n        sequences[context] = [selected[i:i+7] for i in range(0, 28, 7)]\n        for sequence in sequences[context]:\n            if [int(row['input']['position']) for _, row in sequence] != list(range(7)):\n                raise ValueError('Each supplied sequence must retain positions 0..6 in order')\n            for _, row in sequence:\n                label = int(row['label'])\n                if label != row['label'] or not 0 <= label < 4:\n                    raise ValueError('Switching labels must be integers in 0..3')\n    for a, b in zip(sequences['A'], sequences['B']):\n        for (_, ra), (_, rb) in zip(a, b):\n            if (ra['input']['prefix'] != rb['input']['prefix'] or\n                    ra['input']['position'] != rb['input']['position'] or\n                    ra['label'] != rb['label']):\n                raise ValueError('A/B sequence occurrence matching failed')\n    return sequences\n\n\n@torch.no_grad()\ndef frozen_switch_arm(model, source, destination, config, control):\n    state = torch.zeros((1, 3), dtype=torch.float32)\n    source_records = []\n    for t in range(8):\n        index, row = source[t % 7]\n        _, cue = encode([row['input']], config)\n        state = cue_state_step(state, cue)\n        source_records.append({'observation': t, 'supplied_row_index': index,\n                               'input': copy.deepcopy(row['input']),\n                               'label': int(row['label']), 'state': state[0].tolist()})\n    source_final_state = state[0].tolist()\n    if control == 'reset':\n        _, state = encode([destination[0][1]['input']], config)\n    destination_initial_state = state[0].tolist()\n    records = []\n    for index, row in destination:\n        x, actual_cue = encode([row['input']], config)\n        if control == 'no_carried_state':\n            state = actual_cue.clone()\n        else:\n            state = cue_state_step(state, actual_cue)\n        logits = model(x, state)\n        ce = torch.nn.functional.cross_entropy(logits, torch.tensor([int(row['label'])]))\n        probability = torch.softmax(logits, dim=1)[0]\n        if not torch.isfinite(ce) or not torch.isfinite(probability).all():\n            raise ValueError('Nonfinite switching assay output')\n        records.append({'supplied_row_index': index, 'input': copy.deepcopy(row['input']),\n                        'label': int(row['label']), 'state': state[0].tolist(),\n                        'actual_cue': actual_cue[0].tolist(),\n                        'probabilities': probability.tolist(), 'ce': float(ce)})\n    return {'source_observations': source_records, 'source_final_state': source_final_state,\n            'destination_initial_state': destination_initial_state, 'destination': records}\n\n\ndef budget_limit(budget, names):\n    values = []\n    for name in names:\n        value = budget.get(name)\n        if isinstance(value, (float, int)) and value > 0:\n            values.append(float(value))\n    return min(values) if values else None\n\n\ndef run_frozen_switching(request, output_dir):\n    import shutil\n    torch.set_num_threads(1)\n    os.makedirs(output_dir, exist_ok=True)\n    for key, expected in (('state_decay', 0.5), ('source_observations', 8),\n                          ('destination_positions', list(range(7))), ('training_updates', 0)):\n        if key in request and request[key] != expected:\n            raise ValueError('Fixed switching protocol mismatch: ' + key)\n    parent_dir = request.get('parent_checkpoint', '/checkpoint')\n    parent_file = os.path.join(parent_dir, 'checkpoint.pt') if parent_dir else ''\n    if not parent_file or not os.path.isfile(parent_file):\n        raise ValueError('Frozen switching diagnostic requires an existing parent checkpoint.pt; no training is performed')\n    if os.path.realpath(parent_dir) == os.path.realpath(output_dir):\n        raise ValueError('Diagnostic output must differ from read-only parent directory')\n    state = torch.load(parent_file, map_location='cpu', weights_only=False)\n    if state.get('program_id') not in ('linear_shared_private_v1', PROGRAM_ID):\n        raise ValueError('Unsupported switching checkpoint program')\n    config = dict(state['config'])\n    rows = request.get('provided_training_data', state.get('provided_training_data'))\n    if not isinstance(rows, list) or not rows:\n        raise ValueError('Supplied A/B sequences are required')\n    data_hash = canonical_hash(rows)\n    if state.get('data_hash') != data_hash:\n        raise ValueError('Diagnostic data differs from checkpoint training data')\n    sequences = switching_sequences(rows)\n    # Initialization is overwritten; restore RNG so this assay consumes no RNG.\n    rng = torch.get_rng_state()\n    try:\n        model = Model(config)\n    finally:\n        torch.set_rng_state(rng)\n    model.load_state_dict(state['model'])\n    model.eval()\n    for parameter in model.parameters():\n        parameter.requires_grad_(False)\n    initial_hash = parameter_hash(model)\n    # Tiny deterministic state checks, executed by the diagnostic itself.\n    a = torch.tensor([[1., 0., 0.]])\n    b = torch.tensor([[0., 1., 0.]])\n    assert torch.equal(cue_state_step(a, b) - cue_state_step(b, b), 0.5 * (a-b))\n    assert torch.equal(cue_state_step(b.clone(), b), cue_state_step(b.clone(), b))\n    mixed = torch.tensor([CONTEXTS['Mixed']])\n    zero = torch.zeros((1, 3))\n    assert torch.equal(cue_state_step(zero, mixed), 0.5 * mixed)\n    assert torch.equal(cue_state_step(mixed, zero), 0.5 * mixed)\n    raw_pairs = []\n    summaries = {}\n    for control in ('carried', 'reset', 'no_carried_state'):\n        summaries[control] = {}\n        for source_context, destination_context in (('A', 'B'), ('B', 'A')):\n            direction = source_context + '->' + destination_context\n            switched_losses, repeat_losses = [], []\n            for sequence_index in range(4):\n                destination = sequences[destination_context][sequence_index]\n                switched = frozen_switch_arm(model, sequences[source_context][sequence_index], destination, config, control)\n                repeat = frozen_switch_arm(model, destination, destination, config, control)\n                differences = []\n                for sw, rp in zip(switched['destination'], repeat['destination']):\n                    assert sw['input'] == rp['input'] and sw['label'] == rp['label']\n                    assert sw['supplied_row_index'] == rp['supplied_row_index']\n                    differences.append(sw['ce'] - rp['ce'])\n                    if control != 'carried':\n                        assert sw['state'] == rp['state']\n                        assert sw['probabilities'] == rp['probabilities']\n                        assert sw['ce'] == rp['ce']\n                switched_losses.append([r['ce'] for r in switched['destination']])\n                repeat_losses.append([r['ce'] for r in repeat['destination']])\n                raw_pairs.append({'control': control, 'direction': direction,\n                                  'sequence_index': sequence_index, 'switched': switched,\n                                  'repeat': repeat, 'switched_minus_repeat_ce': differences})\n            sw_mean = np.mean(switched_losses, axis=0)\n            rp_mean = np.mean(repeat_losses, axis=0)\n            summaries[control][direction] = {'positions': list(range(7)), 'sequences': 4,\n                'switched_mean_ce': sw_mean.tolist(), 'repeat_mean_ce': rp_mean.tolist(),\n                'switched_minus_repeat_mean_ce': (sw_mean-rp_mean).tolist()}\n    final_hash = parameter_hash(model)\n    assert initial_hash == final_hash\n    # Preserve parent files, including optimizer/RNG/cursor in the original\n    # checkpoint. Keep original reports under a separate directory.\n    parent_files = []\n    for root, directories, files in os.walk(parent_dir):\n        directories.sort()\n        for filename in sorted(files):\n            path = os.path.join(root, filename)\n            parent_files.append((path, os.path.relpath(path, parent_dir)))\n    if sum(os.path.getsize(path) for path, _ in parent_files) > 56 * 1024 * 1024:\n        raise ValueError('Parent preservation exceeds diagnostic storage reserve')\n    for path, relative in parent_files:\n        target = os.path.join(output_dir, 'parent_artifacts', relative)\n        os.makedirs(os.path.dirname(target), exist_ok=True)\n        shutil.copy2(path, target)\n    shutil.copy2(parent_file, os.path.join(output_dir, 'checkpoint.pt'))\n    with open(parent_file, 'rb') as handle:\n        checkpoint_hash = hashlib.sha256(handle.read()).hexdigest()\n    provenance = {'parent_checkpoint_directory': parent_dir,\n                  'planned_parent_job_id_unverified': request.get('planned_checkpoint_parent', 'unavailable'),\n                  'checkpoint_sha256': checkpoint_hash, 'parent_program_id': state.get('program_id'),\n                  'parent_global_step': state.get('global_step', 'unavailable'),\n                  'prediction_semantics': 'unchanged stateless parent predictor; carried state is diagnostic only'}\n    checks = ['synthetic state-difference contraction by 0.5', 'synthetic Mixed and NoContext actual-cue updates',\n              'exact reset and stateless paired state/probability/CE equality on all occurrences',\n              'paired destination input/label/index identity', 'initial/final parameter hash equality']\n    policy = {'recurrence': 's_t = 0.5*s_previous + 0.5*actual_supplied_cue; update before prediction',\n              'coefficient_use': 'state replaces private-path cue coefficients; shared path unchanged',\n              'initial_state': [0., 0., 0.], 'source_observations': 8,\n              'source_row_order': 'positions 0..6 then position 0; only actual cues update state',\n              'destination_positions': list(range(7)), 'sequence_construction': 'four ordered seven-row chunks per context; no deduplication',\n              'locality': 'independent state for every sequence, direction, control and arm; no predict-call state',\n              'reset': 'set each arm to first actual destination cue immediately before destination updates',\n              'no_carried_state': 'use actual destination cue directly for every prediction',\n              'source_predictions': 'not scored; source observations initialize only imposed cue state'}\n    metadata = {'program_id': PROGRAM_ID, 'assay': 'frozen_linear_context_state_switching',\n                'effective_architecture': {'base_model_config': config, 'base_model': 'shared plus three cue-weighted factorized linear paths',\n                    'hidden_activations': 'identity', 'cue_state': policy, 'formal_linearity': 'unverified'},\n                'training': {'optimizer_updates_this_run': 0, 'parameters_frozen': True,\n                             'new_objective': None, 'parent_settings': 'see preserved parent_artifacts/RESEARCH_METADATA.json if available'},\n                'data_identity': {'sha256': data_hash, 'rows': rows, 'scope': 'supplied training-example mechanism diagnostic'},\n\n                'checkpoint_provenance': provenance,\n                'dependencies': {'python': platform.python_version(), 'numpy': np.__version__, 'torch': torch.__version__},\n                'continuation': {'checkpoint_copied_byte_for_byte': True,\n                    'available_parent_state_keys': sorted(state.keys()),\n                    'optimizer_rng_cursor': 'retained unchanged where present in parent checkpoint',\n                    'exact_continuation_parity': 'unverified'},\n                'randomization': 'deterministic frozen assay; Torch RNG restored after overwritten model initialization',\n                'checks_performed': checks, 'storage_omissions': [],\n                'unavailable_fields': ['independent checkpoint continuation parity', 'learned switching evidence', 'untouched confirmation'],\n                'research_log': {'previous_empirical_observations': 'Saved reviews report a frozen stateless switching null and auxiliary selective-learning trajectories; neither establishes learned switching.',\n                    'saved_evidence_ids': ['37b0e3462f7816c54dcd7349ed3db70e3207aaa95ec1816a18afcee74ded8696', 'd0cc91c667a9c342b80b44c56c932fcffd7b84e14d61ea2726754e6323a05695'],\n                    'proposed_change': 'Frozen paired switching with imposed linear cue state and reset/stateless controls.',\n                    'rationale': 'Separate consequences of carried cue coefficients from the stateless null without training.',\n                    'predicted_effects': 'State differences contract by half per matched destination observation; CE may show direction-dependent transient differences. Reset and stateless paired CE differences should be zero.',\n                    'prospective_interpretation': 'Nonzero carried CE differences establish an imposed mechanism effect only. Null carried CE remains informative. Nonzero reset/stateless differences invalidate matching or execution. No learned switching inference follows.',\n                    'experiment_assessments': []}}\n    report = {'program_id': PROGRAM_ID, 'assay': 'frozen_linear_context_state_switching',\n              'prediction_artifacts': ['checkpoint.pt'], 'checkpoint': 'checkpoint.pt',\n              'prediction_semantics': provenance['prediction_semantics'],\n              'completed_optimizer_updates_this_run': 0, 'initial_parameter_sha256': initial_hash,\n              'final_parameter_sha256': final_hash, 'policy': policy,\n              'directional_positional_ce': summaries, 'raw_pairs': raw_pairs,\n              'reset_control_differences': {d: summaries['reset'][d]['switched_minus_repeat_mean_ce'] for d in summaries['reset']},\n              'checkpoint_provenance': provenance, 'checks_performed': checks,\n              'claims': ['Imposed-state mechanism diagnostic only; no claim of learned switching.',\n                         'Actual supplied cues drive the linear recurrence; ordinary prediction remains stateless.',\n                         'No optimizer is constructed or stepped; all checkpoint parameters are frozen.'],\n              'unassessed': ['learned switching', 'full owner target', 'new selective-learning or transfer trajectories',\n                             'distinct underlying representations', 'formal linearity', 'checkpoint continuation parity'],\n              'artifacts': ['checkpoint.pt', 'parent_artifacts', 'report.json', 'RESEARCH_METADATA.json']}\n    dump_json(os.path.join(output_dir, 'RESEARCH_METADATA.json'), metadata)\n    dump_json(os.path.join(output_dir, 'report.json'), report)\n    return report\n\n\n@torch.no_grad()\ndef longitudinal_switch_measure(model, sequences, config, step, boundary, time_left):\n    entry = {'global_step': int(step), 'boundary': boundary,\n             'scope': 'training-derived supplied labeled sequences; not host probes or held-out evidence',\n             'status': 'in_progress', 'raw_pairs': [], 'directional_positional_ce': {}}\n    python_rng = random.getstate()\n    numpy_rng = np.random.get_state()\n    torch_rng = torch.get_rng_state().clone()\n    training = model.training\n    flags = [p.requires_grad for p in model.parameters()]\n    initial_hash = parameter_hash(model)\n    try:\n        model.eval()\n        for parameter in model.parameters():\n            parameter.requires_grad_(False)\n        for control in ('carried', 'reset', 'no_carried_state'):\n            entry['directional_positional_ce'][control] = {}\n            for src, dst in (('A', 'B'), ('B', 'A')):\n                direction = src + '->' + dst\n                sw_losses, rp_losses = [], []\n                for sequence_index in range(4):\n                    if not time_left():\n                        entry.update(status='skipped', reason='budget_reserve_reached_during_measurement',\n                                     partial_raw_pairs_retained=True)\n                        return entry\n                    destination = sequences[dst][sequence_index]\n                    switched = frozen_switch_arm(model, sequences[src][sequence_index], destination, config, control)\n                    repeated = frozen_switch_arm(model, destination, destination, config, control)\n                    differences = []\n                    for sw, rp in zip(switched['destination'], repeated['destination']):\n                        assert sw['input'] == rp['input'] and sw['label'] == rp['label']\n                        assert sw['supplied_row_index'] == rp['supplied_row_index']\n                        differences.append(sw['ce'] - rp['ce'])\n                        if control != 'carried':\n                            assert sw['state'] == rp['state']\n                            assert sw['probabilities'] == rp['probabilities']\n                            assert sw['ce'] == rp['ce']\n                    sw_ce = [r['ce'] for r in switched['destination']]\n                    rp_ce = [r['ce'] for r in repeated['destination']]\n                    sw_losses.append(sw_ce)\n                    rp_losses.append(rp_ce)\n                    entry['raw_pairs'].append({'control': control, 'direction': direction,\n                        'sequence_index': sequence_index, 'switched': switched, 'repeat': repeated,\n                        'switched_ce': sw_ce, 'repeat_ce': rp_ce,\n                        'switched_minus_repeat_ce': differences,\n                        'sequence_mean_switched_ce': float(np.mean(sw_ce)),\n                        'sequence_mean_repeat_ce': float(np.mean(rp_ce)),\n                        'sequence_mean_switched_minus_repeat_ce': float(np.mean(differences))})\n                sw_mean = np.mean(sw_losses, axis=0)\n                rp_mean = np.mean(rp_losses, axis=0)\n                entry['directional_positional_ce'][control][direction] = {\n                    'positions': list(range(7)), 'sequences': 4,\n                    'switched_mean_ce': sw_mean.tolist(), 'repeat_mean_ce': rp_mean.tolist(),\n                    'switched_minus_repeat_mean_ce': (sw_mean-rp_mean).tolist()}\n        entry['status'] = 'completed'\n        return entry\n    finally:\n        final_hash = parameter_hash(model)\n        for parameter, flag in zip(model.parameters(), flags):\n            parameter.requires_grad_(flag)\n        model.train(training)\n        random.setstate(python_rng)\n        np.random.set_state(numpy_rng)\n        torch.set_rng_state(torch_rng)\n        entry['initial_parameter_sha256'] = initial_hash\n        entry['final_parameter_sha256'] = final_hash\n        entry['training_rng_restored'] = True\n        assert initial_hash == final_hash, 'Switching measurement changed model parameters'\n\n\ndef run(request, output_dir):\n    if request.get('assay') == 'frozen_linear_context_state_switching':\n        return run_frozen_switching(request, output_dir)\n    wall_start = time.monotonic()\n    cpu_start = time.process_time()\n    os.makedirs(output_dir, exist_ok=True)\n    torch.set_num_threads(1)\n    parent_dir = request.get('parent_checkpoint', '/checkpoint')\n    parent_file = os.path.join(parent_dir, 'checkpoint.pt') if parent_dir else ''\n    has_parent = bool(parent_file and os.path.isfile(parent_file))\n    parent = None\n    if has_parent:\n        parent = torch.load(parent_file, map_location='cpu', weights_only=False)\n        if parent.get('program_id') != PROGRAM_ID:\n            raise ValueError('Parent checkpoint belongs to another program')\n        config = dict(parent['config'])\n        for key in DEFAULTS:\n            if key in request and request[key] != config[key]:\n                raise ValueError('Continuation configuration mismatch: ' + key)\n    else:\n        config = {key: request.get(key, value) for key, value in DEFAULTS.items()}\n    for name in ('width', 'prefix_slots', 'position_slots', 'block_steps', 'seed'):\n        config[name] = int(config[name])\n    for name in ('shared_lr', 'private_lr'):\n        config[name] = float(config[name])\n    if min(config['width'], config['prefix_slots'], config['position_slots'], config['block_steps']) <= 0:\n        raise ValueError('Dimensions and block_steps must be positive')\n    if max(config['width'], config['prefix_slots'], config['position_slots']) > 512:\n        raise ValueError('This pilot supports dimensions at most 512 to preserve storage')\n    if min(config['shared_lr'], config['private_lr']) < 0:\n        raise ValueError('Learning rates must be nonnegative')\n    seed = config['seed']\n    random.seed(seed)\n    np.random.seed(seed)\n    torch.manual_seed(seed)\n    model = Model(config)\n    optimizer = make_optimizer(model, config)\n    rows = request.get('provided_training_data')\n    if rows is None and parent is not None:\n        rows = parent['provided_training_data']\n    if not isinstance(rows, list) or not rows:\n        raise ValueError('Nonempty provided_training_data is required')\n    data_hash = canonical_hash(rows)\n    arms, matched = prepare_data(rows, config)\n    history = []\n    step = 0\n    if parent is not None:\n        if parent['data_hash'] != data_hash:\n            raise ValueError('Continuation data identity mismatch')\n        model.load_state_dict(parent['model'])\n        optimizer.load_state_dict(parent['optimizer'])\n        random.setstate(parent['python_rng'])\n        np.random.set_state(parent['numpy_rng'])\n        torch.set_rng_state(parent['torch_rng'])\n        step = int(parent['global_step'])\n        history = list(parent['history'])\n    initial_step = step\n    additional_steps = int(request.get('steps', 240))\n    if additional_steps < 0:\n        raise ValueError('steps must be nonnegative')\n    target_step = initial_step + additional_steps\n    budget = request.get('budget') or {}\n    cpu_limit = budget_limit(budget, ('remaining_cpu_seconds', 'cpu_seconds', 'cpu', 'remaining_cpu'))\n    wall_limit = budget_limit(budget, ('remaining_wall_seconds', 'wall_seconds', 'wall', 'remaining_wall'))\n    # Leave time for serialization. Unknown budget fields are explicitly reported.\n    def time_left():\n        cpu_ok = cpu_limit is None or time.process_time() - cpu_start < max(0., cpu_limit - max(0.5, 0.15 * cpu_limit))\n        wall_ok = wall_limit is None or time.monotonic() - wall_start < max(0., wall_limit - max(1., 0.15 * wall_limit))\n        return cpu_ok and wall_ok\n    saved_switch = parent.get('longitudinal_switching', {}) if parent is not None else {}\n    switch_enabled = request.get('longitudinal_switching', saved_switch.get('enabled', False))\n    if not isinstance(switch_enabled, bool):\n        raise ValueError('longitudinal_switching must be a boolean')\n    switching_history = copy.deepcopy(saved_switch.get('measurements', []))\n    switch_sequences = switching_sequences(rows) if switch_enabled else None\n    switch_storage_limit = 4 * 1024 * 1024\n    switch_bytes = len(json.dumps(switching_history, separators=(',', ':'), allow_nan=False).encode())\n    switch_attempt_cpu = 0.\n    switch_attempt_wall = 0.\n    switch_max_entry_bytes = 0\n\n    def switching_boundary(boundary):\n        nonlocal switch_bytes, switch_attempt_cpu, switch_attempt_wall, switch_max_entry_bytes\n        if not switch_enabled:\n            return\n        if any(r['global_step'] == step and r['status'] == 'completed' for r in switching_history):\n            return\n        reason = None\n        # Existing training reserve remains authoritative; also reserve the\n        # observed cost of a full assay plus serialization time before starting.\n        if not time_left():\n            reason = 'budget_reserve_reached_before_measurement'\n        elif cpu_limit is not None and cpu_limit - (time.process_time()-cpu_start) < max(0.5, 0.15*cpu_limit) + 1.5*switch_attempt_cpu:\n            reason = 'insufficient_cpu_for_observed_measurement_cost'\n        elif wall_limit is not None and wall_limit - (time.monotonic()-wall_start) < max(1., 0.15*wall_limit) + 1.5*switch_attempt_wall:\n            reason = 'insufficient_wall_for_observed_measurement_cost'\n        elif switch_bytes + max(512 * 1024, 2*switch_max_entry_bytes) > switch_storage_limit:\n            reason = 'longitudinal_raw_storage_reserve_reached'\n        if reason is not None:\n            entry = {'global_step': int(step), 'boundary': boundary, 'status': 'skipped', 'reason': reason}\n        else:\n            assay_cpu, assay_wall = time.process_time(), time.monotonic()\n            entry = longitudinal_switch_measure(model, switch_sequences, config, step, boundary, time_left)\n            switch_attempt_cpu = max(switch_attempt_cpu, time.process_time()-assay_cpu)\n            switch_attempt_wall = max(switch_attempt_wall, time.monotonic()-assay_wall)\n            encoded_size = len(json.dumps(entry, separators=(',', ':'), allow_nan=False).encode())\n            switch_max_entry_bytes = max(switch_max_entry_bytes, encoded_size)\n            if switch_bytes + encoded_size > switch_storage_limit:\n                entry = {'global_step': int(step), 'boundary': boundary, 'status': 'skipped',\n                         'reason': 'longitudinal_raw_storage_reserve_reached',\n                         'storage_omissions': ['Measured raw pairs omitted because the 4MiB longitudinal reserve would be exceeded']}\n        switching_history.append(entry)\n        switch_bytes += len(json.dumps(entry, separators=(',', ':'), allow_nan=False).encode())\n\n    if not history or history[-1]['global_step'] != step:\n        history.append(measure(model, matched, config, step))\n    switching_boundary('initialization' if parent is None else 'extension_initialization')\n    stop_reason = 'requested_steps_completed'\n    model.train()\n    while step < target_step:\n        if not time_left():\n            stop_reason = 'budget_reserve_reached'\n            break\n        context = 'A' if (step // config['block_steps']) % 2 == 0 else 'B'\n        x, cue, labels = arms[context]\n        optimizer.zero_grad(set_to_none=True)\n        logits = model(x, cue)\n        loss = torch.nn.functional.cross_entropy(logits, labels)\n        if not torch.isfinite(loss):\n            stop_reason = 'nonfinite_loss_before_update'\n            break\n        loss.backward()\n        optimizer.step()\n        step += 1\n        if step % config['block_steps'] == 0:\n            history.append(measure(model, matched, config, step))\n            switching_boundary('completed_training_block')\n    if history[-1]['global_step'] != step:\n        history.append(measure(model, matched, config, step))\n    if switch_enabled and step != initial_step and step % config['block_steps']:\n        switching_history.append({'global_step': int(step), 'boundary': 'partial_block_exit',\n                                  'status': 'skipped', 'reason': 'not_a_completed_training_block'})\n    segments = []\n    for before, after in zip(history[:-1], history[1:]):\n        start = before['global_step']\n        end = after['global_step']\n        if end <= start:\n            continue\n        first_block = start // config['block_steps']\n        last_block = (end-1) // config['block_steps']\n        active = ('A' if first_block % 2 == 0 else 'B') if first_block == last_block else None\n        signed = {c: after['contexts'][c]['loss'] - before['contexts'][c]['loss'] for c in CONTEXTS}\n        entry = {'start_step': start, 'end_step': end, 'active_context': active, 'signed_loss_change_after_minus_before': signed}\n        if active is not None:\n            inactive = 'B' if active == 'A' else 'A'\n            entry['active_loss_gain'] = -signed[active]\n            entry['inactive_loss_gain'] = -signed[inactive]\n            entry['active_minus_inactive_loss_gain'] = -signed[active] + signed[inactive]\n        segments.append(entry)\n    state = {'program_id': PROGRAM_ID, 'config': config, 'model': model.state_dict(), 'optimizer': optimizer.state_dict(), 'python_rng': random.getstate(), 'numpy_rng': np.random.get_state(), 'torch_rng': torch.get_rng_state(), 'global_step': step, 'data_cursor': {'global_step': step, 'next_context': 'A' if (step // config['block_steps']) % 2 == 0 else 'B', 'within_block': step % config['block_steps'], 'batch_policy': 'all supplied rows in active context, original order'}, 'data_hash': data_hash, 'provided_training_data': rows, 'history': history}\n    torch.save(state, os.path.join(output_dir, 'checkpoint.pt'))\n    dump_json(os.path.join(output_dir, 'training_history.json'), {'measurements': history, 'segments': segments, 'matched_auxiliary_inputs_and_labels': matched})\n    metadata = {'program_id': PROGRAM_ID, 'architecture': {'kind': 'factorized_shared_plus_three_cue_weighted_private_linear_paths', 'effective_config': config, 'hidden_activations': 'identity; no nonlinear hidden activations', 'output': 'four logits followed by softmax for prediction', 'cue_interaction': 'actual three-component cue multiplies each private path output; conditional on cue, logits are affine in encoded prefix features; jointly cue-feature interactions are bilinear', 'linearity_verification': 'not performed; architectural description is not a formal verification', 'recurrence': False, 'C_private_path': 'initialized with zero output weights and never directly trained'}, 'initialization': {'seed': seed, 'shared_and_private_input_weights': 'Xavier uniform; three private input matrices initially identical', 'all_output_weights_and_bias': 'zero', 'rng_libraries': ['Python random', 'NumPy', 'PyTorch CPU']}, 'training': {'objective': 'mean predictive cross entropy on active supplied A/B rows', 'optimizer': 'SGD', 'momentum': 0., 'weight_decay': 0., 'shared_lr': config['shared_lr'], 'private_lr': config['private_lr'], 'schedule': 'alternating A then B blocks indexed by absolute optimizer step', 'block_steps': config['block_steps'], 'initial_global_step': initial_step, 'requested_additional_steps': additional_steps, 'completed_additional_steps': step-initial_step, 'final_global_step': step, 'batch_policy': 'full active-context batch', 'gradient_clipping': None, 'data_shuffling': False}, 'input_representation': {'prefix': 'last prefix_slots symbols, right-aligned lag-position one-hot; longer prefixes truncated', 'position': 'one-hot with overflow clipped into last position slot', 'constant_feature': True, 'cue': 'supplied actual vector; named-context fallback only if cue absent', 'contexts': CONTEXTS}, 'data_identity': {'sha256': data_hash, 'source': 'request.provided_training_data', 'row_count': len(rows), 'auxiliary_transfer_labels': 'deduplicated supplied A labels only, including distinct contradictory labels; not hidden evaluation labels'}, 'dependencies': {'python': platform.python_version(), 'numpy': np.__version__, 'torch': torch.__version__}, 'continuation': {'loaded_parent': has_parent, 'parent_global_step': initial_step if has_parent else None, 'saved': ['model', 'optimizer', 'Python RNG', 'NumPy RNG', 'Torch RNG', 'absolute step and block cursor', 'training data', 'measurement history'], 'exact_continuation_equivalence': 'unverified; independent uninterrupted-versus-resumed parity test required', 'next_context': state['data_cursor']['next_context']}, 'budget': {'received': budget, 'recognized_cpu_seconds': cpu_limit, 'recognized_wall_seconds': wall_limit, 'elapsed_cpu_seconds_before_final_reports': time.process_time()-cpu_start, 'elapsed_wall_seconds_before_final_reports': time.monotonic()-wall_start, 'stop_reason': stop_reason}, 'storage_omissions': [], 'unassessed': ['host-owned generalization until host evaluation', 'transient switching cost versus repeated-context control', 'sequential hidden-state switching behavior; this model has no hidden state', 'distinct underlying representations', 'independent seed reproducibility', 'untouched confirmation', 'formal linearity', 'checkpoint continuation parity'], 'research_log': {'previous_empirical_observations': 'Fresh cohort; no saved experiments or trained checkpoints supplied.', 'saved_evidence_ids': [], 'proposed_change': 'Initial slow shared and faster cue-private linear predictor with alternating A/B full-batch updates.', 'rationale': 'Separate a route for common transfer from routes for context-specific learning in a cheap pilot.', 'predicted_effects': 'Private-path learning is expected to make active-context loss gains exceed inactive-context gains, while shared learning decreases C and NoContext loss. Mixed is measured without a prescribed ordering.', 'prospective_interpretation': 'Similar A/B gains suggest shared learning dominates; active-specific gains with absent transfer support only specificity; increased inactive loss indicates interference. All training-set findings require host development evaluation and independent replication. No switching conclusion follows.', 'experiment_assessments': []}}\n    switching_record = {\n        'enabled': switch_enabled, 'measurements': switching_history,\n        'completed_measurement_boundaries': [r['global_step'] for r in switching_history if r['status'] == 'completed'],\n        'skipped_measurements': [{k: v for k, v in r.items() if k != 'raw_pairs' and k != 'directional_positional_ce'}\n                                 for r in switching_history if r['status'] == 'skipped']}\n    # Store raw evidence both with continuation state and in a directly readable\n    # artifact. The dedicated raw-data reserve is 4MiB before duplication.\n    state['longitudinal_switching'] = switching_record\n    torch.save(state, os.path.join(output_dir, 'checkpoint.pt'))\n    dump_json(os.path.join(output_dir, 'longitudinal_switching.json'), switching_record)\n    omissions = [text for r in switching_history for text in r.get('storage_omissions', [])]\n    metadata['storage_omissions'].extend(omissions)\n    metadata['artifacts'] = ['checkpoint.pt', 'RESEARCH_METADATA.json', 'training_history.json',\n                             'longitudinal_switching.json', 'report.json']\n    metadata['prediction_artifacts'] = ['checkpoint.pt']\n    metadata['longitudinal_switching'] = {\n        'enabled': switch_enabled, 'measurement_only': True,\n        'scope': 'training-derived supplied labeled sequences; not host evaluation or held-out evidence',\n        'timing': 'initialization and every completed training block; partial-block exits explicitly skipped',\n        'state_policy': 'independent zero trace for every arm; s=0.5*s_previous+0.5*actual_cue before prediction',\n        'source_observations': 8, 'source_order': 'positions 0..6 then position 0',\n        'destination_positions': list(range(7)), 'sequences_per_direction': 4,\n        'comparisons': ['A->B versus B->B', 'B->A versus A->A'],\n        'controls': ['carried', 'destination reset before first destination update', 'no_carried_state'],\n        'matching': 'identical destination occurrence index, prefix, position, cue and label in paired arms',\n        'freeze_policy': 'no_grad, requires_grad disabled, parameter hashes asserted equal; training mode restored',\n        'rng_policy': 'Python, NumPy and Torch CPU states restored in finally',\n        'ordinary_prediction': 'unchanged stateless predictor; trace used only in auxiliary measurements',\n        'raw_storage_reserve_bytes': switch_storage_limit,\n        'completed_measurement_boundaries': switching_record['completed_measurement_boundaries'],\n        'skipped_measurements': switching_record['skipped_measurements'],\n        'raw_artifact': 'longitudinal_switching.json',\n        'interpretation': 'Signed CE differences may be positive, negative or null; contraction of state is not evidence of positive CE cost or learned switching'}\n    metadata['continuation']['saved'].append('longitudinal switching setting, raw measurements and boundary status')\n    if switch_enabled:\n        metadata['unassessed'] = [s for s in metadata['unassessed']\n            if s != 'transient switching cost versus repeated-context control']\n        metadata['unassessed'].append('learned switching; the auxiliary trace is imposed and ordinary predict is stateless')\n        metadata['research_log'] = {\n            'previous_empirical_observations': 'Saved endpoint review found tiny, nearly opposite directional CE differences; consistently positive declining costs were not observed. Reset/stateless controls were null. Earlier supplied-example trajectories showed selective learning and transfer.',\n            'saved_evidence_ids': ['4269d26b8cc118e80b0c9ae0560dc9c50b65aa86dc1ee5cf2322320256f97752',\n                                   '37b0e3462f7816c54dcd7349ed3db70e3207aaa95ec1816a18afcee74ded8696'],\n            'proposed_change': 'Optional longitudinal frozen cue-trace measurements only; architecture, training defaults and prediction semantics unchanged.',\n            'rationale': 'Observe whether endpoint mechanism effects change across A/B learning without inferring a trajectory from the endpoint.',\n            'predicted_effects': 'Reset/stateless paired CE differences should be exactly zero. Carried directional CE effects may change during training; no positive-cost magnitude or Mixed ordering is prescribed.',\n            'prospective_interpretation': 'Positive early directional excess that contracts would motivate replication of this imposed mechanism. Null, negative or direction-dependent effects constrain it. Control discrepancies invalidate matching. Active/inactive gains and C/NoContext/Mixed losses remain separate training-derived observations; full target remains unassessed.',\n            'experiment_assessments': []}\n    dump_json(os.path.join(output_dir, 'RESEARCH_METADATA.json'), metadata)\n    report = {'program_id': PROGRAM_ID, 'longitudinal_switching': {\n        'enabled': switch_enabled, 'artifact': 'longitudinal_switching.json',\n        'scope': 'training-derived diagnostic, not held-out evidence',\n        'completed_measurement_boundaries': switching_record['completed_measurement_boundaries'],\n        'skipped_measurements': switching_record['skipped_measurements'],\n        'storage_omissions': omissions}, 'prediction_artifacts': ['checkpoint.pt'], 'checkpoint': 'checkpoint.pt', 'completed_optimizer_updates_this_run': step-initial_step, 'global_optimizer_updates': step, 'stop_reason': stop_reason, 'measurement_scope': 'auxiliary supplied-example diagnostics; not host evaluation', 'initial_losses': {c: history[0]['contexts'][c]['loss'] for c in CONTEXTS}, 'final_losses': {c: history[-1]['contexts'][c]['loss'] for c in CONTEXTS}, 'signed_loss_changes_final_minus_initial': {c: history[-1]['contexts'][c]['loss']-history[0]['contexts'][c]['loss'] for c in CONTEXTS}, 'segments': segments, 'final_legacy_four_context_mean_loss': history[-1]['legacy_four_context_mean_loss'], 'final_five_context_mean_loss': history[-1]['five_context_mean_loss'], 'final_accuracy_secondary': {c: history[-1]['contexts'][c]['accuracy'] for c in CONTEXTS}, 'unassessed': metadata['unassessed'], 'claims': ['Actual Mixed cue is evaluated through the model.', 'C, NoContext and Mixed are never used as training contexts.', 'No claim of full scientific target attainment or formal linearity verification.'], 'artifacts': ['checkpoint.pt', 'RESEARCH_METADATA.json', 'training_history.json', 'report.json']}\n    dump_json(os.path.join(output_dir, 'report.json'), report)\n    return report\n\n\ndef predict(request, checkpoint_dir):\n    torch.set_num_threads(1)\n    state = torch.load(os.path.join(checkpoint_dir, 'checkpoint.pt'), map_location='cpu', weights_only=False)\n    model = Model(state['config'])\n    model.load_state_dict(state['model'])\n    model.eval()\n    if isinstance(request, list):\n        inputs = request\n    else:\n        inputs = request.get('inputs')\n        if inputs is None:\n            inputs = request.get('examples')\n        if inputs is None:\n            inputs = request.get('evaluation_inputs')\n        if inputs is None and 'prefix' in request:\n            inputs = [request]\n        if inputs is None:\n            raise ValueError('Prediction request requires inputs')\n    if not inputs:\n        return {'probabilities': []}\n    probabilities = []\n    with torch.no_grad():\n        for start in range(0, len(inputs), 512):\n            x, cue = encode(inputs[start:start+512], state['config'])\n            p = torch.softmax(model(x, cue), dim=1).double()\n            if not torch.isfinite(p).all():\n                raise ValueError('Nonfinite model probabilities')\n            p = p / p.sum(dim=1, keepdim=True)\n            probabilities.extend(p.tolist())\n    return {'probabilities': probabilities}\n"
+    },
+    "base_source_sha256": "0c8b0654a0a3ce1dccf4f6d58555679cb1aaa1ad7b88696272ba117eb4d3ccef",
+    "patch_task": "Make one coherent mechanism change: replace the imposed cue-trace update with a trainable linear recurrent context state, preserving the remaining predictor and existing longitudinal loss assays. Specify the exact recurrence and initialization in metadata; initialize compatibly with the previous trace where feasible. Train its parameters by backpropagation through sequence positions using only the existing A/B predictive cross-entropy, with an explicit optimizer parameter group and recorded effective learning rate. Preserve linear activations; do not add an auxiliary switching penalty, nonlinear activation, or training on C/NoContext/Mixed. Retain the existing schedule interface and diagnostics rather than building a new framework. At each existing measurement boundary, freeze parameters and record per-sequence and positional CE for both switched-versus-repeat directions on identical destination inputs. Explicitly record source-state initialization, source exposure length, destination state progression, and reset/stateless control policies. Preserve blockwise active/inactive CE changes, retention and untrained C/NoContext/actual-Mixed measurements already available. Update checkpoint serialization/loading for recurrence parameters, optimizer, RNG and data cursor, checking for the expected parent file before loading; preserve actual prediction artifacts and RESEARCH_METADATA.json. Mark continuation parity and formal linearity unverified unless independently tested. Keep the old program and its negative artifacts intact. This is source development only; a fresh seeded pilot will be requested after registration.",
+    "requested_new_id": "linear_shared_private_learned_context_state_v1",
+    "overall_question": "Implement the critic's narrow mechanism revision using the existing source; another saved-evidence review would not change the endpoint conclusion.",
+    "implementation_request": {
+      "source_program": "linear_shared_private_longitudinal_switch_v1",
+      "patch_task": "Make one coherent mechanism change: replace the imposed cue-trace update with a trainable linear recurrent context state, preserving the remaining predictor and existing longitudinal loss assays. Specify the exact recurrence and initialization in metadata; initialize compatibly with the previous trace where feasible. Train its parameters by backpropagation through sequence positions using only the existing A/B predictive cross-entropy, with an explicit optimizer parameter group and recorded effective learning rate. Preserve linear activations; do not add an auxiliary switching penalty, nonlinear activation, or training on C/NoContext/Mixed. Retain the existing schedule interface and diagnostics rather than building a new framework. At each existing measurement boundary, freeze parameters and record per-sequence and positional CE for both switched-versus-repeat directions on identical destination inputs. Explicitly record source-state initialization, source exposure length, destination state progression, and reset/stateless control policies. Preserve blockwise active/inactive CE changes, retention and untrained C/NoContext/actual-Mixed measurements already available. Update checkpoint serialization/loading for recurrence parameters, optimizer, RNG and data cursor, checking for the expected parent file before loading; preserve actual prediction artifacts and RESEARCH_METADATA.json. Mark continuation parity and formal linearity unverified unless independently tested. Keep the old program and its negative artifacts intact. This is source development only; a fresh seeded pilot will be requested after registration."
+    },
+    "deferred_request_fields": [],
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 319,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Coverage is complete for the requested initialization directional_positional_ce section. Its keys are carried, reset and no_carried_state, each containing A->B and B->A. Across all seven positions and four sequences per direction, switched and repeated mean CE both equal 1.3862943649291992; every switched-minus-repeat difference is exactly zero. Reset/stateless equality is supported at the reported mean level. No predictive switching cost is observable at initialization, although these uniform losses cannot establish whether the underlying trace states differ.",
+                "next_test": "Review the saved final section at ['measurements',6,'directional_positional_ce'] in longitudinal_switching.json from completed job open-55b134b5d59b581d2046feeeb1397032; no new execution is needed. Positive early excess that declines in both directions, with zero reset/stateless differences, would justify inspecting intermediate boundaries to locate its onset. Negligible, negative or asymmetric final effects would weaken the proposed bidirectional switching mechanism and favor a narrow mechanism revision. Nonzero controls would require investigation before interpretation.",
+                "uncertainties": "Final and intermediate switching losses remain unavailable in this packet. Reported means do not establish per-sequence control equality. Any later cost could reflect training making an imposed trace affect predictions; it would not alone demonstrate learned switching. Held-out specificity, retention, C/NoContext/Mixed transfer, representation explanations and the full owner target remain unassessed by this initialization section."
+              },
+              "evidence_id": "a52de643f671fa92d91385ed347de39e9f1acff5fd9402255096588fe0af5806",
+              "evidence_sha256": "2186c2bc84e3ac87ac6dc5d4c31a26bbb4d9665c39ec11d6788fab2b4886e3a7",
+              "evidence_complete": true,
+              "review_reused": false
+            },
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Complete coverage of the requested final directional_positional_ce section at step 240; keys are carried, reset and no_carried_state, each containing both directions across positions 0\u20136 and four sequences. Carried A\u2192B switched-minus-repeat CE is [-0.0017312,-0.0020007,-0.0023333,-0.0007247,-0.0004769,-0.0001310,-0.0000710]: switching benefits this direction. B\u2192A differences are [0.0016425,0.0018928,0.0022301,0.0006834,0.0004533,0.0001245,0.0000653]: switching costs this direction. Both absolute effects peak at position 2 and then diminish. A\u2192B switched/repeated CE falls from 1.111504/1.113236 at position 0 to 0.180542/0.180613 at position 6; B\u2192A falls from 1.111498/1.109855 to 0.171923/0.171858. Reset and stateless differences are exactly zero at every reported position in both directions, supporting the aggregate control prediction. The final bidirectional positive transient-cost prediction is contradicted; the alternative of opposite-sign directional effects is supported at this endpoint. Earlier cached selective-learning findings remain unchanged.",
+                "next_test": "Favor one narrow mechanism revision over further intermediate-boundary reviews of this imposed trace. Develop a new program revision replacing the imposed cue trace with a trainable linear recurrent context state, retaining the remaining model and loss measurement protocol. A cheap exploratory A/B-only pilot should compare switched versus repeated destination sequences on matched inputs, with frozen measurement parameters and explicit reset controls. Positive early excess that diminishes in both directions would motivate longitudinal inspection and independent replication; persistent directional benefits or absent costs would weaken this revised mechanism. Preserve the current negative result and checkpoint.",
+                "uncertainties": "Initialization directional values are absent, so initial-to-final changes and persistence across training remain unassessed. Four training-derived sequences and aggregate positional means do not establish paired consistency, uncertainty, held-out generalization or learned switching. Underlying per-sequence matching was not independently audited here. Exact continuation equivalence, formal linearity, representation explanations and the full owner target remain unverified. This section provides no"
+              },
+              "evidence_id": "06a299c3771b0bfb04a63c5630cf1f9b677f8278bf4af295afac00d5d3443de2",
+              "evidence_sha256": "2186c2bc84e3ac87ac6dc5d4c31a26bbb4d9665c39ec11d6788fab2b4886e3a7",
+              "evidence_complete": true,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 33,
+      "total_rounds": 34,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "A_B_training": [
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0
+          ],
+          "position": 1,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2
+          ],
+          "position": 2,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0
+          ],
+          "position": 3,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3
+          ],
+          "position": 4,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3,
+            1
+          ],
+          "position": 5,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3,
+            1,
+            2
+          ],
+          "position": 6,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0
+          ],
+          "position": 1,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2
+          ],
+          "position": 2,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0
+          ],
+          "position": 3,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3
+          ],
+          "position": 4,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3,
+            1
+          ],
+          "position": 5,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3,
+            1,
+            2
+          ],
+          "position": 6,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0
+          ],
+          "position": 0,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0
+          ],
+          "position": 1,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2
+          ],
+          "position": 2,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0
+          ],
+          "position": 3,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2
+          ],
+          "position": 4,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            3
+          ],
+          "position": 5,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            3,
+            3
+          ],
+          "position": 6,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0
+          ],
+          "position": 0,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0
+          ],
+          "position": 1,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2
+          ],
+          "position": 2,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0
+          ],
+          "position": 3,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2
+          ],
+          "position": 4,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            3
+          ],
+          "position": 5,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            3,
+            3
+          ],
+          "position": 6,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2
+          ],
+          "position": 1,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3
+          ],
+          "position": 2,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2
+          ],
+          "position": 3,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0
+          ],
+          "position": 4,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0,
+            0
+          ],
+          "position": 5,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0,
+            0,
+            1
+          ],
+          "position": 6,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2
+          ],
+          "position": 1,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3
+          ],
+          "position": 2,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2
+          ],
+          "position": 3,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0
+          ],
+          "position": 4,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0,
+            0
+          ],
+          "position": 5,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0,
+            0,
+            1
+          ],
+          "position": 6,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0
+          ],
+          "position": 0,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1
+          ],
+          "position": 1,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3
+          ],
+          "position": 2,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0
+          ],
+          "position": 3,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1
+          ],
+          "position": 4,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1,
+            2
+          ],
+          "position": 5,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1,
+            2,
+            3
+          ],
+          "position": 6,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0
+          ],
+          "position": 0,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1
+          ],
+          "position": 1,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3
+          ],
+          "position": 2,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0
+          ],
+          "position": 3,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1
+          ],
+          "position": 4,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1,
+            2
+          ],
+          "position": 5,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1,
+            2,
+            3
+          ],
+          "position": 6,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      }
+    ],
+    "failed_patch": {
+      "id": "linear_shared_private_learned_context_state_v1",
+      "hypothesis": "A linear context recurrence trained through A/B sequence positions using predictive cross-entropy may acquire context-dependent adjustment dynamics. Frozen matched switching measurements will test directional excess loss, alongside existing specificity and untrained transfer measurements.",
+      "alternative": "Predictive training may retain negligible, negative or asymmetric switching effects, or learn to bypass recurrent memory. Improved sequence loss alone would not establish the full behavioral target.",
+      "base_source_sha256": "0c8b0654a0a3ce1dccf4f6d58555679cb1aaa1ad7b88696272ba117eb4d3ccef",
+      "edits": [
+        {
+          "old": "PROGRAM_ID = 'linear_shared_private_longitudinal_switch_v1'",
+          "new": "PROGRAM_ID = 'linear_shared_private_learned_context_state_v1'"
+        },
+        {
+          "old": "        for layer in self.private_out:\n            nn.init.zeros_(layer.weight)\n\n    def forward(self, x, cue, representations=False):\n        shared = self.shared_in(x)",
+          "new": "        for layer in self.private_out:\n            nn.init.zeros_(layer.weight)\n        # Bias-free linear recurrence, initially identical to the old trace.\n        self.context_recurrent = nn.Linear(3, 3, bias=False)\n        self.context_input = nn.Linear(3, 3, bias=False)\n        with torch.no_grad():\n            self.context_recurrent.weight.copy_(0.5 * torch.eye(3))\n            self.context_input.weight.copy_(0.5 * torch.eye(3))\n\n    def context_step(self, state, actual_cue):\n        return self.context_recurrent(state) + self.context_input(actual_cue)\n\n    def contextualize(self, x, cue):\n        positions = x[:, 4*self.config['prefix_slots']:-1].argmax(1)\n        if self.training and torch.is_grad_enabled():\n            # The existing full batch contains four ordered seven-position\n            # sequences. Each sequence starts at zero; do not detach its state.\n            expected = torch.arange(7).repeat(4)\n            if len(x) != 28 or not torch.equal(positions.cpu(), expected):\n                raise ValueError('Recurrent training requires four ordered positions 0..6')\n            states = []\n            for start in range(0, 28, 7):\n                state = cue.new_zeros((1, 3))\n                for index in range(start, start+7):\n                    state = self.context_step(state, cue[index:index+1])\n                    states.append(state)\n            return torch.cat(states, dim=0)\n        # Host inputs have no preceding cue history. Reconstruct a fresh\n        # constant-actual-cue episode through the supplied position, inclusive.\n        # This is batch/order independent and also defines transfer probes.\n        state = torch.zeros_like(cue)\n        for t in range(int(positions.max().item()) + 1):\n            updated = self.context_step(state, cue)\n            state = torch.where((positions >= t).unsqueeze(1), updated, state)\n        return state\n\n    def forward(self, x, cue, representations=False, state_is_effective=False):\n        if not state_is_effective:\n            cue = self.contextualize(x, cue)\n        shared = self.shared_in(x)"
+        },
+        {
+          "old": "@torch.no_grad()\ndef frozen_switch_arm(model, source, destination, config, control):\n    state = torch.zeros((1, 3), dtype=torch.float32)\n    source_records = []\n    for t in range(8):\n        index, row = source[t % 7]\n        _, cue = encode([row['input']], config)\n        state = cue_state_step(state, cue)\n        source_records.append({'observation': t, 'supplied_row_index': index,\n                               'input': copy.deepcopy(row['input']),\n                               'label': int(row['label']), 'state': state[0].tolist()})\n    source_final_state = state[0].tolist()\n    if control == 'reset':\n        _, state = encode([destination[0][1]['input']], config)\n    destination_initial_state = state[0].tolist()\n    records = []\n    for index, row in destination:\n        x, actual_cue = encode([row['input']], config)\n        if control == 'no_carried_state':\n            state = actual_cue.clone()\n        else:\n            state = cue_state_step(state, actual_cue)\n        logits = model(x, state)\n        ce = torch.nn.functional.cross_entropy(logits, torch.tensor([int(row['label'])]))\n        probability = torch.softmax(logits, dim=1)[0]\n        if not torch.isfinite(ce) or not torch.isfinite(probability).all():\n            raise ValueError('Nonfinite switching assay output')\n        records.append({'supplied_row_index': index, 'input': copy.deepcopy(row['input']),\n                        'label': int(row['label']), 'state': state[0].tolist(),\n                        'actual_cue': actual_cue[0].tolist(),\n                        'probabilities': probability.tolist(), 'ce': float(ce)})\n    return {'source_observations': source_records, 'source_final_state': source_final_state,\n            'destination_initial_state': destination_initial_state, 'destination': records}",
+          "new": "@torch.no_grad()\ndef frozen_switch_arm(model, source, destination, config, control):\n    if control not in ('carried', 'reset', 'no_carried_state'):\n        raise ValueError('Unknown switching control')\n    state = torch.zeros((1, 3), dtype=torch.float32)\n    source_records = []\n    for t in range(8):\n        index, row = source[t % 7]\n        _, cue = encode([row['input']], config)\n        before = state[0].tolist()\n        state = model.context_step(state, cue)\n        source_records.append({'observation': t, 'supplied_row_index': index,\n            'input': copy.deepcopy(row['input']), 'label': int(row['label']),\n            'actual_cue': cue[0].tolist(), 'state_before': before,\n            'state': state[0].tolist()})\n    source_final_state = state[0].tolist()\n    if control == 'reset':\n        # Shared zero initialization removes source history, then retains\n        # destination recurrence across positions in both paired arms.\n        state = torch.zeros_like(state)\n    destination_initial_state = state[0].tolist()\n    records = []\n    for index, row in destination:\n        x, actual_cue = encode([row['input']], config)\n        if control == 'no_carried_state':\n            # Memory ablation: restart at zero for every destination row,\n            # retaining the learned input transform U rather than bypassing it.\n            state = torch.zeros_like(state)\n        before = state[0].tolist()\n        state = model.context_step(state, actual_cue)\n        logits = model(x, state, state_is_effective=True)\n        ce = torch.nn.functional.cross_entropy(logits, torch.tensor([int(row['label'])]))\n        probability = torch.softmax(logits, dim=1)[0]\n        if not torch.isfinite(ce) or not torch.isfinite(probability).all():\n            raise ValueError('Nonfinite switching assay output')\n        records.append({'supplied_row_index': index, 'input': copy.deepcopy(row['input']),\n            'label': int(row['label']), 'state_before': before,\n            'state': state[0].tolist(), 'actual_cue': actual_cue[0].tolist(),\n            'probabilities': probability.tolist(), 'ce': float(ce)})\n    return {'source_initial_state': [0., 0., 0.], 'source_exposure_length': 8,\n        'source_observations': source_records, 'source_final_state': source_final_state,\n        'destination_initial_state': destination_initial_state,\n        'control': control, 'destination': records,\n        'sequence_mean_ce': float(np.mean([r['ce'] for r in records]))}"
+        },
+        {
+          "old": "def predict(request, checkpoint_dir):",
+          "new": "# Keep the existing schedule, measurements and serialization implementation;\n# these adapters supply the new mechanism and correct its descriptive records.\nDEFAULTS['recurrent_lr'] = 0.02\n\n\ndef make_optimizer(model, config):\n    recurrent_lr = float(config['recurrent_lr'])\n    if not math.isfinite(recurrent_lr) or recurrent_lr < 0:\n        raise ValueError('recurrent_lr must be finite and nonnegative')\n    shared = list(model.shared_in.parameters()) + list(model.shared_out.parameters())\n    private = list(model.private_in.parameters()) + list(model.private_out.parameters())\n    recurrent = list(model.context_recurrent.parameters()) + list(model.context_input.parameters())\n    return torch.optim.SGD([\n        {'params': shared, 'lr': config['shared_lr'], 'name': 'shared'},\n        {'params': private, 'lr': config['private_lr'], 'name': 'private'},\n        {'params': recurrent, 'lr': recurrent_lr, 'name': 'context_recurrence'}\n    ], momentum=0., weight_decay=0.)\n\n\n_run_existing_schedule = run\n\n\ndef run(request, output_dir):\n    request = dict(request)\n    if request.get('assay') == 'frozen_linear_context_state_switching':\n        raise ValueError('Use longitudinal_switching with steps=0 for a frozen learned-recurrence diagnostic; the legacy frozen entry describes the old imposed trace')\n    if request.get('longitudinal_switching', True) is not True:\n        raise ValueError('This revision retains switching measurements at every boundary')\n    request['longitudinal_switching'] = True\n    # The existing loader checks checkpoint.pt existence, program identity,\n    # configuration and training-data identity before restoring all state.\n    report = _run_existing_schedule(request, output_dir)\n    checkpoint_path = os.path.join(output_dir, 'checkpoint.pt')\n    state = torch.load(checkpoint_path, map_location='cpu', weights_only=False)\n    config = state['config']\n    policy = {\n        'recurrence': 's_t = R @ s_previous + U @ actual_cue_t; column-vector notation; update before prediction',\n        'activation': 'identity; no recurrent bias or nonlinear activation',\n        'initial_parameters': 'R=0.5*I_3, U=0.5*I_3; matches prior trace before learning',\n        'initial_state': [0., 0., 0.],\n        'coefficient_use': 'state replaces the three private-path cue coefficients; shared path unchanged',\n        'training': 'four ordered seven-position active-context sequences per full batch; independent zero state per sequence; full BPTT through all seven positions without detach',\n        'training_source_exposures': 0,\n        'objective': 'existing mean A/B predictive cross entropy only; no auxiliary penalty',\n        'source_exposure_length': 8,\n        'source_order': 'positions 0..6 then position 0; actual cues only; no scored source loss in switching assay',\n        'destination_positions': list(range(7)),\n        'carried': 'carry final source state; apply learned recurrence before each destination prediction',\n        'reset': 'replace source state with zero before the first destination update; then carry destination state',\n        'no_carried_state': 'zero state before every destination update; effective coefficients are U @ actual_cue',\n        'locality': 'independent state per sequence, direction, control and arm; no global or cross-call state',\n        'ordinary_prediction': 'fresh zero state for each input, replay its actual cue position+1 times; position uses existing clipped encoding; no inferred prior context history',\n        'transfer_measurement': 'same ordinary prediction policy for C, NoContext and actual Mixed; none trained',\n        'measurement': 'parameters frozen; identical paired destination inputs, labels and occurrence indices; per-sequence and positional CE retained',\n        'interpretation': 'learned recurrence parameters do not establish learned switching costs; signed paired CE may be positive, negative or null'\n    }\n    state['context_recurrence'] = {'policy': policy,\n        'effective_learning_rate': float(state['optimizer']['param_groups'][2]['lr']),\n        'R': state['model']['context_recurrent.weight'].tolist(),\n        'U': state['model']['context_input.weight'].tolist()}\n    torch.save(state, checkpoint_path)\n    with open(os.path.join(output_dir, 'RESEARCH_METADATA.json')) as handle:\n        metadata = json.load(handle)\n    metadata['architecture']['recurrence'] = policy\n    metadata['architecture']['cue_interaction'] = 'learned linear recurrent context state weights private outputs; conditional on cue history, logits remain affine in encoded prefix features; joint feature/cue interactions are bilinear'\n    metadata['architecture']['C_private_path'] = 'zero output weights and no direct C training; learned recurrent mixing can express A/B paths under C'\n    metadata['initialization']['context_recurrence'] = 'R=U=0.5*I_3; no recurrent bias; explicit matrices saved in checkpoint'\n    metadata['training']['recurrent_lr'] = state['context_recurrence']['effective_learning_rate']\n    metadata['training']['optimizer_parameter_groups'] = [\n        {k: v for k, v in group.items() if k != 'params'}\n        for group in state['optimizer']['param_groups']]\n    metadata['training']['sequence_policy'] = policy['training']\n    metadata['training']['recurrent_objective'] = policy['objective']\n    metadata['input_representation']['context_history_policy'] = policy['ordinary_prediction']\n    metadata['longitudinal_switching'].update(policy)\n    metadata['longitudinal_switching']['state_policy'] = policy['recurrence']\n    metadata['longitudinal_switching']['controls'] = [policy[k] for k in ('carried', 'reset', 'no_carried_state')]\n    metadata['longitudinal_switching']['ordinary_prediction'] = policy['ordinary_prediction']\n    metadata['longitudinal_switching']['interpretation'] = policy['interpretation']\n    metadata['continuation']['saved'].append('trainable recurrence matrices, their optimizer group and recurrence policy')\n    metadata['continuation']['exact_continuation_equivalence'] = 'unverified; independent uninterrupted-versus-resumed parity test required'\n    metadata['unassessed'] = [s for s in metadata['unassessed']\n        if s not in ('sequential hidden-state switching behavior; this model has no hidden state',\n                     'learned switching; the auxiliary trace is imposed and ordinary predict is stateless')]\n    metadata['unassessed'].append('learned switching behavioral signature and held-out cue-history generalization')\n    metadata['research_log'] = {\n        'previous_empirical_observations': 'Prior imposed-trace endpoint showed negative A->B and positive B->A excess CE; reset/stateless aggregate controls were zero. Initialization CE differences were zero. This did not establish bidirectional positive switching costs.',\n        'saved_evidence_ids': ['a52de643f671fa92d91385ed347de39e9f1acff5fd9402255096588fe0af5806', '06a299c3771b0bfb04a63c5630cf1f9b677f8278bf4af295afac00d5d3443de2'],\n        'proposed_change': 'Replace fixed cue trace with trainable bias-free R,U recurrence, optimized through existing A/B sequence positions using predictive CE.',\n        'rationale': 'Test whether predictive learning changes context adjustment beyond the imposed mechanism while retaining the predictor and longitudinal assays.',\n        'predicted_effects': 'Active/inactive loss gains and C/NoContext/actual-Mixed losses remain measured. Directional switched-minus-repeat CE may change as R,U learn. Reset and no-carried-state paired differences must remain exactly zero.',\n        'prospective_interpretation': 'Positive early excess diminishing in both directions would motivate replication; absent costs or persistent directional benefits weaken this mechanism. Control differences invalidate matching. No magnitude threshold or Mixed ordering is prescribed; training-derived observations do not establish the full target.',\n        'experiment_assessments': []}\n    metadata['artifacts'] = ['checkpoint.pt', 'RESEARCH_METADATA.json"
+        }
+      ],
+      "audit": "Incomplete patch construction: the fourth edit is not a valid complete Python replacement and must not be applied. The first three edits alone also require the optimizer/report integration before execution. No source was executed or modified.",
+      "deferred_work": [
+        "Complete the bounded fourth edit with optimizer integration, metadata/report updates and the preserved predict declaration before registration or any pilot.",
+        "Independent continuation parity, formal linearity verification and behavioral evaluation remain unperformed."
+      ]
+    },
+    "validation_failure": {
+      "passed": false,
+      "kind": "SyntaxError",
+      "error": "unterminated string literal (detected at line 812) (<unknown>, line 812)",
+      "line": 812,
+      "column": 47,
+      "text": "    metadata['artifacts'] = ['checkpoint.pt', 'RESEARCH_METADATA.json",
+      "scope": "static validation only; generated code not executed",
+      "attempt": 0
+    },
+    "repair_instruction": "Repair this returned patch against the SAME exact original base. Fix the reported validation error and retain the requested scientific change. One repair opportunity; do not change scope or claim runtime validation."
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
