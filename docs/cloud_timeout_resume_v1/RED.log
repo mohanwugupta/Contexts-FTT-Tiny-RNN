@@ -1,0 +1,29 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+___________ test_timeout_ack_retains_every_unknown_usage_and_cpu_row ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-22/test_timeout_ack_retains_every0')
+
+    def test_timeout_ack_retains_every_unknown_usage_and_cpu_row(tmp_path):
+     s,d=ready(tmp_path);before=[dict(x) for x in s.db.execute('SELECT * FROM calls')];cpu=[dict(x) for x in s.db.execute('SELECT * FROM cpu')]
+>    d['timeout_hold_acknowledgement_sha256']=recovery.authorize_timeout_recovery(tmp_path,d,s,call_id='failed',label='round-01-open_revision_0',user_instruction='please restart it')
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    AttributeError: module 'experiments.cloud_open_research_v1.recovery' has no attribute 'authorize_timeout_recovery'. Did you mean: 'authorize_output_recovery'?
+
+tests/cloud_open_research_v1/test_timeout_recovery.py:18: AttributeError
+_____________ test_timeout_ack_rejects_unclosed_or_expired_attempt _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-22/test_timeout_ack_rejects_unclo0')
+
+    def test_timeout_ack_rejects_unclosed_or_expired_attempt(tmp_path):
+     s,d=ready(tmp_path);p=tmp_path/'calls/round-01-open_revision_0-exec/RECEIPT.json'
+     write(p,dict(mode='exec',resources_removed=False,timed_out=True,role_start_requested=True,failure_stage='execution'))
+>    with pytest.raises(ValueError):recovery.authorize_timeout_recovery(tmp_path,d,s,call_id='failed',label='round-01-open_revision_0',user_instruction='restart')
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    AttributeError: module 'experiments.cloud_open_research_v1.recovery' has no attribute 'authorize_timeout_recovery'. Did you mean: 'authorize_output_recovery'?
+
+tests/cloud_open_research_v1/test_timeout_recovery.py:29: AttributeError
+=========================== short test summary info ============================
+FAILED tests/cloud_open_research_v1/test_timeout_recovery.py::test_timeout_ack_retains_every_unknown_usage_and_cpu_row
+FAILED tests/cloud_open_research_v1/test_timeout_recovery.py::test_timeout_ack_rejects_unclosed_or_expired_attempt
+2 failed in 0.16s

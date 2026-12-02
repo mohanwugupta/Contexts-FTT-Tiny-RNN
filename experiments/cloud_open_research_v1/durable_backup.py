@@ -4,7 +4,7 @@ from pathlib import Path
 from research_search.common import read,write,sha
 
 DIRS={'source','replies','open_programs','open_rounds','open_evaluations','open_evaluations_v2','analysis_reviews','communication','research_records'}
-ROOT_FILES={'definition.json','state.json','TRAINING.json','EVALUATION.json','EVALUATION_MIXED_v2.json','PRIOR_EVIDENCE.json','FRESH_RESTART.json','PRIOR_UNKNOWN_USAGE_HOLDS.json','DURABLE_BACKUP.json'}
+ROOT_FILES={'definition.json','state.json','TRAINING.json','EVALUATION.json','EVALUATION_MIXED_v2.json','PRIOR_EVIDENCE.json','FRESH_RESTART.json','PRIOR_UNKNOWN_USAGE_HOLDS.json','DURABLE_BACKUP.json','TIMEOUT_RECOVERY_ACK.json'}
 
 def selected_files(root):
  root=Path(root).resolve();paths=[]
