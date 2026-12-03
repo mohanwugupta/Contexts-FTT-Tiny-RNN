@@ -1,0 +1,281 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "linear_shared_private_selective_switch_expression_v427",
+      "parent": "open-112a80894d6cebd7c29fde02471c2298",
+      "cpu_seconds": 1,
+      "wall_seconds": 120,
+      "research_log": {
+        "prior_observations": [
+          "Job open-112a80894d6cebd7c29fde02471c2298 saved training_history.json after requesting 240 updates in 30-update alternating blocks.",
+          "Final host CE is approximately 0.135 for A/B/Mixed and 1.334 for C/NoContext; initialization and boundary changes are unavailable in the supplied summary.",
+          "Earlier selective-learning job open-1b5b9c0be2709c0b7e28748cc8c4166a showed preferential active gains with substantial inactive spillover; its schedule differs."
+        ],
+        "changes": "Review newly saved training_history.json and calculate loss changes from recorded boundaries.",
+        "rationale": "Boundary losses distinguish preferential useful learning with retention from shared gains or interference, and determine whether C/NoContext improved. These observations guide replication versus a targeted specificity revision without additional training.",
+        "predictions": [
+          {
+            "metric": "Active and inactive A/B blockwise CE gains",
+            "effect": "Active gains may exceed inactive gains while previously learned inactive capability remains available.",
+            "basis": "Earlier selective trajectories motivate this exploratory prediction, but do not establish it for ordinary longitudinal training."
+          },
+          {
+            "metric": "C and NoContext CE across accumulated A/B training",
+            "effect": "Loss may decrease without direct training; limited or absent improvement remains plausible.",
+            "basis": "Endpoint levels alone leave transfer direction unknown."
+          },
+          {
+            "metric": "Actual-cue Mixed CE at recorded boundaries",
+            "effect": "Describe its trajectory separately without prescribing ordering or magnitude.",
+            "basis": "Mixed is an untrained cue condition distinct from NoContext."
+          }
+        ],
+        "interpretation_criteria": "Report loss levels, after-minus-before changes and before-minus-after gains. Preferential active gains with preserved inactive capability motivate independent replication; similarly sized gains weaken specificity; inactive deterioration indicates interference. Compare inactive loss with its previously attained values. C/NoContext decreases support transfer only on the measured content. Missing context measurements remain unassessed. Report update counts and seed provenance as recorded, without claiming independent verification."
+      },
+      "reason": "The new training history can resolve learning and retention predictions that final evaluation cannot answer.",
+      "outcomes": "Produce a boundary loss table and blockwise gains, retention and transfer assessment with explicit evidence coverage; identify the next discriminating experiment.",
+      "request": {
+        "artifact": "training_history.json",
+        "question": "Extract initialization and all recorded training boundaries, actual step/block labels and active context, effective seed if recorded, and raw A/B/C/NoContext/Mixed CE. Calculate after-minus-before changes, active/inactive before-minus-after gains, and inactive retention relative to earlier attained losses. Distinguish supplied-content measurements from host evaluation and reported updates from independently verified counts. Report missing fields and complete versus partial coverage explicitly. If necessary, return exact nested JSON paths and pagination for omitted records. Lead with loss; accuracy is secondary. Do not infer transfer from final loss alone or silently treat Mixed as NoContext."
+      }
+    },
+    "program": {
+      "id": "linear_shared_private_selective_switch_expression_v427",
+      "hypothesis": "Frozen native-state expression measurements at initialization and selective-learning boundaries may reveal direction-dependent transient switched-minus-repeat cross-entropy while identical destination resets eliminate paired differences.",
+      "alternative": "Carried-state effects may be null, negative or direction-dependent. Supplied-content expression effects do not establish held-out switching, distinct representations or the full target.",
+      "source_sha256": "ccb5657e5694ff89d5edd2c6a53b9880dfbcb08766663769ab6ba95c57811c0e",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "d71822ce12d209329b5afbe91a2ea70191fe3d448ce2bba58b6b9bb79d28fcc5",
+      "artifact": "training_history.json",
+      "bytes": 266445,
+      "complete": false,
+      "content": {
+        "measurements": {
+          "type": "list",
+          "items": 9,
+          "characters": 135243,
+          "fetch_json_path": [
+            "measurements"
+          ]
+        },
+        "segments": {
+          "type": "list",
+          "items": 8,
+          "characters": 3159,
+          "fetch_json_path": [
+            "segments"
+          ]
+        },
+        "matched_auxiliary_inputs_and_labels": {
+          "type": "list",
+          "items": 28,
+          "characters": 1792,
+          "fetch_json_path": [
+            "matched_auxiliary_inputs_and_labels"
+          ]
+        }
+      },
+      "page": {
+        "json_path": [],
+        "offset": 0,
+        "total_items": null,
+        "returned_items": null
+      },
+      "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 564,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": null,
+              "source_sha256": null,
+              "audit": null,
+              "deferred_work": null,
+              "backlog_saved": null
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 565,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Dispatch is resolved: assay='selective_learning' immediately calls run_selective_learning; assay='frozen_linear_context_state_switching' calls run_frozen_switching; assay='longitudinal_switching' enters the visible alternating-training path. Only the last path is sufficiently exposed to specify its schedule. Its minimal request is {\"assay\":\"longitudinal_switching\",\"seed\":56501,\"trial_id\":\"switch_expression_56501_01\",\"steps\":240,\"block_steps\":30}, with nonempty A/B provided_training_data supplied by the host. Intended measurement boundaries are steps 0,30,60,90,120,150,180,210,240; budget/storage safeguards may skip measurements. This is an ordinary alternating-training pilot, not a verified selective-learning expression request. The visible Model uses learned native recurrence s=R*s+U*cue, initialized with R=U=0.5I before any configured projection. Several metadata statements incorrectly describe an imposed trace or a model without state; they cannot establish effective behavior. No runtime or behavioral result is available.",
+                "next_test": "Request one bounded coherent source bundle containing run_selective_learning, selective_expression_measure, selective_measure, save_selective_learning, selective_metadata and their relevant helpers/globals, including DEFAULTS and dump_json. Ask specifically for the actual expression enablement key, supported checkpoint timings, seed resolution, native switched/repeat execution and saved raw measurement paths. This resolves the remaining interface question without revisiting behavioral summaries or revising code. Then dispatch one fresh bounded pilot with seed 56501 and trial_id switch_expression_56501_01 using the verified selective-expression fields. If ordinary longitudinal training is scientifically acceptable instead, the concrete request above already selects its visible path; do not silently substitute it for the requested selective assay.",
+                "uncertainties": "Coverage is partial: run, Model, make_optimizer, canonical_hash, prepare_data and budget_limit are complete lexical bindings, but the selective dispatcher target and expression helpers are omitted. Thus selective checkpoint timings, initialization measurements, artifact names and controls remain unverified. For the ordinary path, run declares matched A\u2192B/B\u2192B and B\u2192A/A\u2192A comparisons, eight source observations, destination positions 0..6, independent zero initialization, carried/reset/no-carried-s"
+              },
+              "evidence_id": "249ccd92772ff6d111e54d8bd6b88e5d75f64280bb33c42822f2889a67b93d7c",
+              "evidence_sha256": "ccb5657e5694ff89d5edd2c6a53b9880dfbcb08766663769ab6ba95c57811c0e",
+              "evidence_complete": false,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 566,
+          "status": null,
+          "results": [
+            {
+              "job_id": "open-112a80894d6cebd7c29fde02471c2298",
+              "program": "linear_shared_private_selective_switch_expression_v427",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 19.56056482,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-1adc7478c2f64f6a4e4b01071cc272ab",
+                "evaluation_version": "five-context-development-v2",
+                "evaluation_sha256": "274e62af685aa75d6fe374b6cdc99b70c3d432ddcc676d989096019f36c28c7a",
+                "scores": {
+                  "ce": 0.6145698021603567,
+                  "accuracy": 0.7857142857142857,
+                  "n": 140
+                },
+                "legacy_four_context_scores": {
+                  "ce": 0.7344776854320829,
+                  "accuracy": 0.75,
+                  "n": 112
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 0.1351194214034057,
+                    "accuracy": 0.9285714285714286,
+                    "n": 28
+                  },
+                  "B": {
+                    "ce": 0.13480784911070015,
+                    "accuracy": 0.9285714285714286,
+                    "n": 28
+                  },
+                  "C": {
+                    "ce": 1.3339917356071127,
+                    "accuracy": 0.5714285714285714,
+                    "n": 28
+                  },
+                  "Mixed": {
+                    "ce": 0.13493826907345216,
+                    "accuracy": 0.9285714285714286,
+                    "n": 28
+                  },
+                  "NoContext": {
+                    "ce": 1.3339917356071127,
+                    "accuracy": 0.5714285714285714,
+                    "n": 28
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "checkpoint.pt"
+                  ],
+                  "identity": "fe540c15b2c3a3c01de0e0d7cc4ab37a694c29c125c9a2c32de28e21da7f580a",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "43360a2d887f22636100a522fb27eb4a517ed3e0579bc571a64fd1022c2b7a2c",
+              "untrusted_claims_preview": "{\"artifact_sha256\": \"652c1a5f7a19aa4572788dffb628ff961d7252f028ae2c32c27c560de4985d89\", \"omitted\": true, \"preview\": \"{\\\"program_id\\\": \\\"linear_shared_private_se",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 278,
+      "total_rounds": 281,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Extract initialization and all recorded training boundaries, actual step/block labels and active context, effective seed if recorded, and raw A/B/C/NoContext/Mixed CE. Calculate after-minus-before changes, active/inactive before-minus-after gains, and inactive retention relative to earlier attained losses. Distinguish supplied-content measurements from host evaluation and reported updates from independently verified counts. Report missing fields and complete versus partial coverage explicitly. If necessary, return exact nested JSON paths and pagination for omitted records. Lead with loss; accuracy is secondary. Do not infer transfer from final loss alone or silently treat Mixed as NoContext.",
+      "decision_it_informs": "The new training history can resolve learning and retention predictions that final evaluation cannot answer.",
+      "reanalysis_reason": null,
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-112a80894d6cebd7c29fde02471c2298",
+        "program": "linear_shared_private_selective_switch_expression_v427",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"linear_shared_private_selective_switch_expression_v427\", \"parent\": null, \"cpu_seconds\": 60, \"wall_seconds\": 90, \"research_log\": {\"prior_observations\": [\"Completed job open-1b5b9c0be2709c0b7e28748cc8c4166a showed preferential active-context CE reductions with inactive-context improvement on supplied content; substantial spillover limits specificity claims.\", \"Source review 249ccd92772ff6d111e54d8bd6b88e5d75f64280bb33c42822f2889a67b93d7c resolved the longitudinal_switching request interface. Runtime and measurement completion remain unverified.\", \"Switching during the saved selective-learning trajectory remains unassessed. The selective-expression interface is unresolved and is not selected here.\"], \"changes\": \"Run the existing ordinary longitudinal alternating-training implementation with fresh requested seed 56601, 240 requested updates and 30-update blocks. No source revision or selective-learning dispatch.\", \"rationale\": \"A bounded execution can distinguish transient native-state expression costs from null, facilitative or persistent history effects. Another review of unchanged summaries would not resolve this behavioral uncertainty.\", \"predictions\": [{\"metric\": \"Positional destination CE: A\\u2192B minus B\\u2192B and B\\u2192A minus A\\u2192A\", \"effect\": \"Under the switching hypothesis, positive early excess loss attenuates across destination observations; direction-dependent or negative effects are plausible alternatives.\", \"basis\": \"The reviewed implementation carries learned native recurrent context state into matched destination observations; no numerical switching result is available for this run.\"}, {\"metric\": \"Switched-minus-repeat CE with identical destination-state resets\", \"effect\": \"Paired differences should disappear when destination inputs, parameters and reset states match.\", \"basis\": \"Resetting the carried state should remove the proposed history channel.\"}, {\"metric\": \"A/B boundary CE and active-versus-inactive loss gains\", \"effect\": \"Both contexts may improve, with larger active gains; previously learned inactive capability should remain available.\", \"basis\": \"The saved selective-learning trajectory supports this exploratory prediction, but the ordinary longitudinal schedule differs.\"}, {\"metric\": \"C, NoContext and actual-cue Mixed boundary CE\", \"effect\": \"C and NoContext may decrease as A/B learning accumulates. Mixed is measured separately without a prescribed ordering.\", \"basis\": \"Earlier supplied-content transfer was limited; behavior under this schedule is unknown.\"}], \"interpretation_criteria\": \"Inspect initialization and every completed 30-update boundary, reporting raw five-context CE, signed changes, active/inactive gains and retention. Positive early switched-minus-repeat CE that attenuates across observations, with vanishing reset contrasts and retained capability, supports transient expression within this assay. Null or negative effects leave a switching cost unsupported; directional effects restrict the claim; persistent excess does not establish transience. Nonzero matched-reset contrasts require a targeted correctness investigation. Missing measurements remain inconclusive. Frozen expression does not establish optimizer-adaptation costs, independent reproducibility, held-out transfer, representation mechanisms, formal linearity or the full owner target.\"}, \"reason\": \"Execute the already reviewed ordinary longitudinal path to obtain the missing switching observation without another source-review loop.\", \"outcomes\": \"Use completed positional contrasts to decide whether native-state expression warrants independent replication or a targeted assay repair. Retain negative results, effective seeds, actual update counts, reset policy, raw measurements, metadata and checkpoint state. Report accuracy only after loss findings.\", \"request\": {\"assay\": \"longitudinal_switching\", \"seed\": 56601, \"trial_id\": \"longitudinal_expression_56601_01\", \"steps\": 240, \"block_steps\": 30}}",
+      "request_complete": true,
+      "artifact_count": 10,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "d80279b0ee5186e041193cc1844dae4c72b2d9e5232a15237c76f0625f2101c9",
+          "bytes": 16426
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "652c1a5f7a19aa4572788dffb628ff961d7252f028ae2c32c27c560de4985d89",
+          "bytes": 10479
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "checkpoint.pt",
+          "sha256": "cad27e91f21e4789575d2a66157a239ab77c4a0bebcbcb77940f6c6459ce52e5",
+          "bytes": 1390069
+        },
+        {
+          "name": "longitudinal_switching.json",
+          "sha256": "51d9815eed1bc47c648191a51260a358e340c5fd8e1e533f6524e0406d49c2cf",
+          "bytes": 5804658
+        },
+        {
+          "name": "report.json",
+          "sha256": "5759b40835449e3c49d8e640b0ab29e53ce710f010a05514e81063e37735ab41",
+          "bytes": 12687
+        },
+        {
+          "name": "training_history.json",
+          "sha256": "d71822ce12d209329b5afbe91a2ea70191fe3d448ce2bba58b6b9bb79d28fcc5",
+          "bytes": 266445
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
