@@ -1,0 +1,23 @@
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_multifile_review_reads_actual_parent_artifacts_and_does_not_reuse_source _
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-61/test_multifile_review_reads_ac0')
+
+    def test_multifile_review_reads_actual_parent_artifacts_and_does_not_reuse_source(tmp_path):
+     import json
+     from research_search.common import write,sha
+     from research_search.orchestration.store import Store
+     from experiments.cloud_open_research_v1 import engine
+     s=Store(tmp_path/'data',dict(tokens=10000,cpu_seconds=1000,optimizer_steps=100,wall_seconds=1000,proposals=48,active_branches=1));engine.install(s);evidence.install(s);s.control('running')
+     engine.register(s,dict(id='p',hypothesis='h',alternative='a',source=SOURCE));seen=[]
+     for jid,loss in [('job1',.2),('job2',.7)]:
+      folder=tmp_path/'open_attempts'/jid/'artifacts';folder.mkdir(parents=True)
+      write(folder/'report.json',{'loss':loss});write(folder/'diagnostics.json',{'signed':-loss});write(folder.parent/'ARTIFACTS.json',{n:sha(folder/n) for n in ['report.json','diagnostics.json']})
+>     s.db.execute('INSERT INTO open_jobs VALUES(?,?,?,?,?,?,?,?)',(jid,'p','pilot',None,'completed','cpu',json.dumps({'request':{'seed':7}}),'{}'))
+E     sqlite3.IntegrityError: UNIQUE constraint failed: open_jobs.cpu_id
+
+tests/cloud_open_research_v1/test_empirical_flow.py:84: IntegrityError
+=========================== short test summary info ============================
+FAILED tests/cloud_open_research_v1/test_empirical_flow.py::test_multifile_review_reads_actual_parent_artifacts_and_does_not_reuse_source
+1 failed, 1 passed, 7 deselected in 0.18s

@@ -69,3 +69,37 @@ def test_source_bundle_preserves_wrapped_run_alias_before_redefinition():
  assert 'original' in v['source_sections']['prior_run']['source']
  assert 'prior_run(request' in v['source_sections']['run']['source']
  assert 'unverified' in v['coverage']
+
+
+def test_multifile_review_reads_actual_parent_artifacts_and_does_not_reuse_source(tmp_path):
+ import json
+ from research_search.common import write,sha
+ from research_search.orchestration.store import Store
+ from experiments.cloud_open_research_v1 import engine
+ s=Store(tmp_path/'data',dict(tokens=10000,cpu_seconds=1000,optimizer_steps=100,wall_seconds=1000,proposals=48,active_branches=1));engine.install(s);evidence.install(s);s.control('running')
+ engine.register(s,dict(id='p',hypothesis='h',alternative='a',source=SOURCE));seen=[]
+ for jid,loss in [('job1',.2),('job2',.7)]:
+  folder=tmp_path/'open_attempts'/jid/'artifacts';folder.mkdir(parents=True)
+  write(folder/'report.json',{'loss':loss});write(folder/'diagnostics.json',{'signed':-loss});write(folder.parent/'ARTIFACTS.json',{n:sha(folder/n) for n in ['report.json','diagnostics.json']})
+  s.db.execute('INSERT INTO open_jobs VALUES(?,?,?,?,?,?,?,?)',(jid,'p','pilot',None,'completed','cpu-'+jid,json.dumps({'request':{'seed':7}}),'{}'))
+  def ask(role,context,number):
+   view=context['saved_artifact_untrusted'];assert view['kind']=='artifact_bundle'
+   assert view['complete'];assert view['artifacts']['report.json']['content']['loss']==loss
+   assert context['review_purpose']['question']=='Read signed results'
+   seen.append(context['saved_execution']['job']['id'])
+   return dict(assessment='actual data',next_test='none',uncertainties='causality')
+  result=evidence.analyze(tmp_path,s,dict(program='p',parent=jid,request={'files':['report.json','diagnostics.json'],'analysis_task':'Read signed results','artifact_directory':'open_attempts/'+jid+'/artifacts'},reason='retrieve'),2,0,ask,[])
+  assert not result['review_reused']
+ assert seen==['job1','job2'];s.close()
+
+
+def test_multifile_review_rejects_escape_and_honestly_indexes_large_data(tmp_path):
+ import pytest
+ from research_search.common import write,sha
+ folder=tmp_path/'artifacts';folder.mkdir();write(tmp_path/'outside.json',{'secret':'not available'})
+ write(folder/'report.json',{'large':[{'value':'x'*1800}]*100});write(folder.parent/'ARTIFACTS.json',{'report.json':sha(folder/'report.json')})
+ with pytest.raises(ValueError):evidence.artifact_bundle(folder,{'files':['../outside.json']})
+ view,_=evidence.artifact_bundle(folder,{'files':['report.json']})
+ assert not view['complete'];assert 'fetch_json_path' in str(view)
+ (folder/'report.json').write_text('{}')
+ with pytest.raises(ValueError,match='hash'):evidence.artifact_bundle(folder,{'files':['report.json']})

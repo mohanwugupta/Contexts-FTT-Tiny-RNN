@@ -1,0 +1,64 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_multifile_review_reads_actual_parent_artifacts_and_does_not_reuse_source _
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-60/test_multifile_review_reads_ac0')
+
+    def test_multifile_review_reads_actual_parent_artifacts_and_does_not_reuse_source(tmp_path):
+     import json
+     from research_search.common import write,sha
+     from research_search.orchestration.store import Store
+     from experiments.cloud_open_research_v1 import engine
+     s=Store(tmp_path/'data',dict(tokens=10000,cpu_seconds=1000,optimizer_steps=100,wall_seconds=1000,proposals=48,active_branches=1));engine.install(s);evidence.install(s);s.control('running')
+     engine.register(s,dict(id='p',hypothesis='h',alternative='a',source=SOURCE));seen=[]
+     for jid,loss in [('job1',.2),('job2',.7)]:
+      folder=tmp_path/'open_attempts'/jid/'artifacts';folder.mkdir(parents=True)
+      write(folder/'report.json',{'loss':loss});write(folder/'diagnostics.json',{'signed':-loss});write(folder.parent/'ARTIFACTS.json',{n:sha(folder/n) for n in ['report.json','diagnostics.json']})
+      s.db.execute('INSERT INTO open_jobs VALUES(?,?,?,?,?,?,?,?)',(jid,'p','pilot',None,'completed','cpu',json.dumps({'request':{'seed':7}}),'{}'))
+      def ask(role,context,number):
+       view=context['saved_artifact_untrusted'];assert view['kind']=='artifact_bundle'
+       assert view['complete'];assert view['artifacts']['report.json']['content']['loss']==loss
+       assert context['review_purpose']['question']=='Read signed results'
+       seen.append(context['saved_execution']['job']['id'])
+       return dict(assessment='actual data',next_test='none',uncertainties='causality')
+>     result=evidence.analyze(tmp_path,s,dict(program='p',parent=jid,request={'files':['report.json','diagnostics.json'],'analysis_task':'Read signed results','artifact_directory':'open_attempts/'+jid+'/artifacts'},reason='retrieve'),2,0,ask,[])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/cloud_open_research_v1/test_empirical_flow.py:91: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/cloud_open_research_v1/evidence.py:142: in analyze
+    review=ask('open_review_'+str(index),context,number)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+role = 'open_review_0'
+context = {'history': {'older_rounds_retained': 0, 'recent_rounds': [], 'retrieval': 'Use saved result/artifact identities for f...ft planning concern, not an evidence rejection or scientific gate.', 'question': None, 'reanalysis_reason': None}, ...}
+number = 2
+
+    def ask(role,context,number):
+>    view=context['saved_artifact_untrusted'];assert view['kind']=='artifact_bundle'
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    AssertionError: assert 'source_review' == 'artifact_bundle'
+E      
+E      - artifact_bundle
+E      + source_review
+
+tests/cloud_open_research_v1/test_empirical_flow.py:86: AssertionError
+_____ test_multifile_review_rejects_escape_and_honestly_indexes_large_data _____
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-60/test_multifile_review_rejects_0')
+
+    def test_multifile_review_rejects_escape_and_honestly_indexes_large_data(tmp_path):
+     import pytest
+     from research_search.common import write,sha
+     folder=tmp_path/'artifacts';folder.mkdir();write(tmp_path/'outside.json',{'secret':'not available'})
+     write(folder/'report.json',{'large':[{'value':'x'*1800}]*100});write(folder.parent/'ARTIFACTS.json',{'report.json':sha(folder/'report.json')})
+>    with pytest.raises(ValueError):evidence.artifact_bundle(folder,{'files':['../outside.json']})
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^
+E    AttributeError: module 'experiments.cloud_open_research_v1.evidence' has no attribute 'artifact_bundle'
+
+tests/cloud_open_research_v1/test_empirical_flow.py:101: AttributeError
+=========================== short test summary info ============================
+FAILED tests/cloud_open_research_v1/test_empirical_flow.py::test_multifile_review_reads_actual_parent_artifacts_and_does_not_reuse_source
+FAILED tests/cloud_open_research_v1/test_empirical_flow.py::test_multifile_review_rejects_escape_and_honestly_indexes_large_data
+2 failed, 7 deselected in 0.19s

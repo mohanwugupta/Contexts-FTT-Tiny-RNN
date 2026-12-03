@@ -12,7 +12,7 @@ def install(store):
 
 
 def _selection(request):
- return {k:request[k] for k in ['json_path','offset','limit','source_symbol','include_source','source_offset','source_limit','source_symbols','include_helpers','catalog_offset'] if k in request}
+ return {k:request[k] for k in ['files','json_path','offset','limit','source_symbol','include_source','source_offset','source_limit','source_symbols','include_helpers','catalog_offset'] if k in request}
 
 
 def artifact_view(folder,name,request,max_chars=32000):
@@ -62,6 +62,20 @@ def artifact_view(folder,name,request,max_chars=32000):
  offset=request.get('offset',0);limit=request.get('limit',max_chars)
  if type(offset) is not int or offset<0 or type(limit) is not int or not 1<=limit<=max_chars:raise ValueError('Invalid text evidence page')
  return dict(sha256=identity,artifact=name,bytes=len(raw),complete=offset==0 and len(text)<=limit,content=text[offset:offset+limit],offset=offset,total_characters=len(text)),identity
+
+
+def artifact_bundle(folder,request):
+ """Explicit bounded retrieval; a file request must never become source review."""
+ names=request.get('files')
+ if not isinstance(names,list) or not 1<=len(names)<=8 or any(not isinstance(n,str) for n in names) or len(set(names))!=len(names):raise ValueError('files requires 1..8 unique artifact names')
+ manifest=read(folder.parent/'ARTIFACTS.json');views={};identities={}
+ for name in names:
+  path=folder/name
+  if name not in manifest or path.is_symlink() or not path.resolve().is_relative_to(folder.resolve()) or not path.is_file():raise ValueError('Unavailable artifact: '+name)
+  if sha(path)!=manifest[name]:raise ValueError('Artifact hash mismatch: '+name)
+  views[name],identities[name]=artifact_view(folder,name,request,max_chars=24000//len(names))
+ identity=digest(dict(parent_job=folder.parent.name,artifacts=identities))
+ return dict(kind='artifact_bundle',sha256=identity,artifacts=views,complete=all(v['complete'] for v in views.values()),next_action='Use artifact plus json_path/offset/limit to retrieve indexed sections; listed files are not automatically complete'),identity
 
 
 def _program_view(program,request,source_only=False):
@@ -114,8 +128,16 @@ def _put(root,store,key,value):
 def analyze(root,store,plan,number,index,ask,history):
  row=store.db.execute('SELECT value FROM open_programs WHERE id=?',(plan['program'],)).fetchone()
  if row is None:raise ValueError('Unknown program for saved-evidence review')
- program=json.loads(row[0]);request=plan['request'];source_only=False
- if plan.get('parent') and request.get('artifact'):
+ program=json.loads(row[0]);request=dict(plan['request']);source_only=False
+ if not request.get('question') and request.get('analysis_task'):request['question']=request['analysis_task']
+ if request.get('files') is not None:
+  if not plan.get('parent') or request.get('artifact') or request.get('history_round') is not None:raise ValueError('Multi-file retrieval requires one parent job and no other artifact selector')
+  folder=engine.artifacts(root,plan['parent'])
+  if request.get('artifact_directory') is not None and request['artifact_directory']!=str(folder.relative_to(root)):raise ValueError('Artifact directory differs from parent job')
+  view,identity=artifact_bundle(folder,request)
+ elif request.get('artifact_directory') is not None:
+  raise ValueError('Artifact directory requires explicit files; source-only fallback is prohibited')
+ elif plan.get('parent') and request.get('artifact'):
   if request.get('history_round') is not None:raise ValueError('Select an artifact or a history round, not both')
   folder=engine.artifacts(root,plan['parent']);view,identity=artifact_view(folder,request['artifact'],request)
  elif request.get('history_round') is not None:
