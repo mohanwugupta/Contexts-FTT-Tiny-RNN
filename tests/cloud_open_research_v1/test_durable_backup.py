@@ -39,3 +39,12 @@ def test_controller_failure_is_backed_up_without_restarting(tmp_path,monkeypatch
  with pytest.raises(RuntimeError,match='quota interruption'):manager.run(out,None,call=call)
  assert seen[-1]==('interrupted','blocked')
  assert len(seen)==2
+
+
+def test_safe_standalone_role_requests_are_archived_but_auth_is_excluded(tmp_path):
+ from experiments.cloud_open_research_v1.durable_backup import selected_files
+ from research_search.common import write
+ write(tmp_path/'requests/author.json',{'prompt':'scientific observations only'})
+ write(tmp_path/'requests/auth.json',{'synthetic_secret':True})
+ assert tmp_path/'requests/author.json' in selected_files(tmp_path)
+ assert tmp_path/'requests/auth.json' not in selected_files(tmp_path)

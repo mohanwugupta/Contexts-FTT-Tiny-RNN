@@ -3,8 +3,8 @@ import json,os,shutil,sqlite3,subprocess,tempfile,time,uuid,hashlib
 from pathlib import Path
 from research_search.common import read,write,sha
 
-DIRS={'source','replies','open_programs','open_rounds','open_evaluations','open_evaluations_v2','analysis_reviews','communication','research_records','research_cycle'}
-ROOT_FILES={'definition.json','state.json','TRAINING.json','EVALUATION.json','EVALUATION_MIXED_v2.json','PRIOR_EVIDENCE.json','FRESH_RESTART.json','PRIOR_UNKNOWN_USAGE_HOLDS.json','DURABLE_BACKUP.json','TIMEOUT_RECOVERY_ACK.json','EVIDENCE_BOARD.json'}
+DIRS={'source','requests','replies','open_programs','open_rounds','open_evaluations','open_evaluations_v2','analysis_reviews','communication','research_records','research_cycle'}
+ROOT_FILES={'AUTHORIZATION.json','BASELINE_PROTOCOL.json','START.json','FINISHED.json','BLOCKED.json','definition.json','state.json','TRAINING.json','EVALUATION.json','EVALUATION_MIXED_v2.json','PRIOR_EVIDENCE.json','FRESH_RESTART.json','PRIOR_UNKNOWN_USAGE_HOLDS.json','DURABLE_BACKUP.json','TIMEOUT_RECOVERY_ACK.json','EVIDENCE_BOARD.json'}
 
 def selected_files(root):
  root=Path(root).resolve();paths=[]

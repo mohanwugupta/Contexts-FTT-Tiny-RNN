@@ -208,3 +208,28 @@ def test_metered_plan_role_failure_is_feedback_not_global_halt(tmp_path):
  result=manager.run(out,None,call=call,execute=lambda p:pytest.fail('No numerical plan'))
  assert result['history'][0]['results'][0]['status']=='metered_output_unavailable'
  assert result['status']=='completed'
+
+
+def test_prepared_evaluation_contract_is_shown_without_other_study_probes(tmp_path):
+ out,_=prepared(tmp_path);d=read(out/'definition.json');d['evaluation_contract']='Only matched A/B prefixes; no other probes';write(out/'definition.json',d)
+ def call(role,context,number):
+  assert context['evaluation_contract']==d['evaluation_contract']
+  if role in ['open_critic','open_pi']:
+   return dict(assessment='fixture',next_test='none',uncertainties='none') if role=='open_critic' else dict(plans=[],reason='fixture',stop=True,addressed_message_ids=[])
+  return dict(id=role,hypothesis='fixture',alternative='fixture',source=SOURCE)
+ manager.run(out,None,call=call)
+
+
+def test_custom_role_transport_can_share_snapshots_after_phase_is_saved(tmp_path,monkeypatch):
+ from experiments.cloud_open_research_v1 import storage
+ out,_=prepared(tmp_path);d=read(out/'definition.json');d['custom_role_snapshot_maintenance']=True;write(out/'definition.json',d);seen=[]
+ def maintain(root,definition,store):
+  assert list((root/'open_rounds/1').glob('open_*.json'))
+  seen.append(True)
+ monkeypatch.setattr(storage,'maintain',maintain)
+ def call(role,context,number):
+  if role=='open_critic':return dict(assessment='fixture',next_test='none',uncertainties='none')
+  if role=='open_pi':return dict(plans=[],reason='fixture',stop=True,addressed_message_ids=[])
+  return dict(id=role,hypothesis='fixture',alternative='fixture',source=SOURCE)
+ manager.run(out,None,call=call)
+ assert len(seen)==6

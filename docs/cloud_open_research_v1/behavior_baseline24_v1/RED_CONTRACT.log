@@ -1,0 +1,40 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____ test_prepared_evaluation_contract_is_shown_without_other_study_probes _____
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-65/test_prepared_evaluation_contr0')
+
+    def test_prepared_evaluation_contract_is_shown_without_other_study_probes(tmp_path):
+     out,_=prepared(tmp_path);d=read(out/'definition.json');d['evaluation_contract']='Only matched A/B prefixes; no other probes';write(out/'definition.json',d)
+     def call(role,context,number):
+      assert context['evaluation_contract']==d['evaluation_contract']
+      if role in ['open_critic','open_pi']:
+       return dict(assessment='fixture',next_test='none',uncertainties='none') if role=='open_critic' else dict(plans=[],reason='fixture',stop=True,addressed_message_ids=[])
+      return dict(id=role,hypothesis='fixture',alternative='fixture',source=SOURCE)
+>    manager.run(out,None,call=call)
+
+tests/cloud_open_research_v1/test_open_manager.py:220: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/cloud_open_research_v1/manager.py:229: in run
+    proposal=ask(role,role_context,number);engine.register(store,proposal)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+experiments/cloud_open_research_v1/manager.py:163: in ask
+    try:reply=call(role,context,number) if call else c.call_role(root,definition,store,runtime,Path(auth),number,role,context,deadline)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+role = 'open_initialization'
+context = {'A_B_training': [{'input': {'context': 'A', 'cue': [1, 0, 0], 'position': 0, 'prefix': [2]}, 'label': 0}, {'input': {...ls are not provided. Common evaluation is development-only.', 'evaluation_version': 'five-context-development-v2', ...}
+number = 1
+
+    def call(role,context,number):
+>    assert context['evaluation_contract']==d['evaluation_contract']
+E    AssertionError: assert 'Four-symbol ...lopment-only.' == 'Only matched... other probes'
+E      
+E      - Only matched A/B prefixes; no other probes
+E      + Four-symbol probabilities on matched A/B/C/NoContext and, when enabled by the pinned evaluation version, Mixed=[0.5,0.5,0] prefixes. Mixed uses the actual cue through the model; it is not an average of predictions. NoContext=[0,0,0]. Host labels are not provided. Common evaluation is development-only.
+
+tests/cloud_open_research_v1/test_open_manager.py:216: AssertionError
+=========================== short test summary info ============================
+FAILED tests/cloud_open_research_v1/test_open_manager.py::test_prepared_evaluation_contract_is_shown_without_other_study_probes
+1 failed, 18 deselected in 0.64s
