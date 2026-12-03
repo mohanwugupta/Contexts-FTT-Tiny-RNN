@@ -53,7 +53,7 @@ def export(root):
  import matplotlib.pyplot as plt
  fig,axes=plt.subplots(2,2,figsize=(12,8));colors=plt.get_cmap('tab10')
  for i,run in enumerate(runs):
-  folder=study/'open_attempts'/run['job_id']/'artifacts';dp=folder/'diagnostics.json';d=read(dp) if dp.exists() else {};label=str(run['request'].get('seed','?'))+' / '+run['program'];color=colors(i%10)
+  folder=study/'open_attempts'/run['job_id']/'artifacts';dp=folder/'diagnostics.json';d=read(dp) if dp.exists() else {};label='seed '+str(run['request'].get('seed','?'))+' '+str(run['request'].get('start_context','?'))+'-first';color=colors(i%10)
   boundaries=d.get('boundaries',[])
   for context,style in [('A','-'),('B','--')]:
    rows=[b for b in boundaries if isinstance(b.get('losses',{}).get('alternating',{}).get(context),(int,float))]
@@ -88,7 +88,7 @@ def export(root):
   for p in base.rglob('*'):
    rel=p.relative_to(base).parts
    if not p.is_file() or p.is_symlink():continue
-   if 'artifacts' in rel or 'research_records' in rel or 'research_cycle' in rel or 'open_programs' in rel or 'open_rounds' in rel or 'analysis_reviews' in rel or 'role_replies' in rel or ('source' in rel and p.suffix in ['.py','.md']) or ('program' in rel and p.suffix=='.py') or p.name in ['definition.json','TRAINING.json','EVALUATION.json','EVIDENCE_BOARD.json','PROCESS.json','LIFECYCLE.json','ARTIFACTS.json','RESULT.json']:
+   if 'artifacts' in rel or 'research_records' in rel or 'research_cycle' in rel or 'open_programs' in rel or 'open_rounds' in rel or 'analysis_reviews' in rel or 'open_evaluations' in rel or 'role_replies' in rel or ('source' in rel and p.suffix in ['.py','.md']) or ('program' in rel and p.suffix=='.py') or p.name in ['definition.json','TRAINING.json','EVALUATION.json','EVIDENCE_BOARD.json','PROCESS.json','LIFECYCLE.json','ARTIFACTS.json','RESULT.json']:
     paths.append(p)
  paths=sorted({p for p in paths if p.is_file() and not p.is_symlink()})
  manifest={str(p.relative_to(root)):dict(bytes=p.stat().st_size,sha256=sha(p)) for p in paths}
