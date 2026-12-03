@@ -1,0 +1,1125 @@
+{
+  "context": {
+    "prior_program": {
+      "id": "saved_switch_compact_extractor_v480",
+      "hypothesis": "Checking diagnostic_mode independently allows compact extraction when host-owned mode has another value, while preserving explicit compact mode and legacy fallback.",
+      "alternative": "Dispatch repair may expose unresolved saved-artifact schema issues; numerical recovery and runtime compatibility remain unverified.",
+      "source": "\"\"\"Standalone saved-evidence diagnostic; standard library only.\nSubsequent host pilot plan:\n{\"action\":\"pilot\",\"program\":\"saved_switch_artifact_extractor_v464\",\"parent\":\"open-5b85417452616b169ea7be0ecb38b737\",\"cpu_seconds\":20,\"wall_seconds\":40,\"request_json\":\"{\\\"artifact\\\":\\\"training_history.json\\\"}\"}\nNo prediction checkpoint is produced. Extraction is deterministic and performs no\ntraining, inference, model imports or checkpoint deserialization.\n\"\"\"\nimport hashlib\nimport json\nimport math\nimport platform\nfrom pathlib import Path\n\nPROGRAM = 'saved_switch_compact_extractor_v480'\n\ndef compact_tree(evidence):\n    root = {}\n    issues = []\n    base = evidence.get('path')\n    records = evidence.get('leaves')\n    if not isinstance(base, list) or not isinstance(records, list):\n        return root, ['Missing pair path or leaf records']\n    seen = set()\n    for record in records:\n        if not isinstance(record, dict):\n            issues.append('Malformed leaf record')\n            continue\n        path = record.get('path')\n        if not isinstance(path, list) or path[:len(base)] != base or 'value' not in record:\n            issues.append('Leaf outside pair path or missing value')\n            continue\n        tail = path[len(base):]\n        if not tail or any(type(k) not in (str, int) for k in tail):\n            issues.append('Unsupported leaf path')\n            continue\n        key = tuple(tail)\n        if key in seen:\n            issues.append('Duplicate leaf path')\n            continue\n        seen.add(key)\n        node = root\n        try:\n            for part in tail[:-1]:\n                node = node.setdefault(part, {})\n            if tail[-1] in node:\n                issues.append('Conflicting leaf path')\n            else:\n                node[tail[-1]] = record['value']\n        except (AttributeError, TypeError):\n            issues.append('Conflicting leaf paths')\n    def restore(node):\n        if not isinstance(node, dict):\n            return node\n        if node and all(type(k) is int and k >= 0 for k in node):\n            keys = sorted(node)\n            if keys == list(range(len(keys))):\n                return [restore(node[k]) for k in keys]\n        return {k: restore(v) for k, v in node.items()}\n    return restore(root), issues\n\ndef compact_saved_checks(value, path):\n    result = []\n    for leaf in leaves(value, path):\n        names = [k.lower() for k in leaf['path'][len(path):] if isinstance(k, str)]\n        if any('hash' in k or 'equal' in k or 'match' in k for k in names):\n            result.append(leaf)\n    return result\n\ndef compact_pair(evidence):\n    pair, issues = compact_tree(evidence)\n    base = evidence.get('path')\n    base = base if isinstance(base, list) else []\n    if not isinstance(pair, dict):\n        pair = {}\n        issues.append('Reconstructed pair is not an object')\n    def choose(obj, names, path):\n        found = [k for k in names if isinstance(obj, dict) and k in obj]\n        if len(found) != 1:\n            issues.append({'path': path, 'reason': 'Absent or ambiguous field',\n                           'accepted_fields': list(names), 'present_fields': found})\n            return MISSING, None\n        key = found[0]\n        return obj[key], path + [key]\n    def field(obj, key, path):\n        return choose(obj, (key,), path)[0]\n    def nullable(value):\n        return None if value is MISSING else value\n    def destination(names):\n        branch, bp = choose(pair, names, base)\n        if branch is MISSING:\n            return {}, base\n        rows, dp = choose(branch, ('destination', 'dest'), bp)\n        if isinstance(rows, list):\n            return dict(enumerate(rows)), dp\n        if isinstance(rows, dict) and all(type(k) is int and k >= 0 for k in rows):\n            return rows, dp\n        issues.append({'path': dp or bp, 'reason': 'Missing indexed destination observations'})\n        return {}, dp or bp\n    switched, sp = destination(('switched',))\n    repeated, rp = destination(('repeat', 'repeated'))\n    if sorted(switched) != list(range(8)) or sorted(repeated) != list(range(8)):\n        issues.append({'path': base, 'reason': 'Incomplete or unexpected eight-observation coverage',\n                       'switched_indices': sorted(switched), 'repeat_indices': sorted(repeated)})\n    observations = []\n    switched_ce = []\n    repeat_ce = []\n    differences = []\n    for index in sorted(set(range(8)) | set(switched) | set(repeated)):\n        rows = []\n        for collection, path in ((switched, sp), (repeated, rp)):\n            row_path = path + [index]\n            row = collection.get(index)\n            if not isinstance(row, dict):\n                issues.append({'path': row_path, 'reason': 'Absent or non-object observation'})\n                row = {}\n            loss, lp = choose(row, ('ce', 'loss', 'cross_entropy', 'predictive_ce', 'predictive_cross_entropy'), row_path)\n            valid = type(loss) in (int, float) and math.isfinite(loss)\n            if not valid:\n                issues.append({'path': lp or row_path, 'reason': 'Missing finite scalar CE'})\n            inp = field(row, 'input', row_path)\n            rows.append({'path': row_path, 'observation': field(row, 'observation', row_path),\n                         'input': inp, 'position': field(inp, 'position', row_path + ['input']),\n                         'label': field(row, 'label', row_path),\n                         'actual_cue': field(row, 'actual_cue', row_path),\n                         'ce': loss if valid else None, 'ce_path': lp})\n        left, right = rows\n        def equal(key):\n            a, b = left[key], right[key]\n            return None if a is MISSING or b is MISSING else a == b\n        delta = None\n        if left['ce'] is not None and right['ce'] is not None:\n            delta = left['ce'] - right['ce']\n            if not math.isfinite(delta):\n                delta = None\n                issues.append({'path': base, 'observation_index': index, 'reason': 'Nonfinite CE difference'})\n        switched_ce.append(left['ce'])\n        repeat_ce.append(right['ce'])\n        differences.append(delta)\n        observations.append({'destination_observation_index': index,\n                             'switched_path': left['path'], 'repeat_path': right['path'],\n                             'saved_observation_order': {'switched': nullable(left['observation']), 'repeat': nullable(right['observation'])},\n                             'input_position': {'switched': nullable(left['position']), 'repeat': nullable(right['position'])},\n                             'ce_paths': {'switched': left['ce_path'], 'repeat': right['ce_path']},\n                             'destination_input_equal': equal('input'),\n                             'destination_label_equal': equal('label'),\n                             'destination_actual_cue_equal': equal('actual_cue')})\n    identifiers = {k: nullable(field(pair, k, base)) for k in ('direction', 'sequence_index', 'control')}\n    for key in ('pair_id', 'pair_index', 'id'):\n        if key in pair:\n            identifiers[key] = pair[key]\n    checks = compact_saved_checks(pair, base)\n    if not any(any(isinstance(k, str) and 'hash' in k.lower() for k in item['path'][len(base):]) for item in checks):\n        issues.append({'path': base, 'reason': 'No saved pair parameter-hash evidence'})\n    return {'pair_path': base, 'pair_identifier': base[-1] if base else None,\n            'group': identifiers, 'available_pair_fields': list(pair),\n            'destination_observations': observations,\n            'switched_destination_ce': switched_ce, 'repeat_destination_ce': repeat_ce,\n            'signed_switched_minus_repeat': differences,\n            'saved_matching_and_hash_evidence': checks,\n            'coverage': 'complete_requested_fields' if not issues else 'partial',\n            'missing_or_unresolved': issues}\n\nMISSING = object()\n\ndef leaves(value, path):\n    if isinstance(value, dict):\n        for key, child in value.items():\n            yield from leaves(child, path + [key])\n    elif isinstance(value, list):\n        for index, child in enumerate(value):\n            yield from leaves(child, path + [index])\n    else:\n        yield {'path': path, 'value': value}\n\ndef get(root, path):\n    try:\n        for key in path:\n            root = root[key]\n        return root\n    except (KeyError, IndexError, TypeError):\n        return MISSING\n\ndef subtract(a, b):\n    if isinstance(a, bool) or isinstance(b, bool):\n        raise ValueError('Boolean values are not losses')\n    if isinstance(a, (float, int)) and isinstance(b, (float, int)):\n        if not math.isfinite(a) or not math.isfinite(b):\n            raise ValueError('Nonfinite loss')\n        return a - b\n    if isinstance(a, list) and isinstance(b, list) and len(a) == len(b) and a:\n        return [subtract(x, y) for x, y in zip(a, b)]\n    raise ValueError('Expected finite numbers or matching nonempty numeric arrays')\n\ndef run_compact_switch_summary(request, output_dir):\n    out = Path(output_dir)\n    out.mkdir(parents=True, exist_ok=True)\n    artifact = request.get('artifact', 'switch_summary.json')\n    if artifact != 'switch_summary.json':\n        raise ValueError('Compact mode only reads switch_summary.json')\n    src = Path(request.get('parent_checkpoint') or '/checkpoint') / artifact\n    digest = None\n    size = None\n    data = {}\n    missing = []\n    input_read = False\n    def reject_constant(value):\n        raise ValueError('Nonstandard JSON constant: ' + value)\n    try:\n        raw = src.read_bytes()\n        size = len(raw)\n        digest = hashlib.sha256(raw).hexdigest()\n        data = json.loads(raw, parse_constant=reject_constant)\n        if not isinstance(data, dict):\n            raise ValueError('Expected summary object')\n        input_read = True\n    except (OSError, ValueError, UnicodeError) as exc:\n        data = {}\n        missing.append({'path': [], 'reason': type(exc).__name__ + ': ' + str(exc)})\n    measurements = data.get('measurements')\n    if not isinstance(measurements, list):\n        measurements = []\n        missing.append({'path': ['measurements'], 'reason': 'Missing measurement list'})\n    if not measurements:\n        missing.append({'path': ['measurements'], 'reason': 'No available measurements'})\n    groups = []\n    pair_count = 0\n    complete_pairs = 0\n    for index, measurement in enumerate(measurements):\n        mp = ['measurements', index]\n        if not isinstance(measurement, dict):\n            missing.append({'path': mp, 'reason': 'Non-object measurement'})\n            continue\n        for key in ('arm', 'boundary_fields', 'measurement_path'):\n            if key not in measurement:\n                missing.append({'path': mp + [key], 'reason': 'Absent saved grouping value'})\n        group = {'arm': measurement.get('arm'),\n                 'boundary': measurement.get('boundary_fields'),\n                 'summary_measurement_path': mp,\n                 'original_measurement_path': measurement.get('measurement_path'),\n                 'settings_path': measurement.get('settings_path'),\n                 'directions': [],\n                 'saved_boundary_checks': compact_saved_checks(measurement.get('boundary_fields', {}), mp + ['boundary_fields'])}\n        evidence = measurement.get('pair_evidence')\n        if not isinstance(evidence, list):\n            evidence = []\n            missing.append({'path': mp + ['pair_evidence'], 'reason': 'Missing pair evidence list'})\n        if not evidence:\n            missing.append({'path': mp + ['pair_evidence'], 'reason': 'No saved pairs'})\n        for pi, item in enumerate(evidence):\n            ep = mp + ['pair_evidence', pi]\n            if not isinstance(item, dict):\n                missing.append({'path': ep, 'reason': 'Malformed pair evidence'})\n                continue\n            report = compact_pair(item)\n            report['summary_evidence_path'] = ep\n            pair_count += 1\n            if report['coverage'] == 'complete_requested_fields':\n                complete_pairs += 1\n            identity = report['group']\n            direction = next((v for v in group['directions'] if v['direction'] == identity['direction']), None)\n            if direction is None:\n                direction = {'direction': identity['direction'], 'sequences': []}\n                group['directions'].append(direction)\n            sequence = next((v for v in direction['sequences'] if v['sequence_index'] == identity['sequence_index']), None)\n            if sequence is None:\n                sequence = {'sequence_index': identity['sequence_index'], 'controls': []}\n                direction['sequences'].append(sequence)\n            sequence['controls'].append({'control': identity['control'], 'pair': report})\n        groups.append(group)\n    source_coverage = data.get('coverage')\n    source_complete = isinstance(source_coverage, dict) and source_coverage.get('structural_coverage') == 'complete'\n    if not source_complete:\n        missing.append({'path': ['coverage'], 'reason': 'Source structural completeness not established'})\n    coverage = {'input_read': input_read,\n                'status': 'complete_requested_fields' if not missing and pair_count > 0 and complete_pairs == pair_count else 'partial',\n                'measurement_count': len(groups), 'pair_count': pair_count,\n                'complete_pair_count': complete_pairs, 'missing_or_unresolved': missing,\n                'source_reported_coverage': source_coverage,\n                'new_behavioral_measurements': 0,\n                'qualification': 'Field extraction and arithmetic only; settings are not execution evidence. Unknown schema fields remain unresolved.'}\n    settings = {'mode': 'compact_switch_summary', 'artifact': artifact,\n                'expected_destination_observations_from_cached_protocol': 8,\n                'preserve_repeated_positions': True,\n                'pairing': 'Only switched/repeat destination rows within the same saved pair and indexed observation; equality reported separately.',\n                'unsupported_schema_policy': 'Report absent or ambiguous fields; do not infer values.'}\n    report = {'program': PROGRAM, 'source_artifact': artifact, 'source_sha256': digest,\n              'source_upstream_input_sha256': data.get('input_sha256'),\n              'coverage': coverage, 'groups': groups,\n              'interpretation': 'Contrasts are conditional on saved branch labels. Equality checks and saved hashes do not independently verify execution. No switching-cost or full-target claim.'}\n    metadata = {'program': PROGRAM, 'kind': 'standalone_saved_json_extraction',\n                'diagnostic_settings': settings,\n                'source_artifact': {'filename': artifact, 'path': str(src), 'sha256': digest, 'bytes': size},\n                'dependencies': {'python': platform.python_version(), 'libraries': 'standard library only'},\n                'architecture': 'not applicable; no model instantiated',\n                'training': 'none', 'inference': 'none', 'objective': 'compact saved-evidence extraction',\n                'initialization_and_seeds': 'not applicable; deterministic, no RNG used',\n                'input_representation': 'Saved JSON leaf paths and values',\n                'data_identity': digest, 'continuation_state': 'none',\n                'unavailable_fields': ['Original neural configuration and execution are not independently inspected.'],\n                'storage_omissions': ['Large raw leaf records and source artifact are not duplicated; retained in the parent artifact and referenced by original paths and source SHA256.', 'No model, optimizer or RNG artifacts exist for this diagnostic.'],\n                'prediction_artifacts': []}\n    filenames = ['compact_switch_summary.json', 'RESEARCH_METADATA.json']\n    for name, document in zip(filenames, (report, metadata)):\n        with (out / name).open('w', encoding='utf-8') as handle:\n            json.dump(document, handle, ensure_ascii=False, allow_nan=False, separators=(',', ':'))\n    return {'program': PROGRAM, 'status': 'completed' if coverage['status'] == 'complete_requested_fields' else 'partial',\n            'artifacts': filenames, 'prediction_artifacts': [], 'coverage': coverage,\n            'claims': ['Saved-evidence extraction only; no training or inference.']}\n\ndef run(request, output_dir):\n    if (request.get('diagnostic_mode') == 'compact_switch_summary'\n            or request.get('mode') == 'compact_switch_summary'):\n        return run_compact_switch_summary(request, output_dir)\n    out = Path(output_dir)\n    out.mkdir(parents=True, exist_ok=True)\n    artifact = request.get('artifact', 'training_history.json')\n    if artifact != 'training_history.json':\n        raise ValueError('This diagnostic only reads training_history.json')\n    parent = Path(request.get('parent_checkpoint') or '/checkpoint')\n    src = parent / artifact\n    missing = []\n    records = []\n    summaries = []\n    data = None\n    digest = None\n    size = None\n    input_error = None\n    try:\n        raw = src.read_bytes()\n        size = len(raw)\n        digest = hashlib.sha256(raw).hexdigest()\n        def reject_constant(text):\n            raise ValueError('Nonstandard JSON constant: ' + text)\n        data = json.loads(raw, parse_constant=reject_constant)\n    except (OSError, ValueError, UnicodeError) as exc:\n        input_error = type(exc).__name__ + ': ' + str(exc)\n        missing.append({'path': [], 'reason': input_error})\n\n    for arm in ('A_then_B', 'B_then_A'):\n        base = ['arms', arm, 'measurements']\n        measurements = get(data, base)\n        if not isinstance(measurements, list):\n            missing.append({'path': base, 'reason': 'Missing or non-list measurements'})\n            continue\n        if not measurements:\n            missing.append({'path': base, 'reason': 'Empty measurements'})\n        for index, measurement in enumerate(measurements):\n            mp = base + [index]\n            sp = mp + ['switch_expression']\n            switch = get(data, sp)\n            boundary = {}\n            if isinstance(measurement, dict):\n                boundary = {k: v for k, v in measurement.items()\n                            if k not in ('switch_expression', 'contexts')}\n            entry = {'arm': arm, 'measurement_index': index,\n                     'measurement_path': mp, 'boundary_fields': boundary,\n                     'switch_expression_path': sp}\n            summary = {'arm': arm, 'measurement_index': index,\n                       'measurement_path': mp, 'boundary_fields': boundary,\n                       'contrasts': [], 'interpretation_status': 'unresolved',\n                       'reason': 'Unknown field schema; no matching or positional semantics inferred from numeric values or field-name similarity.'}\n            if not isinstance(switch, dict):\n                missing.append({'path': sp, 'reason': 'Missing or non-object switch_expression'})\n                entry['switch_expression'] = None if switch is MISSING else switch\n                summary['raw_pair_count'] = 0\n            else:\n                # Preserve the entire subtree, including settings, all pairs,\n                # existing contrasts, metadata, and unexpected future fields.\n                entry['switch_expression'] = switch\n                entry['leaf_values'] = list(leaves(switch, sp))\n                for field in ('settings', 'raw_pairs'):\n                    if field not in switch:\n                        missing.append({'path': sp + [field], 'reason': 'Missing field'})\n                pairs = switch.get('raw_pairs')\n                if isinstance(pairs, list):\n                    pair_items = list(enumerate(pairs))\n                elif isinstance(pairs, dict):\n                    pair_items = list(pairs.items())\n                else:\n                    pair_items = []\n                    if 'raw_pairs' in switch:\n                        missing.append({'path': sp + ['raw_pairs'], 'reason': 'Expected list or object'})\n                entry['raw_pair_paths'] = [sp + ['raw_pairs', key] for key, _ in pair_items]\n                summary['raw_pair_count'] = len(pair_items)\n                summary['settings_path'] = sp + ['settings']\n                summary['settings'] = switch.get('settings')\n                summary['pair_evidence'] = [\n                    {'path': sp + ['raw_pairs', key],\n                     'leaves': list(leaves(pair, sp + ['raw_pairs', key])),\n                     'matching_status': 'unresolved'}\n                    for key, pair in pair_items]\n            records.append(entry)\n            summaries.append(summary)\n\n    # Optional explicit schema supplied only after examining the saved evidence.\n    # Paths are absolute JSON paths into the input artifact. Require a saved\n    # protocol statement so that caller assertions alone cannot authorize pairing.\n    contrast_results = []\n    for spec in request.get('contrast_specs', []):\n        result = {'specification': spec, 'status': 'unresolved'}\n        try:\n            for key in ('left_path', 'right_path', 'protocol_path', 'protocol_value', 'semantics'):\n                if key not in spec:\n                    raise ValueError('Missing contrast specification field: ' + key)\n            if not isinstance(spec['semantics'], str) or not spec['semantics'].strip():\n                raise ValueError('Explicit matching and position semantics required')\n            protocol = get(data, spec['protocol_path'])\n            if protocol is MISSING or protocol != spec['protocol_value']:\n                raise ValueError('Saved protocol does not match specified evidence')\n            left = get(data, spec['left_path'])\n            right = get(data, spec['right_path'])\n            if left is MISSING or right is MISSING:\n                raise ValueError('Missing operand path')\n            result.update(status='computed_conditional_on_explicit_schema',\n                          left=left, right=right,\n                          signed_left_minus_right=subtract(left, right),\n                          protocol_evidence=protocol,\n                          qualification='Arithmetic verified by extraction only; semantic interpretation is supplied in the explicit schema and is not independently validated.')\n        except (ValueError, TypeError, KeyError) as exc:\n            result['reason'] = str(exc)\n        contrast_results.append(result)\n\n    coverage = {'input_read': data is not None,\n                'structural_coverage': 'complete' if not missing else 'partial',\n                'scope': 'Both requested arms, every available measurement, complete switch_expression subtrees',\n                'measurement_count': len(records),\n                'raw_pair_count': sum(s['raw_pair_count'] for s in summaries),\n                'missing_fields': missing,\n                'behavioral_interpretation_coverage': 'partial; matching, directions, positions and reset semantics require explicit saved protocol interpretation',\n                'new_behavioral_measurements': 0}\n    pairs_doc = {'program': PROGRAM, 'input_sha256': digest,\n                 'coverage': coverage, 'measurements': records}\n    summary_doc = {'program': PROGRAM, 'input_sha256': digest,\n                   'coverage': coverage, 'measurements': summaries,\n                   'explicit_schema_contrasts': contrast_results,\n                   'interpretation': 'No switching-cost, reset-equality or full-target conclusion is asserted. Preserve negative and unresolved results.'}\n    filenames = ['switch_pairs.json', 'switch_summary.json', 'RESEARCH_METADATA.json']\n    metadata = {'program': PROGRAM, 'kind': 'standalone_saved_json_extraction',\n                'input': {'artifact': artifact, 'path': str(src), 'sha256': digest,\n                          'bytes': size, 'error': input_error},\n                'effective_settings': {'arms': ['A_then_B', 'B_then_A'],\n                                       'all_measurements': True,\n                                       'preserve_complete_switch_subtrees': True,\n                                       'contrast_specs': request.get('contrast_specs', [])},\n                'dependencies': {'python': platform.python_version(),\n                                 'libraries': 'standard library only'},\n                'architecture': 'not applicable; no model instantiated',\n                'training': 'none', 'objective': 'saved-evidence extraction',\n                'initialization_and_seeds': 'not applicable; deterministic, no RNG used',\n                'input_representation': 'saved JSON, paths represented as key/index lists',\n                'data_identity': digest,\n                'continuation_state': 'none; no training or mutable model state',\n                'unavailable_fields': ['Original architecture, hyperparameters, seeds, dependency versions and checkpoint state are not independently inspected by this diagnostic.',\n                                       'Unspecified pair matching and positional/reset semantics remain unresolved.'],\n                'storage_omissions': [], 'prediction_artifacts': [],\n                'pilot_invocation': {'action': 'pilot', 'program': PROGRAM,\n                                     'parent': 'open-5b85417452616b169ea7be0ecb38b737',\n                                     'cpu_seconds': 20, 'wall_seconds': 40,\n                                     'request_json': json.dumps({'artifact': artifact})}}\n    for name, doc in zip(filenames, (pairs_doc, summary_doc, metadata)):\n        with (out / name).open('w', encoding='utf-8') as handle:\n            json.dump(doc, handle, ensure_ascii=False, allow_nan=False, separators=(',', ':'))\n    return {'program': PROGRAM, 'status': 'completed' if not missing else 'partial',\n            'artifacts': filenames, 'prediction_artifacts': [],\n            'coverage': coverage, 'claims': ['Extraction only; no new neural or behavioral execution.']}\n\ndef predict(request, checkpoint_dir):\n    raise RuntimeError('Standalone diagnostic; no prediction checkpoint or model exists.')\n"
+    },
+    "base_source_sha256": "b35eeb5a6c4c044cc3e949b76e3386445e37abfa43932291af65972798564cdd",
+    "patch_task": "Add one independently dispatched artifact-only diagnostic, diagnostic_mode='source_state_contrasts', accepting artifact='source_state_diagnostic.json' from parent_checkpoint. Leave existing modes intact. Traverse every saved pair/destination/control and preserve source identifiers, exact JSON field paths, positional CE, complete assigned-state evidence and input/parameter/state matching receipts when present. Build compact signed positional-loss comparisons only where saved arm identifiers and matching evidence establish their meaning; do not infer switched/repeat or exchanged-state semantics from ordering. Preserve all signs, nulls and heterogeneous results. Report missing or unsupported fields and coverage explicitly. If necessary evidence is absent, emit the available records with an inconclusive comparison instead of guessing. This is a measurement adapter, not a new inference or training assay. Save source_state_contrasts.json and RESEARCH_METADATA.json with source artifact digest, effective request, dependency versions, extraction rules and omissions; declare no prediction artifacts. Do not copy large state arrays into the compact report: retain exact source paths and saved receipts, clearly distinguishing saved hashes from independently verified equality. Keep output within 64MiB. No model loading, training, inference, network or subprocess use. Preserve existing predict behavior. The subsequent pilot will use completed parent open-aea1ccfaa3edf5216304b450f0618643; this development request does not execute that pilot.",
+    "requested_new_id": "saved_source_state_contrasts_v512",
+    "overall_question": "Resolve the demonstrated schema incompatibility with one runnable measurement change, reusing saved execution and avoiding another unchanged review.",
+    "implementation_request": {
+      "source_program": "saved_switch_compact_extractor_v480",
+      "patch_task": "Add one independently dispatched artifact-only diagnostic, diagnostic_mode='source_state_contrasts', accepting artifact='source_state_diagnostic.json' from parent_checkpoint. Leave existing modes intact. Traverse every saved pair/destination/control and preserve source identifiers, exact JSON field paths, positional CE, complete assigned-state evidence and input/parameter/state matching receipts when present. Build compact signed positional-loss comparisons only where saved arm identifiers and matching evidence establish their meaning; do not infer switched/repeat or exchanged-state semantics from ordering. Preserve all signs, nulls and heterogeneous results. Report missing or unsupported fields and coverage explicitly. If necessary evidence is absent, emit the available records with an inconclusive comparison instead of guessing. This is a measurement adapter, not a new inference or training assay. Save source_state_contrasts.json and RESEARCH_METADATA.json with source artifact digest, effective request, dependency versions, extraction rules and omissions; declare no prediction artifacts. Do not copy large state arrays into the compact report: retain exact source paths and saved receipts, clearly distinguishing saved hashes from independently verified equality. Keep output within 64MiB. No model loading, training, inference, network or subprocess use. Preserve existing predict behavior. The subsequent pilot will use completed parent open-aea1ccfaa3edf5216304b450f0618643; this development request does not execute that pilot.",
+      "evaluation_question": "Do saved matched source-state interventions produce consequential destination positional-CE differences, and which comparisons remain unsupported?"
+    },
+    "deferred_request_fields": [
+      "evaluation_question"
+    ],
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 510,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "The page resolves the three destination-A control names and sizes: carried (25,135 characters), reset (22,590), and no_carried_state (22,716), each containing two entries. Coverage remains partial and structural only. No positional cross-entropy, signed switching contrasts, assigned states or input-matching receipts are visible. Exchange agreement and reset equality remain inconclusive; neither assay repair nor consequential history dependence is supported by this page.",
+                "next_test": "Reuse completed job open-aea1ccfaa3edf5216304b450f0618643 and artifact source_state_diagnostic.json. Retrieve ['pairs',0,'destinations','A','controls','carried'], ['pairs',0,'destinations','A','controls','reset'], and ['pairs',0,'destinations','A','controls','no_carried_state']. If oversized, obtain their exact child keys and retrieve those numerical records. Check complete assigned-state and destination-input matching before comparing exchanged versus opposite-intact positional CE and paired reset CE. Preserve signed switched-minus-repeat trajectories. Matching controls with appreciable intact contrasts support further switching measurement; negligible contrasts weaken consequential history dependence; discrepancies under identical computational conditions motivate a narrow repair. No new neural execution is needed.",
+                "uncertainties": "All numerical effects and matching checks remain unavailable. Destination B is unresolved. Successful exchange would establish neither a positive transient switching cost nor differentiated underlying representations. Selective learning, retention, C/NoContext/Mixed transfer, reproducibility and the full owner target remain unassessed by this evidence."
+              },
+              "evidence_id": "f6d766bf6e5a3bcb13ef851c45a065aceed8d53ac6668b22a29d3ed7428871a9",
+              "evidence_sha256": "4a8cffea9efe23b03882570de20e828d8f36618bbf7ab48e8a9a2c6a926eada3",
+              "evidence_complete": false,
+              "review_reused": false
+            },
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "The page resolves destination B's control structure only: carried (25,109 characters), reset (22,250), and no_carried_state (22,214), each containing two entries. Coverage is partial; no numerical losses, assigned states or input-matching receipts are visible. Exchange equality, reset equality and signed switching predictions remain inconclusive. No intervention defect or consequential state mediation is established.",
+                "next_test": "Reuse completed job open-aea1ccfaa3edf5216304b450f0618643. Retrieve source_state_diagnostic.json at ['pairs',0,'destinations','B','controls','carried'], then the corresponding 'reset' and 'no_carried_state' paths. If oversized, expose exact child paths and retrieve their records using offset/limit. Verify complete assigned states and matched destination inputs; compare exchanged versus opposite-intact positional CE, paired reset CE, and signed switched-minus-repeat trajectories. Matching controls with meaningful intact contrasts support local state mediation; discrepancies motivate a narrow repair. Positive early excess that attenuates supports a local transient cost; retain null, negative or persistent effects as observed. No new neural execution is needed.",
+                "uncertainties": "All destination-B numerical effects remain unavailable, and this page cannot establish a directional difference from destination A. Frozen-parameter verification is also absent here. Reproducibility, selective learning, retention, C/NoContext/Mixed transfer and underlying representation explanations remain unassessed."
+              },
+              "evidence_id": "5323759c7291a723eb1579c67e41e5cd2508658c3223c73305b199353ee9b85b",
+              "evidence_sha256": "4a8cffea9efe23b03882570de20e828d8f36618bbf7ab48e8a9a2c6a926eada3",
+              "evidence_complete": false,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 511,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "The complete source bundle resolves dispatch: diagnostic_mode='compact_switch_summary' (or mode with that value) calls the compact extractor. It accepts only artifact='switch_summary.json', loaded directly from parent_checkpoint, and expects measurements containing pair_evidence leaf records. Outputs are compact_switch_summary.json and RESEARCH_METADATA.json, with no prediction artifacts. This is incompatible with the specified parent: its complete catalog contains no switch_summary.json, and source_state_diagnostic.json uses a different pairs/destinations/controls schema. Passing that artifact explicitly raises ValueError. Omitting compact dispatch instead selects the legacy extractor, which accepts only training_history.json. Thus no valid existing artifact-only pilot recovers this parent's state-intervention evidence. The interface prediction is partially supported; behavioral predictions remain inconclusive.",
+                "next_test": "Develop one narrow adapter under a new program id, with source_program='saved_switch_compact_extractor_v480': accept source_state_diagnostic.json and preserve each saved pair's destination/control records, positional CE, assigned states and matching/hash receipts in a compact report. Report unsupported fields explicitly; do not infer switched/repeat semantics or execute inference. Then run a bounded artifact-only pilot against parent open-aea1ccfaa3edf5216304b450f0618643. Verified matching plus exchanged-state loss agreement would support local state mediation; disagreement under identical complete states, parameters and inputs would motivate assay repair. Preserve null, negative and heterogeneous signed contrasts. Another dispatch audit would not change this decision.",
+                "uncertainties": "The source audit establishes an input-schema incompatibility, not a behavioral defect. Exact state-diagnostic numerical fields and complete records remain unavailable in this packet, so adapter compatibility and numerical recovery require testing. Saved hashes alone do not independently verify frozen execution. Transient switching cost, selective learning, retention, C/NoContext/Mixed transfer, reproducibility and underlying representation explanations remain unassessed."
+              },
+              "evidence_id": "379181eb961141b92f4f5619069d3552005003028eed2c333ca8e737e26a5d39",
+              "evidence_sha256": "4a8cffea9efe23b03882570de20e828d8f36618bbf7ab48e8a9a2c6a926eada3",
+              "evidence_complete": false,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 224,
+      "total_rounds": 226,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "A_B_training": [
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0
+          ],
+          "position": 1,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2
+          ],
+          "position": 2,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0
+          ],
+          "position": 3,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3
+          ],
+          "position": 4,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3,
+            1
+          ],
+          "position": 5,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3,
+            1,
+            2
+          ],
+          "position": 6,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0
+          ],
+          "position": 1,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2
+          ],
+          "position": 2,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0
+          ],
+          "position": 3,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3
+          ],
+          "position": 4,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3,
+            1
+          ],
+          "position": 5,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            0,
+            2,
+            0,
+            3,
+            1,
+            2
+          ],
+          "position": 6,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0
+          ],
+          "position": 0,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0
+          ],
+          "position": 1,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2
+          ],
+          "position": 2,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0
+          ],
+          "position": 3,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2
+          ],
+          "position": 4,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            3
+          ],
+          "position": 5,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            3,
+            3
+          ],
+          "position": 6,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0
+          ],
+          "position": 0,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0
+          ],
+          "position": 1,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2
+          ],
+          "position": 2,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0
+          ],
+          "position": 3,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2
+          ],
+          "position": 4,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            3
+          ],
+          "position": 5,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            3,
+            3
+          ],
+          "position": 6,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2
+          ],
+          "position": 1,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3
+          ],
+          "position": 2,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2
+          ],
+          "position": 3,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0
+          ],
+          "position": 4,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0,
+            0
+          ],
+          "position": 5,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0,
+            0,
+            1
+          ],
+          "position": 6,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2
+          ],
+          "position": 1,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3
+          ],
+          "position": 2,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2
+          ],
+          "position": 3,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0
+          ],
+          "position": 4,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0,
+            0
+          ],
+          "position": 5,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            2,
+            3,
+            2,
+            0,
+            0,
+            1
+          ],
+          "position": 6,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0
+          ],
+          "position": 0,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1
+          ],
+          "position": 1,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3
+          ],
+          "position": 2,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0
+          ],
+          "position": 3,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1
+          ],
+          "position": 4,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1,
+            2
+          ],
+          "position": 5,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1,
+            2,
+            3
+          ],
+          "position": 6,
+          "context": "A",
+          "cue": [
+            1,
+            0,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0
+          ],
+          "position": 0,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1
+          ],
+          "position": 1,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3
+          ],
+          "position": 2,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0
+          ],
+          "position": 3,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1
+          ],
+          "position": 4,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1,
+            2
+          ],
+          "position": 5,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            0,
+            1,
+            3,
+            0,
+            1,
+            2,
+            3
+          ],
+          "position": 6,
+          "context": "B",
+          "cue": [
+            0,
+            1,
+            0
+          ]
+        },
+        "label": 3
+      }
+    ],
+    "failed_patch": {
+      "id": "saved_source_state_contrasts_v512",
+      "hypothesis": "A separate conservative adapter can recover saved source-state records and conditional signed positional CE differences without repeating neural execution.",
+      "alternative": "Unrecognized arm, position or matching fields may leave comparisons inconclusive; saved hashes cannot independently verify execution or state equality.",
+      "base_source_sha256": "b35eeb5a6c4c044cc3e949b76e3386445e37abfa43932291af65972798564cdd",
+      "edits": [
+        {
+          "old": "PROGRAM = 'saved_switch_compact_extractor_v480'",
+          "new": "PROGRAM = 'saved_source_state_contrasts_v512'"
+        },
+        {
+          "old": "MISSING = object()",
+          "new": "def ssc_reference(value, path, reason):\n    encoded = json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode('utf-8')\n    return {'source_path': path, 'omitted': reason,\n            'json_type': type(value).__name__,\n            'length': len(value) if isinstance(value, (list, dict, str)) else None,\n            'saved_json_value_sha256': hashlib.sha256(encoded).hexdigest(),\n            'qualification': 'Digest of saved JSON value only; no computational state equality verified.'}\n\n\ndef ssc_compact(value, path, omissions, budget, state=False):\n    # Keep all small metadata and receipts. State arrays remain in the parent.\n    budget['nodes'] += 1\n    if isinstance(value, str):\n        budget['characters'] += len(value)\n    exhausted = budget['nodes'] > 90000 or budget['characters'] > 3000000\n    numeric_array = isinstance(value, list) and bool(value) and all(\n        type(v) in (int, float, list) for v in value)\n    if exhausted or (state and numeric_array) or (isinstance(value, str) and len(value) > 4096):\n        reason = 'compact output budget' if exhausted else 'state array retained in source' if state and numeric_array else 'long string retained in source'\n        ref = ssc_reference(value, path, reason)\n        omissions.append({'source_path': path, 'reason': reason})\n        return ref\n    if isinstance(value, dict):\n        result = {}\n        for key, child in value.items():\n            if budget['nodes'] > 90000 or budget['characters'] > 3000000:\n                result['__adapter_remaining_source_fields__'] = {'source_path': path, 'reason': 'compact output budget; remaining fields retained in source'}\n                omissions.append({'source_path': path, 'reason': 'remaining object fields omitted for compact output budget'})\n                break\n            result[key] = ssc_compact(child, path + [key], omissions, budget,\n                                      state or 'state' in key.lower())\n        return result\n    if isinstance(value, list):\n        result = []\n        for index, child in enumerate(value):\n            if budget['nodes'] > 90000 or budget['characters'] > 3000000:\n                result.append({'source_path': path, 'from_index': index, 'reason': 'remaining array entries retained in source; compact output budget'})\n                omissions.append({'source_path': path, 'from_index': index, 'reason': 'compact output budget'})\n                break\n            result.append(ssc_compact(child, path + [index], omissions, budget, state))\n        return result\n    return value\n\n\nSSC_CE_FIELDS = ('ce', 'loss', 'cross_entropy', 'predictive_ce',\n                 'predictive_cross_entropy', 'positional_ce', 'position_ce',\n                 'ce_by_position', 'loss_by_position', 'positional_loss',\n                 'positional_losses', 'losses', 'destination_ce')\nSSC_INPUT_HASHES = ('input_hash', 'inputs_hash', 'input_sha256', 'inputs_sha256',\n                    'destination_input_hash', 'destination_inputs_hash')\nSSC_PARAMETER_HASHES = ('parameter_hash', 'parameters_hash', 'parameter_sha256',\n                        'parameters_sha256', 'param_hash', 'model_hash')\n\n\ndef ssc_loss_records(value, path):\n    records = []\n    def collect(child, cp, relative, position, position_path):\n        if isinstance(child, dict):\n            for key, item in child.items():\n                collect(item, cp + [key], relative + [key], position, position_path)\n        elif isinstance(child, list):\n            for index, item in enumerate(child):\n                collect(item, cp + [index], relative + [index], position, position_path)\n        else:\n            valid = type(child) in (int, float) and math.isfinite(child)\n            records.append({'source_path': cp, 'field_relative_path': relative,\n                            'saved_value': child, 'finite_scalar_ce': child if valid else None,\n                            'value_status': 'finite' if valid else 'null' if child is None else 'unsupported',\n                            'saved_position': position, 'saved_position_path': position_path,\n                            'array_indices_are_positions': False})\n    def walk(node, np):\n        if isinstance(node, dict):\n            position_keys = [k for k in ('position', 'destination_position', 'observation', 'observation_index') if k in node]\n            position = {k: node[k] for k in position_keys}\n            pp = {k: np + [k] for k in position_keys}\n            for key, child in node.items():\n                if key.lower() in SSC_CE_FIELDS:\n                    collect(child, np + [key], [key], position, pp)\n                else:\n                    walk(child, np + [key])\n        elif isinstance(node, list):\n            for index, child in enumerate(node):\n                walk(child, np + [index])\n    walk(value, path)\n    return records\n\n\ndef ssc_hashes(value, path, accepted):\n    found = []\n    def walk(node, np):\n        if isinstance(node, dict):\n            for key, child in node.items():\n                if key.lower() in accepted and isinstance(child, str) and child:\n                    found.append({'source_path': np + [key], 'saved_hash': child})\n                if isinstance(child, (dict, list)):\n                    walk(child, np + [key])\n        elif isinstance(node, list):\n            for index, child in enumerate(node):\n                walk(child, np + [index])\n    walk(value, path)\n    return found\n\n\ndef ssc_compare_control(control, path):\n    # Only direct saved branches are candidates. Never assign intervention roles\n    # from list order, numerical values, or resemblance to switched/repeat names.\n    branches = []\n    issues = []\n    if isinstance(control, dict):\n        candidates = list(control.items())\n    elif isinstance(control, list):\n        candidates = list(enumerate(control))\n    else:\n        return [], [{'source_path': path, 'reason': 'Control is not an object or list'}]\n    for key, branch in candidates:\n        if not isinstance(branch, dict):\n            continue\n        bp = path + [key]\n        identities = {k: branch[k] for k in ('arm', 'arm_id', 'source', 'source_context', 'source_arm', 'condition', 'variant', 'intervention') if k in branch and type(branch[k]) in (str, int)}\n        if isinstance(key, str):\n            identities['saved_branch_key'] = key\n        losses = ssc_loss_records(branch, bp)\n        if not losses:\n            continue\n        branches.append({'path': bp, 'identifiers': identities,\n                         'losses': losses,\n                         'input_hashes': ssc_hashes(branch, bp, SSC_INPUT_HASHES),\n                         'parameter_hashes': ssc_hashes(branch, bp, SSC_PARAMETER_HASHES)})\n    comparisons = []\n    for i, left in enumerate(branches):\n        for right in branches[i + 1:]:\n            result = {'left_path': left['path'], 'right_path': right['path'],\n                      'left_saved_identifiers': left['identifiers'],\n                      'right_saved_identifiers': right['identifiers'],\n                      'orientation': 'left saved branch minus right saved branch; no switched/repeat or exchange role inferred',\n                      'status': 'inconclusive', 'positional_differences': [],\n                      'missing_or_unsupported': []}\n            for name in ('input_hashes', 'parameter_hashes'):\n                a, b = left[name], right[name]\n                # Require one unambiguous branch-local receipt on each side.\n                same = len(a) == len(b) == 1 and a[0]['saved_hash'] == b[0]['saved_hash']\n                result[name] = {'left': a, 'right': b, 'saved_hashes_equal': same,\n                                'independently_verified_equality': False}\n                if not same:\n                    result['missing_or_unsupported'].append('Absent, ambiguous or unequal branch-local ' + name)\n            if not left['identifiers'] or not right['identifiers'] or left['identifiers'] == right['identifiers']:\n                result['\u2026\n"
+        }
+      ],
+      "audit": "The exact saved numerical schema is unavailable. The proposed adapter therefore treats branch labels and hashes as saved evidence, preserves unresolved comparisons, and makes no behavioral or execution claim. No pilot was executed.",
+      "deferred_work": [
+        "Complete the bounded adapter implementation and validate syntax before applying; this patch is incomplete and must not be dispatched.",
+        "Run the subsequent artifact-only pilot against completed parent open-aea1ccfaa3edf5216304b450f0618643 after a complete runnable revision."
+      ]
+    },
+    "validation_failure": {
+      "passed": false,
+      "kind": "SyntaxError",
+      "error": "unterminated string literal (detected at line 308) (<unknown>, line 308)",
+      "line": 308,
+      "column": 24,
+      "text": "                result['\u2026",
+      "scope": "static validation only; generated code not executed",
+      "attempt": 0
+    },
+    "repair_instruction": "Repair this returned patch against the SAME exact original base. Fix the reported validation error and retain the requested scientific change. One repair opportunity; do not change scope or claim runtime validation."
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
