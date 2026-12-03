@@ -1,0 +1,49 @@
+{
+  "round": 557,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_selective_loss_v4",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review 1f5870aef63ef9ed3c4ceb4c97a489547c0e5042f640d536c5d43101358fc896 establishes native recurrent-state primitives but omits switching helpers.",
+          "Recent development attempts failed before dispatch; no new behavioral evidence exists."
+        ],
+        "changes": "Inspect only the six switching-related source definitions and necessary helpers.",
+        "rationale": "Resolve whether the existing assay can be piloted or needs a narrow state-propagation repair before paying for another development attempt.",
+        "predictions": [
+          {
+            "metric": "Switching assay implementation coverage",
+            "effect": "The bundle should establish whether destination CE uses carried native state and valid matched repeat/reset controls; actual behavioral effects remain unknown.",
+            "basis": "The model supports context_step and forward(context_is_state=True), but the relevant callers were omitted."
+          }
+        ],
+        "interpretation_criteria": "Reuse the assay if native state propagation, equal initial states, equal-length prehistories, matched destination inputs/cues/labels, independent trial resets and identical destination-reset controls are implemented. Otherwise identify the smallest repair. Incomplete coverage leaves readiness unresolved; source inspection establishes no switching effect."
+      },
+      "reason": "This unanswered source question determines reuse versus revision. Reviewing previous transport failures again would not change that decision.",
+      "outcomes": "A bounded implementation verdict and exact repair anchors, enabling a subsequent exploratory switching pilot if ready.",
+      "request_json": "{\"include_source\":true,\"source_symbols\":[\"frozen_switch_arm\",\"longitudinal_switch_measure\",\"switching_sequences\",\"cue_state_step\",\"parameter_hash\",\"encode\"],\"include_helpers\":true,\"source_offset\":0,\"source_limit\":14000,\"question\":\"Do these helpers propagate model.context_step and call forward(context_is_state=True), with matched destination inputs/cues/labels, equal initial states and prehistory lengths, independent trial resets, and identical zero-state destination-reset controls? Return explicit coverage and smallest repair anchors. Keep the bundle bounded; omit run and dump_json bodies.\",\"reanalysis_reason\":\"The previous review inspected Model and run but omitted these six definitions. Their implementation determines whether to pilot the existing assay or revise it; no repeated disposition review is requested.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "The six requested definitions are complete and establish that the existing switching assay uses native recurrent state. frozen_switch_arm calls model.context_step during prehistory and destination processing, then model(..., context_is_state=True). Each arm independently starts at zero and receives eight prehistory observations, cycling through seven rows. Switched and repeated arms share the identical destination sequence, so encoded inputs, actual cues and labels match. switching_sequences also validates matched A/B prefixes, positions and labels. The reset control zeros state at the destination boundary; no_carried_state zeros it before every destination observation. longitudinal_switch_measure asserts identical destination states, probabilities and CE between switched/repeated arms for both controls, preserves RNG/training flags, and checks unchanged parameter hashes. No state-propagation repair is indicated. This supports implementation readiness, not a measured switching effect.",
+        "next_test": "Reuse the existing assay for a cheap bounded frozen-weight pilot with an explicit seed and training schedule. Save per-position switched and repeated CE, signed switched-minus-repeat CE in both directions, raw states, amplification diagnostics and reset-control assertions. Positive early excess that subsequently decreases would support transient context-dependent expression on these training-derived sequences; absent, negative or persistent excess would respectively indicate no detected cost, facilitation or persistent interference under this protocol. Control mismatches or nonfinite outputs would require an implementation repair. Preserve the checkpoint and complete research metadata; correct previously identified inaccurate recurrence descriptions when reporting the run. Another source review is unnecessary before this exploratory test.",
+        "uncertainties": "Coverage includes all six requested lexical definitions, but excludes execution, outer dispatch and artifact-writing behavior. The eight-observation prehistory repeats position zero; adequacy of that state preparation remains empirical. Parameter-hash preservation does not independently establish optimizer-state or continuation parity. These are training-derived sequences, not held-out switching evidence. Selective-learning specificity, retention, C/NoContext transfer, Mixed trajectories, representation explanations, reproducibility and full-target attainment remain unassessed. Formal linearity has not been verified."
+      },
+      "review_reused": false,
+      "evidence_id": "6d54c54eaf24dbb10ecff9227859717335747c80e91068b599f742befd270a1b",
+      "evidence_sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000557-p00"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}

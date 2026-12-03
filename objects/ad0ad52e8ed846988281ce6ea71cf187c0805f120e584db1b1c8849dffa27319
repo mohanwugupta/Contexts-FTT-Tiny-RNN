@@ -1,0 +1,339 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "linear_shared_private_selective_loss_v4",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review 1f5870aef63ef9ed3c4ceb4c97a489547c0e5042f640d536c5d43101358fc896 establishes native recurrent-state primitives but omits switching helpers.",
+          "Recent development attempts failed before dispatch; no new behavioral evidence exists."
+        ],
+        "changes": "Inspect only the six switching-related source definitions and necessary helpers.",
+        "rationale": "Resolve whether the existing assay can be piloted or needs a narrow state-propagation repair before paying for another development attempt.",
+        "predictions": [
+          {
+            "metric": "Switching assay implementation coverage",
+            "effect": "The bundle should establish whether destination CE uses carried native state and valid matched repeat/reset controls; actual behavioral effects remain unknown.",
+            "basis": "The model supports context_step and forward(context_is_state=True), but the relevant callers were omitted."
+          }
+        ],
+        "interpretation_criteria": "Reuse the assay if native state propagation, equal initial states, equal-length prehistories, matched destination inputs/cues/labels, independent trial resets and identical destination-reset controls are implemented. Otherwise identify the smallest repair. Incomplete coverage leaves readiness unresolved; source inspection establishes no switching effect."
+      },
+      "reason": "This unanswered source question determines reuse versus revision. Reviewing previous transport failures again would not change that decision.",
+      "outcomes": "A bounded implementation verdict and exact repair anchors, enabling a subsequent exploratory switching pilot if ready.",
+      "request": {
+        "include_source": true,
+        "source_symbols": [
+          "frozen_switch_arm",
+          "longitudinal_switch_measure",
+          "switching_sequences",
+          "cue_state_step",
+          "parameter_hash",
+          "encode"
+        ],
+        "include_helpers": true,
+        "source_offset": 0,
+        "source_limit": 14000,
+        "question": "Do these helpers propagate model.context_step and call forward(context_is_state=True), with matched destination inputs/cues/labels, equal initial states and prehistory lengths, independent trial resets, and identical zero-state destination-reset controls? Return explicit coverage and smallest repair anchors. Keep the bundle bounded; omit run and dump_json bodies.",
+        "reanalysis_reason": "The previous review inspected Model and run but omitted these six definitions. Their implementation determines whether to pilot the existing assay or revise it; no repeated disposition review is requested."
+      }
+    },
+    "program": {
+      "id": "linear_shared_private_selective_loss_v4",
+      "hypothesis": "Routing top-level selective schedule fields into the selective-learning assay will execute the requested matched-initialization starting-order arms and expose their actual boundary CE, active/inactive gains and retention trajectories.",
+      "alternative": "Correct dispatch may reveal similar active/inactive gains, interference or limited transfer. Schedule correctness alone establishes neither the scientific target nor runtime or continuation equivalence.",
+      "source_sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+      "source_sections": {
+        "frozen_switch_arm": {
+          "source": "def frozen_switch_arm(model, source, destination, config, control):\n    if control not in ('carried', 'reset', 'no_carried_state'):\n        raise ValueError('Unknown switching control')\n    state = torch.zeros((1, 3), dtype=torch.float32)\n    source_records = []\n    max_source_state = 0.\n    max_destination_state = 0.\n    max_destination_logit = 0.\n    for t in range(8):\n        index, row = source[t % 7]\n        _, cue = encode([row['input']], config)\n        state = model.context_step(state, cue)\n        if not torch.isfinite(state).all():\n            raise ValueError('Nonfinite switching source state')\n        max_source_state = max(max_source_state, float(state.abs().max()))\n        source_records.append({'observation': t, 'supplied_row_index': index,\n                               'input': copy.deepcopy(row['input']),\n                               'label': int(row['label']), 'state': state[0].tolist()})\n    source_final_state = state[0].tolist()\n    if control == 'reset':\n        state = torch.zeros_like(state)\n    destination_initial_state = state[0].tolist()\n    records = []\n    for index, row in destination:\n        x, actual_cue = encode([row['input']], config)\n        if control == 'no_carried_state':\n            state = torch.zeros_like(state)\n        state = model.context_step(state, actual_cue)\n        # State has already been updated; avoid the ordinary per-input rollout.\n        logits = model(x, state, context_is_state=True)\n        ce = torch.nn.functional.cross_entropy(logits, torch.tensor([int(row['label'])]))\n        probability = torch.softmax(logits, dim=1)[0]\n        if not torch.isfinite(state).all() or not torch.isfinite(logits).all() or not torch.isfinite(ce) or not torch.isfinite(probability).all():\n            raise ValueError('Nonfinite switching assay output')\n        max_destination_state = max(max_destination_state, float(state.abs().max()))\n        max_destination_logit = max(max_destination_logit, float(logits.abs().max()))\n        records.append({'supplied_row_index': index, 'input': copy.deepcopy(row['input']),\n                        'label': int(row['label']), 'state': state[0].tolist(),\n                        'actual_cue': actual_cue[0].tolist(),\n                        'probabilities': probability.tolist(), 'ce': float(ce)})\n    return {'source_observations': source_records, 'source_final_state': source_final_state,\n            'destination_initial_state': destination_initial_state, 'destination': records,\n            'amplification_diagnostics': {\n                'recurrent_spectral_norm': model.context_recurrence_spectral_norm(),\n                'max_abs_source_context_state': max_source_state,\n                'max_abs_destination_context_state': max_destination_state,\n                'max_abs_context_state': max(max_source_state, max_destination_state),\n                'max_abs_destination_logit': max_destination_logit}}",
+          "complete": true,
+          "first_line": 371,
+          "last_line": 418
+        },
+        "longitudinal_switch_measure": {
+          "source": "def longitudinal_switch_measure(model, sequences, config, step, boundary, time_left):\n    entry = {'global_step': int(step), 'boundary': boundary,\n             'scope': 'training-derived supplied labeled sequences; not host probes or held-out evidence',\n             'status': 'in_progress', 'raw_pairs': [], 'directional_positional_ce': {}}\n    python_rng = random.getstate()\n    numpy_rng = np.random.get_state()\n    torch_rng = torch.get_rng_state().clone()\n    training = model.training\n    flags = [p.requires_grad for p in model.parameters()]\n    initial_hash = parameter_hash(model)\n    try:\n        model.eval()\n        for parameter in model.parameters():\n            parameter.requires_grad_(False)\n        for control in ('carried', 'reset', 'no_carried_state'):\n            entry['directional_positional_ce'][control] = {}\n            for src, dst in (('A', 'B'), ('B', 'A')):\n                direction = src + '->' + dst\n                sw_losses, rp_losses = [], []\n                for sequence_index in range(4):\n                    if not time_left():\n                        entry.update(status='skipped', reason='budget_reserve_reached_during_measurement',\n                                     partial_raw_pairs_retained=True)\n                        return entry\n                    destination = sequences[dst][sequence_index]\n                    switched = frozen_switch_arm(model, sequences[src][sequence_index], destination, config, control)\n                    repeated = frozen_switch_arm(model, destination, destination, config, control)\n                    differences = []\n                    for sw, rp in zip(switched['destination'], repeated['destination']):\n                        assert sw['input'] == rp['input'] and sw['label'] == rp['label']\n                        assert sw['supplied_row_index'] == rp['supplied_row_index']\n                        differences.append(sw['ce'] - rp['ce'])\n                        if control != 'carried':\n                            assert sw['state'] == rp['state']\n                            assert sw['probabilities'] == rp['probabilities']\n                            assert sw['ce'] == rp['ce']\n                    sw_ce = [r['ce'] for r in switched['destination']]\n                    rp_ce = [r['ce'] for r in repeated['destination']]\n                    sw_losses.append(sw_ce)\n                    rp_losses.append(rp_ce)\n                    entry['raw_pairs'].append({'control': control, 'direction': direction,\n                        'sequence_index': sequence_index, 'switched': switched, 'repeat': repeated,\n                        'switched_ce': sw_ce, 'repeat_ce': rp_ce,\n                        'switched_minus_repeat_ce': differences,\n                        'sequence_mean_switched_ce': float(np.mean(sw_ce)),\n                        'sequence_mean_repeat_ce': float(np.mean(rp_ce)),\n                        'sequence_mean_switched_minus_repeat_ce': float(np.mean(differences))})\n                sw_mean = np.mean(sw_losses, axis=0)\n                rp_mean = np.mean(rp_losses, axis=0)\n                entry['directional_positional_ce'][control][direction] = {\n                    'positions': list(range(7)), 'sequences': 4,\n                    'switched_mean_ce': sw_mean.tolist(), 'repeat_mean_ce': rp_mean.tolist(),\n                    'switched_minus_repeat_mean_ce': (sw_mean-rp_mean).tolist()}\n        entry['status'] = 'completed'\n        return entry\n    finally:\n        final_hash = parameter_hash(model)\n        for parameter, flag in zip(model.parameters(), flags):\n            parameter.requires_grad_(flag)\n        model.train(training)\n        random.setstate(python_rng)\n        np.random.set_state(numpy_rng)\n        torch.set_rng_state(torch_rng)\n        entry['initial_parameter_sha256'] = initial_hash\n        entry['final_parameter_sha256'] = final_hash\n        entry['training_rng_restored'] = True\n        assert initial_hash == final_hash, 'Switching measurement changed model parameters'",
+          "complete": true,
+          "first_line": 584,
+          "last_line": 650
+        },
+        "switching_sequences": {
+          "source": "def switching_sequences(rows):\n    # Preserve occurrence order and contradictory labels; never deduplicate.\n    sequences = {}\n    for context in ('A', 'B'):\n        selected = [(i, copy.deepcopy(row)) for i, row in enumerate(rows)\n                    if row['input'].get('context') == context]\n        if len(selected) != 28:\n            raise ValueError('Switching assay requires four seven-row sequences per A/B context')\n        sequences[context] = [selected[i:i+7] for i in range(0, 28, 7)]\n        for sequence in sequences[context]:\n            if [int(row['input']['position']) for _, row in sequence] != list(range(7)):\n                raise ValueError('Each supplied sequence must retain positions 0..6 in order')\n            for _, row in sequence:\n                label = int(row['label'])\n                if label != row['label'] or not 0 <= label < 4:\n                    raise ValueError('Switching labels must be integers in 0..3')\n    for a, b in zip(sequences['A'], sequences['B']):\n        for (_, ra), (_, rb) in zip(a, b):\n            if (ra['input']['prefix'] != rb['input']['prefix'] or\n                    ra['input']['position'] != rb['input']['position'] or\n                    ra['label'] != rb['label']):\n                raise ValueError('A/B sequence occurrence matching failed')\n    return sequences",
+          "complete": true,
+          "first_line": 345,
+          "last_line": 367
+        },
+        "cue_state_step": {
+          "source": "def cue_state_step(state, actual_cue):\n    # Caller owns state; no module or process-global carried state exists.\n    return 0.5 * state + 0.5 * actual_cue",
+          "complete": true,
+          "first_line": 329,
+          "last_line": 331
+        },
+        "parameter_hash": {
+          "source": "def parameter_hash(model):\n    digest = hashlib.sha256()\n    for name, value in sorted(model.state_dict().items()):\n        array = value.detach().cpu().contiguous().numpy()\n        digest.update(name.encode())\n        digest.update(str(array.dtype).encode())\n        digest.update(str(array.shape).encode())\n        digest.update(array.tobytes())\n    return digest.hexdigest()",
+          "complete": true,
+          "first_line": 334,
+          "last_line": 342
+        },
+        "encode": {
+          "source": "def encode(inputs, config):\n    n = len(inputs)\n    slots = config['prefix_slots']\n    positions = config['position_slots']\n    x = torch.zeros((n, 4 * slots + positions + 1), dtype=torch.float32)\n    cues = torch.zeros((n, 3), dtype=torch.float32)\n    for i, outer in enumerate(inputs):\n        item = outer.get('input', outer)\n        prefix = list(item.get('prefix', []))[-slots:]\n        # Right alignment gives each column a fixed lag relative to prediction.\n        start = slots - len(prefix)\n        for j, symbol in enumerate(prefix):\n            symbol = int(symbol)\n            if not 0 <= symbol < 4:\n                raise ValueError('Symbols must be integers in 0..3')\n            x[i, 4 * (start + j) + symbol] = 1.\n        pos = int(item.get('position', max(0, len(prefix)-1)))\n        x[i, 4 * slots + min(max(pos, 0), positions-1)] = 1.\n        x[i, -1] = 1.\n        actual_cue = item.get('cue')\n        if actual_cue is None:\n            actual_cue = CONTEXTS[item.get('context', 'NoContext')]\n        if len(actual_cue) != 3:\n            raise ValueError('A cue must have three components')\n        cues[i] = torch.tensor(actual_cue, dtype=torch.float32)\n    if not torch.isfinite(cues).all():\n        raise ValueError('Cue values must be finite')\n    return x, cues",
+          "complete": true,
+          "first_line": 246,
+          "last_line": 273
+        }
+      },
+      "source_bundle_complete": true,
+      "source_complete": true,
+      "omitted_symbols": [],
+      "source_index": [
+        {
+          "name": "ContextProjectedSGD",
+          "characters": 398,
+          "first_line": 18,
+          "last_line": 27
+        },
+        {
+          "name": "dump_json",
+          "characters": 10833,
+          "first_line": 30,
+          "last_line": 144
+        },
+        {
+          "name": "canonical_hash",
+          "characters": 131,
+          "first_line": 147,
+          "last_line": 148
+        },
+        {
+          "name": "Model",
+          "characters": 4747,
+          "first_line": 151,
+          "last_line": 243
+        },
+        {
+          "name": "encode",
+          "characters": 1285,
+          "first_line": 246,
+          "last_line": 273
+        },
+        {
+          "name": "make_optimizer",
+          "characters": 480,
+          "first_line": 276,
+          "last_line": 280
+        },
+        {
+          "name": "prepare_data",
+          "characters": 1089,
+          "first_line": 283,
+          "last_line": 306
+        },
+        {
+          "name": "measure",
+          "characters": 1406,
+          "first_line": 310,
+          "last_line": 326
+        },
+        {
+          "name": "cue_state_step",
+          "characters": 155,
+          "first_line": 329,
+          "last_line": 331
+        },
+        {
+          "name": "parameter_hash",
+          "characters": 377,
+          "first_line": 334,
+          "last_line": 342
+        },
+        {
+          "name": "switching_sequences",
+          "characters": 1330,
+          "first_line": 345,
+          "last_line": 367
+        },
+        {
+          "name": "frozen_switch_arm",
+          "characters": 2917,
+          "first_line": 371,
+          "last_line": 418
+        },
+        {
+          "name": "budget_limit",
+          "characters": 245,
+          "first_line": 421,
+          "last_line": 427
+        },
+        {
+          "name": "run_frozen_switching",
+          "characters": 11566,
+          "first_line": 430,
+          "last_line": 580
+        },
+        {
+          "name": "longitudinal_switch_measure",
+          "characters": 4003,
+          "first_line": 584,
+          "last_line": 650
+        },
+        {
+          "name": "selective_rng",
+          "characters": 310,
+          "first_line": 653,
+          "last_line": 659
+        },
+        {
+          "name": "selective_measure",
+          "characters": 751,
+          "first_line": 663,
+          "last_line": 675
+        },
+        {
+          "name": "selective_metadata",
+          "characters": 5606,
+          "first_line": 678,
+          "last_line": 746
+        },
+        {
+          "name": "run_selective_learning",
+          "characters": 8776,
+          "first_line": 749,
+          "last_line": 892
+        },
+        {
+          "name": "save_selective_learning",
+          "characters": 15946,
+          "first_line": 895,
+          "last_line": 1113
+        },
+        {
+          "name": "run",
+          "characters": 25429,
+          "first_line": 1116,
+          "last_line": 1398
+        },
+        {
+          "name": "predict",
+          "characters": 1238,
+          "first_line": 1401,
+          "last_line": 1430
+        }
+      ],
+      "coverage": "Complete returned lexical bindings only. Latest top-level definitions and direct name aliases are followed; conditional assignments, dynamic rebinding and other globals remain unverified."
+    },
+    "saved_artifact_untrusted": {
+      "kind": "source_review",
+      "sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+      "complete": true
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 552,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": null,
+              "source_sha256": null,
+              "audit": null,
+              "deferred_work": null,
+              "backlog_saved": null
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 553,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Round 552 failed before dispatch. Experiment exp-r000552-p00 returned metered_output_unavailable: \u201cComplete prompt exceeds transport allowance; no model call dispatched.\u201d The requested program was linear_shared_private_selective_switch_expression_v552, but no registered revision, source hash, job identifier or static-validation result is recorded. Coverage: complete RESULT.json, SHA256 0ca0c8305c4fc0e27130550b277cb112a927dcb5d9f998ad6b2563c4866b8993.",
+                "next_test": "Submit a substantially shorter develop request with a new program ID and source_program linear_shared_private_selective_loss_v4, limited to the native-state switching diagnostic with matched repeat/reset controls. Successful registration and validation would permit a bounded pilot; another review of this unchanged disposition adds no information.",
+                "uncertainties": "Implementation readiness remains unresolved; no author execution or code validation occurred. No separately pending revision is evidenced. This result provides no behavioral, runtime or continuation evidence."
+              },
+              "evidence_id": "187404f7c27606aec5ab3bf7cdd58b3d5f04d57e01b7358f539b79ccc13dc102",
+              "evidence_sha256": "0ca0c8305c4fc0e27130550b277cb112a927dcb5d9f998ad6b2563c4866b8993",
+              "evidence_complete": true,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 554,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": null,
+              "source_sha256": null,
+              "audit": null,
+              "deferred_work": null,
+              "backlog_saved": null
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 555,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Round 554 failed before dispatch: experiment exp-r000554-p00 returned metered_output_unavailable because the complete prompt exceeded the transport allowance. linear_shared_private_switch_v554 was requested, but no registration, source hash or static-validation result is recorded. Evidence: complete RESULT.json, SHA256 60a3b6db0bd82e464c5c6014885ccea17c53309a5d52a4a95c4b751cc41fb334. This establishes transport failure, not a code defect.",
+                "next_test": "Repair source packaging before retrying development: supply a bounded coherent source bundle for the optional native-state switching diagnostic, retain matched repeat/reset controls, and use a new program ID. Registration and validation would enable a bounded runtime pilot. Another disposition review would add no information.",
+                "uncertainties": "Whether the source bundle caused the transport overflow is unknown. No author call or validation occurred, and no separately pending revision is evidenced. Switching, runtime, continuation equivalence and full-target attainment remain unassessed."
+              },
+              "evidence_id": "24dcabbfcf63a4be0c3453c05c75401f53313e73cfa3f2f5102c3ae6f3b70215",
+              "evidence_sha256": "60a3b6db0bd82e464c5c6014885ccea17c53309a5d52a4a95c4b751cc41fb334",
+              "evidence_complete": true,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 556,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Native recurrent-state primitives exist: Model.context_step(state, actual_cue) computes R\u00b7state+U\u00b7cue, and forward(..., context_is_state=True) accepts that state directly. A diagnostic can therefore carry state across a context boundary without changing architecture. Ordinary forward instead reconstructs constant-context history independently for each row; it does not carry state between calls. make_optimizer includes R and U among trainable parameters. Coverage is partial: Model and run are complete, but the switching helpers are omitted, so their actual state handling and matching remain unverified. Several run metadata statements conflict with Model: they describe no recurrence, a fixed 0.5 trace and unchanged stateless prediction despite learned recurrent matrices and position-dependent state reconstruction. These descriptions cannot establish assay behavior.",
+                "next_test": "Retrieve one bounded bundle containing frozen_switch_arm, longitudinal_switch_measure, switching_sequences, cue_state_step, parameter_hash and encode, without recursively including run or dump_json; indexed definitions total approximately 10,067 characters. This resolves whether the existing assay already uses native state or requires a narrow revision. The smallest likely patch anchor is frozen_switch_arm: propagate model.context_step, then call model(..., context_is_state=True). Require cloned equal initial states, equal-length source/repeat prehistories, identical destination inputs/cues/labels, independent trial resets, and identical zero-state destination-reset controls. If already implemented, reuse it for a bounded frozen-weight pilot rather than duplicate the assay. Measure per-position switched-minus-repeat CE in both directions; positive early excess that decreases supports tra",
+                "uncertainties": "The omitted helpers may already implement some or all controls; their names and run declarations do not establish this. No behavioral measurements, runtime evidence or transport repair are demonstrated by this source packet. Frozen-weight switching alone would leave selective learning, retention, C/NoContext transfer, Mixed behavior across learning, representation explanations, continuation parity and the full scientific target unassessed. Formal linearity has not been verified."
+              },
+              "evidence_id": "1f5870aef63ef9ed3c4ceb4c97a489547c0e5042f640d536c5d43101358fc896",
+              "evidence_sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+              "evidence_complete": false,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 266,
+      "total_rounds": 271,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Do these helpers propagate model.context_step and call forward(context_is_state=True), with matched destination inputs/cues/labels, equal initial states and prehistory lengths, independent trial resets, and identical zero-state destination-reset controls? Return explicit coverage and smallest repair anchors. Keep the bundle bounded; omit run and dump_json bodies.",
+      "decision_it_informs": "This unanswered source question determines reuse versus revision. Reviewing previous transport failures again would not change that decision.",
+      "reanalysis_reason": "The previous review inspected Model and run but omitted these six definitions. Their implementation determines whether to pilot the existing assay or revise it; no repeated disposition review is requested.",
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
