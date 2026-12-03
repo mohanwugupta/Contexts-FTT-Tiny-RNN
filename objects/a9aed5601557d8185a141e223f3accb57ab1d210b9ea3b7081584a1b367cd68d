@@ -1,0 +1,24 @@
+{
+  "at": 1796285298.0268176,
+  "round": 547,
+  "role": "open_review_0",
+  "program": "linear_shared_private_selective_loss_v4",
+  "program_source_sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+  "question": "Across all eight blocks, how do active and inactive CE changes compare, and how do C/NoContext/Mixed losses evolve? Extract numerical before/after losses and signed after-minus-before changes; state coverage.",
+  "evidence_sha256": "3c3a9049df5067e34ff305ac7a8a3bfc8fa35129f6fe7ba837c131caa3e2a664",
+  "evidence_complete": true,
+  "selection": {
+    "json_path": [
+      "arms",
+      "A_then_B",
+      "segments"
+    ],
+    "offset": 0,
+    "limit": 8
+  },
+  "review": {
+    "assessment": "Coverage: all 8/8 A-start segment records, including embedded retention comparisons; no remaining page pointer. Each reports 16 completed updates, totaling 128; execution counts are not independently verified. Preferential active learning is supported in this trajectory, but strong isolation is only partially supported: inactive gains are substantial.\n\nBoundary CE sequences below start at initialization and continue after blocks A,B,A,B,A,B,A,B. Adjacent entries give each block\u2019s before\u2192after losses:\nA: [1.386294,1.253856,1.103163,0.611923,0.487967,0.344041,0.296543,0.246955,0.226553]\nB: [1.386294,1.365330,1.023415,0.801016,0.478704,0.396226,0.297323,0.267517,0.228693]\nC and NoContext, separately measured with identical reported values: [1.386294,1.365330,1.346781,1.337311,1.332108,1.330366,1.329238,1.328992,1.328794]\nMixed: [1.386294,1.306922,1.060892,0.686293,0.483157,0.367021,0.296868,0.256216,0.227538].\n\nSigned after-minus-before CE changes, in block order:\nActive: [-0.132438,-0.341915,-0.491240,-0.322312,-0.143926,-0.098903,-0.049588,-0.038824]\nInactive: [-0.020964,-0.150693,-0.222399,-0.123956,-0.082478,-0.047499,-0.029806,-0.020401]\nC and NoContext: [-0.020964,-0.018549,-0.009471,-0.005203,-0.001742,-0.001128,-0.000246,-0.000198]\nMixed: [-0.079373,-0.246030,-0.374599,-0.203135,-0.116137,-0.070153,-0.040652,-0.028678].\n\nActive gains exceed inactive gains in every block; inactive gains range from approximately 16% to 60% of active gains. All seven immediately subsequent opposite-context blocks preserve and improve the previously active context at their endpoints. C/NoContext improve by 0.057500 overall, with approximately 85% of that improvement in the first three blocks and near-flat later losses. Mixed improves throughout by 1.158756 overall. Thus the predicted active advantage, boundary retention, and diminishing C/NoContext gains are supported for these supplied-content measurements; held-out transfer and the full scientific target remain unassessed.",
+    "next_test": "Proceed to one focused switching-assay revision and a cheap exploratory pilot. At early and late training checkpoints, clone identical model, optimizer and RNG states into matched switch A\u2192B versus repeat B\u2192B branches, and complementary B\u2192A versus A\u2192A branches. Match destination inputs and update counts; measure destination CE before adjustment and after each short adjustment step, switched-minus-repeat excess CE, and opposite-context retention. Specify identical hidden-state initialization/reset policies across branches; record state handling as inapplicable if the model is stateless. Measure C/NoContext/Mixed at the same checkpoints without training them. Transient excess loss that diminishes during adjustment while prior capability remains available would support the switching prediction; absent excess would leave that signature unsupported, and persistent excess with retention loss would suggest interference. Reuse the complementary B-start saved-record review when available; another A-start retention retrieval is unnecessary.",
+    "uncertainties": "This page completely covers the requested A-start segments, not the complete report. Values are rounded to six decimals; boundary sequences are reconstructed from reported initialization, deltas and retention values. Boundary observations cannot exclude within-block interference or establish transient switching costs. Inactive gains are appreciable, and no prospective quantitative specificity threshold exists. Equal C/NoContext losses do not establish equivalent representations or cue handling. Actual Mixed cue use, absence of probe training, matched initialization, formal linearity, representation mechanisms, independent-seed reproducibility and continuation parity were not audited here. These supplied-content development trajectories do not establish independently evaluated held-out transfer or untouched confirmation."
+  }
+}
