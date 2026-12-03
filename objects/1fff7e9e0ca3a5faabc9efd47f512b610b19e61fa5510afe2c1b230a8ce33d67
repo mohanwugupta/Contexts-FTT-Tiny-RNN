@@ -1,0 +1,1342 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "linear_shared_private_selective_loss_v4",
+      "parent": "open-cb2204535183969912767215d1271681",
+      "cpu_seconds": 30,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "Completed job open-cb2204535183969912767215d1271681 used 4.012416291 CPU seconds and saved report.json, training_history.json, RESEARCH_METADATA.json and both arm checkpoints.",
+          "Host five-context development CE was 1.034656113; legacy four-context CE was 1.087477416. These are endpoint measurements.",
+          "Cached source review d7d6d38d161b854dbd22f339de5c51f3f376273ef225c6e15f1c4b17f5b58cdb supports schedule routing with partial coverage; runtime provenance and trajectories have not been reviewed."
+        ],
+        "changes": "Review the new saved report without training or changing source.",
+        "rationale": "Baseline and boundary losses distinguish preferential active learning from shared gains or interference. Reviewing existing measurements is cheaper than another pilot and determines whether an independent seed or a narrow repair is useful.",
+        "predictions": [
+          {
+            "metric": "Effective configuration and execution counters",
+            "effect": "A completed requested schedule should record seed 57601, matched initialization and 40 updates per arm, with boundaries at 0, 10, 20, 30 and 40.",
+            "basis": "Requested configuration and previously reviewed loop; actual execution remains unverified."
+          },
+          {
+            "metric": "Per-block active and inactive cross-entropy changes",
+            "effect": "The specificity hypothesis predicts larger active-context loss decreases while inactive loss is preserved or improves less; shared learning predicts similar gains, and interference predicts inactive loss increases.",
+            "basis": "Competing explanations specified prospectively for the pilot."
+          },
+          {
+            "metric": "Retention and five-context trajectories",
+            "effect": "Previously acquired A/B gains may persist through opposite-context blocks; C and NoContext may improve cumulatively. Mixed has no prescribed ordering.",
+            "basis": "Owner hypotheses; supplied-content counterfactual measurements remain auxiliary."
+          }
+        ],
+        "interpretation_criteria": "Check provenance before behavioral interpretation. Report CE levels and signed changes, defining gain as before minus after. Preferential active gains with retained inactive capability motivate independent-seed exploration; similar gains weaken specificity, and inactive loss increases indicate interference. Missing boundaries or configuration mismatches leave the intended comparison inconclusive. Short-run null transfer does not settle longer training. Switching, held-out longitudinal transfer and representation explanations remain unassessed."
+      },
+      "reason": "New report evidence can resolve the pilot's missing trajectories and execution provenance; no repeat source audit is needed.",
+      "outcomes": "A coverage-qualified assessment of execution, specificity, retention and auxiliary transfer, followed by a concrete replication or repair recommendation.",
+      "request": {
+        "artifact": "report.json",
+        "question": "Verify effective seed 57601, A/B/A/B and B/A/B/A schedules, matched initialization identities, stop reason and actual per-arm optimizer counters. Extract five-context cross-entropy at initialization and every completed boundary for both arms, compute signed after-minus-before changes and active/inactive gains, and compare previously trained-context loss before and after opposite-context blocks. Report cumulative C/NoContext/Mixed changes separately, distinguishing supplied-content measurements from host evaluation. Lead with loss; accuracy is secondary. Explicitly identify evidence coverage and missing fields; if needed evidence is outside this report, give exact saved artifact or JSON paths for the smallest follow-up. Recommend independent-seed exploration, narrow repair or a changed hypothesis according to the observed trajectories.",
+        "include_source": false
+      }
+    },
+    "program": {
+      "id": "linear_shared_private_selective_loss_v4",
+      "hypothesis": "Routing top-level selective schedule fields into the selective-learning assay will execute the requested matched-initialization starting-order arms and expose their actual boundary CE, active/inactive gains and retention trajectories.",
+      "alternative": "Correct dispatch may reveal similar active/inactive gains, interference or limited transfer. Schedule correctness alone establishes neither the scientific target nor runtime or continuation equivalence.",
+      "source_sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "dd4fc55e0785b370346ad52d11a92de9fb6cdee685364ed4049b8dc477fb3352",
+      "artifact": "report.json",
+      "bytes": 39403,
+      "complete": true,
+      "content": {
+        "program_id": "linear_shared_private_selective_loss_v4",
+        "assay": "selective_learning",
+        "primary_metric": "predictive_cross_entropy",
+        "measurement_scope": "auxiliary supplied-content trajectories; not host probes",
+        "arms": {
+          "A_then_B": {
+            "order": [
+              "A",
+              "B",
+              "A",
+              "B"
+            ],
+            "completed_updates": 40,
+            "requested_updates": 40,
+            "completed": true,
+            "checkpoint": "checkpoint_A_then_B.pt",
+            "data_cursor": {
+              "completed_updates": 40,
+              "updates_per_block": 10,
+              "blocks_per_order": 4,
+              "block_index": 4,
+              "within_block": 0,
+              "next_context": null,
+              "order": [
+                "A",
+                "B",
+                "A",
+                "B"
+              ],
+              "batch_policy": "full active-context batch; supplied order"
+            },
+            "initial_parameter_sha256": "e3b9fa0493f72c1d137147ebb5aba1624b7340548984ef206575deaadb5f9432",
+            "final_parameter_sha256": "9aa2cfd3a0cdcacd64f70b99c5be218f2a5c755809fde831cbca8c5badf8dd8c",
+            "initial_losses": {
+              "A": 1.3862942457199097,
+              "B": 1.3862942457199097,
+              "C": 1.3862942457199097,
+              "NoContext": 1.3862942457199097,
+              "Mixed": 1.3862942457199097
+            },
+            "final_losses": {
+              "A": 0.8561506271362305,
+              "B": 0.7941671013832092,
+              "C": 1.3497960567474365,
+              "NoContext": 1.3497960567474365,
+              "Mixed": 0.8233708739280701
+            },
+            "signed_loss_changes_final_minus_initial": {
+              "A": -0.5301436185836792,
+              "B": -0.5921271443367004,
+              "C": -0.036498188972473145,
+              "NoContext": -0.036498188972473145,
+              "Mixed": -0.5629233717918396
+            },
+            "final_legacy_four_context_mean_loss": 1.0874774605035782,
+            "final_five_context_mean_loss": 1.0346561431884767,
+            "segments": [
+              {
+                "block_index": 0,
+                "active_context": "A",
+                "inactive_context": "B",
+                "start_step": 0,
+                "end_step": 10,
+                "effective_updates": 10,
+                "requested_updates": 10,
+                "completed_block": true,
+                "signed_loss_change_after_minus_before": {
+                  "A": -0.07017278671264648,
+                  "B": -0.010728597640991211,
+                  "C": -0.010728597640991211,
+                  "NoContext": -0.010728597640991211,
+                  "Mixed": -0.04104602336883545
+                },
+                "active_loss_gain": 0.07017278671264648,
+                "inactive_loss_gain": 0.010728597640991211,
+                "active_minus_inactive_loss_gain": 0.05944418907165527,
+                "retention_relative_to_prior_boundaries": []
+              },
+              {
+                "block_index": 1,
+                "active_context": "B",
+                "inactive_context": "A",
+                "start_step": 10,
+                "end_step": 20,
+                "effective_updates": 10,
+                "requested_updates": 10,
+                "completed_block": true,
+                "signed_loss_change_after_minus_before": {
+                  "A": -0.02252936363220215,
+                  "B": -0.09400057792663574,
+                  "C": -0.010361075401306152,
+                  "NoContext": -0.010361075401306152,
+                  "Mixed": -0.057698607444763184
+                },
+                "active_loss_gain": 0.09400057792663574,
+                "inactive_loss_gain": 0.02252936363220215,
+                "active_minus_inactive_loss_gain": 0.0714712142944336,
+                "retention_relative_to_prior_boundaries": [
+                  {
+                    "reference_boundary_step": 10,
+                    "reference_block_index": 0,
+                    "previously_active_context": "A",
+                    "current_active_context": "B",
+                    "measurement_step": 20,
+                    "reference_loss": 1.3161214590072632,
+                    "latest_loss": 1.293592095375061,
+                    "signed_loss_change_after_minus_boundary": -0.02252936363220215,
+                    "remaining_loss_gain_from_initial": 0.09270215034484863,
+                    "subsequent_training": [
+                      {
+                        "block_index": 1,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": false
+                  }
+                ]
+              },
+              {
+                "block_index": 2,
+                "active_context": "A",
+                "inactive_context": "B",
+                "start_step": 20,
+                "end_step": 30,
+                "effective_updates": 10,
+                "requested_updates": 10,
+                "completed_block": true,
+                "signed_loss_change_after_minus_before": {
+                  "A": -0.264178991317749,
+                  "B": -0.10076665878295898,
+                  "C": -0.008933544158935547,
+                  "NoContext": -0.008933544158935547,
+                  "Mixed": -0.18955755233764648
+                },
+                "active_loss_gain": 0.264178991317749,
+                "inactive_loss_gain": 0.10076665878295898,
+                "active_minus_inactive_loss_gain": 0.16341233253479004,
+                "retention_relative_to_prior_boundaries": [
+                  {
+                    "reference_boundary_step": 10,
+                    "reference_block_index": 0,
+                    "previously_active_context": "A",
+                    "current_active_context": "A",
+                    "measurement_step": 30,
+                    "reference_loss": 1.3161214590072632,
+                    "latest_loss": 1.029413104057312,
+                    "signed_loss_change_after_minus_boundary": -0.28670835494995117,
+                    "remaining_loss_gain_from_initial": 0.35688114166259766,
+                    "subsequent_training": [
+                      {
+                        "block_index": 1,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      },
+                      {
+                        "block_index": 2,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": true
+                  },
+                  {
+                    "reference_boundary_step": 20,
+                    "reference_block_index": 1,
+                    "previously_active_context": "B",
+                    "current_active_context": "A",
+                    "measurement_step": 30,
+                    "reference_loss": 1.2815650701522827,
+                    "latest_loss": 1.1807984113693237,
+                    "signed_loss_change_after_minus_boundary": -0.10076665878295898,
+                    "remaining_loss_gain_from_initial": 0.20549583435058594,
+                    "subsequent_training": [
+                      {
+                        "block_index": 2,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": false
+                  }
+                ]
+              },
+              {
+                "block_index": 3,
+                "active_context": "B",
+                "inactive_context": "A",
+                "start_step": 30,
+                "end_step": 40,
+                "effective_updates": 10,
+                "requested_updates": 10,
+                "completed_block": true,
+                "signed_loss_change_after_minus_before": {
+                  "A": -0.17326247692108154,
+                  "B": -0.3866313099861145,
+                  "C": -0.006474971771240234,
+                  "NoContext": -0.006474971771240234,
+                  "Mixed": -0.2746211886405945
+                },
+                "active_loss_gain": 0.3866313099861145,
+                "inactive_loss_gain": 0.17326247692108154,
+                "active_minus_inactive_loss_gain": 0.21336883306503296,
+                "retention_relative_to_prior_boundaries": [
+                  {
+                    "reference_boundary_step": 10,
+                    "reference_block_index": 0,
+                    "previously_active_context": "A",
+                    "current_active_context": "B",
+                    "measurement_step": 40,
+                    "reference_loss": 1.3161214590072632,
+                    "latest_loss": 0.8561506271362305,
+                    "signed_loss_change_after_minus_boundary": -0.4599708318710327,
+                    "remaining_loss_gain_from_initial": 0.5301436185836792,
+                    "subsequent_training": [
+                      {
+                        "block_index": 1,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      },
+                      {
+                        "block_index": 2,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      },
+                      {
+                        "block_index": 3,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": true
+                  },
+                  {
+                    "reference_boundary_step": 20,
+                    "reference_block_index": 1,
+                    "previously_active_context": "B",
+                    "current_active_context": "B",
+                    "measurement_step": 40,
+                    "reference_loss": 1.2815650701522827,
+                    "latest_loss": 0.7941671013832092,
+                    "signed_loss_change_after_minus_boundary": -0.4873979687690735,
+                    "remaining_loss_gain_from_initial": 0.5921271443367004,
+                    "subsequent_training": [
+                      {
+                        "block_index": 2,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      },
+                      {
+                        "block_index": 3,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": true
+                  },
+                  {
+                    "reference_boundary_step": 30,
+                    "reference_block_index": 2,
+                    "previously_active_context": "A",
+                    "current_active_context": "B",
+                    "measurement_step": 40,
+                    "reference_loss": 1.029413104057312,
+                    "latest_loss": 0.8561506271362305,
+                    "signed_loss_change_after_minus_boundary": -0.17326247692108154,
+                    "remaining_loss_gain_from_initial": 0.5301436185836792,
+                    "subsequent_training": [
+                      {
+                        "block_index": 3,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": false
+                  }
+                ]
+              }
+            ],
+            "retention": {
+              "status": "measured",
+              "measurement_step": 40,
+              "comparisons_to_previous_active_boundaries": [
+                {
+                  "reference_boundary_step": 10,
+                  "reference_block_index": 0,
+                  "previously_active_context": "A",
+                  "current_active_context": "B",
+                  "measurement_step": 40,
+                  "reference_loss": 1.3161214590072632,
+                  "latest_loss": 0.8561506271362305,
+                  "signed_loss_change_after_minus_boundary": -0.4599708318710327,
+                  "remaining_loss_gain_from_initial": 0.5301436185836792,
+                  "subsequent_training": [
+                    {
+                      "block_index": 1,
+                      "context": "B",
+                      "optimizer_updates": 10
+                    },
+                    {
+                      "block_index": 2,
+                      "context": "A",
+                      "optimizer_updates": 10
+                    },
+                    {
+                      "block_index": 3,
+                      "context": "B",
+                      "optimizer_updates": 10
+                    }
+                  ],
+                  "includes_same_context_retraining": true
+                },
+                {
+                  "reference_boundary_step": 20,
+                  "reference_block_index": 1,
+                  "previously_active_context": "B",
+                  "current_active_context": "B",
+                  "measurement_step": 40,
+                  "reference_loss": 1.2815650701522827,
+                  "latest_loss": 0.7941671013832092,
+                  "signed_loss_change_after_minus_boundary": -0.4873979687690735,
+                  "remaining_loss_gain_from_initial": 0.5921271443367004,
+                  "subsequent_training": [
+                    {
+                      "block_index": 2,
+                      "context": "A",
+                      "optimizer_updates": 10
+                    },
+                    {
+                      "block_index": 3,
+                      "context": "B",
+                      "optimizer_updates": 10
+                    }
+                  ],
+                  "includes_same_context_retraining": true
+                },
+                {
+                  "reference_boundary_step": 30,
+                  "reference_block_index": 2,
+                  "previously_active_context": "A",
+                  "current_active_context": "B",
+                  "measurement_step": 40,
+                  "reference_loss": 1.029413104057312,
+                  "latest_loss": 0.8561506271362305,
+                  "signed_loss_change_after_minus_boundary": -0.17326247692108154,
+                  "remaining_loss_gain_from_initial": 0.5301436185836792,
+                  "subsequent_training": [
+                    {
+                      "block_index": 3,
+                      "context": "B",
+                      "optimizer_updates": 10
+                    }
+                  ],
+                  "includes_same_context_retraining": false
+                }
+              ],
+              "interpretation": "Positive after-minus-boundary loss indicates interference on supplied content. Later same-context training can restore capability; subsequent training identities/counts are retained. No acceptance threshold imposed."
+            },
+            "requested_blocks": 4,
+            "completed_blocks": 4,
+            "partial_block_updates": 0,
+            "blocks_per_arm": 4,
+            "blocks_per_order": 4,
+            "realized_initial_identity": {
+              "initial_parameter_sha256": "e3b9fa0493f72c1d137147ebb5aba1624b7340548984ef206575deaadb5f9432",
+              "initial_rng_sha256": "bdaa3f81620d746514774722eb461dac0710b66643f6485fd26d5c58e059bcfc",
+              "model_identity_basis": "realized initialized model hash; each arm deep-copy hash asserted equal before training",
+              "rng_identity_basis": "full realized Python, NumPy and Torch initial RNG states; each arm receives a deep copy",
+              "initial_optimizer": "deep copy of the same saved initial optimizer state",
+              "independent_training_state": true
+            },
+            "opposite_context_retention_by_boundary": [
+              {
+                "measurement_step": 10,
+                "active_context": "A",
+                "comparisons": []
+              },
+              {
+                "measurement_step": 20,
+                "active_context": "B",
+                "comparisons": [
+                  {
+                    "reference_boundary_step": 10,
+                    "reference_block_index": 0,
+                    "previously_active_context": "A",
+                    "current_active_context": "B",
+                    "measurement_step": 20,
+                    "reference_loss": 1.3161214590072632,
+                    "latest_loss": 1.293592095375061,
+                    "signed_loss_change_after_minus_boundary": -0.02252936363220215,
+                    "remaining_loss_gain_from_initial": 0.09270215034484863,
+                    "subsequent_training": [
+                      {
+                        "block_index": 1,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": false
+                  }
+                ]
+              },
+              {
+                "measurement_step": 30,
+                "active_context": "A",
+                "comparisons": [
+                  {
+                    "reference_boundary_step": 20,
+                    "reference_block_index": 1,
+                    "previously_active_context": "B",
+                    "current_active_context": "A",
+                    "measurement_step": 30,
+                    "reference_loss": 1.2815650701522827,
+                    "latest_loss": 1.1807984113693237,
+                    "signed_loss_change_after_minus_boundary": -0.10076665878295898,
+                    "remaining_loss_gain_from_initial": 0.20549583435058594,
+                    "subsequent_training": [
+                      {
+                        "block_index": 2,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": false
+                  }
+                ]
+              },
+              {
+                "measurement_step": 40,
+                "active_context": "B",
+                "comparisons": [
+                  {
+                    "reference_boundary_step": 10,
+                    "reference_block_index": 0,
+                    "previously_active_context": "A",
+                    "current_active_context": "B",
+                    "measurement_step": 40,
+                    "reference_loss": 1.3161214590072632,
+                    "latest_loss": 0.8561506271362305,
+                    "signed_loss_change_after_minus_boundary": -0.4599708318710327,
+                    "remaining_loss_gain_from_initial": 0.5301436185836792,
+                    "subsequent_training": [
+                      {
+                        "block_index": 1,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      },
+                      {
+                        "block_index": 2,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      },
+                      {
+                        "block_index": 3,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": true
+                  },
+                  {
+                    "reference_boundary_step": 30,
+                    "reference_block_index": 2,
+                    "previously_active_context": "A",
+                    "current_active_context": "B",
+                    "measurement_step": 40,
+                    "reference_loss": 1.029413104057312,
+                    "latest_loss": 0.8561506271362305,
+                    "signed_loss_change_after_minus_boundary": -0.17326247692108154,
+                    "remaining_loss_gain_from_initial": 0.5301436185836792,
+                    "subsequent_training": [
+                      {
+                        "block_index": 3,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": false
+                  }
+                ]
+              }
+            ]
+          },
+          "B_then_A": {
+            "order": [
+              "B",
+              "A",
+              "B",
+              "A"
+            ],
+            "completed_updates": 40,
+            "requested_updates": 40,
+            "completed": true,
+            "checkpoint": "checkpoint_B_then_A.pt",
+            "data_cursor": {
+              "completed_updates": 40,
+              "updates_per_block": 10,
+              "blocks_per_order": 4,
+              "block_index": 4,
+              "within_block": 0,
+              "next_context": null,
+              "order": [
+                "B",
+                "A",
+                "B",
+                "A"
+              ],
+              "batch_policy": "full active-context batch; supplied order"
+            },
+            "initial_parameter_sha256": "e3b9fa0493f72c1d137147ebb5aba1624b7340548984ef206575deaadb5f9432",
+            "final_parameter_sha256": "758db262e58f4684a0ac338931e9c8afb038372c56c12e073348e07e2cc3b193",
+            "initial_losses": {
+              "A": 1.3862942457199097,
+              "B": 1.3862942457199097,
+              "C": 1.3862942457199097,
+              "NoContext": 1.3862942457199097,
+              "Mixed": 1.3862942457199097
+            },
+            "final_losses": {
+              "A": 0.7941671013832092,
+              "B": 0.8561506271362305,
+              "C": 1.3497960567474365,
+              "NoContext": 1.3497960567474365,
+              "Mixed": 0.8233709931373596
+            },
+            "signed_loss_changes_final_minus_initial": {
+              "A": -0.5921271443367004,
+              "B": -0.5301436185836792,
+              "C": -0.036498188972473145,
+              "NoContext": -0.036498188972473145,
+              "Mixed": -0.56292325258255
+            },
+            "final_legacy_four_context_mean_loss": 1.0874774605035782,
+            "final_five_context_mean_loss": 1.0346561670303345,
+            "segments": [
+              {
+                "block_index": 0,
+                "active_context": "B",
+                "inactive_context": "A",
+                "start_step": 0,
+                "end_step": 10,
+                "effective_updates": 10,
+                "requested_updates": 10,
+                "completed_block": true,
+                "signed_loss_change_after_minus_before": {
+                  "A": -0.010728597640991211,
+                  "B": -0.07017278671264648,
+                  "C": -0.010728597640991211,
+                  "NoContext": -0.010728597640991211,
+                  "Mixed": -0.04104602336883545
+                },
+                "active_loss_gain": 0.07017278671264648,
+                "inactive_loss_gain": 0.010728597640991211,
+                "active_minus_inactive_loss_gain": 0.05944418907165527,
+                "retention_relative_to_prior_boundaries": []
+              },
+              {
+                "block_index": 1,
+                "active_context": "A",
+                "inactive_context": "B",
+                "start_step": 10,
+                "end_step": 20,
+                "effective_updates": 10,
+                "requested_updates": 10,
+                "completed_block": true,
+                "signed_loss_change_after_minus_before": {
+                  "A": -0.09400057792663574,
+                  "B": -0.02252936363220215,
+                  "C": -0.010361075401306152,
+                  "NoContext": -0.010361075401306152,
+                  "Mixed": -0.057698607444763184
+                },
+                "active_loss_gain": 0.09400057792663574,
+                "inactive_loss_gain": 0.02252936363220215,
+                "active_minus_inactive_loss_gain": 0.0714712142944336,
+                "retention_relative_to_prior_boundaries": [
+                  {
+                    "reference_boundary_step": 10,
+                    "reference_block_index": 0,
+                    "previously_active_context": "B",
+                    "current_active_context": "A",
+                    "measurement_step": 20,
+                    "reference_loss": 1.3161214590072632,
+                    "latest_loss": 1.293592095375061,
+                    "signed_loss_change_after_minus_boundary": -0.02252936363220215,
+                    "remaining_loss_gain_from_initial": 0.09270215034484863,
+                    "subsequent_training": [
+                      {
+                        "block_index": 1,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": false
+                  }
+                ]
+              },
+              {
+                "block_index": 2,
+                "active_context": "B",
+                "inactive_context": "A",
+                "start_step": 20,
+                "end_step": 30,
+                "effective_updates": 10,
+                "requested_updates": 10,
+                "completed_block": true,
+                "signed_loss_change_after_minus_before": {
+                  "A": -0.10076665878295898,
+                  "B": -0.264178991317749,
+                  "C": -0.008933544158935547,
+                  "NoContext": -0.008933544158935547,
+                  "Mixed": -0.18955755233764648
+                },
+                "active_loss_gain": 0.264178991317749,
+                "inactive_loss_gain": 0.10076665878295898,
+                "active_minus_inactive_loss_gain": 0.16341233253479004,
+                "retention_relative_to_prior_boundaries": [
+                  {
+                    "reference_boundary_step": 10,
+                    "reference_block_index": 0,
+                    "previously_active_context": "B",
+                    "current_active_context": "B",
+                    "measurement_step": 30,
+                    "reference_loss": 1.3161214590072632,
+                    "latest_loss": 1.029413104057312,
+                    "signed_loss_change_after_minus_boundary": -0.28670835494995117,
+                    "remaining_loss_gain_from_initial": 0.35688114166259766,
+                    "subsequent_training": [
+                      {
+                        "block_index": 1,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      },
+                      {
+                        "block_index": 2,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": true
+                  },
+                  {
+                    "reference_boundary_step": 20,
+                    "reference_block_index": 1,
+                    "previously_active_context": "A",
+                    "current_active_context": "B",
+                    "measurement_step": 30,
+                    "reference_loss": 1.2815650701522827,
+                    "latest_loss": 1.1807984113693237,
+                    "signed_loss_change_after_minus_boundary": -0.10076665878295898,
+                    "remaining_loss_gain_from_initial": 0.20549583435058594,
+                    "subsequent_training": [
+                      {
+                        "block_index": 2,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": false
+                  }
+                ]
+              },
+              {
+                "block_index": 3,
+                "active_context": "A",
+                "inactive_context": "B",
+                "start_step": 30,
+                "end_step": 40,
+                "effective_updates": 10,
+                "requested_updates": 10,
+                "completed_block": true,
+                "signed_loss_change_after_minus_before": {
+                  "A": -0.3866313099861145,
+                  "B": -0.17326247692108154,
+                  "C": -0.006474971771240234,
+                  "NoContext": -0.006474971771240234,
+                  "Mixed": -0.27462106943130493
+                },
+                "active_loss_gain": 0.3866313099861145,
+                "inactive_loss_gain": 0.17326247692108154,
+                "active_minus_inactive_loss_gain": 0.21336883306503296,
+                "retention_relative_to_prior_boundaries": [
+                  {
+                    "reference_boundary_step": 10,
+                    "reference_block_index": 0,
+                    "previously_active_context": "B",
+                    "current_active_context": "A",
+                    "measurement_step": 40,
+                    "reference_loss": 1.3161214590072632,
+                    "latest_loss": 0.8561506271362305,
+                    "signed_loss_change_after_minus_boundary": -0.4599708318710327,
+                    "remaining_loss_gain_from_initial": 0.5301436185836792,
+                    "subsequent_training": [
+                      {
+                        "block_index": 1,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      },
+                      {
+                        "block_index": 2,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      },
+                      {
+                        "block_index": 3,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": true
+                  },
+                  {
+                    "reference_boundary_step": 20,
+                    "reference_block_index": 1,
+                    "previously_active_context": "A",
+                    "current_active_context": "A",
+                    "measurement_step": 40,
+                    "reference_loss": 1.2815650701522827,
+                    "latest_loss": 0.7941671013832092,
+                    "signed_loss_change_after_minus_boundary": -0.4873979687690735,
+                    "remaining_loss_gain_from_initial": 0.5921271443367004,
+                    "subsequent_training": [
+                      {
+                        "block_index": 2,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      },
+                      {
+                        "block_index": 3,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": true
+                  },
+                  {
+                    "reference_boundary_step": 30,
+                    "reference_block_index": 2,
+                    "previously_active_context": "B",
+                    "current_active_context": "A",
+                    "measurement_step": 40,
+                    "reference_loss": 1.029413104057312,
+                    "latest_loss": 0.8561506271362305,
+                    "signed_loss_change_after_minus_boundary": -0.17326247692108154,
+                    "remaining_loss_gain_from_initial": 0.5301436185836792,
+                    "subsequent_training": [
+                      {
+                        "block_index": 3,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": false
+                  }
+                ]
+              }
+            ],
+            "retention": {
+              "status": "measured",
+              "measurement_step": 40,
+              "comparisons_to_previous_active_boundaries": [
+                {
+                  "reference_boundary_step": 10,
+                  "reference_block_index": 0,
+                  "previously_active_context": "B",
+                  "current_active_context": "A",
+                  "measurement_step": 40,
+                  "reference_loss": 1.3161214590072632,
+                  "latest_loss": 0.8561506271362305,
+                  "signed_loss_change_after_minus_boundary": -0.4599708318710327,
+                  "remaining_loss_gain_from_initial": 0.5301436185836792,
+                  "subsequent_training": [
+                    {
+                      "block_index": 1,
+                      "context": "A",
+                      "optimizer_updates": 10
+                    },
+                    {
+                      "block_index": 2,
+                      "context": "B",
+                      "optimizer_updates": 10
+                    },
+                    {
+                      "block_index": 3,
+                      "context": "A",
+                      "optimizer_updates": 10
+                    }
+                  ],
+                  "includes_same_context_retraining": true
+                },
+                {
+                  "reference_boundary_step": 20,
+                  "reference_block_index": 1,
+                  "previously_active_context": "A",
+                  "current_active_context": "A",
+                  "measurement_step": 40,
+                  "reference_loss": 1.2815650701522827,
+                  "latest_loss": 0.7941671013832092,
+                  "signed_loss_change_after_minus_boundary": -0.4873979687690735,
+                  "remaining_loss_gain_from_initial": 0.5921271443367004,
+                  "subsequent_training": [
+                    {
+                      "block_index": 2,
+                      "context": "B",
+                      "optimizer_updates": 10
+                    },
+                    {
+                      "block_index": 3,
+                      "context": "A",
+                      "optimizer_updates": 10
+                    }
+                  ],
+                  "includes_same_context_retraining": true
+                },
+                {
+                  "reference_boundary_step": 30,
+                  "reference_block_index": 2,
+                  "previously_active_context": "B",
+                  "current_active_context": "A",
+                  "measurement_step": 40,
+                  "reference_loss": 1.029413104057312,
+                  "latest_loss": 0.8561506271362305,
+                  "signed_loss_change_after_minus_boundary": -0.17326247692108154,
+                  "remaining_loss_gain_from_initial": 0.5301436185836792,
+                  "subsequent_training": [
+                    {
+                      "block_index": 3,
+                      "context": "A",
+                      "optimizer_updates": 10
+                    }
+                  ],
+                  "includes_same_context_retraining": false
+                }
+              ],
+              "interpretation": "Positive after-minus-boundary loss indicates interference on supplied content. Later same-context training can restore capability; subsequent training identities/counts are retained. No acceptance threshold imposed."
+            },
+            "requested_blocks": 4,
+            "completed_blocks": 4,
+            "partial_block_updates": 0,
+            "blocks_per_arm": 4,
+            "blocks_per_order": 4,
+            "realized_initial_identity": {
+              "initial_parameter_sha256": "e3b9fa0493f72c1d137147ebb5aba1624b7340548984ef206575deaadb5f9432",
+              "initial_rng_sha256": "bdaa3f81620d746514774722eb461dac0710b66643f6485fd26d5c58e059bcfc",
+              "model_identity_basis": "realized initialized model hash; each arm deep-copy hash asserted equal before training",
+              "rng_identity_basis": "full realized Python, NumPy and Torch initial RNG states; each arm receives a deep copy",
+              "initial_optimizer": "deep copy of the same saved initial optimizer state",
+              "independent_training_state": true
+            },
+            "opposite_context_retention_by_boundary": [
+              {
+                "measurement_step": 10,
+                "active_context": "B",
+                "comparisons": []
+              },
+              {
+                "measurement_step": 20,
+                "active_context": "A",
+                "comparisons": [
+                  {
+                    "reference_boundary_step": 10,
+                    "reference_block_index": 0,
+                    "previously_active_context": "B",
+                    "current_active_context": "A",
+                    "measurement_step": 20,
+                    "reference_loss": 1.3161214590072632,
+                    "latest_loss": 1.293592095375061,
+                    "signed_loss_change_after_minus_boundary": -0.02252936363220215,
+                    "remaining_loss_gain_from_initial": 0.09270215034484863,
+                    "subsequent_training": [
+                      {
+                        "block_index": 1,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": false
+                  }
+                ]
+              },
+              {
+                "measurement_step": 30,
+                "active_context": "B",
+                "comparisons": [
+                  {
+                    "reference_boundary_step": 20,
+                    "reference_block_index": 1,
+                    "previously_active_context": "A",
+                    "current_active_context": "B",
+                    "measurement_step": 30,
+                    "reference_loss": 1.2815650701522827,
+                    "latest_loss": 1.1807984113693237,
+                    "signed_loss_change_after_minus_boundary": -0.10076665878295898,
+                    "remaining_loss_gain_from_initial": 0.20549583435058594,
+                    "subsequent_training": [
+                      {
+                        "block_index": 2,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": false
+                  }
+                ]
+              },
+              {
+                "measurement_step": 40,
+                "active_context": "A",
+                "comparisons": [
+                  {
+                    "reference_boundary_step": 10,
+                    "reference_block_index": 0,
+                    "previously_active_context": "B",
+                    "current_active_context": "A",
+                    "measurement_step": 40,
+                    "reference_loss": 1.3161214590072632,
+                    "latest_loss": 0.8561506271362305,
+                    "signed_loss_change_after_minus_boundary": -0.4599708318710327,
+                    "remaining_loss_gain_from_initial": 0.5301436185836792,
+                    "subsequent_training": [
+                      {
+                        "block_index": 1,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      },
+                      {
+                        "block_index": 2,
+                        "context": "B",
+                        "optimizer_updates": 10
+                      },
+                      {
+                        "block_index": 3,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": true
+                  },
+                  {
+                    "reference_boundary_step": 30,
+                    "reference_block_index": 2,
+                    "previously_active_context": "B",
+                    "current_active_context": "A",
+                    "measurement_step": 40,
+                    "reference_loss": 1.029413104057312,
+                    "latest_loss": 0.8561506271362305,
+                    "signed_loss_change_after_minus_boundary": -0.17326247692108154,
+                    "remaining_loss_gain_from_initial": 0.5301436185836792,
+                    "subsequent_training": [
+                      {
+                        "block_index": 3,
+                        "context": "A",
+                        "optimizer_updates": 10
+                      }
+                    ],
+                    "includes_same_context_retraining": false
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "stop_reason": "requested_blocks_completed",
+        "completed_optimizer_updates_this_run": 80,
+        "prediction_arm": "A_then_B",
+        "prediction_artifacts": [
+          "checkpoint.pt"
+        ],
+        "checkpoint": "checkpoint.pt",
+        "arm_checkpoint_files": {
+          "A_then_B": "checkpoint_A_then_B.pt",
+          "B_then_A": "checkpoint_B_then_A.pt"
+        },
+        "prediction_semantics": "predict loads checkpoint.pt, a duplicate of the declared selected arm final checkpoint; independent zero state per input",
+        "artifacts": [
+          "checkpoint.pt",
+          "checkpoint_A_then_B.pt",
+          "checkpoint_B_then_A.pt",
+          "training_history.json",
+          "RESEARCH_METADATA.json",
+          "report.json"
+        ],
+        "storage_omissions": [],
+        "unassessed": [
+          "held-out transfer",
+          "switching costs",
+          "distinct underlying representations",
+          "independent seed reproducibility",
+          "formal linearity",
+          "checkpoint continuation parity",
+          "full owner target"
+        ],
+        "claims": [
+          "Only A/B contexts train the model.",
+          "Fixed five-context measurements pass actual cues through the model.",
+          "Both arms begin with identical parameters, optimizer and RNG state.",
+          "Partial progress and retention coverage are explicit.",
+          "No full-target, formal-linearity or continuation-parity claim."
+        ],
+        "schedule_settings": {
+          "requested": {
+            "assay": "selective_learning",
+            "blocks_per_arm": 4,
+            "updates_per_block": 10,
+            "starting_orders": [
+              "A_then_B",
+              "B_then_A"
+            ],
+            "prediction_arm": "A_then_B"
+          },
+          "effective": {
+            "assay": "selective_learning",
+            "blocks_per_arm": 4,
+            "updates_per_block": 10,
+            "starting_orders": [
+              "A_then_B",
+              "B_then_A"
+            ],
+            "arm_orders": {
+              "A_then_B": [
+                "A",
+                "B",
+                "A",
+                "B"
+              ],
+              "B_then_A": [
+                "B",
+                "A",
+                "B",
+                "A"
+              ]
+            },
+            "prediction_arm": "A_then_B"
+          },
+          "dispatch": "run routes explicit selective_learning or top-level selective schedule fields to run_selective_learning; conflicting assays fail before training"
+        },
+        "arm_progress": {
+          "A_then_B": {
+            "requested_blocks": 4,
+            "requested_updates": 40,
+            "completed_blocks": 4,
+            "completed_updates": 40,
+            "partial_block_updates": 0,
+            "completed": true,
+            "order": [
+              "A",
+              "B",
+              "A",
+              "B"
+            ]
+          },
+          "B_then_A": {
+            "requested_blocks": 4,
+            "requested_updates": 40,
+            "completed_blocks": 4,
+            "completed_updates": 40,
+            "partial_block_updates": 0,
+            "completed": true,
+            "order": [
+              "B",
+              "A",
+              "B",
+              "A"
+            ]
+          }
+        },
+        "realized_initial_identities_by_arm": {
+          "A_then_B": {
+            "initial_parameter_sha256": "e3b9fa0493f72c1d137147ebb5aba1624b7340548984ef206575deaadb5f9432",
+            "initial_rng_sha256": "bdaa3f81620d746514774722eb461dac0710b66643f6485fd26d5c58e059bcfc",
+            "model_identity_basis": "realized initialized model hash; each arm deep-copy hash asserted equal before training",
+            "rng_identity_basis": "full realized Python, NumPy and Torch initial RNG states; each arm receives a deep copy",
+            "initial_optimizer": "deep copy of the same saved initial optimizer state",
+            "independent_training_state": true
+          },
+          "B_then_A": {
+            "initial_parameter_sha256": "e3b9fa0493f72c1d137147ebb5aba1624b7340548984ef206575deaadb5f9432",
+            "initial_rng_sha256": "bdaa3f81620d746514774722eb461dac0710b66643f6485fd26d5c58e059bcfc",
+            "model_identity_basis": "realized initialized model hash; each arm deep-copy hash asserted equal before training",
+            "rng_identity_basis": "full realized Python, NumPy and Torch initial RNG states; each arm receives a deep copy",
+            "initial_optimizer": "deep copy of the same saved initial optimizer state",
+            "independent_training_state": true
+          }
+        },
+        "fresh_pilot_request_json": {
+          "assay": "selective_learning",
+          "seed": 54001,
+          "blocks_per_arm": 8,
+          "updates_per_block": 16,
+          "starting_orders": [
+            "A_then_B",
+            "B_then_A"
+          ],
+          "prediction_arm": "A_then_B"
+        }
+      },
+      "page": {
+        "json_path": [],
+        "offset": 0,
+        "total_items": null,
+        "returned_items": null
+      },
+      "next_action": null
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 583,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "The supplied source supports the requested seed and schedule without a routing repair. Configuration uses request.get(k, default) for keys in DEFAULTS; seed is converted to int and then passed to Python, NumPy and Torch before Model initialization. DEFAULTS itself was omitted, so seed's membership in that dictionary remains unverified. Each arm deep-copies the initialized model, initial optimizer state and captured RNG state; parameter hashes are asserted equal. blocks_per_arm takes precedence over blocks_per_order, whose value must agree if supplied. updates_per_block controls the inner update loop; starting_orders determines the alternating sequences. Four blocks of ten updates request A/B/A/B and B/A/B/A: 40 optimizer.step calls per arm, 80 total, provided budget and finite-loss checks permit completion. Explicit steps or block_steps are rejected. Saving overwrites initially stale summary counts with effective progress. Hardcoded seed-54001/eight-by-sixteen pilot templates and historical research text are documentation artifacts, not execution settings; they should not be mistaken for this run's configuration. This source review supplies no behavioral evidence.",
+                "next_test": "Proceed with one cheap exploratory pilot using request_json={\"assay\":\"selective_learning\",\"seed\":57601,\"blocks_per_arm\":4,\"updates_per_block\":10,\"starting_orders\":[\"A_then_B\",\"B_then_A\"],\"prediction_arm\":\"A_then_B\"}. Do not supply steps or block_steps. Verify the saved effective seed, schedule, matched initialization identities, stop reason and actual per-arm counters before interpreting results. Expect initialization plus boundaries at steps 10, 20, 30 and 40 only if both arms finish. Lead analysis with five-context CE levels and signed changes, active versus inactive gains, and opposite-context retention comparisons. Preferential active gains with retained inactive capability would motivate further exploration; similar gains would weaken specificity, while inactive loss increases would indicate interference. C/NoContext/Mixed changes on matched supplied content remain auxiliary transfe",
+                "uncertainties": "Coverage is partial at source SHA256 456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2. DEFAULTS and CONTEXTS globals were not supplied; omitted helpers include encode, selective_measure, ContextProjectedSGD, selective_metadata and canonical_hash. Consequently default hyperparameters, seed membership, exact cue constants, measurement internals and optimizer behavior are not fully audited. The visible loop establishes requested optimizer-step invocations, not measured runtime execu"
+              },
+              "evidence_id": "d7d6d38d161b854dbd22f339de5c51f3f376273ef225c6e15f1c4b17f5b58cdb",
+              "evidence_sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+              "evidence_complete": false,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 584,
+          "status": null,
+          "results": [
+            {
+              "job_id": "open-cb2204535183969912767215d1271681",
+              "program": "linear_shared_private_selective_loss_v4",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 4.012416291,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-8fa3b0b10ede44f0e7304d3ed8e2d8fb",
+                "evaluation_version": "five-context-development-v2",
+                "evaluation_sha256": "274e62af685aa75d6fe374b6cdc99b70c3d432ddcc676d989096019f36c28c7a",
+                "scores": {
+                  "ce": 1.0346561128171472,
+                  "accuracy": 0.7,
+                  "n": 140
+                },
+                "legacy_four_context_scores": {
+                  "ce": 1.0874774156805649,
+                  "accuracy": 0.6696428571428571,
+                  "n": 112
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 0.856150604520442,
+                    "accuracy": 0.7857142857142857,
+                    "n": 28
+                  },
+                  "B": {
+                    "ce": 0.7941671186991753,
+                    "accuracy": 0.8214285714285714,
+                    "n": 28
+                  },
+                  "C": {
+                    "ce": 1.349795969751321,
+                    "accuracy": 0.5357142857142857,
+                    "n": 28
+                  },
+                  "Mixed": {
+                    "ce": 0.8233709013634775,
+                    "accuracy": 0.8214285714285714,
+                    "n": 28
+                  },
+                  "NoContext": {
+                    "ce": 1.349795969751321,
+                    "accuracy": 0.5357142857142857,
+                    "n": 28
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "checkpoint.pt"
+                  ],
+                  "identity": "d7949a90fe633ff88300649d5382f516aa5528ea3bc53a22a0c3d244572d927b",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "320867e9743a3c682f6f210ec1feea101a20459e6a2c3e6b4f73c5afcbd6d1ef",
+              "untrusted_claims_preview": "{\"artifact_sha256\": \"e1e3f22c491836d6199863fb4823d198088ff5ac3214dd90ceb2b275510f41d0\", \"omitted\": true, \"preview\": \"{\\\"program_id\\\": \\\"linear_shared_private_se",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 297,
+      "total_rounds": 299,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Verify effective seed 57601, A/B/A/B and B/A/B/A schedules, matched initialization identities, stop reason and actual per-arm optimizer counters. Extract five-context cross-entropy at initialization and every completed boundary for both arms, compute signed after-minus-before changes and active/inactive gains, and compare previously trained-context loss before and after opposite-context blocks. Report cumulative C/NoContext/Mixed changes separately, distinguishing supplied-content measurements from host evaluation. Lead with loss; accuracy is secondary. Explicitly identify evidence coverage and missing fields; if needed evidence is outside this report, give exact saved artifact or JSON paths for the smallest follow-up. Recommend independent-seed exploration, narrow repair or a changed hypothesis according to the observed trajectories.",
+      "decision_it_informs": "New report evidence can resolve the pilot's missing trajectories and execution provenance; no repeat source audit is needed.",
+      "reanalysis_reason": null,
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-cb2204535183969912767215d1271681",
+        "program": "linear_shared_private_selective_loss_v4",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"linear_shared_private_selective_loss_v4\", \"parent\": null, \"cpu_seconds\": 60, \"wall_seconds\": 120, \"research_log\": {\"prior_observations\": [\"Cached review d7d6d38d161b854dbd22f339de5c51f3f376273ef225c6e15f1c4b17f5b58cdb supports selective schedule routing and matched initialization at source SHA256 456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2; coverage was partial.\", \"No measured behavioral outcome or actual optimizer-update count is available for this requested configuration.\", \"Supplied A/B training examples have matched content and labels; counterfactual cue measurements on that content cannot establish held-out transfer.\"], \"changes\": \"Execute the existing program with seed 57601, four alternating ten-update blocks in each matched starting-order arm, and A_then_B as the prediction artifact arm. No source revision.\", \"rationale\": \"A bounded execution now distinguishes preferential active-context learning from shared gains or interference more directly than another source review. Runtime costs and effective defaults remain unknown.\", \"predictions\": [{\"metric\": \"Execution provenance and completed optimizer updates\", \"effect\": \"If the requested schedule completes, each arm records 40 updates and measurements at initialization and steps 10, 20, 30 and 40, with matching initialization identities and effective seed 57601.\", \"basis\": \"Reviewed loop and initialization logic; runtime execution remains unverified.\"}, {\"metric\": \"Active versus inactive context cross-entropy change per block\", \"effect\": \"The specificity hypothesis predicts more negative active-context loss changes, with inactive loss preserved or showing smaller beneficial changes.\", \"basis\": \"Intended selective-learning mechanism; similar A/B gains and inactive loss increases are competing outcomes.\"}, {\"metric\": \"Previously trained context cross-entropy after opposite-context blocks\", \"effect\": \"Previously acquired loss improvement remains available through alternation.\", \"basis\": \"Owner retention target; this is a prospective hypothesis rather than an established property.\"}, {\"metric\": \"C, NoContext and Mixed cross-entropy trajectories\", \"effect\": \"C and NoContext may decrease as A/B learning accumulates. Mixed is measured separately without a prescribed ordering or magnitude.\", \"basis\": \"Owner transfer hypothesis; these supplied-content measurements provide auxiliary development evidence only.\"}], \"interpretation_criteria\": \"Verify effective configuration, matched initialization, actual counters and stop reason before interpreting trajectories. Report five-context loss levels and signed changes, then active/inactive gains and retention comparisons; accuracy is secondary. Preferential active gains with retained inactive capability motivate further exploration. Similar A/B gains weaken specificity; inactive loss increases indicate interference. Partial execution or configuration mismatch leaves the intended comparison inconclusive. Null short-run transfer remains inconclusive about longer training. Switching costs, held-out transfer, representation explanations and continuation equivalence remain unassessed.\"}, \"reason\": \"The cached source review resolves enough routing uncertainty to justify the cheapest behavioral pilot; another unchanged review would not answer whether selective learning occurs.\", \"outcomes\": \"Preserve model artifacts, optimizer/RNG/data-cursor state, raw boundary measurements, training history and RESEARCH_METADATA.json. Inspect execution provenance and loss trajectories before choosing a replication, longer schedule or narrow repair. This pilot cannot establish the full owner target.\", \"request\": {\"assay\": \"selective_learning\", \"seed\": 57601, \"blocks_per_arm\": 4, \"updates_per_block\": 10, \"starting_orders\": [\"A_then_B\", \"B_then_A\"], \"prediction_arm\": \"A_then_B\"}}",
+      "request_complete": true,
+      "artifact_count": 11,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "d95f943a0ad828c0d4d2d24c2b39a545d7a07cde743c762ae0773dd028d77759",
+          "bytes": 14546
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "e1e3f22c491836d6199863fb4823d198088ff5ac3214dd90ceb2b275510f41d0",
+          "bytes": 26549
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "checkpoint.pt",
+          "sha256": "582fbd5c27d2cb20be3df94dc59a801c9f1135ba78dd25c84d9370e0d736b343",
+          "bytes": 99893
+        },
+        {
+          "name": "checkpoint_A_then_B.pt",
+          "sha256": "7f6cc0a77d30c48f0edd07951a01da9e5661de27710c2832d896ddeda9f03b93",
+          "bytes": 100064
+        },
+        {
+          "name": "checkpoint_B_then_A.pt",
+          "sha256": "500ef3eca65cb9ca62896b1732d1001baac289cf4fc9d9427ae128e1993544ac",
+          "bytes": 100064
+        },
+        {
+          "name": "report.json",
+          "sha256": "dd4fc55e0785b370346ad52d11a92de9fb6cdee685364ed4049b8dc477fb3352",
+          "bytes": 39403
+        },
+        {
+          "name": "training_history.json",
+          "sha256": "6e0aeca3efbbce095a1360aa6c7417a6cbddf25233cb141441b66642a5da592f",
+          "bytes": 82927
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
