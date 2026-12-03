@@ -1,0 +1,137 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000007-p00",
+        "comparison": "Prospective predictions versus completed run open-581886944afd4deff97c0c66b978eefd.",
+        "interpretation": "The primary trial learned both contexts over 512 updates. Reported active-context gains exceeded inactive-context gains in all 32 blocks, including the final block, where gains were 0.009057 and 0.004585 respectively. Saved probabilities independently support the reported final predictive losses. Numerical gradient residuals and factorial controls are absent from the supplied summary, so those predictions remain unassessed.",
+        "implications": "Evidence supports sustained selective improvement in this configuration. It does not establish recurrent specificity, separate representations, controlled attenuation, or a history-dependent switching cost. Inspect existing diagnostics and controls before further training.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "analyze",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 30,
+        "wall_seconds": 45,
+        "research_log": {
+          "prior_observations": [
+            "open-581886944afd4deff97c0c66b978eefd reports 72 completed trials and no failures; only primary numerical summaries have been assessed.",
+            "Earlier retrieval c7cb3d90d2eef808e0bf82f29cc3accdfade787f8b5993743811eeedce620a90 missed the requested trials because the root-array page was insufficient."
+          ],
+          "changes": "Development-stage evidence audit: retrieve the effective configuration index before selecting further comparisons.",
+          "rationale": "Resolve actual coverage and trial identities without rerunning training or assuming array ordering.",
+          "predictions": [
+            {
+              "metric": "Effective grid coverage",
+              "effect": "The saved index should identify recurrent, readout and context-blind conditions, both seeds, both alternating orders and single-context controls.",
+              "basis": "The execution reports a completed 72-trial factorial experiment."
+            }
+          ],
+          "interpretation_criteria": "Report exact configuration-to-trial mappings and missing conditions. Separate verified file contents from program completion claims. Do not substitute a truncated catalog for numerical evidence."
+        },
+        "reason": "Establish the configuration map needed for robust comparisons.",
+        "outcomes": "Pending; no additional execution requested.",
+        "request_json": "{\"files\":[\"manifest.json\",\"RESEARCH_METADATA.json\",\"report.json\"],\"question\":\"What effective configurations and trial identifiers were actually completed? Produce a compact mapping of trial_id, context_mode, hidden_size, context_scale, learning_rate, seed, schedule, starting_context, completed updates and failure/truncation status where saved. Identify matched alternating/single-context groups and context-blind controls. Report fields absent from these files explicitly. This is a development-stage coverage audit, not confirmation.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 45,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "Evidence 7bed191ca5fb5f93e6cfe1035d0c2c1e3b970e6406909ebfb15495c73994449e identified mismatched measurement times in the original assay.",
+            "open-581886944afd4deff97c0c66b978eefd executed the repaired assay, but its numerical residuals have not been reviewed."
+          ],
+          "changes": "Audit the repaired primary assay against its implementation and saved early and late intervention records.",
+          "rationale": "The local gradient explanation first requires valid same-weight measurements and numerically informative intervention sizes.",
+          "predictions": [
+            {
+              "metric": "Observed gain minus first-order predicted gain",
+              "effect": "Absolute residuals should generally shrink with displacement before float32 resolution dominates.",
+              "basis": "The first-order prediction uses the probe gradient dotted with the actual parameter displacement."
+            },
+            {
+              "metric": "Training-state preservation",
+              "effect": "Auxiliary branches should leave incoming training parameters and optimizer state unchanged.",
+              "basis": "The assays are intended as counterfactual diagnostics."
+            }
+          ],
+          "interpretation_criteria": "Verify matched weights and losses, both update directions, actual displacement, intervention sizes and preservation checks. Retain sign disagreements and negative gains. Missing integrity measurements remain unavailable; a source audit is not a numerical preservation check. Local agreement cannot explain the full trajectory by itself."
+        },
+        "reason": "Resolve the pending numerical prediction from the repaired assay.",
+        "outcomes": "Pending saved-record analysis.",
+        "request_json": "{\"files\":[\"trial_000/config.json\",\"trial_000/diagnostics.json\",\"trial_000/boundaries.json\"],\"source_symbols\":[\"fork_assay\"],\"include_helpers\":true,\"question\":\"Audit the repaired matched-gradient intervention implementation and trial_000 records. First identify artifact structure and coverage honestly. Inspect initialization and the earliest and latest available assays, covering A and B interventions and every saved step multiplier. Report incoming parameter hashes, matched before losses, actual displacement norms, observed and predicted signed A/B gains, absolute residuals and any measured parameter/optimizer preservation checks. Distinguish absent checks from passed checks. Assess finite-step curvature and float32 limits without claiming a trajectory-level causal mechanism.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 45,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "Earlier evidence c0bf78790a9cd4dd007344cad69bd332d85be2bf9b27d4aa31b7432c50f34bbf found incomplete transfer in readout-conditioned single-context controls.",
+            "The latest 512-update execution includes recurrent and readout alternatives, but their matched numerical assays remain unassessed."
+          ],
+          "changes": "Compare saved candidate recurrent and readout trials after verifying their configurations.",
+          "rationale": "Readout conditioning is a plausible alternative to recurrent context processing and can change gradients despite identical targets.",
+          "predictions": [
+            {
+              "metric": "Signed active and inactive gains and local intervention effects",
+              "effect": "Readout conditioning may also yield selectivity or negative transfer; recurrent conditioning need not be uniquely sufficient.",
+              "basis": "Context-dependent output offsets alter both predictive losses and shared-parameter gradients."
+            }
+          ],
+          "interpretation_criteria": "Verify trial identities before pairing. Compare starting losses, learning quality, both intervention directions and later blocks with remaining headroom. Preserve adverse effects and numerical disagreements. If configurations differ, report the mismatch instead of interpreting a matched comparison."
+        },
+        "reason": "Test recurrent specificity using an already executed alternative.",
+        "outcomes": "Pending; candidate trial identities require verification.",
+        "request_json": "{\"files\":[\"trial_029/config.json\",\"trial_029/report.json\",\"trial_029/diagnostics.json\",\"trial_069/config.json\",\"trial_069/report.json\",\"trial_069/diagnostics.json\"],\"question\":\"Verify whether trial_029 and trial_069 are matched recurrent/readout alternatives in this execution; do not assume earlier trial numbering guarantees this. Compare initial/final losses, all reported signed segment gains and early versus late remaining loss headroom. For matched-gradient assays, inspect the earliest and latest available boundaries in both update directions and all intervention sizes, including actual displacement, signed predictions, observed gains and residuals. Report initialization identity evidence and unavailable preservation checks. Does the evidence discriminate recurrent context processing from readout conditioning, or merely support a generic local-gradient account? Retain failures and negative effects.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 45,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "The primary latest trial improves from A/B loss 1.489061/1.309850 to 0.273373/0.263634 over 512 updates.",
+            "Earlier single-context retrieval did not resolve equal-exposure comparisons for the requested condition.",
+            "Independent prefix resets imply identical fixed-weight destination predictions after switched and repeated presentations."
+          ],
+          "changes": "Derive equal-update and equal-context-exposure comparisons directly from saved primary and candidate single-context histories.",
+          "rationale": "Single-context controls distinguish ordinary learning and exposure differences from effects associated with alternating practice.",
+          "predictions": [
+            {
+              "metric": "Alternating-minus-single-context predictive loss",
+              "effect": "Magnitude and sign may depend on whether total updates or practiced-context exposure is matched.",
+              "basis": "Alternating training divides practice between two contexts."
+            }
+          ],
+          "interpretation_criteria": "Verify configurations and initial identity before pairing. State actual step pairs, cumulative exposures, context just practiced, starting losses and signed differences. Use saved exact matches only. Separate same-weight context gaps, training-history comparisons and destination-matched presentation controls."
+        },
+        "reason": "Resolve the primary single-context comparison without another training run.",
+        "outcomes": "Pending saved-history analysis.",
+        "request_json": "{\"files\":[\"trial_000/config.json\",\"trial_000/report.json\",\"trial_000/history.json\",\"trial_001/config.json\",\"trial_001/report.json\",\"trial_001/history.json\",\"trial_002/config.json\",\"trial_002/report.json\",\"trial_002/history.json\"],\"question\":\"Verify whether trial_000/001/002 form an initialization-matched alternating/single-A/single-B group. If so, derive comparisons at equal total updates and separately equal cumulative destination-context updates using exact saved probes. Include initial, middle and latest available matched points, both contexts, actual step pairs, cumulative exposures, context just practiced, losses and signed alternating-minus-single differences. Assess whether selective improvement persists with loss headroom and whether smaller late absolute effects can be distinguished from ordinary learning. If history lacks required probes or identity records, specify exactly what is unavailable; do not infer zero effects or interpolate silently.\"}"
+      }
+    ],
+    "reason": "The latest execution supplies meaningful sustained-learning evidence, while its repaired mechanism assays and matched controls remain unread. Focused analysis of saved records is the cheapest informative next step; additional training is premature.",
+    "stop": false,
+    "addressed_message_ids": []
+  },
+  "usage": {
+    "input_tokens": 38089,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2578,
+    "reasoning_output_tokens": 222
+  },
+  "weekly_percent": 9,
+  "receipt": "calls/round-0008-open_pi-exec/RECEIPT.json"
+}
