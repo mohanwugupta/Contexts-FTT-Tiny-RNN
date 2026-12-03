@@ -1,0 +1,168 @@
+{
+  "round": 9,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_matched_gradient_v2",
+      "parent": "open-581886944afd4deff97c0c66b978eefd",
+      "cpu_seconds": 20,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 90066fe166ce483618dc68ec6b4d7d62c93110593156338e9afb3e4936b25f6d supplies aggregate gains for trial_029 but no individual segments.",
+          "Trial_029 has two active-loss-worsening and five inactive-loss-worsening blocks."
+        ],
+        "changes": "Exploratory evidence analysis: retrieve the segments array directly with bounded pagination.",
+        "rationale": "Individual matched probes are needed to distinguish persistent selectivity from aggregate effects driven by initial losses or a few blocks.",
+        "predictions": [
+          {
+            "metric": "Signed active-minus-inactive block gains",
+            "effect": "Selectivity may vary across training and include reversals.",
+            "basis": "Aggregate selectivity coexists with recorded loss-worsening blocks."
+          }
+        ],
+        "interpretation_criteria": "Report every supplied block, its starting A/B losses where available, both signed gains, and absolute changes. Assess late blocks using their starting loss headroom. Missing starting probes remain unavailable."
+      },
+      "reason": "Resolve recurrent blockwise persistence using existing evidence.",
+      "outcomes": "Pending; no new training.",
+      "request_json": "{\"artifact\":\"trial_029/report.json\",\"json_path\":[\"segments\"],\"offset\":0,\"limit\":32,\"question\":\"What do all 32 individual blocks establish about signed active/inactive learning and persistence?\",\"reanalysis_reason\":\"Earlier review received aggregate summaries without any individual segments.\",\"analysis_task\":\"Retrieve the actual segments array, not a catalog or aggregate summary. Preserve start_step, end_step, active_context, both signed gains and matched before/after losses wherever stored. Report positive, zero and negative active-minus-inactive gains, early versus late behavior, and unavailable fields explicitly. Do not infer starting losses from final losses.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_matched_gradient_v2",
+      "parent": "open-581886944afd4deff97c0c66b978eefd",
+      "cpu_seconds": 20,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 90066fe166ce483618dc68ec6b4d7d62c93110593156338e9afb3e4936b25f6d identifies trial_069 as the readout alternative matched in reported seed, scale, learning rate and schedule to trial_029.",
+          "All 32 readout blocks reportedly improve both losses, but individual selectivity is unseen."
+        ],
+        "changes": "Exploratory alternative analysis: retrieve the complete readout segments array.",
+        "rationale": "Context-conditioned output biases provide a plausible alternative to context-conditioned recurrent processing.",
+        "predictions": [
+          {
+            "metric": "Readout active-minus-inactive gains",
+            "effect": "Readout conditioning may produce blockwise selectivity through later practice.",
+            "basis": "Its aggregate active gain exceeds its aggregate inactive gain."
+          }
+        ],
+        "interpretation_criteria": "Inspect individual signs and starting losses. Compare corresponding block indices only after verifying context order. Different initial predictions prevent interpreting raw gain differences as a clean recurrent-mechanism effect."
+      },
+      "reason": "Test the alternative with blockwise evidence rather than endpoint or aggregate comparisons.",
+      "outcomes": "Pending; no new training.",
+      "request_json": "{\"artifact\":\"trial_069/report.json\",\"json_path\":[\"segments\"],\"offset\":0,\"limit\":32,\"question\":\"Does readout conditioning exhibit persistent blockwise selective learning?\",\"reanalysis_reason\":\"Earlier review supplied aggregate gains without individual segments.\",\"analysis_task\":\"Retrieve all 32 actual segment records. Preserve step indices, active context, signed active/inactive gains and matched before/after losses wherever present. Report selectivity reversals and early/late changes without excluding adverse blocks. Distinguish within-trial evidence from comparisons to trial_029, whose initial losses differ.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_matched_gradient_v2",
+      "parent": "open-581886944afd4deff97c0c66b978eefd",
+      "cpu_seconds": 20,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 978618f0f9fd43e94e961e5af0b49034d01cda574eca441159430a9692227878 exposed only trial_000 boundary entries 0\u20133, none with an available intervention.",
+          "The source computes incoming gradients before cloned interventions at three step sizes in both training directions.",
+          "Actual displacement measurements and numerical preservation checks are absent from the inspected assay."
+        ],
+        "changes": "Exploratory local-gradient test: retrieve boundary entry 4 directly.",
+        "rationale": "A small numerical record can test the repaired assay without repeating training or requesting another broad artifact catalog.",
+        "predictions": [
+          {
+            "metric": "Observed minus first-order predicted signed gains",
+            "effect": "Absolute residuals should generally decrease as intervention step size decreases.",
+            "basis": "A smooth objective admits a local first-order expansion; finite-step curvature can cause discrepancies."
+          }
+        ],
+        "interpretation_criteria": "First verify assay availability. If available, inspect both update directions and all three sizes, retaining signed discrepancies and small-step numerical limitations. If unavailable, report the exact record structure and availability reason; do not treat absence as a failed hypothesis."
+      },
+      "reason": "Obtain the first previously unseen candidate assay record with a bounded request.",
+      "outcomes": "Pending; displacement and preservation measurements remain unavailable unless explicitly present.",
+      "request_json": "{\"artifact\":\"trial_000/boundaries.json\",\"json_path\":[],\"offset\":4,\"limit\":1,\"question\":\"Does boundary entry 4 contain a numerical matched-gradient intervention, and what does it show?\",\"reanalysis_reason\":\"Earlier retrieval stopped at entry 3 and supplied no available assay.\",\"analysis_task\":\"Inspect this actual boundary record in full. If matched_gradient_interventions is available, report boundary step, incoming parameter hash, before A/B losses, gradient inner products, and all six interventions with effective step sizes, predicted gains, observed signed gains, after losses and signed residuals. Compare residual scaling within each update/probe direction. Explicitly mark actual-displacement and numerical-preservation checks unavailable if absent. Do not substitute legacy repeat/switch branches for the matched-gradient assay.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_matched_gradient_v2",
+      "parent": "open-581886944afd4deff97c0c66b978eefd",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Round 8 single-context analysis was rejected because files exceeded the allowed count; it produced no scientific result.",
+          "Saved source supports common initialization tensors by construction, while execution-level tensor identity remains unverified.",
+          "Single-context comparisons and equal-exposure controls remain unresolved."
+        ],
+        "changes": "Repair the known request-format error with four unique artifact names and a narrowly targeted comparison search.",
+        "rationale": "Saved controls can distinguish schedule effects from ordinary learning without additional optimizer updates.",
+        "predictions": [
+          {
+            "metric": "Alternating-minus-single-context predictive loss",
+            "effect": "Signed differences may depend on total-update versus context-exposure matching.",
+            "basis": "Alternating practice divides updates between contexts with partially shared transfer."
+          }
+        ],
+        "interpretation_criteria": "Verify identifiers and configurations before pairing. State actual step indices, cumulative context exposures and context just practiced. Preserve both loss directions. Initialization identity and destination-matched switching evidence remain unknown unless explicitly supplied."
+      },
+      "reason": "Resolve the outstanding control comparison through a valid bounded saved-data request.",
+      "outcomes": "Pending; the previous format rejection is not evidence against any hypothesis.",
+      "request_json": "{\"files\":[\"single_context_comparisons.json\",\"trial_029/config.json\",\"trial_030/config.json\",\"trial_031/config.json\"],\"question\":\"Which saved single-context controls validly compare with trial_029, and what signed differences are available?\",\"reanalysis_reason\":\"The prior request was invalid because it exceeded eight unique filenames; no control analysis was obtained.\",\"analysis_task\":\"Verify rather than assume that trials 030/031 are the configuration-matched A-only/B-only controls for trial_029. In single_context_comparisons.json inspect records explicitly identifying trial_029 and verified controls. Report available equal-total-update and equal-context-exposure comparisons with actual step pairs, cumulative exposures, context just practiced, A/B losses and signed alternating-minus-control differences. If indexing prevents access to those records, report their exact JSON paths or the identifiers and indices actually supplied, enabling a subsequent targeted retrieval. Do not mistake a file catalog for contents or reported matching for measured tensor identity.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Coverage is complete for the supplied trial_029 segments: all 32 complete blocks, steps 0\u2013512. Each contains matched before/after A/B losses, signed gains and absolute changes. No starting probes are missing.\n\nBelow, losses and gains are rounded to six decimals. Gain = before\u2212after: positive means improvement; negative means worsening. For every row, absolute active/inactive changes are |g_active|/|g_inactive|, and signed loss changes are \u2212g_active/\u2212g_inactive. These identities preserve both directions without treating absolute movement as improvement.\n\nsteps | active | A before\u2192after | B before\u2192after | g_active | g_inactive\n0\u201316 | B | 1.325781\u21921.329965 | 2.084990\u21921.283361 | +0.801629 | \u22120.004184\n16\u201332 | A | 1.329965\u21921.070660 | 1.283361\u21921.228184 | +0.259304 | +0.055177\n32\u201348 | B | 1.070660\u21920.966566 | 1.228184\u21921.037890 | +0.190294 | +0.104094\n48\u201364 | A | 0.966566\u21920.661750 | 1.037890\u21921.029271 | +0.304817 | +0.008619\n64\u201380 | B | 0.661750\u21920.622991 | 1.029271\u21920.544385 | +0.484886 | +0.038759\n80\u201396 | A | 0.622991\u21920.525855 | 0.544385\u21920.432115 | +0.097135 | +0.112270\n96\u2013112 | B | 0.525855\u21920.468486 | 0.432115\u21920.347930 | +0.084186 | +0.057369\n112\u2013128 | A | 0.468486\u21920.316835 | 0.347930\u21920.320166 | +0.151651 | +0.027764\n128\u2013144 | B | 0.316835\u21920.297767 | 0.320166\u21920.296023 | +0.024143 | +0.019067\n144\u2013160 | A | 0.297767\u21920.279993 | 0.296023\u21920.280710 | +0.017774 | +0.015312\n160\u2013176 | B | 0.279993\u21920.265756 | 0.280710\u21920.265022 | +0.015689 | +0.014237\n176\u2013192 | A | 0.265756\u21920.252924 | 0.265022\u21920.253141 | +0.012832 | +0.011881\n192\u2013208 | B | 0.252924\u21920.243874 | 0.253141\u21920.243713 | +0.009428 | +0.009051\n208\u2013224 | A | 0.243874\u21920.236913 | 0.243713\u21920.236963 | +0.006961 | +0.006750\n224\u2013240 | B | 0.236913\u21920.231785 | 0.236963\u21920.231724 | +0.005239 | +0.005127\n240\u2013256 | A | 0.231785\u21920.227702 | 0.231724\u21920.227720 | +0.004084 | +0.004003\n256\u2013272 | B | 0.227702\u21920.224488 | 0.227720\u21920.224447 | +0.003273 | +0.003214\n272\u2013288 | A | 0.224488\u21920.221789 | 0.224447\u21920.221801 | +0.002699 | +0.002646\n288\u2013304 | B | 0.221789\u21920.219555 | 0.221801\u21920.219515 | +0.002286 | +0.002234\n304\u2013320 | A | 0.219555\u21920.217560 | 0.219515\u21920.217579 | +0.001995 | +0.001936\n320\u2013336 | B | 0.217560\u21920.215825 | 0.217579\u21920.215763 | +0.001816 | +0.001735\n336\u2013352 | A | 0.215825\u21920.214044 | 0.215763\u21920.214117 | +0.001780 | +0.001645\n352\u2013368 | B | 0.214044\u21920.212263 | 0.214117\u21920.211982 | +0.002136 | +0.001781\n368\u2013384 | A | 0.212263\u21920.206078 | 0.211982\u21920.208660 | +0.006185 | +0.003322\n384\u2013400 | B | 0.206078\u21920.175367 | 0.208660\u21920.181943 | +0.026716 | +0.030711\n400\u2013416 | A | 0.175367\u21920.231633 | 0.181943\u21920.238540 | \u22120.056266 | \u22120.056597\n416\u2013432 | B | 0.231633\u21920.276525 | 0.238540\u21920.139383 | +0.099157 | \u22120.044892\n432\u2013448 | A | 0.276525\u21920.185461 | 0.139383\u21920.177118 | +0.091064 | \u22120.037735\n448\u2013464 | B | 0.185461\u21920.162487 | 0.177118\u21920.160012 | +0.017106 | +0.022974\n464\u2013480 | A | 0.162487\u21920.182683 | 0.160012\u21920.203011 | \u22120.020196 | \u22120.042999\n480\u2013496 | B | 0.182683\u21920.130911 | 0.203011\u21920.073956 | +0.129055 | +0.051772\n496\u2013512 | A | 0.130911\u21920.059561 | 0.073956\u21920.060642 | +0.071350 | +0.013314\n\nActive-minus-inactive gain is positive in 29 blocks, exactly zero in none, and negative in three: 80\u201396 (\u22120.015135), 384\u2013400 (\u22120.003995), and 448\u2013464 (\u22120.005868). The first 16 blocks contain 15 positive differences and one negative; the last 16 contain 14 positive differences and two negatives. These counts describe direction, not effect size or independent replications.\n\nActive loss improves in 30 blocks and worsens in two, 400\u2013416 and 464\u2013480. Inactive loss improves in 27 blocks and worsens in five: 0\u201316, 400\u2013416, 416\u2013432, 432\u2013448 and 464\u2013480. In the two blocks where both losses worsen, the positive active-minus-inactive difference means less damage to the active context, not active learning. Their absolute active/inactive changes are respectively 0.056266/0.056597 and 0.020196/0.042999.\n\nPersistence is nonmonotonic. Early selectivity is substantial in several blocks but reverses at 80\u201396. Through the middle of training it becomes small: at 240\u2013256 gains are 0.004084 versus 0.004003, and at 288\u2013304 they are 0.002286 versus 0.002234. This supports attenuation during that interval, rather than consistently substantial preferential learning.\n\nSubstantial selectivity recurs well beyond the first switch. At 416\u2013432, starting A/B losses are 0.231633/0.238540: B improves by 0.099157 while A worsens by 0.044892. At 432\u2013448, starting losses are 0.276525/0.139383: A improves by 0.091064 while B worsens by 0.037735. Both contexts therefore retain measured residual loss when these late effects occur. The last two blocks improve both contexts preferentially in the active context, but their active starting losses are also higher than inactive starting losses. Conversely, late reversals and shared worsening remain adverse outcomes.\n\nThis single trajectory establishes late recurrence of context-selective block changes alongside a middle interval of nearly shared improvement. It does not establish uniformly persistent selectivity, a causal mechanism, separate representations, or a history-dependent switching cost.",
+        "next_test": "Use saved records before further training. Retrieve all 32 segments for the matched readout alternative trial_069 and the corresponding single-context controls, retaining starting losses and signed changes. Compare their middle attenuation, late selectivity, reversals and shared worsening against this trajectory. Retrieve trial_029\u2019s early and late matched-gradient intervention records to assess the proposed local gradient account separately; destination-matched switch-versus-repeat evidence is needed for a switching-cost claim.",
+        "uncertainties": "The supplied segments fully cover this trajectory, but contain no single-context controls, readout-alternative segments, intervention assays, initialization identity checks or hidden-state/reset implementation. Residual loss is measured; its attainable floor is unknown. Starting losses differ across contexts, especially initially and in several late blocks, so raw gain differences alone do not isolate context conditioning from loss headroom. Statistical reliability across seeds/settings and the cause of late instability remain unresolved."
+      },
+      "review_reused": false,
+      "evidence_id": "ed3faaf60f057da4a77ba3d2e049bd7cd168232ae5741e5c4c613d99e0fc4b3f",
+      "evidence_sha256": "09fe39cfaf04b3ade6c6a7495e39f17164ccb8355129bddfd2216576f52b552e",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000009-p00"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "All 32 supplied segments are complete, contiguous 16-update blocks, alternating B/A through step 512. Readout conditioning exhibits a positive active-minus-inactive gain in every block, with no selectivity reversals. Both contexts improve in every block: there are no signed loss increases or negative transfer in this trial. However, substantial preferential improvement is concentrated early; later inactive improvement is nearly as large as active improvement.\n\nThe table preserves every block. Values are rounded. Initial losses are A=2.852825880, B=3.022287607. Each block's before losses equal the preceding row's after losses, so the table specifies all matched before/after probes. Gain means before minus after; signed loss change is its negative, and absolute change equals gain here because every gain is positive.\n\nsteps | active | after A | after B | active gain | inactive gain\n0\u201316 | B | 1.70143700 | 0.64876312 | 2.37352449 | 1.15138888\n16\u201332 | A | 0.32346949 | 0.34265381 | 1.37796751 | 0.30610931\n32\u201348 | B | 0.18622217 | 0.18435673 | 0.15829708 | 0.13724732\n48\u201364 | A | 0.12083911 | 0.12090981 | 0.06538305 | 0.06344692\n64\u201380 | B | 0.08775407 | 0.08767400 | 0.03323581 | 0.03308504\n80\u201396 | A | 0.06798379 | 0.06803779 | 0.01977028 | 0.01963621\n96\u2013112 | B | 0.05518997 | 0.05514819 | 0.01288959 | 0.01279382\n112\u2013128 | A | 0.04620198 | 0.04623345 | 0.00898799 | 0.00891474\n128\u2013144 | B | 0.03967137 | 0.03964695 | 0.00658650 | 0.00653061\n144\u2013160 | A | 0.03465616 | 0.03467541 | 0.00501521 | 0.00497154\n160\u2013176 | B | 0.03075510 | 0.03073958 | 0.00393583 | 0.00390106\n176\u2013192 | A | 0.02759003 | 0.02760276 | 0.00316507 | 0.00313682\n192\u2013208 | B | 0.02501647 | 0.02500586 | 0.00259690 | 0.00257356\n208\u2013224 | A | 0.02284979 | 0.02285871 | 0.00216669 | 0.00214715\n224\u2013240 | B | 0.02103268 | 0.02102499 | 0.00183372 | 0.00181710\n240\u2013256 | A | 0.01946175 | 0.01946835 | 0.00157093 | 0.00155664\n256\u2013272 | B | 0.01811403 | 0.01810822 | 0.00136013 | 0.00134772\n272\u2013288 | A | 0.01692550 | 0.01693062 | 0.00118853 | 0.00117760\n288\u2013304 | B | 0.01588809 | 0.01588357 | 0.00104705 | 0.00103742\n304\u2013320 | A | 0.01495896 | 0.01496303 | 0.00092913 | 0.00092054\n320\u2013336 | B | 0.01413684 | 0.01413327 | 0.00082976 | 0.00082213\n336\u2013352 | A | 0.01339143 | 0.01339473 | 0.00074540 | 0.00073854\n352\u2013368 | B | 0.01272453 | 0.01272157 | 0.00067315 | 0.00066690\n368\u2013384 | A | 0.01211382 | 0.01211649 | 0.00061071 | 0.00060509\n384\u2013400 | B | 0.01156241 | 0.01155994 | 0.00055654 | 0.00055141\n400\u2013416 | A | 0.01105318 | 0.01105542 | 0.00050923 | 0.00050452\n416\u2013432 | B | 0.01058992 | 0.01058782 | 0.00046760 | 0.00046326\n432\u2013448 | A | 0.01015909 | 0.01016102 | 0.00043083 | 0.00042679\n448\u2013464 | B | 0.00976463 | 0.00976287 | 0.00039816 | 0.00039446\n464\u2013480 | A | 0.00939559 | 0.00939725 | 0.00036904 | 0.00036561\n480\u2013496 | B | 0.00905577 | 0.00905422 | 0.00034303 | 0.00033982\n496\u2013512 | A | 0.00873621 | 0.00873765 | 0.00031955 | 0.00031657\n\nEarly selectivity is large: inactive gains are approximately 48.5% and 22.2% of active gains in the first two blocks. By blocks three and four they are approximately 86.7% and 97.0%. From block five onward, inactive gains exceed 99% of active gains. Thus a small directional preference persists beyond the first switch, but substantially reduced cross-context improvement does not persist in these later blocks. The final active-minus-inactive gain is +0.0000029821, approximately 0.93% of the active gain.\n\nEvery block starts with higher loss in its active context. This difference is pronounced in the first two blocks and tiny later. Late gains remain measurable: for example, the final block reduces both losses by about 3.5% of their respective incoming losses near 0.00905. The diminishing absolute selectivity therefore accompanies continuing learning, while unequal starting losses remain a confound for interpreting raw gain differences.\n\nWithin this trial, readout conditioning reproduces an early preferential-learning pattern and a much smaller persistent preference without adverse transfer. This keeps it viable as a behavioral alternative to recurrent context conditioning. It does not establish a unique mechanism, separate representations, or a switching cost. Trial_029's individual segments are not supplied here; its different initial predictions also prevent treating raw between-model gain differences as a clean effect of conditioning location.",
+        "next_test": "Retrieve all trial_029 segments to compare corresponding blocks after verifying its context order, preserving adverse gains and incoming loss headroom. Retrieve the saved readout single-context controls and counterbalanced seed/order trials to assess whether the early-versus-late pattern generalizes and how transfer compares with ordinary learning. Use saved boundary controls and matched-gradient interventions only for their distinct switching and local-update questions. No new training is needed to resolve these saved-evidence gaps.",
+        "uncertainties": "Coverage is complete for trial_069's 32 segment records, but limited to this supplied trial. Source, hidden-state/reset implementation, initialization identity, single-context controls, counterbalanced trials, intervention assays and switched-versus-repeated controls were not supplied in this retrieval. The segment evidence demonstrates signed numerical selectivity within this run; its reproducibility, causal basis and specificity to recurrent processing remain unresolved."
+      },
+      "review_reused": false,
+      "evidence_id": "5edaf36b7c9f29825ce94141ff5c52110eee7ba5af96b88fd1f402684d600916",
+      "evidence_sha256": "a93dd37f74275ffb412579fd55292f28addc9015cb69e2cad876a4bd58a485d2",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000009-p01"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Yes. Supplied boundary entry 4 contains an available matched-gradient intervention at step 64, transitioning B\u2192A. Hidden state resets to zero independently for every prefix. Incoming parameter SHA256 is 7ad96bebe173e2b9445ba66656f4b8e8a07c36bd7e9af3e87f481f0c0dd347c4; all six interventions record this same hash and before losses (A,B)=(1.1013622283935547,1.0234428644180298).\n\nGradient inner products, indexed probe\u2192active: A\u2192A=0.13752233982086182; A\u2192B=B\u2192A=0.10721023380756378; B\u2192B=0.1323494166135788. All are positive, predicting improvement in both contexts under either update.\n\nAll pairs below are ordered (A,B). Gain means before\u2212after; residual means observed\u2212predicted gain.\n\nTrain A, multiplier 1, eta=0.03: predicted=(0.004125670194625854,0.0032163070142269133); observed=(0.00410771369934082,0.0032083988189697266); after=(1.0972545146942139,1.02023446559906); residual=(-1.7956495285033867e-5,-7.908195257186768e-6).\nTrain A, multiplier 0.1, eta=0.003: predicted=(0.0004125670194625855,0.00032163070142269135); observed=(0.00041234493255615234,0.0003217458724975586); after=(1.1009498834609985,1.0231211185455322); residual=(-2.220869064331393e-7,+1.15171074867239e-7).\nTrain A, multiplier 0.01, eta=0.0003: predicted=(0.000041256701946258544,0.00003216307014226913); observed=(0.00004124641418457031,0.00003230571746826172); after=(1.1013209819793701,1.0234105587005615); residual=(-1.0287761688231739e-8,+1.4264732599258598e-7).\n\nTrain B, multiplier 1, eta=0.03: predicted=(0.0032163070142269133,0.003970482498407364); observed=(0.0032166242599487305,0.00396883487701416); after=(1.098145604133606,1.0194740295410156); residual=(+3.1724572181713803e-7,-1.6476213932038394e-6).\nTrain B, multiplier 0.1, eta=0.003: predicted=(0.00032163070142269135,0.0003970482498407364); observed=(0.00032150745391845703,0.0003972053527832031); after=(1.1010407209396362,1.0230456590652466); residual=(-1.232475042343235e-7,+1.5710294246670375e-7).\nTrain B, multiplier 0.01, eta=0.0003: predicted=(0.00003216307014226913,0.000039704824984073634); observed=(0.00003218650817871094,0.00003981590270996094); after=(1.101330041885376,1.0234030485153198); residual=(+2.3438036441804735e-8,+1.110777258873035e-7).\n\nEvery observed gain is positive: every signed loss change is the negative of its listed gain, and every absolute loss change equals that gain. No intervention worsens either probe. Active-context gains exceed inactive-context gains, but transfer remains substantial at this boundary.\n\nAbsolute residual sequences as eta decreases are: A-update/A-probe, 1.80e-5\u21922.22e-7\u21921.03e-8; A-update/B-probe, 7.91e-6\u21921.15e-7\u21921.43e-7; B-update/A-probe, 3.17e-7\u21921.23e-7\u21922.34e-8; B-update/B-probe, 1.65e-6\u21921.57e-7\u21921.11e-7. Three sequences decrease monotonically; A-update/B-probe has a small final increase. This supports local first-order predictive agreement at this boundary, with small-step numerical limitations plausible but unmeasured. It does not establish a recurrent-specific mechanism or separate representations.\n\nThe same-weight next-minus-previous loss is +0.0779193639755249, an A/B loss difference. It does not establish a history-dependent switch cost.",
+        "next_test": "Retrieve the latest available matched-gradient record from the remaining saved trial_000 boundaries, preserving both update directions and all three step sizes. Compare residual scaling and active/inactive gains against this step-64 record at the measured remaining losses. No training rerun is needed for that comparison. If numerical integrity remains decision-relevant, separately revise the assay to record actual parameter displacement, predictions using that displacement, and before/after training-parameter and optimizer-state preservation checks.",
+        "uncertainties": "Coverage is one supplied record, entry 4 of 32; persistence across training, other seeds/settings and the alternative model remain unassessed here. Actual displacement measurements and numerical preservation checks are absent, hence unavailable rather than passed. Repeated recorded starting hashes support reported incoming identity but do not independently verify clone construction or preservation. The record alone cannot attribute residuals uniquely to curvature versus numerical error, and its auxiliary interventions do not substitute for destination-matched switched-versus-repeated controls."
+      },
+      "review_reused": false,
+      "evidence_id": "d95b4fba7209bf19bb73b501f016fb24c4f783261d8766119f4969fffc7a0e3f",
+      "evidence_sha256": "93bafd3d425b8fcfc14e8bb0b877107ee2138bbcfea78f191dc220a3d067719d",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000009-p02"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Trials 030 and 031 are configuration-matched single-context controls for alternating trial_029: all use recurrent conditioning, hidden size 4, context scale 4, learning rate 0.3, plain SGD with zero momentum/weight decay, seed 1, and 32 blocks of 16 updates. Trial_029 alternates starting B; trial_030 practices A only, starting A; trial_031 practices B only, starting B. The A-only starting-context difference is appropriate to its schedule. These configurations establish intended matching, but do not verify identical initialization tensors or completed update counts.\n\nNo numerical comparison involving these trials is supplied. single_context_comparisons.json exposes only root entry [0], identifying trial_000 versus trial_001 for context A; its matched_boundaries are omitted. Consequently, neither signed alternating-minus-control differences nor actual step pairs, cumulative exposures, preceding practiced contexts, or A/B losses can be reported for trial_029. Availability of equal-context-exposure comparisons is also unverified. No scientific conclusion about schedule effects follows from this excerpt.",
+        "next_test": "Retrieve identifying fields for all 72 root entries of single_context_comparisons.json in bounded pages: alternating_trial, single_context_trial, context, available and comparison. Select entries explicitly pairing trial_029 with trial_030 or trial_031, then retrieve each complete matched_boundaries list at [identified_index,\"matched_boundaries\"]. Report actual step pairs, cumulative A/B exposures, context just practiced, both probe losses, and signed alternating-minus-control differences. Distinguish equal-total-update from equal-context-exposure matching; inspect saved histories if the comparison records omit exposure-matched pairs. No new training is needed.",
+        "uncertainties": "The only supplied comparison index is [0], with omitted boundaries at [0,\"matched_boundaries\"]; the indices for trial_029 comparisons are unknown. The file has 72 entries, but its catalog and first entry do not establish the remaining contents. Initialization tensor identity, control completion, numerical losses, comparison directions and exposure-matched records remain unverified. Configuration matching alone does not establish a switching cost or separate internal representations."
+      },
+      "review_reused": false,
+      "evidence_id": "c761ccd6edba35dbd774855c26a8a085ee5596c78f05007b66aad2254f5f471b",
+      "evidence_sha256": "6809f213fd5f43a625b536df4727198505026028e65a2d26a3791e9354ec4bdc",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000009-p03"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
