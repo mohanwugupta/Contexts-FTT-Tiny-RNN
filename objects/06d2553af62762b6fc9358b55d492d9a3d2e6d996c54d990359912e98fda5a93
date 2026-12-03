@@ -1,0 +1,394 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "linear_shared_private_selective_switch_expression_v427",
+      "parent": "open-43d47678aaa98720d865d71274b3509d",
+      "cpu_seconds": 10,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "Cached review a7bece8e04d4a1fdd6dab1c1b30bded9266d02a081caccdee4093f6bd8e2ec3f found preferential active-context CE improvement across two training blocks, with beneficial inactive-context spillover.",
+          "That review covered report.json; numerical switching trajectories and controls remain unreviewed.",
+          "Saved longitudinal_switching.json has reported SHA-256 35aca4be1962cddfff37bb65389e56191355084c99cbe9b4e584b9c9692af911."
+        ],
+        "changes": "Review the existing switching artifact without training or changing code.",
+        "rationale": "Saved directional positional losses can distinguish transient switching excess from null, beneficial or asymmetric history effects before paying for another execution.",
+        "predictions": [
+          {
+            "metric": "Measurement parameter hashes",
+            "effect": "Before/after hashes should agree at each boundary.",
+            "basis": "The assay declares frozen measurements."
+          },
+          {
+            "metric": "Reset and no-carried-state switched-minus-repeat CE",
+            "effect": "Paired differences should be exactly zero under each control.",
+            "basis": "Matched destination inputs and eliminated source-state carryover should remove the history assignment effect."
+          },
+          {
+            "metric": "Carried-state positional switched-minus-repeat CE",
+            "effect": "The switching hypothesis predicts positive early excess followed by attenuation separately in A\u2192B and B\u2192A; effects may change with training.",
+            "basis": "Prospective expression hypothesis; no numerical switching result is yet available."
+          }
+        ],
+        "interpretation_criteria": "Valid controls and positive early excess attenuating in both directions motivate independent-seed replication. Null, negative or asymmetric effects constrain the bidirectional hypothesis and guide an exploratory change. Control discrepancies motivate a narrow repair. Missing positional evidence remains inconclusive; this assay cannot establish learning after switching or distinct underlying representations."
+      },
+      "reason": "Resolve the unanswered switching question from saved measurements, the cheapest available discriminating evidence.",
+      "outcomes": "Directional positional CE and signed excess at steps 0,10,20, numerical control checks, explicit evidence coverage, and a concrete replication-versus-repair decision.",
+      "request": {
+        "artifact": "longitudinal_switching.json",
+        "question": "Discover and report the actual JSON hierarchy. Review measurements at training steps 0,10,20: parameter hashes before/after frozen measurement; numerical reset and no_carried_state switched/repeat paired differences; and carried-state switched/repeat positional cross-entropy with signed switched-minus-repeat excess separately for A\u2192B and B\u2192A. Preserve sequence-level coverage and distinguish raw observations from aggregates. Report missing fields explicitly. If the artifact exceeds coverage, return exact nested JSON paths and page locations for the unresolved evidence rather than guessing paths or requesting an extraction program. Recommend replication, exploratory revision, or control repair from these results.",
+        "reanalysis_reason": "The cached review covered report.json only and explicitly left numerical switching measurements unassessed. This distinct artifact determines whether replication or a repair is warranted."
+      }
+    },
+    "program": {
+      "id": "linear_shared_private_selective_switch_expression_v427",
+      "hypothesis": "Frozen native-state expression measurements at initialization and selective-learning boundaries may reveal direction-dependent transient switched-minus-repeat cross-entropy while identical destination resets eliminate paired differences.",
+      "alternative": "Carried-state effects may be null, negative or direction-dependent. Supplied-content expression effects do not establish held-out switching, distinct representations or the full target.",
+      "source_sha256": "ccb5657e5694ff89d5edd2c6a53b9880dfbcb08766663769ab6ba95c57811c0e",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "35aca4be1962cddfff37bb65389e56191355084c99cbe9b4e584b9c9692af911",
+      "artifact": "longitudinal_switching.json",
+      "bytes": 1892276,
+      "complete": false,
+      "content": {
+        "enabled": true,
+        "enablement": {
+          "requested": {
+            "mode": "pilot",
+            "assay": "longitudinal_switching"
+          },
+          "effective_enabled": true,
+          "resolution": "explicit_assay",
+          "mode_effect": "none; ordinary pilot/full/extend training uses the same enablement resolution",
+          "skips": "budget/storage safeguards retain explicit skipped status and reason"
+        },
+        "effective_assay_settings": {
+          "timing": "initialization and every completed alternating A/B training block",
+          "block_steps": 10,
+          "initial_global_step": 0,
+          "target_global_step": 20,
+          "final_global_step": 20,
+          "source_observations": 8,
+          "source_positions": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            0
+          ],
+          "destination_positions": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "sequences_per_direction": 4,
+          "comparisons": [
+            "A->B versus B->B",
+            "B->A versus A->A"
+          ],
+          "primary_arm": "carried",
+          "controls": {
+            "reset": "zero state immediately before first destination update in both arms",
+            "no_carried_state": "one learned context update from zero for each destination observation"
+          },
+          "recurrence": "s = R*s_previous + U*actual_cue before prediction; identity activation",
+          "state_isolation": "independent zero initial state per sequence, direction, control and arm",
+          "matching": "same destination occurrence index, prefix, position, actual cue and label",
+          "freeze_policy": "no_grad; parameters frozen; before/after parameter hashes equal; RNG restored",
+          "boundary_losses": [
+            "A",
+            "B",
+            "C",
+            "NoContext",
+            "Mixed"
+          ],
+          "boundary_loss_scope": "matched supplied A examples; actual Mixed cue; no probe-context training",
+          "raw_evidence": "per-sequence positional CE, probabilities, states and matched inputs in measurements",
+          "raw_storage_reserve_bytes": 4194304
+        },
+        "effective_recurrent_matrices": {
+          "initial_global_step": 0,
+          "final_global_step": 20,
+          "initial": {
+            "R": [
+              [
+                0.5,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.5
+              ]
+            ],
+            "U": [
+              [
+                0.5,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.5
+              ]
+            ]
+          },
+          "final": {
+            "R": [
+              [
+                0.5401926636695862,
+                0.07330210506916046,
+                0.0
+              ],
+              [
+                0.005649175029247999,
+                0.53314208984375,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.5
+              ]
+            ],
+            "U": [
+              [
+                0.5358495116233826,
+                0.08631744980812073,
+                0.0
+              ],
+              [
+                0.0,
+                0.5389204621315002,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.5
+              ]
+            ]
+          }
+        },
+        "measurements": {
+          "type": "list",
+          "items": 3,
+          "characters": 639299,
+          "fetch_json_path": [
+            "measurements"
+          ]
+        },
+        "completed_measurement_boundaries": [
+          0,
+          10,
+          20
+        ],
+        "skipped_measurements": []
+      },
+      "page": {
+        "json_path": [],
+        "offset": 0,
+        "total_items": null,
+        "returned_items": null
+      },
+      "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 596,
+          "status": null,
+          "results": [
+            {
+              "job_id": "open-43d47678aaa98720d865d71274b3509d",
+              "program": "linear_shared_private_selective_switch_expression_v427",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 4.66763424,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-b6fbdfd602fcc54741f99684fa99f211",
+                "evaluation_version": "five-context-development-v2",
+                "evaluation_sha256": "274e62af685aa75d6fe374b6cdc99b70c3d432ddcc676d989096019f36c28c7a",
+                "scores": {
+                  "ce": 1.323562572286684,
+                  "accuracy": 0.6142857142857143,
+                  "n": 140
+                },
+                "legacy_four_context_scores": {
+                  "ce": 1.329022005284141,
+                  "accuracy": 0.6071428571428571,
+                  "n": 112
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 1.3050325775945912,
+                    "accuracy": 0.6428571428571429,
+                    "n": 28
+                  },
+                  "B": {
+                    "ce": 1.2984364082630526,
+                    "accuracy": 0.7142857142857143,
+                    "n": 28
+                  },
+                  "C": {
+                    "ce": 1.3563095176394597,
+                    "accuracy": 0.5357142857142857,
+                    "n": 28
+                  },
+                  "Mixed": {
+                    "ce": 1.3017248402968569,
+                    "accuracy": 0.6428571428571429,
+                    "n": 28
+                  },
+                  "NoContext": {
+                    "ce": 1.3563095176394597,
+                    "accuracy": 0.5357142857142857,
+                    "n": 28
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "checkpoint.pt"
+                  ],
+                  "identity": "84214ea31273a5653162bd6d132170c1d4906afd56edebdabf386683b80637f2",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "1714c7e41a1192a606cfdae9e137f14ad3fd4ac834d6d5c8d3516689e76db4f5",
+              "untrusted_claims_preview": "{\"artifact_sha256\": \"cf1c5984c29f34cc617d93035907c5a90efc6c30591f33162d5d2613d278f5c5\", \"omitted\": true, \"preview\": \"{\\\"program_id\\\": \\\"linear_shared_private_se",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 597,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "The pilot partially supports selective learning and supplied-content transfer. Reported CE at steps 0\u219210\u219220 was A: 1.386294\u21921.325910\u21921.305032; B: 1.386294\u21921.370754\u21921.298436; C and NoContext: 1.386294\u21921.370754\u21921.356310; Mixed: 1.386294\u21921.347949\u21921.301725. Step-10 values are reconstructed from reported segment changes. During A training, active/inactive loss gains were 0.060384/0.015540; during B training, they were 0.072317/0.020878. Both blocks therefore favored the active context while the inactive context also improved. These short trajectories support the predicted direction without establishing sustained specificity or retention across repeated cycles.\n\nThe report declares 20 completed optimizer updates, measurements at 0,10,20, and no skipped measurements or storage omissions. Host development evaluation independently agrees with final losses: five-context mean CE 1.323563 and legacy four-context CE 1.329022. This agreement validates final prediction scores, not optimizer counts or longitudinal controls.\n\nSwitching remains unassessed from this report. Frozen hashes, exact reset/no-carried-state equality and directional switched/repeat positional CE are described as assay policies, but their numerical results are absent. Thus neither transient switching excess nor a control fa",
+                "next_test": "Review the existing longitudinal_switching.json from completed job open-43d47678aaa98720d865d71274b3509d before another execution. Its saved SHA-256 is 35aca4be1962cddfff37bb65389e56191355084c99cbe9b4e584b9c9692af911. Request compact boundary summaries and, if necessary, bounded JSON pages to obtain actual parameter-hash comparisons, reset/no-carried-state paired differences, and switched/repeat positional CE with signed excess separately for A\u2192B and B\u2192A at steps 0,10,20. The report identifies raw evidence as being in measurements, but does not establish the artifact's exact JSON hierarchy; discover that hierarchy rather than guessing paths. Also retrieve RESEARCH_METADATA.json for effective hyperparameters and continuation-state declarations.\n\nThis focused evidence retrieval answers an unresolved behavioral question; another source audit would not. Control discrepancies would motivate a",
+                "uncertainties": "Coverage is complete for report.json and partial for the experiment overall: longitudinal_switching.json, training_history.json, RESEARCH_METADATA.json and checkpoint contents were not supplied. Checkpoint existence and host prediction readiness are verified, while optimizer/RNG/data-cursor preservation is only declared and continuation parity is unverified. C/NoContext/Mixed improvements concern supplied-content diagnostics and development evaluation; they do not establish untouched generalizat"
+              },
+              "evidence_id": "a7bece8e04d4a1fdd6dab1c1b30bded9266d02a081caccdee4093f6bd8e2ec3f",
+              "evidence_sha256": "87f945b65acfd286b9610a626c3d03dc2b36c94426b8c82625edefa6412225d7",
+              "evidence_complete": true,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 310,
+      "total_rounds": 312,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Discover and report the actual JSON hierarchy. Review measurements at training steps 0,10,20: parameter hashes before/after frozen measurement; numerical reset and no_carried_state switched/repeat paired differences; and carried-state switched/repeat positional cross-entropy with signed switched-minus-repeat excess separately for A\u2192B and B\u2192A. Preserve sequence-level coverage and distinguish raw observations from aggregates. Report missing fields explicitly. If the artifact exceeds coverage, return exact nested JSON paths and page locations for the unresolved evidence rather than guessing paths or requesting an extraction program. Recommend replication, exploratory revision, or control repair from these results.",
+      "decision_it_informs": "Resolve the unanswered switching question from saved measurements, the cheapest available discriminating evidence.",
+      "reanalysis_reason": "The cached review covered report.json only and explicitly left numerical switching measurements unassessed. This distinct artifact determines whether replication or a repair is warranted.",
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-43d47678aaa98720d865d71274b3509d",
+        "program": "linear_shared_private_selective_switch_expression_v427",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"linear_shared_private_selective_switch_expression_v427\", \"parent\": null, \"cpu_seconds\": 30, \"wall_seconds\": 60, \"research_log\": {\"prior_observations\": [\"Round 595 evidence 59061a2beb84902bcd16a856b7c6cbee84074a29b28e14981b72198278893ca2 supports matched destination inputs, independent histories and reset controls through partial static inspection; runtime validity remains unknown.\", \"Round 594 evidence ce9baffc5536fe8446d88de4d6fb8a7480cb739da803cf7aa584ff088e67c640 establishes longitudinal dispatch and boundary scheduling. No newer switching execution is supplied.\"], \"changes\": \"Execute the existing longitudinal assay with seed 59401, 20 requested optimizer updates and 10-update blocks, using supplied A/B training data. Request initialization and boundary measurements at steps 0, 10 and 20; report actual completion and partial coverage.\", \"rationale\": \"A bounded execution can resolve runtime validity and test transient context-history expression more directly than another unchanged source review. Matched repeated-context arms distinguish switching effects from destination difficulty; reset controls test dependence on carried state.\", \"predictions\": [{\"metric\": \"Frozen measurement parameter hashes and reset/no-carried-state switched-minus-repeat CE\", \"effect\": \"Parameter hashes remain unchanged during measurement and both controls have exactly zero paired differences.\", \"basis\": \"The inspected helpers freeze parameters and construct identical destination inputs and reset states.\"}, {\"metric\": \"Carried-state positional switched-minus-repeat cross-entropy, separately A\\u2192B and B\\u2192A\", \"effect\": \"The switching-expression hypothesis predicts positive early excess that attenuates across destination positions; null, negative or asymmetric effects remain plausible.\", \"basis\": \"Learned linear recurrence can retain source-context state, but no numerical evidence establishes the sign or duration of its behavioral effect.\"}, {\"metric\": \"Boundary A/B cross-entropy and signed active/inactive changes\", \"effect\": \"Selective learning predicts larger loss decreases in the active context while preserving previously acquired inactive-context capability; 20 updates may be insufficient to distinguish trajectories.\", \"basis\": \"This tests the selective-learning hypothesis without assuming that correct assay implementation establishes specificity.\"}, {\"metric\": \"Boundary C, NoContext and Mixed cross-entropy\", \"effect\": \"Measure signed changes alongside accumulated A/B learning. C/NoContext improvement is the transfer hypothesis; no Mixed ordering is predicted.\", \"basis\": \"These conditions receive actual cues without direct training. Supplied-content counterfactual measurements do not establish held-out probe transfer.\"}], \"interpretation_criteria\": \"First verify completion, effective settings, frozen parameter hashes and exact reset-control equality. Control discrepancies require a narrow repair before behavioral interpretation. Positive early carried-state excess that diminishes supports transient expression under this protocol and motivates a longer trajectory or independent seed. Null, negative or directional effects constrain that explanation; limited learning or partial completion remains inconclusive about longer training. Report loss levels and signed changes before accuracy. Preserve metadata, raw measurements, model, optimizer, RNG and data cursor, explicitly identifying omissions. Held-out transfer, representation explanations, reproducibility, continuation parity, formal linearity and the full owner target remain unassessed.\"}, \"reason\": \"Cached source reviews support trying the existing implementation. This is the cheapest proposed test of the remaining runtime and behavioral uncertainty; execution cost is unknown.\", \"outcomes\": \"Obtain complete or explicitly partial longitudinal loss and switching measurements. Use valid directional effects to choose replication or longer exploration; use control failures to target a repair. Retain negative results.\", \"request\": {\"assay\": \"longitudinal_switching\", \"seed\": 59401, \"steps\": 20, \"block_steps\": 10}}",
+      "request_complete": true,
+      "artifact_count": 10,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "b02ed1e1208015a7472d1241f4304777344ee88f522ae40491f68732cd25ac58",
+          "bytes": 16309
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "cf1c5984c29f34cc617d93035907c5a90efc6c30591f33162d5d2613d278f5c5",
+          "bytes": 8042
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "checkpoint.pt",
+          "sha256": "424105d702e223356ea09a5495185e7321ff2ddbc9ea47702d27e402480be876",
+          "bytes": 515381
+        },
+        {
+          "name": "longitudinal_switching.json",
+          "sha256": "35aca4be1962cddfff37bb65389e56191355084c99cbe9b4e584b9c9692af911",
+          "bytes": 1892276
+        },
+        {
+          "name": "report.json",
+          "sha256": "87f945b65acfd286b9610a626c3d03dc2b36c94426b8c82625edefa6412225d7",
+          "bytes": 9614
+        },
+        {
+          "name": "training_history.json",
+          "sha256": "af2bdbf9480307f734c077647b2ef8ee607ebaafe98ffb70647b07f5bd3b92bd",
+          "bytes": 84864
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
