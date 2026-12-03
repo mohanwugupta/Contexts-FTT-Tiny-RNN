@@ -1,0 +1,60 @@
+{
+  "original_plan": {
+    "action": "develop",
+    "program": "linear_shared_private_repeated_loss_v3",
+    "parent": null,
+    "cpu_seconds": 60,
+    "wall_seconds": 120,
+    "research_log": {
+      "prior_observations": [
+        "Completed review 55a3da4ff39848d27a4396a732f22c429320c8a17c080c510f7d51042971520c found active-context CE improvement and retention in both training orders, with substantial second-block inactive-context gains limiting specificity.",
+        "The reviewed report shows C/NoContext and Mixed improvements on supplied content; held-out transfer trajectories remain unassessed.",
+        "Rounds 531\u2013532 returned no registered revision or validation feedback; their implementation status and costs are unknown."
+      ],
+      "changes": "Add a repeated-alternation option to the existing selective-loss assay, retaining its architecture, objective, optimizer and input semantics. Record five-context CE before training and after each update.",
+      "rationale": "A short repeated trajectory distinguishes persistent active-context advantages from convergence toward shared gains. This is a smaller, more directly interpretable change than adding a switching assay simultaneously.",
+      "predictions": [
+        {
+          "metric": "Per-block active and inactive context CE changes",
+          "effect": "Active CE may continue decreasing more than inactive CE, but the observed second-block spillover may persist or grow.",
+          "basis": "Both reviewed training orders showed active advantages alongside substantial second-block inactive gains."
+        },
+        {
+          "metric": "Previously trained context CE at subsequent block boundaries",
+          "effect": "Earlier improvements may remain available during opposite-context updates.",
+          "basis": "Retention occurred in the reviewed two-block trajectories."
+        },
+        {
+          "metric": "C, NoContext and Mixed CE trajectories on supplied content",
+          "effect": "Loss may decrease as A/B learning accumulates; no Mixed ordering is predicted.",
+          "basis": "The reviewed two-block report showed improvements in all three probe conditions on supplied content."
+        }
+      ],
+      "interpretation_criteria": "A subsequent exploratory pilot should compare signed block changes and complete trajectories without imposing new thresholds. Persistent active advantages with retained capability support continued specificity exploration; similarly sized active/inactive gains favor shared learning; inactive deterioration indicates interference. Vanishing gains in both contexts are inconclusive about useful specificity. This assay cannot establish transient switching costs, held-out transfer, distinct representations or exact continuation equivalence."
+    },
+    "reason": "Reuse the completed review and implement the smallest missing behavioral measurement. No additional review of the unchanged report is needed.",
+    "outcomes": "One runnable revision with a documented request selector and a concrete cheap pilot configuration; no neural outcome is presumed from static validation.",
+    "request": {
+      "source_program": "linear_shared_private_selective_loss_v2",
+      "patch_task": "Make one narrow change: extend the existing two-order selective-loss assay with an optional repeated-block schedule. Support matched-initialization A,B,A,B and B,A,B,A arms, 16 updates per block, recording five-context predictive CE at initialization and after every update. Preserve the existing architecture, linear activations, objective, optimizer, learning rates, data handling and existing default behavior. Reset hidden state independently per input as in current prediction semantics. Train only on supplied A/B examples; evaluate counterfactual C/NoContext/Mixed on matched supplied content without updating on them, passing the actual Mixed cue. Report per-block before/after levels, signed active/inactive CE changes and retention trajectories; describe these as supplied-content diagnostics, not held-out transfer or switching costs. Reuse existing artifact machinery to retain both arms' final model/optimizer/RNG/data-cursor states, raw histories and complete RESEARCH_METADATA.json within 64MiB; declare the actual prediction checkpoint. Do not add a switching assay, representation assay or optimizer change. Document the exact supported request selector and a prospective pilot request using seed 53301, four blocks per arm and 16 updates per block. Record effective inherited settings rather than guessing them. Return the registered source identity and exact static-validation feedback; if repair is needed, restrict it to the reported errors. Runtime validity and continuation parity remain unverified until separately tested.",
+      "prospective_seed": 53301,
+      "prospective_block_orders": [
+        [
+          "A",
+          "B",
+          "A",
+          "B"
+        ],
+        [
+          "B",
+          "A",
+          "B",
+          "A"
+        ]
+      ],
+      "prospective_updates_per_block": 16,
+      "evaluation_question": "Do active-context loss advantages and retention persist across repeated alternations, or do gains become comparably shared?"
+    }
+  },
+  "scope": "One coherent runnable requested change; unrelated requirements retained for later planning"
+}
