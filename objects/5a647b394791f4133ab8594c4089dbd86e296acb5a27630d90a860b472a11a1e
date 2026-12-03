@@ -1,0 +1,50 @@
+{
+  "experiment_assessments": [],
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "linear_shared_private_selective_loss_v4",
+      "parent": null,
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "Job open-21f151da6bd3f9779ac2076485ca50c9 failed before training and produced no model or behavioral measurements.",
+          "Review 239463bab41fd113d40aedb65e1fcec73f5f34a8a62170170bb267c5bd818309 identified invalid starting_orders and established the accepted schedule fields.",
+          "Review 6d54c54eaf24dbb10ecff9227859717335747c80e91068b599f742befd270a1b established native-state switching implementation readiness; the selective-learning path does not execute that assay."
+        ],
+        "changes": "Keep source unchanged. Correct starting_orders and use the supported blocks_per_arm and updates_per_block fields in a fresh exploratory execution.",
+        "rationale": "A bounded pilot directly tests whether alternating context training produces preferential active-context loss improvement or comparable shared gains. Another review would not resolve this behavioral uncertainty. Runtime and completion cost remain unknown.",
+        "predictions": [
+          {
+            "metric": "Boundary A/B cross-entropy and signed changes",
+            "effect": "The specificity hypothesis predicts decreasing active-context loss with smaller inactive-context gains and preservation of previously acquired capability.",
+            "basis": "Prospective hypothesis; no measured trajectory is available from the failed run."
+          },
+          {
+            "metric": "C and NoContext boundary cross-entropy",
+            "effect": "The transfer hypothesis predicts decreasing loss as A/B training accumulates without training C or NoContext.",
+            "basis": "Owner target; these supplied-content counterfactual measurements provide exploratory evidence only."
+          },
+          {
+            "metric": "Mixed boundary cross-entropy",
+            "effect": "Measure its trajectory separately using the actual mixed cue; no ordering relative to other contexts is predicted.",
+            "basis": "Mixed and NoContext are distinct evaluation conditions."
+          }
+        ],
+        "interpretation_criteria": "Compare before/after cross-entropy at every completed block in both matched-initialization starting orders, reporting signed changes and active/inactive gains. Preferential active improvement with retained inactive capability supports specificity; similar gains favor shared learning; inactive loss increases indicate interference. C/NoContext decreases support supplied-content transfer. Incomplete schedules or negligible learning leave specificity inconclusive. Report actual update counts. Switching, representation explanations, continuation parity, reproducibility and the full target remain unassessed."
+      },
+      "reason": "Execute the corrected request using existing reviewed code before commissioning further implementation.",
+      "outcomes": "Obtain raw five-context loss trajectories and retention measurements, or a concrete runtime failure. Preserve negative results, actual effective settings and prediction artifacts. Inspect accuracy only after loss findings.",
+      "request_json": "{\"seed\":55801,\"trial_id\":\"round560-selective-corrected-55801\",\"assay\":\"selective_learning\",\"starting_orders\":[\"A_then_B\",\"B_then_A\"],\"blocks_per_arm\":8,\"updates_per_block\":16,\"prediction_arm\":\"A_then_B\",\"notes\":\"Fresh exploratory run, not continuation or an independent replication of completed training. Use existing matched-initialization arms. Train only A/B; measure five-context boundary CE with actual Mixed cue. Preserve RESEARCH_METADATA.json, raw boundary measurements, histories, model prediction artifacts, optimizer/RNG/data-cursor state and effective completed update counts within the artifact envelope. Mark unavailable state or storage omissions explicitly. Switching is unassessed in this path.\"}"
+    }
+  ],
+  "reason": "The cached review resolves the request failure without a source revision. One cheap corrected execution is the next discriminating observation for specificity, retention and supplied-content transfer.",
+  "stop": false,
+  "addressed_message_ids": [
+    "owner-fresh-restart-v2",
+    "quota-recovery-v3",
+    "evidence-throughput-v1",
+    "controller-hardening-v1"
+  ]
+}
