@@ -38,7 +38,7 @@ def prepare(root,*,checkpoint_path=CHECKPOINT,runtime_path=RUNTIME,backup_reposi
  source=root/'source';source.mkdir();shutil.copytree(project/'experiments/worker_isolation_preflight_v1',source/'experiments/worker_isolation_preflight_v1',ignore=shutil.ignore_patterns('__pycache__','*.pyc'));readable_tree(source)
  limits=dict(c.LIMITS,wall_seconds=86400,cpu_seconds=345600)
  ceiling=allowance['spent']+max(0,50-allowance['last_percent'])
- definition=dict(version='srn-behavior-baseline24-v1',experiment_protocol='open-research-v1',output_root=str(root),limits=limits,runtime=str(Path(runtime_path).resolve()),runtime_sha256=sha(runtime_path),numerical_image=runtime['image'],dependencies='/workspace/lab-restart-assets/python-deps',source_hashes={str(p.relative_to(source)):sha(p) for p in source.rglob('*.py')},controller_hashes={str(p.relative_to(project)):sha(p) for p in (project/'experiments/cloud_development_search_v1').glob('*.py')},open_source_hashes={p.name:sha(p) for p in (project/'experiments/cloud_open_research_v1').glob('*.py')},usage_budget_mode='weekly_percentage',aggregate_token_cap=None,percentage_budget_owner_approved=True,percentage_policy_version='weekly-total-ceiling-v2',weekly_baseline=58,owner_weekly_limit=50,stop_dispatch_percent=48,weekly_max_percentage_points=ceiling,weekly_cumulative_dispatch_stop=max(0,ceiling-2),weekly_limit_owner_approval=dict(total_weekly_ceiling=50,inherited_allowance=allowance),quota_provenance=dict(source=str(checkpoint_path),checkpoint=allowance,sha256=sha(checkpoint_path),no_allowance_reset=True),max_rounds=1000,numerical_workers=4,finish_active_grace_seconds=900,revision_protocol='anchored-patch-v1',evidence_throughput_version='evidence-throughput-v1',research_cycle_version=research_cycle.VERSION,research_records_version=records.VERSION,evaluation_file='EVALUATION.json',evaluation_version='behavior-only-ab-baseline-v1',evaluation_output_directory='open_evaluations',evaluation_contract='Four-symbol next-token probabilities on identical supplied A/B prefixes only. No C/no-context/mixed target is included in this paper-behavior baseline. Loss is primary. Development-only, not held-out-item validation.',communication_enabled=True,custom_role_snapshot_maintenance=True,new_role_model='gpt-6.1-sol',new_role_thinking='medium',model_activation_policy='agent_choice_within_minimal_SRN_for_separate_behavioral_baseline',confirmation_authorized=False,durable_backup=dict(repository=str(backup_repository),github_config='/workspace/private-lab-github-v2',branch='srn-behavior-baseline24-archive-v1'))
+ definition=dict(version='cloud-development-search-v1',new_run=True,baseline_version='srn-behavior-baseline24-v1',experiment_protocol='open-research-v1',output_root=str(root),limits=limits,runtime=str(Path(runtime_path).resolve()),runtime_sha256=sha(runtime_path),numerical_image=runtime['image'],dependencies='/workspace/lab-restart-assets/python-deps',source_hashes={str(p.relative_to(source)):sha(p) for p in source.rglob('*.py')},controller_hashes={str(p.relative_to(project)):sha(p) for p in (project/'experiments/cloud_development_search_v1').glob('*.py')},open_source_hashes={p.name:sha(p) for p in (project/'experiments/cloud_open_research_v1').glob('*.py')},usage_budget_mode='weekly_percentage',aggregate_token_cap=None,percentage_budget_owner_approved=True,percentage_policy_version='weekly-total-ceiling-v2',weekly_baseline=58,owner_weekly_limit=50,stop_dispatch_percent=48,weekly_max_percentage_points=ceiling,weekly_cumulative_dispatch_stop=max(0,ceiling-2),weekly_limit_owner_approval=dict(total_weekly_ceiling=50,inherited_allowance=allowance),quota_provenance=dict(source=str(checkpoint_path),checkpoint=allowance,sha256=sha(checkpoint_path),no_allowance_reset=True),max_rounds=1000,numerical_workers=4,finish_active_grace_seconds=900,revision_protocol='anchored-patch-v1',evidence_throughput_version='evidence-throughput-v1',research_cycle_version=research_cycle.VERSION,research_records_version=records.VERSION,evaluation_file='EVALUATION.json',evaluation_version='behavior-only-ab-baseline-v1',evaluation_output_directory='open_evaluations',evaluation_contract='Four-symbol next-token probabilities on identical supplied A/B prefixes only. No C/no-context/mixed target is included in this paper-behavior baseline. Loss is primary. Development-only, not held-out-item validation.',communication_enabled=True,custom_role_snapshot_maintenance=True,new_role_model='gpt-6.1-sol',new_role_thinking='medium',model_activation_policy='agent_choice_within_minimal_SRN_for_separate_behavioral_baseline',confirmation_authorized=False,durable_backup=dict(repository=str(backup_repository),github_config='/workspace/private-lab-github-v2',branch='srn-behavior-baseline24-archive-v1'))
  for name in ['TRAINING.json','EVALUATION.json']:write(root/name,cases(),True)
  write(root/'PRIOR_EVIDENCE.json',dict(interpretation='Fresh behavior-only baseline. Prior results and model recipes deliberately withheld; scientific baseline contains trusted isolation probes only.'),True)
  definition.update(training_sha256=sha(root/'TRAINING.json'),evaluation_sha256=sha(root/'EVALUATION.json'),prior_evidence_sha256=sha(root/'PRIOR_EVIDENCE.json'))
@@ -63,11 +63,20 @@ class BaselineRoles(Pilot):
   if self.store.db.execute("select 1 from cpu where status!='reconciled' and id!='inherited_unknown_preflight_CPU'").fetchone():raise RuntimeError('New unknown CPU usage retained; no role dispatch')
 
 
-def run(root):
+def run(root,*,resume_prestart=False):
  root=Path(root).resolve();definition=read(root/'definition.json');store=open_usage_store(root/'data',definition)
- if store.get('started') is not None:raise ValueError('Fresh baseline start only; do not silently restart or replay')
- now=time.time();store.set('started',now);store.control('running');deadline=now+86400
- write(root/'START.json',dict(started_at=now,deadline=deadline,completion_grace_ends=deadline+900,pid=os.getpid(),scope='fresh authorized24hour baseline'),True)
+ if store.get('started') is not None:
+  if not resume_prestart or not (root/'PRESTART_REPAIR.json').exists():raise ValueError('Fresh start or explicit verified prestart repair required; no silent restart')
+  repair=read(root/'PRESTART_REPAIR.json');start=read(root/'START.json');deadline=start['deadline']
+  if time.time()>=deadline or sha(root/'definition.json')!=repair['corrected_definition_sha256'] or store.get('started')!=start['started_at']:raise ValueError('Prestart repair changed inputs/time or expired')
+  if store.db.execute('select 1 from calls').fetchone() or store.db.execute('select 1 from open_jobs').fetchone():raise ValueError('Prestart resume requires zero model calls and zero numerical jobs')
+  if store.db.execute("select 1 from cpu where status!='reconciled' and id!='inherited_unknown_preflight_CPU'").fetchone():raise ValueError('Prestart resume has unresolved new CPU')
+  write(root/'PRESTART_RESUME.json',dict(at=time.time(),deadline=deadline,pid=os.getpid(),prior_start_sha256=sha(root/'START.json'),zero_model_calls=True,zero_numerical_jobs=True),True)
+ else:
+  if resume_prestart:raise ValueError('Prestart repair requires the existing launch')
+  now=time.time();store.set('started',now);store.control('running');deadline=now+86400
+  write(root/'START.json',dict(started_at=now,deadline=deadline,completion_grace_ends=deadline+900,pid=os.getpid(),scope='fresh authorized24hour baseline'),True)
+ c.state(root,status='running',round=1,phase='starting',deadline=deadline)
  roles=BaselineRoles.__new__(BaselineRoles);roles.root=root;roles.runtime=read(definition['runtime']);roles.limits=definition['limits'];roles.store=store;roles.deadline=deadline;roles.cumulative_stop=definition['weekly_cumulative_dispatch_stop'];roles.auth=read(root/'AUTHORIZATION.json')
  def call(role,context,number):
   engine.storage_guard(root,extra_bytes=3*(Path(roles.runtime['source'])/'codex').stat().st_size)
@@ -93,9 +102,9 @@ def run(root):
   write(root/'FINISHED.json',dict(status=result['status'],at=time.time(),deadline=deadline,usage=store.totals(),weekly_allowance=store.get('weekly_allowance'),model='gpt-6.1-sol',thinking='medium'),True)
   durable_backup.checkpoint(root,store,'final',definition['durable_backup']);return result
  except BaseException as error:
-  write(root/'BLOCKED.json',dict(at=time.time(),error=str(error)[:1000],usage=store.totals(),deadline=deadline,no_automatic_retry=True),True);raise
+  write(root/('RESUME_BLOCKED.json' if resume_prestart else 'BLOCKED.json'),dict(at=time.time(),error=str(error)[:1000],usage=store.totals(),deadline=deadline,no_automatic_retry=True),True);raise
  finally:store.close()
 
 
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('action',choices=['prepare','run']);p.add_argument('--out',required=True);a=p.parse_args();prepare(a.out) if a.action=='prepare' else run(a.out)
+ p=argparse.ArgumentParser();p.add_argument('action',choices=['prepare','run']);p.add_argument('--out',required=True);p.add_argument('--resume-prestart',action='store_true');a=p.parse_args();prepare(a.out) if a.action=='prepare' else run(a.out,resume_prestart=a.resume_prestart)
