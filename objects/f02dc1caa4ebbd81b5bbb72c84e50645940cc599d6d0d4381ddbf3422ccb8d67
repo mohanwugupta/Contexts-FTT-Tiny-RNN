@@ -1,0 +1,139 @@
+{
+  "round": 442,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_selective_switch_expression_v427",
+      "parent": "open-78c3e5009ec1bc0d53cd4778f2ad396f",
+      "cpu_seconds": 1,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "Round-441 evidence IDs 2308cb0ba360b1f65aa24a907a599147de8967d45c513ff33e586c214cc815f4, 1acd4c2d167d65ee9da2fbd61239a580f687030dfba2d8db9d1b8e60d2e27fee and 9acd2792064294fc33d4bb629a88cf49c8b13bc37628b69c087bd5dbb96e5e3a jointly resolve A_then_B.",
+          "During A training, A CE changed by \u22120.084269 versus B \u22120.014454; during B training, B changed by \u22120.109024 versus A \u22120.026891.",
+          "Reverse-order initialization losses are unavailable in the supplied summaries."
+        ],
+        "changes": "Retrieve only the saved B_then_A initialization contexts.",
+        "rationale": "Establish the reverse-order baseline needed to distinguish preferential learning from pre-existing loss differences without another execution.",
+        "predictions": [
+          {
+            "metric": "Initialization predictive CE in all five contexts",
+            "effect": "Approximately ln(4) if initialization matches the forward-order arm.",
+            "basis": "Forward-order initialization is uniform; reverse-order matching remains unverified."
+          }
+        ],
+        "interpretation_criteria": "Combine with the two boundary pages requested below. Baseline equality alone establishes neither specificity nor transfer; missing matching information limits cross-arm comparisons."
+      },
+      "reason": "The unanswered question is whether the observed selective-learning trajectory survives reversed training order. Its baseline has not been reviewed.",
+      "outcomes": "Obtain five baseline CE levels and available per-example losses; report coverage and matching limitations.",
+      "request_json": "{\"artifact\":\"training_history.json\",\"json_path\":[\"arms\",\"B_then_A\",\"measurements\",0,\"contexts\"],\"question\":\"Report initialization CE for A, B, C, NoContext and Mixed separately, with available per-example counts and explicit coverage. This is the previously unreviewed reverse-order arm; do not retrieve A_then_B again.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_selective_switch_expression_v427",
+      "parent": "open-78c3e5009ec1bc0d53cd4778f2ad396f",
+      "cpu_seconds": 1,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "The combined round-441 A_then_B reviews show preferential active-context CE decreases with beneficial inactive-context spillover.",
+          "B_then_A first-block losses have not been supplied."
+        ],
+        "changes": "Retrieve only B_then_A contexts at the first saved training boundary.",
+        "rationale": "Test whether B-first learning reverses the active-context advantage rather than reflecting a fixed A advantage.",
+        "predictions": [
+          {
+            "metric": "First-block signed CE changes",
+            "effect": "B decreases more than inactive A, with A preserved or improving less.",
+            "basis": "Order-robust specificity predicts that the advantage follows the trained context."
+          },
+          {
+            "metric": "C, NoContext and Mixed CE",
+            "effect": "May decrease during B learning; report each independently.",
+            "basis": "Forward-order supplied-content losses decreased, but reverse-order transfer is unknown."
+          }
+        ],
+        "interpretation_criteria": "A larger B decrease supports reverse-order first-block specificity; similar A/B decreases favor shared learning; increasing A loss indicates interference. Missing baselines or unmatched measurements remain inconclusive. These are supplied-content counterfactuals."
+      },
+      "reason": "This saved boundary distinguishes training-context specificity from an order-dependent advantage at lower cost than replication.",
+      "outcomes": "Recover five first-boundary CE levels for comparison with initialization; retain negative or inconclusive findings.",
+      "request_json": "{\"artifact\":\"training_history.json\",\"json_path\":[\"arms\",\"B_then_A\",\"measurements\",1,\"contexts\"],\"question\":\"Report all five context CE levels and available per-example counts at the first B_then_A training boundary. Preserve C, NoContext and Mixed separately. Compare with the reverse-order initialization only if available; otherwise leave signed changes pending.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_selective_switch_expression_v427",
+      "parent": "open-78c3e5009ec1bc0d53cd4778f2ad396f",
+      "cpu_seconds": 1,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "Forward-order A loss continued decreasing during B training, supporting measured retention on supplied content.",
+          "Forward-order cumulative C and NoContext CE each decreased by approximately 0.028192; Mixed decreased by 0.117345.",
+          "Reverse-order second-block retention and transfer remain unknown."
+        ],
+        "changes": "Retrieve only the final B_then_A contexts boundary.",
+        "rationale": "Complete the reverse-order trajectory before deciding whether independent replication or a mechanism change is useful.",
+        "predictions": [
+          {
+            "metric": "Second-block active versus inactive CE change",
+            "effect": "Active A decreases more than inactive B while B retains its first-block improvement.",
+            "basis": "Order robustness predicts that selective gains follow the active context in both blocks."
+          },
+          {
+            "metric": "Cumulative C, NoContext and Mixed CE changes",
+            "effect": "Decreases are plausible but their size and ordering are unspecified.",
+            "basis": "Forward-order counterfactual improvements motivate checking the reverse arm."
+          }
+        ],
+        "interpretation_criteria": "Preferential A improvement with retained B gains supports within-run order robustness. Comparable active/inactive gains weaken specificity; B deterioration indicates interference. No useful loss improvement weakens the learning hypothesis. Held-out transfer, switching, representation explanations and independent reproducibility remain unassessed."
+      },
+      "reason": "The final saved boundary resolves reverse-order retention and cumulative counterfactual transfer without training.",
+      "outcomes": "Recover final five-context CE levels and combine the three reverse-order pages into signed blockwise and cumulative changes when available.",
+      "request_json": "{\"artifact\":\"training_history.json\",\"json_path\":[\"arms\",\"B_then_A\",\"measurements\",2,\"contexts\"],\"question\":\"Report final B_then_A CE for all five contexts and available per-example counts. When the initialization and first-boundary reviews are available, compute after-minus-before changes per block and cumulatively, compare active versus inactive A/B gains, and assess B retention. Distinguish supplied-content counterfactual improvement from held-out transfer.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "B_then_A initialization CE is identical across all five contexts: A=1.3862942457199097, B=1.3862942457199097, C=1.3862942457199097, NoContext=1.3862942457199097 and Mixed=1.3862942457199097. Each contains 28 per-example losses, all 1.3862943649291992, approximately ln(4). Coverage is complete for the requested initialization contexts subtree of training_history.json, job open-78c3e5009ec1bc0d53cd4778f2ad396f. The prediction of baseline loss equality with the previously reviewed forward arm is supported; reverse-order learning specificity remains unassessed.",
+        "next_test": "Combine this baseline with the separately requested B_then_A post-B and post-A boundary pages. Calculate signed after-minus-before CE changes for each context and block. Preferential active-context decreases with retained inactive-context gains would support reverse-order specificity; similar A/B decreases would favor shared improvement, and inactive-context increases would indicate interference. Track C, NoContext and Mixed separately. No new execution is needed.",
+        "uncertainties": "Equal initial losses do not establish matched parameters, inputs or randomization across arms. This subtree does not verify loss implementation, state/reset policy or actual Mixed-cue handling. Later learning, retention, held-out transfer, switching dynamics and representation explanations cannot be assessed from initialization alone; the full owner target remains unassessed."
+      },
+      "review_reused": false,
+      "evidence_id": "8bd620360c1f6ebf74b9b19b713cfe69ec5298b0b85bc0c4f832b47b5523fbf1",
+      "evidence_sha256": "35f594d595ea07c78c2f08841f4898bc4f8ce00e24c936fa222a3d292bd6304f",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000442-p00"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "First B_then_A boundary CE: A=1.37184060, B=1.30202544, C=1.37184060, NoContext=1.37184060, Mixed=1.33604813; each has 28 per-example losses. B is 0.06981516 lower than A. Compared with the saved A-first boundary, the A/B levels exchange exactly, consistent with expression following the trained context rather than a fixed A advantage. Reverse-order initialization is not supplied, so signed changes, preferential improvement and transfer remain inconclusive. Coverage is complete for the requested boundary subtree of training_history.json from job open-78c3e5009ec1bc0d53cd4778f2ad396f.",
+        "next_test": "Retrieve arms/B_then_A/measurements/0/contexts from the same saved artifact and compute signed first-block CE changes for all five contexts. A larger B decrease with A preserved supports reverse-order specificity; similar decreases favor shared learning; increasing A loss indicates interference. Reuse saved evidence before another execution.",
+        "uncertainties": "The A_then_B initialization cannot substitute for the missing B_then_A baseline. This page does not verify input matching, loss implementation, reset policy or actual Mixed-cue handling. C and NoContext match elementwise, but this does not establish equivalent cue processing. These are supplied-content measurements; held-out transfer, later retention, transient switching, representation explanations and the full owner target remain unassessed."
+      },
+      "review_reused": false,
+      "evidence_id": "a403ffc055f7125d0cf3749cc38ef43f0805ddd4e4a2a4af495a8be263de5347",
+      "evidence_sha256": "35f594d595ea07c78c2f08841f4898bc4f8ce00e24c936fa222a3d292bd6304f",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000442-p01"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Final B_then_A cross-entropy: A=1.262817383, B=1.275133729, C=1.358101726, NoContext=1.358101726, Mixed=1.268948913. Each context contains 28 per-example losses. Final A loss is 0.012316346 below B. Coverage is complete for the requested final-context subtree. The supplied earlier reviews concern A_then_B, so they cannot establish reverse-order blockwise changes or B retention. The reverse-order specificity prediction remains inconclusive. These measurements concern supplied-content counterfactual conditions, not established held-out transfer.",
+        "next_test": "Retrieve only B_then_A measurements 0 and 1 contexts from this saved training_history.json, unless their numerical reviews are already available. Combine them with this final boundary to compute signed after-minus-before changes per block and cumulatively. Preferential active-context decreases with retained B improvement would support within-run order robustness; comparable active/inactive decreases would weaken specificity, and B deterioration during A training would indicate interference. No new execution is needed for this comparison.",
+        "uncertainties": "Reverse-order initialization and first-boundary losses are absent from the supplied packet. Identical final C/NoContext vectors do not verify cue handling. Loss implementation, matched-input/reset details and actual Mixed-cue handling are not audited here. Switching, independent reproducibility, held-out longitudinal transfer and representation explanations remain unassessed by this page; the full owner target is not established."
+      },
+      "review_reused": false,
+      "evidence_id": "6d8b81bb99f1362bead977f6a80c447da7118211103933d112d20d1a4b52b889",
+      "evidence_sha256": "35f594d595ea07c78c2f08841f4898bc4f8ce00e24c936fa222a3d292bd6304f",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000442-p02"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}

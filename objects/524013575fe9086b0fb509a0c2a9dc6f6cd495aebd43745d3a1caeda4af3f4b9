@@ -1,0 +1,106 @@
+{
+  "context_sha256": "c136a85b31933702497e8ca28804d381e7b1f488e487c55f4cca51bddddf2283",
+  "reply": {
+    "experiment_assessments": [],
+    "plans": [
+      {
+        "action": "analyze",
+        "program": "linear_shared_private_selective_switch_expression_v427",
+        "parent": "open-78c3e5009ec1bc0d53cd4778f2ad396f",
+        "cpu_seconds": 1,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "Round-441 evidence IDs 2308cb0ba360b1f65aa24a907a599147de8967d45c513ff33e586c214cc815f4, 1acd4c2d167d65ee9da2fbd61239a580f687030dfba2d8db9d1b8e60d2e27fee and 9acd2792064294fc33d4bb629a88cf49c8b13bc37628b69c087bd5dbb96e5e3a jointly resolve A_then_B.",
+            "During A training, A CE changed by \u22120.084269 versus B \u22120.014454; during B training, B changed by \u22120.109024 versus A \u22120.026891.",
+            "Reverse-order initialization losses are unavailable in the supplied summaries."
+          ],
+          "changes": "Retrieve only the saved B_then_A initialization contexts.",
+          "rationale": "Establish the reverse-order baseline needed to distinguish preferential learning from pre-existing loss differences without another execution.",
+          "predictions": [
+            {
+              "metric": "Initialization predictive CE in all five contexts",
+              "effect": "Approximately ln(4) if initialization matches the forward-order arm.",
+              "basis": "Forward-order initialization is uniform; reverse-order matching remains unverified."
+            }
+          ],
+          "interpretation_criteria": "Combine with the two boundary pages requested below. Baseline equality alone establishes neither specificity nor transfer; missing matching information limits cross-arm comparisons."
+        },
+        "reason": "The unanswered question is whether the observed selective-learning trajectory survives reversed training order. Its baseline has not been reviewed.",
+        "outcomes": "Obtain five baseline CE levels and available per-example losses; report coverage and matching limitations.",
+        "request_json": "{\"artifact\":\"training_history.json\",\"json_path\":[\"arms\",\"B_then_A\",\"measurements\",0,\"contexts\"],\"question\":\"Report initialization CE for A, B, C, NoContext and Mixed separately, with available per-example counts and explicit coverage. This is the previously unreviewed reverse-order arm; do not retrieve A_then_B again.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "linear_shared_private_selective_switch_expression_v427",
+        "parent": "open-78c3e5009ec1bc0d53cd4778f2ad396f",
+        "cpu_seconds": 1,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "The combined round-441 A_then_B reviews show preferential active-context CE decreases with beneficial inactive-context spillover.",
+            "B_then_A first-block losses have not been supplied."
+          ],
+          "changes": "Retrieve only B_then_A contexts at the first saved training boundary.",
+          "rationale": "Test whether B-first learning reverses the active-context advantage rather than reflecting a fixed A advantage.",
+          "predictions": [
+            {
+              "metric": "First-block signed CE changes",
+              "effect": "B decreases more than inactive A, with A preserved or improving less.",
+              "basis": "Order-robust specificity predicts that the advantage follows the trained context."
+            },
+            {
+              "metric": "C, NoContext and Mixed CE",
+              "effect": "May decrease during B learning; report each independently.",
+              "basis": "Forward-order supplied-content losses decreased, but reverse-order transfer is unknown."
+            }
+          ],
+          "interpretation_criteria": "A larger B decrease supports reverse-order first-block specificity; similar A/B decreases favor shared learning; increasing A loss indicates interference. Missing baselines or unmatched measurements remain inconclusive. These are supplied-content counterfactuals."
+        },
+        "reason": "This saved boundary distinguishes training-context specificity from an order-dependent advantage at lower cost than replication.",
+        "outcomes": "Recover five first-boundary CE levels for comparison with initialization; retain negative or inconclusive findings.",
+        "request_json": "{\"artifact\":\"training_history.json\",\"json_path\":[\"arms\",\"B_then_A\",\"measurements\",1,\"contexts\"],\"question\":\"Report all five context CE levels and available per-example counts at the first B_then_A training boundary. Preserve C, NoContext and Mixed separately. Compare with the reverse-order initialization only if available; otherwise leave signed changes pending.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "linear_shared_private_selective_switch_expression_v427",
+        "parent": "open-78c3e5009ec1bc0d53cd4778f2ad396f",
+        "cpu_seconds": 1,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "Forward-order A loss continued decreasing during B training, supporting measured retention on supplied content.",
+            "Forward-order cumulative C and NoContext CE each decreased by approximately 0.028192; Mixed decreased by 0.117345.",
+            "Reverse-order second-block retention and transfer remain unknown."
+          ],
+          "changes": "Retrieve only the final B_then_A contexts boundary.",
+          "rationale": "Complete the reverse-order trajectory before deciding whether independent replication or a mechanism change is useful.",
+          "predictions": [
+            {
+              "metric": "Second-block active versus inactive CE change",
+              "effect": "Active A decreases more than inactive B while B retains its first-block improvement.",
+              "basis": "Order robustness predicts that selective gains follow the active context in both blocks."
+            },
+            {
+              "metric": "Cumulative C, NoContext and Mixed CE changes",
+              "effect": "Decreases are plausible but their size and ordering are unspecified.",
+              "basis": "Forward-order counterfactual improvements motivate checking the reverse arm."
+            }
+          ],
+          "interpretation_criteria": "Preferential A improvement with retained B gains supports within-run order robustness. Comparable active/inactive gains weaken specificity; B deterioration indicates interference. No useful loss improvement weakens the learning hypothesis. Held-out transfer, switching, representation explanations and independent reproducibility remain unassessed."
+        },
+        "reason": "The final saved boundary resolves reverse-order retention and cumulative counterfactual transfer without training.",
+        "outcomes": "Recover final five-context CE levels and combine the three reverse-order pages into signed blockwise and cumulative changes when available.",
+        "request_json": "{\"artifact\":\"training_history.json\",\"json_path\":[\"arms\",\"B_then_A\",\"measurements\",2,\"contexts\"],\"question\":\"Report final B_then_A CE for all five contexts and available per-example counts. When the initialization and first-boundary reviews are available, compute after-minus-before changes per block and cumulatively, compare active versus inactive A/B gains, and assess B retention. Distinguish supplied-content counterfactual improvement from held-out transfer.\"}"
+      }
+    ],
+    "reason": "Combining cached evidence already establishes exploratory A_then_B specificity and retention; another review of those pages is unnecessary. The three previously unreviewed reverse-order boundary pages provide the cheapest test of order robustness and determine whether replication or revision should follow. The full owner target remains unassessed.",
+    "stop": false,
+    "addressed_message_ids": [
+      "owner-fresh-restart-v2",
+      "quota-recovery-v3",
+      "evidence-throughput-v1",
+      "controller-hardening-v1"
+    ]
+  }
+}
