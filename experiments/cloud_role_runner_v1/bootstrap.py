@@ -11,8 +11,9 @@ _auth_for_redaction=b'{}'
 _child_start_requested=False
 
 def read_prompt(stream):
- payload=stream.read(PROMPT_MAX_BYTES+1)
- if len(payload)>PROMPT_MAX_BYTES:raise ValueError('Complete prompt exceeds transport byte bound; no model started')
+ payload=stream.read()
+ if len(payload)>PROMPT_MAX_BYTES:
+  print('Prompt size advisory: recommended '+str(PROMPT_MAX_BYTES)+' bytes exceeded; full input retained.',file=sys.stderr)
  return payload
 
 def startup_guard(entry,out=Path('/work')):
@@ -99,7 +100,7 @@ def child(mode,proxy,synthetic):
   if mode in ['fixture_preflight','fixture_preflight_error']:return fixture_rpc(mode=='fixture_preflight_error')
   # Match the live CLI's stdin consumption, including prompts larger than a
   # pipe buffer, before the deterministic fixture exits.
-  sys.stdin.buffer.read(PROMPT_MAX_BYTES+1)
+  sys.stdin.buffer.read()
   print(json.dumps(dict(type='turn.started')))
   print(json.dumps(dict(type='item.completed',item=dict(type='agent_message',text='{"ok":true}'))))
   print(json.dumps(dict(type='turn.completed',usage=dict(input_tokens=100,output_tokens=20,cached_input_tokens=80))))

@@ -74,8 +74,6 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
  out=Path(out).absolute()
  if out.exists() or out.is_symlink() or any(p.is_symlink() for p in out.parents):raise ValueError('New canonical attempt path required; no retry')
  validate_mode(runtime,mode)
- if len(prompt.encode())>runtime.get('prompt_max_bytes',65536):
-  raise ValueError('Complete prompt exceeds transport byte bound; no model started')
  cpu_limit=None if cpu_seconds is None else int(cpu_seconds)//4
  if cpu_limit is not None and cpu_limit<1:raise ValueError('CPU allocation too small')
  for name,h in runtime['source_hashes'].items():

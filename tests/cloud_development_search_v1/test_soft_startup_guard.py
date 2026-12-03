@@ -4,10 +4,11 @@ from research_search.orchestration.store import Store
 from research_search.common import write,sha
 from unittest.mock import patch
 
-def test_total_prompt_bound_is_recoverable_and_counts_bytes():
-    c.validate_complete_prompt('x'*66819,{'prompt_max_bytes':131072})
-    with pytest.raises(c.RecoverableRoleError):c.validate_complete_prompt('x'*131073,{'prompt_max_bytes':131072})
-    with pytest.raises(c.RecoverableRoleError):c.validate_complete_prompt('é'*70000,{'prompt_max_bytes':131072})
+def test_total_prompt_size_is_advisory_and_counts_utf8_bytes():
+    assert not c.validate_complete_prompt('x'*66819,{'prompt_max_bytes':131072})['exceeded']
+    assert c.validate_complete_prompt('x'*131073,{'prompt_max_bytes':131072})['exceeded']
+    value=c.validate_complete_prompt('é'*70000,{'prompt_advisory_bytes':131072})
+    assert value['actual_bytes']==140000 and value['exceeded'] and value['advisory_only']
 
 def test_quarantined_unknown_call_is_not_retried_or_erased(tmp_path):
     label='round-36-delib_initialization';root=tmp_path;store=Store(root/'data',c.LIMITS)

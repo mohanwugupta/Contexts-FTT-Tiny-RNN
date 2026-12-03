@@ -515,9 +515,9 @@ def execution_limits(definition):
 
 
 def validate_complete_prompt(prompt,runtime):
-    cap=runtime.get("prompt_max_bytes",65536)
-    if len(prompt.encode())>cap:
-        raise RecoverableRoleError("Complete prompt exceeds transport allowance; no model call dispatched. Shorten narrative or request focused saved evidence next round.")
+    recommendation=runtime.get('prompt_advisory_bytes',runtime.get('prompt_max_bytes',131072))
+    size=len(prompt.encode())
+    return dict(actual_bytes=size,recommended_bytes=recommendation,exceeded=size>recommendation,advisory_only=True)
 
 
 def quarantine_saved_role(root,definition,store,label):
@@ -608,11 +608,15 @@ def call_role(root, definition, store, runtime, auth_path, round_number, role, c
     if definition.get("experiment_protocol")=="open-research-v1":
         from experiments.cloud_open_research_v1.planning import build_prompt
         prompt=build_prompt(role,context,guidance)
-    validate_complete_prompt(prompt,runtime)
+    prompt_size=validate_complete_prompt(prompt,runtime)
+    if prompt_size and prompt_size['exceeded']:
+        prompt=('PROMPT SIZE ADVISORY: This input exceeds the recommended '+str(prompt_size['recommended_bytes'])+' UTF-8 bytes. It is permitted in full. Prefer focused evidence and concise changes to reduce cost; this recommendation does not stop work.\n'+prompt)
+        prompt_size=dict(prompt_size,transmitted_bytes=len(prompt.encode()))
+        event(root,'prompt_size_advisory',dict(label=label,**prompt_size))
     if definition.get('finish_active_owner_approved'):
         from .completion_policy import require_role_admission
         require_role_admission(store,definition,role)
-    write(root/"calls"/(label+"-request.json"),dict(role=role,context=context,schema=schema,prompt=prompt,message_ids=[m["id"] for m in guidance]),True)
+    write(root/"calls"/(label+"-request.json"),dict(role=role,context=context,schema=schema,prompt=prompt,prompt_size=prompt_size,message_ids=[m["id"] for m in guidance]),True)
     store.reserve_call(call_id, "pilot_agent", reservation, False)
     cpu_id="model-"+uuid.uuid4().hex
     store.reserve_cpu(cpu_id,120)

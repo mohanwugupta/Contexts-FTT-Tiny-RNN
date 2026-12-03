@@ -1,0 +1,115 @@
+FFF...F..                                                                [100%]
+=================================== FAILURES ===================================
+________ test_oversized_prompt_reaches_transport_without_losing_content ________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-25/test_oversized_prompt_reaches_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f84e8a12cf0>
+
+    def test_oversized_prompt_reaches_transport_without_losing_content(tmp_path,monkeypatch):
+     from research_search.orchestration.store import Store
+     from experiments.cloud_development_search_v1 import controller as c,native_auth
+     s=Store(tmp_path/'data',c.LIMITS);s.control('running');body='é'*75000
+     monkeypatch.setattr(native_auth,'refresh_auth',lambda *a:b'{}')
+     monkeypatch.setattr(c,'quota_check',lambda *a:({},1))
+     class ReachedTransport(Exception):pass
+     def launch(*a,**kw):
+      assert body in kw['prompt'] and 'ADVISORY' in kw['prompt'];raise ReachedTransport
+     monkeypatch.setattr(c,'launch',launch)
+>    with pytest.raises(ReachedTransport):c.call_role(tmp_path,{'experiment_protocol':'open-research-v1'},s,{'prompt_advisory_bytes':131072},tmp_path/'unused',1,'open_critic',{'source':body},time.time()+100)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/cloud_development_search_v1/test_prompt_advisory_dispatch.py:14: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/cloud_development_search_v1/controller.py:611: in call_role
+    validate_complete_prompt(prompt,runtime)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+prompt = 'OPEN EXPERIMENT DEVELOPMENT, VERSION open-research-v1.\nYou are a research collaborator. Proposers write executable P...ng"}, "verdict": {"type": "string", "enum": ["supported", "partially_supported", "contradicted", "inconclusive"]}}}}}}'
+runtime = {'prompt_advisory_bytes': 131072}
+
+    def validate_complete_prompt(prompt,runtime):
+        cap=runtime.get("prompt_max_bytes",65536)
+        if len(prompt.encode())>cap:
+>           raise RecoverableRoleError("Complete prompt exceeds transport allowance; no model call dispatched. Shorten narrative or request focused saved evidence next round.")
+E           experiments.cloud_development_search_v1.controller.RecoverableRoleError: Complete prompt exceeds transport allowance; no model call dispatched. Shorten narrative or request focused saved evidence next round.
+
+experiments/cloud_development_search_v1/controller.py:520: RecoverableRoleError
+______________ test_docker_host_does_not_reject_on_advisory_size _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-25/test_docker_host_does_not_reje0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f84e87eb3b0>
+
+    def test_docker_host_does_not_reject_on_advisory_size(tmp_path,monkeypatch):
+     from experiments.cloud_role_runner_v1 import docker
+     class SourceValidationReached(Exception):pass
+     monkeypatch.setattr(docker,'validate_mode',lambda *a:None)
+     def sha(*a):raise SourceValidationReached
+     monkeypatch.setattr(docker,'sha',sha)
+     runtime=dict(prompt_max_bytes=131072,source=str(tmp_path/'source'),source_hashes={'code.py':'hash'})
+>    with pytest.raises(SourceValidationReached):docker.launch(runtime,tmp_path/'attempt','exec',{},prompt='x'*300000)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/cloud_development_search_v1/test_prompt_advisory_dispatch.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+runtime = {'prompt_max_bytes': 131072, 'source': '/tmp/pytest-of-agent/pytest-25/test_docker_host_does_not_reje0/source', 'source_hashes': {'code.py': 'hash'}}
+out = PosixPath('/tmp/pytest-of-agent/pytest-25/test_docker_host_does_not_reje0/attempt')
+mode = 'exec', schema = {}, auth = b'{}'
+prompt = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+timeout = 300, cancel_check = None, cpu_seconds = None, setup_timeout = 60
+campaign_timeout = None
+
+    def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check=None,cpu_seconds=None,setup_timeout=SETUP_SECONDS,campaign_timeout=None):
+     clock=OperationClock(timeout,setup_timeout,campaign_timeout)
+     out=Path(out).absolute()
+     if out.exists() or out.is_symlink() or any(p.is_symlink() for p in out.parents):raise ValueError('New canonical attempt path required; no retry')
+     validate_mode(runtime,mode)
+     if len(prompt.encode())>runtime.get('prompt_max_bytes',65536):
+>     raise ValueError('Complete prompt exceeds transport byte bound; no model started')
+E     ValueError: Complete prompt exceeds transport byte bound; no model started
+
+experiments/cloud_role_runner_v1/docker.py:78: ValueError
+___________ test_total_prompt_size_is_advisory_and_counts_utf8_bytes ___________
+
+    def test_total_prompt_size_is_advisory_and_counts_utf8_bytes():
+>       assert not c.validate_complete_prompt('x'*66819,{'prompt_max_bytes':131072})['exceeded']
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: 'NoneType' object is not subscriptable
+
+tests/cloud_development_search_v1/test_soft_startup_guard.py:8: TypeError
+_______________ test_oversize_rejected_before_child_and_captured _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-25/test_oversize_rejected_before_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f84e87eaba0>
+
+    def test_oversize_rejected_before_child_and_captured(tmp_path,monkeypatch):
+        monkeypatch.setattr(b,'_child_start_requested',False,raising=False)
+        monkeypatch.setattr(b,'_auth_for_redaction',b'{"tokens":{"access_token":"private-secret-value"}}',raising=False)
+        def fail():raise ValueError('Prompt bound private-secret-value')
+        with pytest.raises(SystemExit):b.startup_guard(fail,tmp_path)
+        d=json.loads((tmp_path/'PROCESS.json').read_text())
+        assert d['no_model_started'] and d['failure_stage']=='startup'
+        assert 'private-secret-value' not in (tmp_path/'stderr.log').read_text()
+        assert 'Prompt bound' in (tmp_path/'stderr.log').read_text()
+        payload=('é'*150000).encode()
+>       assert b.read_prompt(io.BytesIO(payload))==payload
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/cloud_role_runner_v1/test_startup_limits.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = <_io.BytesIO object at 0x7f84e81b8a40>
+
+    def read_prompt(stream):
+     payload=stream.read(PROMPT_MAX_BYTES+1)
+>    if len(payload)>PROMPT_MAX_BYTES:raise ValueError('Complete prompt exceeds transport byte bound; no model started')
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    ValueError: Complete prompt exceeds transport byte bound; no model started
+
+experiments/cloud_role_runner_v1/bootstrap.py:15: ValueError
+=========================== short test summary info ============================
+FAILED tests/cloud_development_search_v1/test_prompt_advisory_dispatch.py::test_oversized_prompt_reaches_transport_without_losing_content
+FAILED tests/cloud_development_search_v1/test_prompt_advisory_dispatch.py::test_docker_host_does_not_reject_on_advisory_size
+FAILED tests/cloud_development_search_v1/test_soft_startup_guard.py::test_total_prompt_size_is_advisory_and_counts_utf8_bytes
+FAILED tests/cloud_role_runner_v1/test_startup_limits.py::test_oversize_rejected_before_child_and_captured
+4 failed, 5 passed in 0.43s
