@@ -1,0 +1,261 @@
+{
+  "program_id": "linear_shared_private_selective_switch_expression_v427",
+  "longitudinal_switching": {
+    "enabled": true,
+    "artifact": "longitudinal_switching.json",
+    "scope": "training-derived diagnostic, not held-out evidence",
+    "completed_measurement_boundaries": [
+      0,
+      16
+    ],
+    "skipped_measurements": [],
+    "storage_omissions": []
+  },
+  "prediction_artifacts": [
+    "checkpoint.pt"
+  ],
+  "checkpoint": "checkpoint.pt",
+  "completed_optimizer_updates_this_run": 16,
+  "global_optimizer_updates": 16,
+  "stop_reason": "requested_steps_completed",
+  "measurement_scope": "auxiliary supplied-example diagnostics; not host evaluation",
+  "initial_losses": {
+    "A": 1.3862942457199097,
+    "B": 1.3862942457199097,
+    "C": 1.3862942457199097,
+    "NoContext": 1.3862942457199097,
+    "Mixed": 1.3862942457199097
+  },
+  "final_losses": {
+    "A": 1.1706801652908325,
+    "B": 1.3637880086898804,
+    "C": 1.3637880086898804,
+    "NoContext": 1.3637880086898804,
+    "Mixed": 1.2601587772369385
+  },
+  "signed_loss_changes_final_minus_initial": {
+    "A": -0.21561408042907715,
+    "B": -0.022506237030029297,
+    "C": -0.022506237030029297,
+    "NoContext": -0.022506237030029297,
+    "Mixed": -0.1261354684829712
+  },
+  "segments": [
+    {
+      "start_step": 0,
+      "end_step": 16,
+      "active_context": "A",
+      "signed_loss_change_after_minus_before": {
+        "A": -0.21561408042907715,
+        "B": -0.022506237030029297,
+        "C": -0.022506237030029297,
+        "NoContext": -0.022506237030029297,
+        "Mixed": -0.1261354684829712
+      },
+      "active_loss_gain": 0.21561408042907715,
+      "inactive_loss_gain": 0.022506237030029297,
+      "active_minus_inactive_loss_gain": 0.19310784339904785
+    }
+  ],
+  "final_legacy_four_context_mean_loss": 1.3155110478401184,
+  "final_five_context_mean_loss": 1.3044405937194825,
+  "final_accuracy_secondary": {
+    "A": 0.6428571343421936,
+    "B": 0.5,
+    "C": 0.5,
+    "NoContext": 0.5,
+    "Mixed": 0.6428571343421936
+  },
+  "unassessed": [
+    "host-owned generalization until host evaluation",
+    "distinct underlying representations",
+    "independent seed reproducibility",
+    "untouched confirmation",
+    "formal linearity",
+    "checkpoint continuation parity",
+    "held-out learned switching; training-derived recurrence measurements alone are insufficient",
+    "held-out learned switching; training-derived recurrence measurements alone are insufficient"
+  ],
+  "claims": [
+    "Trainable linear context recurrence participates in A/B predictive CE and ordinary inference.",
+    "Actual Mixed cue is processed directly; C, NoContext and Mixed are not training contexts.",
+    "Switching measurements use frozen parameters and matched destination inputs.",
+    "No full-target, formal-linearity or continuation-parity claim."
+  ],
+  "artifacts": [
+    "checkpoint.pt",
+    "RESEARCH_METADATA.json",
+    "training_history.json",
+    "report.json"
+  ],
+  "context_recurrence_constraint": {
+    "operator": "model.context_recurrent.weight (R); nn.Linear applies state @ R.T",
+    "state_equation": "s_next = state @ R.T + actual_cue @ U.T",
+    "effective_cap": 0.95,
+    "enabled": true,
+    "disabled_setting": "context_recurrence_norm_cap=null explicitly disables projection",
+    "projection": "If ||R||_2 exceeds cap, radially rescale R; norm computed by float64 SVD; inward floating-point margin used when rescaling",
+    "projection_timing": "after R/U initialization and after every SGD update, before measurements or checkpoint serialization",
+    "load_policy": "require explicit saved cap; validate saved R without modifying it; reject incompatible or out-of-cap checkpoints",
+    "execution_paths": "training, frozen switching and predict all use the same saved context_recurrent.weight",
+    "unconstrained": [
+      "U",
+      "shared and private paths"
+    ],
+    "state_activation": "identity; no state clipping or nonlinear activation",
+    "diagnostics": "Each raw switching pair carries switched/repeat R spectral norm, maximum absolute source/destination state and maximum absolute destination logits; directional maxima aggregate existing executions only",
+    "limitations": "Bounding R does not bound U or logits; source logits are not evaluated by the existing assay; continuation parity and runtime validity remain unverified"
+  },
+  "longitudinal_enablement": {
+    "requested": {
+      "mode": "pilot",
+      "assay": "longitudinal_switching",
+      "longitudinal_switching": true
+    },
+    "effective_enabled": true,
+    "resolution": "explicit_boolean",
+    "mode_effect": "none; ordinary pilot/full/extend training uses the same enablement resolution",
+    "skips": "budget/storage safeguards retain explicit skipped status and reason"
+  },
+  "longitudinal_effective_assay_settings": {
+    "timing": "initialization and every completed alternating A/B training block",
+    "block_steps": 16,
+    "initial_global_step": 0,
+    "target_global_step": 16,
+    "final_global_step": 16,
+    "source_observations": 8,
+    "source_positions": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      0
+    ],
+    "destination_positions": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "sequences_per_direction": 4,
+    "comparisons": [
+      "A->B versus B->B",
+      "B->A versus A->A"
+    ],
+    "primary_arm": "carried",
+    "controls": {
+      "reset": "zero state immediately before first destination update in both arms",
+      "no_carried_state": "one learned context update from zero for each destination observation"
+    },
+    "recurrence": "s = R*s_previous + U*actual_cue before prediction; identity activation",
+    "state_isolation": "independent zero initial state per sequence, direction, control and arm",
+    "matching": "same destination occurrence index, prefix, position, actual cue and label",
+    "freeze_policy": "no_grad; parameters frozen; before/after parameter hashes equal; RNG restored",
+    "boundary_losses": [
+      "A",
+      "B",
+      "C",
+      "NoContext",
+      "Mixed"
+    ],
+    "boundary_loss_scope": "matched supplied A examples; actual Mixed cue; no probe-context training",
+    "raw_evidence": "per-sequence positional CE, probabilities, states and matched inputs in measurements",
+    "raw_storage_reserve_bytes": 4194304
+  },
+  "longitudinal_effective_recurrent_matrices": {
+    "initial_global_step": 0,
+    "final_global_step": 16,
+    "initial": {
+      "R": [
+        [
+          0.5,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.5
+        ]
+      ],
+      "U": [
+        [
+          0.5,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.5
+        ]
+      ]
+    },
+    "final": {
+      "R": [
+        [
+          0.6634093523025513,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.5
+        ]
+      ],
+      "U": [
+        [
+          0.6695945262908936,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.5
+        ]
+      ]
+    }
+  },
+  "learned_context_state": {
+    "recurrence": "s_t = R*s_previous + U*actual_cue; identity activation; no bias; update before prediction",
+    "initialization": "R = 0.5*I_3; U = 0.5*I_3; both trainable",
+    "optimizer": "SGD, private_lr parameter group, momentum=0, weight_decay=0",
+    "training_state": "zero at each supplied sequence start; reconstruct position+1 same-cue observations for each row; differentiate through every recurrence step",
+    "ordinary_prediction": "independent zero state per input; reconstruct position+1 observations using the actual supplied cue, clipped by position_slots; no cross-call state or inferred past context switches",
+    "measurement_state": "independent zero state per sequence, direction, control and arm; eight source observations followed by seven matched destination observations",
+    "reset": "zero state immediately before the first destination update in both paired arms",
+    "no_carried_state": "zero state before every destination update, retaining the learned U transformation",
+    "cue_policy": "actual Mixed vector is processed directly; NoContext is the distinct zero vector",
+    "checkpoint": "R and U are model state; optimizer state is saved; no persistent inference state exists",
+    "compatibility": "fresh initialization required for first pilot; old model/optimizer checkpoints unsupported; same-program continuation parity unverified"
+  },
+  "prediction_semantics": "independent zero state per input; reconstruct position+1 observations using the actual supplied cue, clipped by position_slots; no cross-call state or inferred past context switches"
+}
