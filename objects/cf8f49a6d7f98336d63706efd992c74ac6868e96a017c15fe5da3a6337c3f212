@@ -1,0 +1,55 @@
+{
+  "round": 583,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_selective_loss_v4",
+      "parent": null,
+      "cpu_seconds": 30,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "Review 15e27c840a5922993bd68abfe5925df9493403060d264d3ffea8d90fcb277230 established that the visible run dispatch passes the request unchanged.",
+          "That review omitted run_selective_learning and selective_rng; effective seed and schedule remain unresolved.",
+          "Recent development attempts failed before author dispatch and supplied no revised code or behavioral evidence."
+        ],
+        "changes": "Review only the selective-learning configuration and update path in the existing source; make no code or model changes.",
+        "rationale": "Determine whether a repair is needed before spending a numerical pilot budget. This resolves an omitted source question rather than repeating the dispatch review.",
+        "predictions": [
+          {
+            "metric": "Effective initialization seed",
+            "effect": "Trace whether requested seed 57601 reaches model initialization and assay RNGs.",
+            "basis": "Top-level dispatch preserves the request, but downstream handling was omitted."
+          },
+          {
+            "metric": "Effective schedule and optimizer-step count",
+            "effect": "Determine whether four alternating ten-update blocks per starting-order arm are expressible and executed by the requested fields.",
+            "basis": "Selective defaults, aliases and loop bounds remain unknown."
+          }
+        ],
+        "interpretation_criteria": "Correct routing permits a bounded exploratory pilot. A concrete overwritten or ignored field motivates one narrow revision. Incomplete source coverage leaves configuration unresolved. Source inspection alone establishes no behavioral result or runtime equivalence."
+      },
+      "reason": "The unanswered question is whether selective seed and schedule settings control initialization and actual updates; its answer determines pilot versus repair.",
+      "outcomes": "Return exact configuration precedence, accepted schedule fields, initialization seed flow and optimizer-loop bounds, with explicit source coverage and any missing dependencies. Identify the smallest valid pilot request if routing is correct.",
+      "request_json": "{\"source_program\":\"linear_shared_private_selective_loss_v4\",\"include_source\":true,\"source_symbols\":[\"run_selective_learning\",\"selective_rng\"],\"include_helpers\":true,\"source_limit\":16000,\"question\":\"Trace top-level seed and selective schedule fields through initialization and actual optimizer updates. Include referenced configuration globals such as DEFAULTS where used. Identify accepted fields for seed 57601 and four alternating ten-update blocks in each matched-initialization A-first/B-first arm. Omit the already reviewed run binding and unrelated switching/model implementations; explicitly report omitted dependencies and coverage.\",\"reanalysis_reason\":\"Review 15e27c840a5922993bd68abfe5925df9493403060d264d3ffea8d90fcb277230 omitted these selective helpers, so it could not decide whether to pilot or repair. This requests new source coverage from SHA256 456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "The supplied source supports the requested seed and schedule without a routing repair. Configuration uses request.get(k, default) for keys in DEFAULTS; seed is converted to int and then passed to Python, NumPy and Torch before Model initialization. DEFAULTS itself was omitted, so seed's membership in that dictionary remains unverified. Each arm deep-copies the initialized model, initial optimizer state and captured RNG state; parameter hashes are asserted equal. blocks_per_arm takes precedence over blocks_per_order, whose value must agree if supplied. updates_per_block controls the inner update loop; starting_orders determines the alternating sequences. Four blocks of ten updates request A/B/A/B and B/A/B/A: 40 optimizer.step calls per arm, 80 total, provided budget and finite-loss checks permit completion. Explicit steps or block_steps are rejected. Saving overwrites initially stale summary counts with effective progress. Hardcoded seed-54001/eight-by-sixteen pilot templates and historical research text are documentation artifacts, not execution settings; they should not be mistaken for this run's configuration. This source review supplies no behavioral evidence.",
+        "next_test": "Proceed with one cheap exploratory pilot using request_json={\"assay\":\"selective_learning\",\"seed\":57601,\"blocks_per_arm\":4,\"updates_per_block\":10,\"starting_orders\":[\"A_then_B\",\"B_then_A\"],\"prediction_arm\":\"A_then_B\"}. Do not supply steps or block_steps. Verify the saved effective seed, schedule, matched initialization identities, stop reason and actual per-arm counters before interpreting results. Expect initialization plus boundaries at steps 10, 20, 30 and 40 only if both arms finish. Lead analysis with five-context CE levels and signed changes, active versus inactive gains, and opposite-context retention comparisons. Preferential active gains with retained inactive capability would motivate further exploration; similar gains would weaken specificity, while inactive loss increases would indicate interference. C/NoContext/Mixed changes on matched supplied content remain auxiliary transfer evidence. A configuration mismatch or partial run changes the execution assessment rather than establishing a behavioral failure. No further source review is necessary before this bounded pilot.",
+        "uncertainties": "Coverage is partial at source SHA256 456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2. DEFAULTS and CONTEXTS globals were not supplied; omitted helpers include encode, selective_measure, ContextProjectedSGD, selective_metadata and canonical_hash. Consequently default hyperparameters, seed membership, exact cue constants, measurement internals and optimizer behavior are not fully audited. The visible loop establishes requested optimizer-step invocations, not measured runtime execution. Runtime costs and sufficient budget are unknown. Auxiliary probes reuse A-derived labels across contexts, limiting their interpretation. Held-out transfer, transient switching costs, independent-seed reproducibility, underlying representation structure, formal linearity, continuation parity and the full owner target remain unassessed."
+      },
+      "review_reused": false,
+      "evidence_id": "d7d6d38d161b854dbd22f339de5c51f3f376273ef225c6e15f1c4b17f5b58cdb",
+      "evidence_sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000583-p00"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}

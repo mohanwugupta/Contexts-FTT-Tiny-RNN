@@ -1,0 +1,24 @@
+{
+  "at": 1796294647.7579,
+  "round": 583,
+  "role": "open_review_0",
+  "program": "linear_shared_private_selective_loss_v4",
+  "program_source_sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+  "question": "Trace top-level seed and selective schedule fields through initialization and actual optimizer updates. Include referenced configuration globals such as DEFAULTS where used. Identify accepted fields for seed 57601 and four alternating ten-update blocks in each matched-initialization A-first/B-first arm. Omit the already reviewed run binding and unrelated switching/model implementations; explicitly report omitted dependencies and coverage.",
+  "evidence_sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+  "evidence_complete": false,
+  "selection": {
+    "include_source": true,
+    "source_limit": 16000,
+    "source_symbols": [
+      "run_selective_learning",
+      "selective_rng"
+    ],
+    "include_helpers": true
+  },
+  "review": {
+    "assessment": "The supplied source supports the requested seed and schedule without a routing repair. Configuration uses request.get(k, default) for keys in DEFAULTS; seed is converted to int and then passed to Python, NumPy and Torch before Model initialization. DEFAULTS itself was omitted, so seed's membership in that dictionary remains unverified. Each arm deep-copies the initialized model, initial optimizer state and captured RNG state; parameter hashes are asserted equal. blocks_per_arm takes precedence over blocks_per_order, whose value must agree if supplied. updates_per_block controls the inner update loop; starting_orders determines the alternating sequences. Four blocks of ten updates request A/B/A/B and B/A/B/A: 40 optimizer.step calls per arm, 80 total, provided budget and finite-loss checks permit completion. Explicit steps or block_steps are rejected. Saving overwrites initially stale summary counts with effective progress. Hardcoded seed-54001/eight-by-sixteen pilot templates and historical research text are documentation artifacts, not execution settings; they should not be mistaken for this run's configuration. This source review supplies no behavioral evidence.",
+    "next_test": "Proceed with one cheap exploratory pilot using request_json={\"assay\":\"selective_learning\",\"seed\":57601,\"blocks_per_arm\":4,\"updates_per_block\":10,\"starting_orders\":[\"A_then_B\",\"B_then_A\"],\"prediction_arm\":\"A_then_B\"}. Do not supply steps or block_steps. Verify the saved effective seed, schedule, matched initialization identities, stop reason and actual per-arm counters before interpreting results. Expect initialization plus boundaries at steps 10, 20, 30 and 40 only if both arms finish. Lead analysis with five-context CE levels and signed changes, active versus inactive gains, and opposite-context retention comparisons. Preferential active gains with retained inactive capability would motivate further exploration; similar gains would weaken specificity, while inactive loss increases would indicate interference. C/NoContext/Mixed changes on matched supplied content remain auxiliary transfer evidence. A configuration mismatch or partial run changes the execution assessment rather than establishing a behavioral failure. No further source review is necessary before this bounded pilot.",
+    "uncertainties": "Coverage is partial at source SHA256 456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2. DEFAULTS and CONTEXTS globals were not supplied; omitted helpers include encode, selective_measure, ContextProjectedSGD, selective_metadata and canonical_hash. Consequently default hyperparameters, seed membership, exact cue constants, measurement internals and optimizer behavior are not fully audited. The visible loop establishes requested optimizer-step invocations, not measured runtime execution. Runtime costs and sufficient budget are unknown. Auxiliary probes reuse A-derived labels across contexts, limiting their interpretation. Held-out transfer, transient switching costs, independent-seed reproducibility, underlying representation structure, formal linearity, continuation parity and the full owner target remain unassessed."
+  }
+}
