@@ -1,0 +1,38 @@
+{
+  "original_plan": {
+    "action": "develop",
+    "program": "srn_compact_evidence_v3",
+    "parent": null,
+    "cpu_seconds": 120,
+    "wall_seconds": 180,
+    "research_log": {
+      "prior_observations": [
+        "Evidence 02f028235e2ee2144504fbb0b7a5609ec823d85cfe75258a28cd17ffb1f1f1fa exposed only eight manifest entries and omitted report contents.",
+        "Evidence 49c04f1fab523672cccc9d9f45685efea6c2e134f96de2a9d984780101ef70db left exposure-matched controls unresolved.",
+        "The completed 512-update job retains reports, histories and checkpoints; additional training is unnecessary for this extraction."
+      ],
+      "changes": "Add a bounded, explicitly requested analysis-only run mode that reads saved parent artifacts and writes compact numerical evidence. Preserve existing training and prediction behavior.",
+      "rationale": "Repeated broad reviews have failed to expose the sweep. An executable artifact summarizer addresses the access problem directly and can be run against the completed parent in the next turn.",
+      "predictions": [
+        {
+          "metric": "Coverage of explicit trial identities and signed learning outcomes",
+          "effect": "The extractor should expose available trial-level results, including adverse outcomes, without optimizer updates.",
+          "basis": "The existing job declares saved per-trial numerical artifacts."
+        },
+        {
+          "metric": "Sweep-wide persistence and matched-control differences",
+          "effect": "Unknown; retain all signs and missingness rather than assuming primary-trajectory replication.",
+          "basis": "Complete sweep measurements have not yet been inspected."
+        }
+      ],
+      "interpretation_criteria": "Extraction must join explicit trial IDs, report duplicates and omissions, preserve individual results before grouping, and identify the provenance of every comparison. No training, fitting, invented measurements or automatic replay is allowed."
+    },
+    "reason": "Repair numerical evidence access before commissioning further training.",
+    "outcomes": "An anchored patch adding a reusable saved-artifact extraction mode, ready for a bounded diagnostic execution against the completed job.",
+    "request": {
+      "source_program": "srn_matched_gradient_v2",
+      "patch_task": "Add a narrow analysis_only mode to run(request, output_dir), using request.parent_checkpoint as a read-only saved-artifact root. Do not load a model or perform optimizer updates in this mode. Inspect actual saved JSON schemas and join manifest/reports by explicit trial_id; never assume array index identity. Read per-trial reports if necessary. Write extraction_status.json with missing files/fields, duplicate IDs, coverage and provenance. Write compact_trials.json containing configuration, completion, initial/final A/B losses and alternating-block windows 1-10, 11-21, 22-32: counts, mean before A/B and active/inactive losses, mean signed active/inactive gains and their difference, and identities/values of negative gains or nonpositive selectivity. Retain every individual trial before grouped summaries. Write compact_controls.json with explicitly identified initialization-matched alternating/single-context pairs, separating equal-total-update comparisons from equal-context-exposure comparisons; derive from saved history only after verifying step semantics and mark unavailable evidence. Preserve exact numerical values in extraction calculations. Include completed_optimizer_updates_this_run=0 and a report stating this is artifact analysis, with no prediction artifact claim. Honor budget and output bounds, save partial results on budget exhaustion, and use standard Python only. Preserve existing training, checkpoint and predict functions except for the early analysis-only dispatch. Return anchored edits against exact base_source_sha256 6a598290d1f8ec82da5830ad0e17e40f8f2b7d0c7a4e304951c64f6359ba88a9; report deferred work. Do not execute or replay training."
+    }
+  },
+  "scope": "One coherent runnable requested change; unrelated requirements retained for later planning"
+}
