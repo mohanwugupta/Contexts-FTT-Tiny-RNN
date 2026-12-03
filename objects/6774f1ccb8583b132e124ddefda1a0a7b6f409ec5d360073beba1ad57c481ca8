@@ -1,0 +1,32 @@
+{
+  "at": 1796336834.5514421,
+  "round": 2,
+  "role": "open_review_0",
+  "program": "open_alternative",
+  "program_source_sha256": "89b93130319338c082fe9f1825309938318bb5d685ce1762ae684b23dc5e02b2",
+  "question": "What do the complete eight matched blocks and saved boundary assays establish about signed transfer, late loss headroom and switching, and which controls or measurements are unavailable?",
+  "evidence_sha256": "d858f1b433498677d13c75cf7f2f46c055c5d4272ee30afcb39ce2fee239f7de",
+  "evidence_complete": false,
+  "selection": {
+    "files": [
+      "report.json",
+      "training_history.json",
+      "boundary_diagnostics.json",
+      "RESEARCH_METADATA.json",
+      "experiment_index.json",
+      "RETURN.json"
+    ],
+    "source_symbols": [
+      "SRN",
+      "diagnostics",
+      "run",
+      "predict"
+    ],
+    "include_helpers": true
+  },
+  "review": {
+    "assessment": "Coverage is incomplete: report.json indexes eight segments but supplies none in full; boundary_diagnostics.json supplies only steps 0, 20 and 40 of ten entries. The eight-block selectivity summary therefore remains unverified.\n\nThe visible matched probes establish positive transfer in the first two blocks. Steps 0\u201320, active A: A loss 1.454765\u21920.879859 (gain +0.574906), B loss 1.514908\u21921.068922 (gain +0.445986). Steps 20\u201340, active B: B loss 1.068922\u21920.327363 (gain +0.741559), A loss 0.879859\u21920.459069 (gain +0.420790). Both contexts improve in both blocks, with larger active-context gains; starting losses differ, qualifying comparisons of gain magnitudes.\n\nAt the A\u2192B boundary at step 20, destination-minus-preceding-context loss is +0.189063; at B\u2192A at step 40 it is +0.131706. Both are signed increases, with equal absolute magnitudes. No onset decrease is visible; later transitions are unavailable. These are same-weight context contrasts, not destination-matched switching effects. Prefix state resets make fixed-weight switched and repeated destination predictions structurally identical; the recorded zeros are assigned from that identity rather than independently measured comparisons.\n\nThe initial matched one-step interventions improve both contexts: training A yields A/B gains +0.035546/+0.026690; training B yields B/A gains +0.056351/+0.026429. Initial gradient cosine is +0.580190, followed by +0.495445 and +0.461293 at steps 20 and 40. This supports immediate positive but unequal transfer at initialization; it does not establish a causal explanation for the full trajectory. Boundary interventions at steps 20 and 40 are empty.\n\nFinal losses are A=0.025226 and B=0.022801; independently scored mean cross-entropy is 0.024014. Final absolute context difference is 0.002425, smaller than the initial 0.060142, but late block selectivity and headroom cannot be assessed without intermediate probes. Low final loss limits available absolute improvement; the attainable floor is unknown.\n\nSource confirms a shared tanh Elman SRN, shared four-class head, signed context input, prefix resets, and full-batch SGD. The evaluator's linearity annotation conflicts with explicit torch.tanh and is not a model finding. The sole executed arm is primary with schedule=alternating; no executed arm named single appears. Source-defined single_A/single_B arms require run_sweep=true and were not executed. Checkpoint/configuration and prediction artifacts are declared and cataloged; checkpoint contents were not inspected.",
+    "next_test": "Retrieve report.json at json_path=['segments'], offset=0, limit=8, and boundary_diagnostics.json at json_path=[], offset=3, limit=7 from open-b5e501a46f2773c22142fb6fdb34c933. Extract every signed onset contrast, matched active/inactive gain, starting loss, and step-100/final intervention before claiming persistence. Then proceed to the full exploratory context-scale \u00d7 learning-rate sweep with paired seeds, both starting orders, zero-context and single-context controls. Existing prefix-reset trials can test context sensitivity and update transfer; destination-matched history effects require matched training-history comparisons.",
+    "uncertainties": "Six block outcomes, later signed increases/decreases, late gradient alignment and saved later interventions are unavailable in the supplied pages. Only eight of 160 raw training-history entries are visible. No numerical single-context, zero-context-training, seed/order replication, factorial or alternative-implementation results are supplied. Context-zeroed auxiliary losses are available at the first three probes, but this intervention is not a trained context-blind control. Hidden geometry is explicitly unavailable. Separate representations, a history-dependent switching cost, and a causal gradient account remain unestablished."
+  }
+}

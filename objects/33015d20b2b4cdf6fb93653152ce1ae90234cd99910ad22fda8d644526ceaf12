@@ -1,0 +1,107 @@
+{
+  "program_id": "srn_capacity_v1",
+  "effective_primary_architecture": {
+    "hidden_size": 4,
+    "context_scale": 0.5,
+    "context_mode": "recurrent",
+    "learning_rate": 0.03,
+    "optimizer": "sgd",
+    "momentum": 0.0,
+    "weight_decay": 0.0,
+    "blocks": 16,
+    "steps_per_block": 16,
+    "diagnostic_every_blocks": 4,
+    "seed": 0,
+    "starting_context": "A"
+  },
+  "model": "One tanh recurrent hidden state, shared token input and shared linear four-class prediction head; context enters recurrence or the same head according to condition",
+  "input_representation": "Four-dimensional token one-hot; two-dimensional A/B one-hot times context_scale. Full supplied prefix processed from zero hidden state. Position is validated for matching but unused as a model feature.",
+  "objective": "Mean next-symbol cross entropy over all supplied examples in the active context",
+  "learning_procedure": "One full-batch optimizer update per step; blocked alternating contexts or matched single-context controls; no dropout, fitted penalties or online prediction updates",
+  "hyperparameters": {
+    "hidden_size": 4,
+    "context_scale": 0.5,
+    "context_mode": "recurrent",
+    "learning_rate": 0.03,
+    "optimizer": "sgd",
+    "momentum": 0.0,
+    "weight_decay": 0.0,
+    "blocks": 16,
+    "steps_per_block": 16,
+    "diagnostic_every_blocks": 4,
+    "seed": 0,
+    "starting_context": "A"
+  },
+  "seeds": [
+    0,
+    1
+  ],
+  "initialization_identity": "Private fixed-draw-order generator preserves token/recurrent/head initialization across context strengths and modes at each seed/capacity; every trial saves initial.pt",
+  "versions": {
+    "python": "3.12.16",
+    "torch": "2.8.0+cpu",
+    "numpy": "2.2.6"
+  },
+  "device": "cpu",
+  "budget_received": {
+    "cpu_seconds": 240,
+    "remaining_cpu_seconds": 235.225112,
+    "wall_seconds": 300,
+    "remaining_wall_seconds": 295.35460206199787
+  },
+  "internal_resource_reserve_fraction": 0.15,
+  "request_settings": {
+    "hidden_size": 4,
+    "context_mode": "recurrent",
+    "context_scale": 0.5,
+    "learning_rate": 0.03,
+    "optimizer": "sgd",
+    "momentum": 0.0,
+    "weight_decay": 0.0,
+    "seed": 0,
+    "starting_context": "A",
+    "blocks": 16,
+    "steps_per_block": 16,
+    "diagnostic_every_blocks": 4,
+    "sweep": true,
+    "hidden_sizes": [
+      4
+    ],
+    "context_scales": [
+      0.5,
+      4.0
+    ],
+    "alternative_context_scales": [
+      0.5,
+      4.0
+    ],
+    "learning_rates": [
+      0.03,
+      0.3
+    ],
+    "seeds": [
+      0,
+      1
+    ],
+    "starting_orders": [
+      "A",
+      "B"
+    ],
+    "budget": {
+      "cpu_seconds": 240,
+      "remaining_cpu_seconds": 235.225112,
+      "wall_seconds": 300,
+      "remaining_wall_seconds": 295.35460206199787
+    },
+    "mode": "full",
+    "parent_checkpoint": "/checkpoint"
+  },
+  "omissions": [
+    "No held-out-item inference",
+    "No persistent between-prefix hidden state or environment transition variable",
+    "No plotting, subprocess, networking, installation or thread configuration",
+    "Source-authoring tools did not permit a local numerical smoke test; execution check is saved by run",
+    "No automatic refinement based on observed outcomes; coarse factorial sweep may motivate a later bounded refinement"
+  ],
+  "scientific_status": "Exploratory; no confirmation claim"
+}
