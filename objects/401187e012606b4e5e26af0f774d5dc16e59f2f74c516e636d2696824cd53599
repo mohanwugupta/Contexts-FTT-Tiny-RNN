@@ -1,0 +1,309 @@
+{
+  "program_id": "linear_shared_private_selective_loss_v3",
+  "assay": "selective_learning",
+  "effective_config": {
+    "width": 32,
+    "prefix_slots": 16,
+    "position_slots": 32,
+    "shared_lr": 0.02,
+    "private_lr": 0.1,
+    "block_steps": 40,
+    "seed": 53501,
+    "context_recurrence_norm_cap": 0.95
+  },
+  "architecture": {
+    "kind": "shared plus three cue-weighted factorized private linear paths",
+    "feature_dimension": 97,
+    "width_per_path": 32,
+    "context_state_dimension": 3,
+    "hidden_activations": "identity",
+    "output_dimension": 4,
+    "output": "logits during CE training; softmax during prediction",
+    "biases": "shared output only",
+    "context_recurrence": "s_next = state @ R.T + actual_cue @ U.T; no bias",
+    "state_policy": "independent zero state per row; encoded clipped position+1 same-cue updates; differentiate through all updates; no persistent inference state",
+    "cue_interaction": "context-state components multiply private-path outputs; jointly cue-feature interactions are bilinear",
+    "R_norm_cap": 0.95,
+    "projection": "only R; float64 spectral norm and radial rescaling with inward floating-point margin after initialization and every SGD step",
+    "formal_linearity_verification": "unperformed"
+  },
+  "initialization": {
+    "seed": 53501,
+    "rng_libraries": [
+      "Python random",
+      "NumPy",
+      "Torch CPU"
+    ],
+    "input_matrices": "Xavier uniform; three private input matrices initially identical",
+    "output_weights_and_shared_bias": "zero",
+    "R_before_projection": "0.5*I_3",
+    "U": "0.5*I_3",
+    "initial_parameter_sha256": "9eb5d0e2295d614c2c0f350aa986f6b48368ae0a63a04efdfcf486efb61317f0",
+    "arm_matching": "deep copies of one initialized model, optimizer and RNG state"
+  },
+  "training": {
+    "objective": "mean predictive cross entropy",
+    "training_contexts": [
+      "A",
+      "B"
+    ],
+    "optimizer": "ContextProjectedSGD",
+    "momentum": 0.0,
+    "weight_decay": 0.0,
+    "shared_lr": 0.02,
+    "private_and_recurrence_lr": 0.1,
+    "gradient_clipping": null,
+    "data_shuffling": false,
+    "batch_policy": "all supplied active-context rows in supplied order",
+    "arm_orders": {
+      "A_then_B": [
+        "A",
+        "B",
+        "A",
+        "B",
+        "A",
+        "B",
+        "A",
+        "B"
+      ],
+      "B_then_A": [
+        "B",
+        "A",
+        "B",
+        "A",
+        "B",
+        "A",
+        "B",
+        "A"
+      ]
+    },
+    "updates_per_block": 16,
+    "requested_updates_per_arm": 128,
+    "completed_updates_per_arm": {
+      "A_then_B": 128,
+      "B_then_A": 128
+    },
+    "schedule": "eight alternating context blocks per arm; alternate matched arms after each optimizer update",
+    "block_steps_config_note": "retained configuration field; selective schedule uses updates_per_block",
+    "blocks_per_order": 8
+  },
+  "input_representation": {
+    "prefix": "last prefix_slots symbols, right-aligned four-way one-hot per lag",
+    "position": "one-hot clipped to position_slots-1",
+    "constant_feature": true,
+    "contexts": {
+      "A": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "B": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "C": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "NoContext": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "Mixed": [
+        0.5,
+        0.5,
+        0.0
+      ]
+    },
+    "cue_policy": "actual cue processed by learned recurrence; Mixed evaluated directly; NoContext uses zero cue"
+  },
+  "measurement": {
+    "primary_metric": "predictive cross entropy",
+    "timing": "initialization, after each block, and after partial progress on exit",
+    "fixed_inputs": "deduplicated supplied A prefix/position/label triples; distinct contradictory labels retained",
+    "matched_example_count": 28,
+    "contexts": [
+      "A",
+      "B",
+      "C",
+      "NoContext",
+      "Mixed"
+    ],
+    "probe_context_training": false,
+    "scope": "counterfactual supplied-content measurements; not host evaluation probes",
+    "signed_changes": "after minus before; negative means improved loss",
+    "legacy_four_context_scores": "A/B/C/NoContext mean retained separately from five-context mean",
+    "retention": "At every measured block endpoint, compare each previously trained context with every earlier completed boundary at which that context was active; positive after-minus-boundary loss indicates interference. Subsequent same-context learning is explicitly identified."
+  },
+  "data_identity": {
+    "sha256": "64b38cc556d7b9492c1e1e0d33f5dd06e9112f73e843fed195a5aa17e3093d9c",
+    "source": "request.provided_training_data",
+    "row_count": 56,
+    "complete_rows": "saved in both arm checkpoints",
+    "fixed_measurement_rows": "training_history.json"
+  },
+  "dependencies": {
+    "python": "3.12.16",
+    "numpy": "2.2.6",
+    "torch": "2.8.0+cpu"
+  },
+  "continuation": {
+    "fresh_initialization": true,
+    "saved_per_arm": [
+      "model",
+      "optimizer",
+      "Python RNG",
+      "NumPy RNG",
+      "Torch RNG",
+      "data cursor",
+      "training rows",
+      "history",
+      "initial RNG",
+      "initial optimizer"
+    ],
+    "automatic_selective_continuation": "unsupported",
+    "exact_continuation_parity": "unverified"
+  },
+  "storage_omissions": [],
+  "unavailable_fields": [
+    "independent runtime and continuation-parity validation"
+  ],
+  "research_log": {
+    "previous_empirical_observations": "Saved two-block review reported active-context advantages and retention in both orders, with substantial second-block spillover limiting specificity.",
+    "saved_evidence_ids": [
+      "55a3da4ff39848d27a4396a732f22c429320c8a17c080c510f7d51042971520c"
+    ],
+    "proposed_change": "Extend the existing selective-learning schedule to eight alternating blocks per matched starting order; retain boundary-relative loss measurements.",
+    "rationale": "Test whether active/inactive loss advantages and retained capability persist over repeated alternation.",
+    "predicted_effects": "Active CE gains may remain larger than inactive gains; previously trained-context CE may retain earlier improvements. C/NoContext may improve without training; Mixed has no prescribed ordering.",
+    "prospective_interpretation": "Similar active/inactive gains weaken specificity; increased previously trained-context loss indicates interference. Repeated preferential gains and retained loss improvements motivate replication. Partial trajectories and supplied-content transfer do not establish the full target.",
+    "experiment_assessments": []
+  },
+  "prediction_arm": "A_then_B",
+  "prediction_artifacts": [
+    "checkpoint.pt"
+  ],
+  "prediction_semantics": "predict loads checkpoint.pt, a duplicate of the declared selected arm final checkpoint; independent zero state per input",
+  "arm_checkpoint_files": {
+    "A_then_B": "checkpoint_A_then_B.pt",
+    "B_then_A": "checkpoint_B_then_A.pt"
+  },
+  "artifacts": [
+    "checkpoint.pt",
+    "checkpoint_A_then_B.pt",
+    "checkpoint_B_then_A.pt",
+    "training_history.json",
+    "RESEARCH_METADATA.json",
+    "report.json"
+  ],
+  "unassessed": [
+    "held-out transfer",
+    "switching costs",
+    "distinct underlying representations",
+    "independent seed reproducibility",
+    "formal linearity",
+    "checkpoint continuation parity",
+    "full owner target"
+  ],
+  "budget": {
+    "received": {
+      "cpu_seconds": 30,
+      "remaining_cpu_seconds": 25.330775000000003,
+      "wall_seconds": 60,
+      "remaining_wall_seconds": 55.28949335899961
+    },
+    "recognized_cpu_seconds": 25.330775000000003,
+    "recognized_wall_seconds": 55.28949335899961,
+    "elapsed_cpu_seconds_before_final_reports": 1.8430910689999997,
+    "elapsed_wall_seconds_before_final_reports": 2.034540262000519,
+    "training_reserve": "25 percent, at least one CPU and two wall seconds",
+    "stop_reason": "requested_blocks_completed"
+  },
+  "effective_recurrent_matrices_by_arm": {
+    "A_then_B": {
+      "R": [
+        [
+          0.7781640291213989,
+          0.4167976975440979,
+          0.0
+        ],
+        [
+          0.29734504222869873,
+          0.188102588057518,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.02288728393614292
+        ]
+      ],
+      "U": [
+        [
+          1.4556035995483398,
+          1.1682506799697876,
+          0.0
+        ],
+        [
+          0.4354209899902344,
+          1.0523433685302734,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.5
+        ]
+      ],
+      "R_spectral_norm": 0.949999043682653
+    },
+    "B_then_A": {
+      "R": [
+        [
+          0.1881026029586792,
+          0.2973451316356659,
+          0.0
+        ],
+        [
+          0.4167976975440979,
+          0.7781640291213989,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.022887276485562325
+        ]
+      ],
+      "U": [
+        [
+          1.0523433685302734,
+          0.4354209303855896,
+          0.0
+        ],
+        [
+          1.168250560760498,
+          1.4556035995483398,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.5
+        ]
+      ],
+      "R_spectral_norm": 0.9499990753085221
+    }
+  },
+  "fresh_eight_block_pilot_request_json": {
+    "assay": "selective_learning",
+    "seed": 53501,
+    "blocks_per_order": 8,
+    "updates_per_block": 16,
+    "prediction_arm": "A_then_B"
+  },
+  "fresh_pilot_request_notes": "Use the displayed object as request_json with this program. Host supplies provided_training_data, budget and an empty parent_checkpoint directory. No prior model file is allowed. Other architecture and learning defaults remain unchanged. arm_orders may be omitted; if supplied it must contain the two complete eight-context orders."
+}
