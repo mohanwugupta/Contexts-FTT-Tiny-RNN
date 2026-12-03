@@ -1,0 +1,200 @@
+"""Standalone saved-evidence diagnostic; standard library only.
+Subsequent host pilot plan:
+{"action":"pilot","program":"saved_switch_artifact_extractor_v464","parent":"open-5b85417452616b169ea7be0ecb38b737","cpu_seconds":20,"wall_seconds":40,"request_json":"{\"artifact\":\"training_history.json\"}"}
+No prediction checkpoint is produced. Extraction is deterministic and performs no
+training, inference, model imports or checkpoint deserialization.
+"""
+import hashlib
+import json
+import math
+import platform
+from pathlib import Path
+
+PROGRAM = 'saved_switch_artifact_extractor_v464'
+MISSING = object()
+
+def leaves(value, path):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            yield from leaves(child, path + [key])
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            yield from leaves(child, path + [index])
+    else:
+        yield {'path': path, 'value': value}
+
+def get(root, path):
+    try:
+        for key in path:
+            root = root[key]
+        return root
+    except (KeyError, IndexError, TypeError):
+        return MISSING
+
+def subtract(a, b):
+    if isinstance(a, bool) or isinstance(b, bool):
+        raise ValueError('Boolean values are not losses')
+    if isinstance(a, (float, int)) and isinstance(b, (float, int)):
+        if not math.isfinite(a) or not math.isfinite(b):
+            raise ValueError('Nonfinite loss')
+        return a - b
+    if isinstance(a, list) and isinstance(b, list) and len(a) == len(b) and a:
+        return [subtract(x, y) for x, y in zip(a, b)]
+    raise ValueError('Expected finite numbers or matching nonempty numeric arrays')
+
+def run(request, output_dir):
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    artifact = request.get('artifact', 'training_history.json')
+    if artifact != 'training_history.json':
+        raise ValueError('This diagnostic only reads training_history.json')
+    parent = Path(request.get('parent_checkpoint') or '/checkpoint')
+    src = parent / artifact
+    missing = []
+    records = []
+    summaries = []
+    data = None
+    digest = None
+    size = None
+    input_error = None
+    try:
+        raw = src.read_bytes()
+        size = len(raw)
+        digest = hashlib.sha256(raw).hexdigest()
+        def reject_constant(text):
+            raise ValueError('Nonstandard JSON constant: ' + text)
+        data = json.loads(raw, parse_constant=reject_constant)
+    except (OSError, ValueError, UnicodeError) as exc:
+        input_error = type(exc).__name__ + ': ' + str(exc)
+        missing.append({'path': [], 'reason': input_error})
+
+    for arm in ('A_then_B', 'B_then_A'):
+        base = ['arms', arm, 'measurements']
+        measurements = get(data, base)
+        if not isinstance(measurements, list):
+            missing.append({'path': base, 'reason': 'Missing or non-list measurements'})
+            continue
+        if not measurements:
+            missing.append({'path': base, 'reason': 'Empty measurements'})
+        for index, measurement in enumerate(measurements):
+            mp = base + [index]
+            sp = mp + ['switch_expression']
+            switch = get(data, sp)
+            boundary = {}
+            if isinstance(measurement, dict):
+                boundary = {k: v for k, v in measurement.items()
+                            if k not in ('switch_expression', 'contexts')}
+            entry = {'arm': arm, 'measurement_index': index,
+                     'measurement_path': mp, 'boundary_fields': boundary,
+                     'switch_expression_path': sp}
+            summary = {'arm': arm, 'measurement_index': index,
+                       'measurement_path': mp, 'boundary_fields': boundary,
+                       'contrasts': [], 'interpretation_status': 'unresolved',
+                       'reason': 'Unknown field schema; no matching or positional semantics inferred from numeric values or field-name similarity.'}
+            if not isinstance(switch, dict):
+                missing.append({'path': sp, 'reason': 'Missing or non-object switch_expression'})
+                entry['switch_expression'] = None if switch is MISSING else switch
+                summary['raw_pair_count'] = 0
+            else:
+                # Preserve the entire subtree, including settings, all pairs,
+                # existing contrasts, metadata, and unexpected future fields.
+                entry['switch_expression'] = switch
+                entry['leaf_values'] = list(leaves(switch, sp))
+                for field in ('settings', 'raw_pairs'):
+                    if field not in switch:
+                        missing.append({'path': sp + [field], 'reason': 'Missing field'})
+                pairs = switch.get('raw_pairs')
+                if isinstance(pairs, list):
+                    pair_items = list(enumerate(pairs))
+                elif isinstance(pairs, dict):
+                    pair_items = list(pairs.items())
+                else:
+                    pair_items = []
+                    if 'raw_pairs' in switch:
+                        missing.append({'path': sp + ['raw_pairs'], 'reason': 'Expected list or object'})
+                entry['raw_pair_paths'] = [sp + ['raw_pairs', key] for key, _ in pair_items]
+                summary['raw_pair_count'] = len(pair_items)
+                summary['settings_path'] = sp + ['settings']
+                summary['settings'] = switch.get('settings')
+                summary['pair_evidence'] = [
+                    {'path': sp + ['raw_pairs', key],
+                     'leaves': list(leaves(pair, sp + ['raw_pairs', key])),
+                     'matching_status': 'unresolved'}
+                    for key, pair in pair_items]
+            records.append(entry)
+            summaries.append(summary)
+
+    # Optional explicit schema supplied only after examining the saved evidence.
+    # Paths are absolute JSON paths into the input artifact. Require a saved
+    # protocol statement so that caller assertions alone cannot authorize pairing.
+    contrast_results = []
+    for spec in request.get('contrast_specs', []):
+        result = {'specification': spec, 'status': 'unresolved'}
+        try:
+            for key in ('left_path', 'right_path', 'protocol_path', 'protocol_value', 'semantics'):
+                if key not in spec:
+                    raise ValueError('Missing contrast specification field: ' + key)
+            if not isinstance(spec['semantics'], str) or not spec['semantics'].strip():
+                raise ValueError('Explicit matching and position semantics required')
+            protocol = get(data, spec['protocol_path'])
+            if protocol is MISSING or protocol != spec['protocol_value']:
+                raise ValueError('Saved protocol does not match specified evidence')
+            left = get(data, spec['left_path'])
+            right = get(data, spec['right_path'])
+            if left is MISSING or right is MISSING:
+                raise ValueError('Missing operand path')
+            result.update(status='computed_conditional_on_explicit_schema',
+                          left=left, right=right,
+                          signed_left_minus_right=subtract(left, right),
+                          protocol_evidence=protocol,
+                          qualification='Arithmetic verified by extraction only; semantic interpretation is supplied in the explicit schema and is not independently validated.')
+        except (ValueError, TypeError, KeyError) as exc:
+            result['reason'] = str(exc)
+        contrast_results.append(result)
+
+    coverage = {'input_read': data is not None,
+                'structural_coverage': 'complete' if not missing else 'partial',
+                'scope': 'Both requested arms, every available measurement, complete switch_expression subtrees',
+                'measurement_count': len(records),
+                'raw_pair_count': sum(s['raw_pair_count'] for s in summaries),
+                'missing_fields': missing,
+                'behavioral_interpretation_coverage': 'partial; matching, directions, positions and reset semantics require explicit saved protocol interpretation',
+                'new_behavioral_measurements': 0}
+    pairs_doc = {'program': PROGRAM, 'input_sha256': digest,
+                 'coverage': coverage, 'measurements': records}
+    summary_doc = {'program': PROGRAM, 'input_sha256': digest,
+                   'coverage': coverage, 'measurements': summaries,
+                   'explicit_schema_contrasts': contrast_results,
+                   'interpretation': 'No switching-cost, reset-equality or full-target conclusion is asserted. Preserve negative and unresolved results.'}
+    filenames = ['switch_pairs.json', 'switch_summary.json', 'RESEARCH_METADATA.json']
+    metadata = {'program': PROGRAM, 'kind': 'standalone_saved_json_extraction',
+                'input': {'artifact': artifact, 'path': str(src), 'sha256': digest,
+                          'bytes': size, 'error': input_error},
+                'effective_settings': {'arms': ['A_then_B', 'B_then_A'],
+                                       'all_measurements': True,
+                                       'preserve_complete_switch_subtrees': True,
+                                       'contrast_specs': request.get('contrast_specs', [])},
+                'dependencies': {'python': platform.python_version(),
+                                 'libraries': 'standard library only'},
+                'architecture': 'not applicable; no model instantiated',
+                'training': 'none', 'objective': 'saved-evidence extraction',
+                'initialization_and_seeds': 'not applicable; deterministic, no RNG used',
+                'input_representation': 'saved JSON, paths represented as key/index lists',
+                'data_identity': digest,
+                'continuation_state': 'none; no training or mutable model state',
+                'unavailable_fields': ['Original architecture, hyperparameters, seeds, dependency versions and checkpoint state are not independently inspected by this diagnostic.',
+                                       'Unspecified pair matching and positional/reset semantics remain unresolved.'],
+                'storage_omissions': [], 'prediction_artifacts': [],
+                'pilot_invocation': {'action': 'pilot', 'program': PROGRAM,
+                                     'parent': 'open-5b85417452616b169ea7be0ecb38b737',
+                                     'cpu_seconds': 20, 'wall_seconds': 40,
+                                     'request_json': json.dumps({'artifact': artifact})}}
+    for name, doc in zip(filenames, (pairs_doc, summary_doc, metadata)):
+        with (out / name).open('w', encoding='utf-8') as handle:
+            json.dump(doc, handle, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+    return {'program': PROGRAM, 'status': 'completed' if not missing else 'partial',
+            'artifacts': filenames, 'prediction_artifacts': [],
+            'coverage': coverage, 'claims': ['Extraction only; no new neural or behavioral execution.']}
+
+def predict(request, checkpoint_dir):
+    raise RuntimeError('Standalone diagnostic; no prediction checkpoint or model exists.')
