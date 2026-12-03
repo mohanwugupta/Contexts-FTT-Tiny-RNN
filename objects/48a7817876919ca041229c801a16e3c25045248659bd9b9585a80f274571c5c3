@@ -1,0 +1,55 @@
+{
+  "experiment_assessments": [],
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "linear_shared_private_selective_loss_v4",
+      "parent": null,
+      "cpu_seconds": 30,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "Cached review 612, evidence 6496470db4190fbdf0c21fa51dab627fc633751d9471999b9b7980bb2440ed0f, resolves dispatch sufficiently for this bounded pilot; runtime and artifact persistence remain unverified.",
+          "The supplied matched A/B examples have identical labels, making shared learning a substantive alternative to selective improvement.",
+          "No subsequent numerical evidence is supplied. Starting-order arms share initialization and are controls, not independent replications."
+        ],
+        "changes": "Execute the existing selective-learning implementation with seed 54001, two matched starting-order arms, eight alternating blocks per arm and sixteen updates per block. Retain architecture and optimizer defaults and record their effective values.",
+        "rationale": "A short execution directly tests whether active-context loss improves preferentially or whether both contexts improve similarly. Another unchanged source review would not distinguish these explanations.",
+        "predictions": [
+          {
+            "metric": "Boundary A/B cross-entropy and active-minus-inactive loss gain",
+            "effect": "The specificity hypothesis predicts positive active-context gains that generally exceed inactive-context gains; shared learning predicts similar gains.",
+            "basis": "Context-dependent routing may differentiate updates despite identical A/B labels."
+          },
+          {
+            "metric": "Previously learned opposite-context cross-entropy",
+            "effect": "The retention hypothesis predicts preserved or improved opposite-context loss after intervening training; increases indicate interference.",
+            "basis": "The owner target requires learned capability to remain available while useful learning continues."
+          },
+          {
+            "metric": "C and NoContext boundary cross-entropy",
+            "effect": "The transfer hypothesis predicts decreasing losses as A/B learning accumulates, without training either probe condition.",
+            "basis": "Shared learned components may transfer to these cues; measurements on supplied content remain auxiliary."
+          },
+          {
+            "metric": "Mixed boundary cross-entropy",
+            "effect": "Measure its trajectory separately using the actual mixed cue, with no prescribed ordering or magnitude.",
+            "basis": "Mixed and NoContext are distinct evaluation conditions."
+          }
+        ],
+        "interpretation_criteria": "Report initial/final five-context loss levels and each recorded block's signed change \u0394L=L_after\u2212L_before and gain G=\u2212\u0394L. Compare active and inactive gains and opposite-context retention within each arm at actual completed boundaries. Preferential active gains with retention motivate further specificity exploration; similar A/B gains favor shared learning; inactive loss increases indicate interference. Flat losses, missing boundaries or insufficient progress leave specificity inconclusive. Compare actual arm exposure rather than assuming completion of the requested 256 total updates. Record effective configuration, initialization identities, realized updates, resource receipts, raw histories, RESEARCH_METADATA.json, model artifacts and optimizer/RNG/data-cursor state; document storage omissions. Report accuracy secondarily. Supplied-content transfer does not establish host-probe transfer. Switching costs, representation explanations, continuation parity, reproducibility and the full target remain unassessed."
+      },
+      "reason": "Use the resolved execution contract for the cheapest direct comparison of selective improvement against shared learning, before further development or review.",
+      "outcomes": "Obtain exploratory loss trajectories and execution/artifact evidence. Use selective gains, shared gains, interference or insufficient learning to choose the next branch without declaring confirmation.",
+      "request_json": "{\"assay\":\"selective_learning\",\"seed\":54001,\"blocks_per_arm\":8,\"updates_per_block\":16,\"starting_orders\":[\"A_then_B\",\"B_then_A\"],\"prediction_arm\":\"A_then_B\"}"
+    }
+  ],
+  "reason": "Review 612 resolves the immediate dispatch uncertainty. One bounded pilot now offers more information than another review; no new behavioral result is available for assessment.",
+  "stop": false,
+  "addressed_message_ids": [
+    "owner-fresh-restart-v2",
+    "quota-recovery-v3",
+    "evidence-throughput-v1",
+    "controller-hardening-v1"
+  ]
+}
