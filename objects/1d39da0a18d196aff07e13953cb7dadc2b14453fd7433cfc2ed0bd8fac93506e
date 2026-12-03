@@ -1,0 +1,49 @@
+{
+  "program_id": "open_alternative",
+  "architecture": "One tanh Elman SRN, shared recurrent state and shared four-class linear head; no context experts",
+  "input_representation": "Four-dimensional symbol one-hot plus signed scalar context, A=+scale and B=-scale, supplied at every prefix token; position is implicit in recurrence and explicit position field is ignored",
+  "hidden_state_policy": "Zero reset separately for every supplied prefix in training, evaluation, and prediction; full backpropagation through each prefix",
+  "objective": "Mean next-symbol cross entropy over all supplied examples of the active context",
+  "optimizer": "Full-batch SGD without momentum, clipping, decay, or artificial penalties",
+  "initialization": "PyTorch Linear defaults; reseeded before every trial; same seed and dimensions preserve parameter identity across context scales, rates, and schedules",
+  "hyperparameters": [
+    {
+      "hidden_size": 16,
+      "context_scale": 1.0,
+      "learning_rate": 0.15,
+      "block_size": 20,
+      "updates": 160,
+      "seed": 17,
+      "starting_context": "A",
+      "schedule": "alternating",
+      "trial_id": "primary"
+    }
+  ],
+  "seed": 17,
+  "versions": {
+    "python": "3.12.16",
+    "torch": "2.8.0+cpu",
+    "numpy": "2.2.6"
+  },
+  "omissions": [],
+  "limitations": [
+    "Supplied prefixes are development data, not held-out validation.",
+    "No empirical conclusions were available when this program was authored.",
+    "Matched one-step assays test local consequences only.",
+    "Factorial execution can be incomplete under the supplied budget; all unexecuted settings are recorded.",
+    "Prediction resets state and performs no fitting.",
+    "No quantitative behavioral acceptance threshold is imposed."
+  ],
+  "prospective_predictions": [
+    "With zero context scale and paired examples, same-weight A/B predictions coincide.",
+    "Nonzero context scale may change both context sensitivity and update transfer; effect signs and interactions with learning rate are unknown.",
+    "Gradient dot product predicts infinitesimal inactive loss change; exact finite one-step interventions can disagree.",
+    "Persistent selectivity requires repeated blocks with remaining headroom, rather than one early transition."
+  ],
+  "timing_seconds": {
+    "cpu": 1.294354884,
+    "wall": 1.450312426983146
+  },
+  "completed_optimizer_updates_this_run": 160,
+  "auxiliary_parameter_interventions_counted_as_optimizer_updates": false
+}
