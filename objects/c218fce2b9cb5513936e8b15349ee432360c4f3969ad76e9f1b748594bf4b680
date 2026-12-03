@@ -1,0 +1,33 @@
+{
+  "context_sha256": "c93dc4e6043d73133135f0e87573f28a741763950b5eb4c58898891437e09245",
+  "reply": {
+    "id": "linear_shared_private_selective_loss_v6",
+    "hypothesis": "Explicit seed provenance and optimizer-step call counts will make the existing top-level selective schedule auditable for seed 57601 and four alternating ten-update blocks per starting-order arm.",
+    "alternative": "The supplied dispatch already forwards these fields correctly; a runtime mismatch may originate outside this source. Added provenance can localize it but cannot establish runtime correctness.",
+    "base_source_sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+    "edits": [
+      {
+        "old": "PROGRAM_ID = 'linear_shared_private_selective_loss_v4'",
+        "new": "PROGRAM_ID = 'linear_shared_private_selective_loss_v6'"
+      },
+      {
+        "old": "    config['selective_schedule'] = {\n        'requested': {k: copy.deepcopy(request[k]) for k in\n            ('assay', 'blocks_per_arm', 'blocks_per_order', 'updates_per_block',\n             'starting_orders', 'arm_orders', 'prediction_arm') if k in request},\n        'effective': {'assay': 'selective_learning', 'blocks_per_arm': blocks,\n            'updates_per_block': block, 'starting_orders': list(starting),\n            'arm_orders': copy.deepcopy(orders), 'prediction_arm': selected},",
+        "new": "    config['selective_schedule'] = {\n        'requested': {k: copy.deepcopy(request[k]) for k in\n            ('seed', 'assay', 'blocks_per_arm', 'blocks_per_order', 'updates_per_block',\n             'starting_orders', 'arm_orders', 'prediction_arm') if k in request},\n        'seed_resolution': {\n            'source': 'top_level_request' if 'seed' in request else 'DEFAULTS',\n            'effective_seed': config['seed'],\n            'application': 'Python, NumPy and Torch seeded before model initialization; arms copy the realized initialization'},\n        'effective': {'seed': config['seed'], 'assay': 'selective_learning', 'blocks_per_arm': blocks,\n            'updates_per_block': block, 'starting_orders': list(starting),\n            'arm_orders': copy.deepcopy(orders), 'prediction_arm': selected},"
+      },
+      {
+        "old": "                arm['optimizer'].step()\n                arm['count'] += 1\n                arm['rng'] = selective_rng()",
+        "new": "                arm['optimizer'].step()\n                # Count only optimizer.step calls that returned normally.\n                arm['optimizer_step_calls'] = arm.get('optimizer_step_calls', 0) + 1\n                arm['count'] += 1\n                assert arm['count'] == arm['optimizer_step_calls']\n                arm['rng'] = selective_rng()"
+      },
+      {
+        "old": "        progress[name] = {\n            'requested_blocks': len(arm['order']),\n            'requested_updates': len(arm['order']) * block,\n            'completed_blocks': completed_blocks,\n            'completed_updates': arm['count'],\n            'partial_block_updates': arm['count'] % block,\n            'completed': arm['count'] == len(arm['order']) * block,\n            'order': list(arm['order'])}\n    pilot = {'assay': 'selective_learning', 'seed': 54001,\n             'blocks_per_arm': 8, 'updates_per_block': 16,\n             'starting_orders': ['A_then_B', 'B_then_A'],\n             'prediction_arm': 'A_then_B'}",
+        "new": "        actual_steps = arm.get('optimizer_step_calls', 0)\n        assert actual_steps == arm['count']\n        progress[name] = {\n            'requested_blocks': len(arm['order']),\n            'requested_updates': len(arm['order']) * block,\n            'completed_blocks': completed_blocks,\n            'completed_updates': arm['count'],\n            'actual_optimizer_step_calls': actual_steps,\n            'counter_semantics': 'incremented immediately after each optimizer.step returns normally; checkpoint global_step and data_cursor.completed_updates equal this count',\n            'partial_block_updates': arm['count'] % block,\n            'completed': arm['count'] == len(arm['order']) * block,\n            'order': list(arm['order'])}\n    pilot = {'assay': 'selective_learning', 'seed': 57601,\n             'blocks_per_arm': 4, 'updates_per_block': 10,\n             'starting_orders': ['A_then_B', 'B_then_A'],\n             'prediction_arm': 'A_then_B'}"
+      }
+    ],
+    "audit": "Four anchored edits preserve architecture, objectives, measurements and artifact filenames. Supplied run already routes top-level selective fields directly to run_selective_learning, which reads the top-level seed and supports four ten-update blocks; no additional routing defect is evident in this base. Requested/effective seed now accompanies existing schedule provenance in reports, metadata, history and checkpoint config. Explicit successful optimizer.step call counts are checked against the existing counters and reported per arm. The documented pilot requests 40 updates per arm, 80 total if completed. No runtime or static tool validation was performed; checkpoint continuation parity remains unverified.",
+    "deferred_work": [
+      "Run the bounded seed-57601 pilot and verify effective schedules, realized initialization hashes and actual optimizer-step counts before interpreting behavioral results.",
+      "Transport-level source-bundle selection belongs to the host interface; this response supplies only minimal anchored edits.",
+      "Independent continuation-parity tests and broader scientific assessments remain deferred."
+    ]
+  }
+}
