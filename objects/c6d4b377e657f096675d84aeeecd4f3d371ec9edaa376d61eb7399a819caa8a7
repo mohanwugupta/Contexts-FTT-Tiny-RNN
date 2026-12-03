@@ -1,0 +1,129 @@
+{
+  "context_sha256": "852b265c59eb65db07cbb0dc420604e2c13b84b907cbbb90d91829a79f31ae5e",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-b5e501a46f2773c22142fb6fdb34c933",
+        "comparison": "Matched active and inactive block gains during alternating practice.",
+        "interpretation": "Both contexts learn successfully, with preferential active-context improvement. Transfer remains substantial and late absolute selectivity is small. Host-scored endpoint probabilities agree with reported losses.",
+        "implications": "Partial reproduction of context-linked learning; persistent substantial selectivity and history-dependent switching disruption are not established.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-78336f4479d0e28d1b95d68412733140",
+        "comparison": "Recurrent conditioning, readout conditioning, single-context controls and cloned updates.",
+        "interpretation": "Available recurrent interventions show selective improvement and negative transfer beyond the first switch. Readout conditioning also produces early selectivity. Saved gradients and interventions currently lack verified same-step pairing. The reset policy structurally excludes a fixed-weight destination-matched history effect.",
+        "implications": "Local interference is supported in inspected settings, but recurrent-specific causation and quantitative gradient predictions remain unresolved. Retain the recurrent single-A learning failure and inactive deterioration.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "develop",
+        "program": "srn_matched_gradient_v2",
+        "parent": null,
+        "cpu_seconds": 60,
+        "wall_seconds": 90,
+        "research_log": {
+          "prior_observations": [
+            "Evidence bdf1ab7708d9f19e12effe7ee322a8f184e8f0dbf5d14f4380c83d841115541a: visible gradient steps and cloned-update steps do not match.",
+            "Trial_024 cloned updates at steps 64, 128 and 192 improve the practiced context and worsen the other."
+          ],
+          "changes": "Narrow assay revision only: compute gradients and finite-step interventions together at identical weights, with both update contexts and logarithmically smaller step multipliers.",
+          "rationale": "Development-stage question: does a local gradient calculation quantitatively predict observed transfer, and does reducing intervention size reduce approximation error? Existing unmatched measurements cannot answer this.",
+          "predictions": [
+            {
+              "metric": "Observed gain minus first-order predicted gain",
+              "effect": "Absolute residuals should shrink as intervention step size decreases; finite-step sign disagreements may remain at the training rate.",
+              "basis": "For plain SGD, first-order gain for probe context q after training context c is eta times grad(Lq) dot grad(Lc)."
+            }
+          ],
+          "interpretation_criteria": "Require identical starting parameter hashes and before-loss probes across branches. Report predictions, observations and signed residuals separately for both contexts and all step multipliers. Small-step agreement supports only a local update account; it does not explain full trajectories or establish separate representations."
+        },
+        "reason": "Repair the specific diagnostic mismatch before another numerical assay rather than repeat broad training or infer a mechanism from unmatched gradients.",
+        "outcomes": "Executable anchored patch ready for a bounded counterbalanced assay run.",
+        "request_json": "{\"source_program\":\"srn_capacity_v1\",\"patch_task\":\"Preserve architecture, initialization, training schedules, prediction, checkpointing and existing outputs. Within at most four anchored edits, augment fork_assay to compute full-batch A/B objective gradients once at the exact incoming model weights. For each trained context A/B, clone the same model and apply plain SGD gradient interventions at multipliers 1.0, 0.1 and 0.01 of the configured learning rate; do not advance the training model or optimizer. Record the starting parameter SHA256, before/after A/B losses, effective eta, predicted gains eta*dot(g_probe,g_active), observed gains before-minus-after, observed-minus-predicted residuals, signed loss changes and absolute changes. Explicitly mark this calculation unavailable for momentum, weight decay or non-SGD configurations while retaining existing optimizer-aware branches. Keep existing fork fields compatible. Associate the assay with its actual boundary step using the existing caller record or a narrow caller edit. Preserve budget checks and bounded artifacts. Return the exact base_source_sha256 and disclose deferred work. No new training, state/history model, or switching penalty in this patch.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_capacity_v1",
+        "parent": "open-78336f4479d0e28d1b95d68412733140",
+        "cpu_seconds": 30,
+        "wall_seconds": 45,
+        "research_log": {
+          "prior_observations": [
+            "Evidence 84e958a9c62249cf0cdc6ce5000cd0312f0a650228978280f50e4e5e674fade3 covers reports 024\u2013026 only.",
+            "The complete manifest identifies trial_027 as the seed-0 recurrent single-B comparison at scale 4 and learning rate 0.3."
+          ],
+          "changes": "Retrieve one complete indexed report, avoiding the previous oversized page.",
+          "rationale": "Exploratory evidence-resolution question: is the poor single-A outcome accompanied by poor single-B learning, or is it asymmetric?",
+          "predictions": [
+            {
+              "metric": "Single-B active and inactive loss trajectories",
+              "effect": "Asymmetry is possible; active learning failure and inactive deterioration must remain visible.",
+              "basis": "The matched single-A run ends at A/B losses 0.219104/3.567286."
+            }
+          ],
+          "interpretation_criteria": "Verify configuration first. Report initial and final losses and every segment's starting losses and signed gains. Do not interpret incomplete learning as separation."
+        },
+        "reason": "Resolve the missing opposite-context control using saved evidence.",
+        "outcomes": "Complete seed-0 single-B trajectory and an explicit comparison with the inspected single-A result.",
+        "request_json": "{\"artifact\":\"all_reports.json\",\"json_path\":[27],\"question\":\"Retrieve the complete trial_027 report only. Verify its configuration and summarize initial/final A/B losses, accuracy, every segment's starting losses and active/inactive gains. Gain means before-minus-after; also report signed loss changes and absolute changes. Compare with the retained trial_026 single-A outcome without assuming symmetric initialization losses.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_capacity_v1",
+        "parent": "open-78336f4479d0e28d1b95d68412733140",
+        "cpu_seconds": 40,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "Evidence 84e958a9c62249cf0cdc6ce5000cd0312f0a650228978280f50e4e5e674fade3 leaves reports 029\u2013031 unavailable.",
+            "The manifest identifies these as seed-1 recurrent B-first alternating and single-A/B controls."
+          ],
+          "changes": "Retrieve exactly three reports rather than another eight-report page.",
+          "rationale": "Exploratory replication question: do successful learning and continuing selectivity survive the opposite starting order and second seed?",
+          "predictions": [
+            {
+              "metric": "Later-block active and inactive gains",
+              "effect": "Selective updates may persist, but negative transfer and learning quality may depend on seed and order.",
+              "basis": "Inspected seed-0 alternating runs learn successfully; the single-A control does not fully learn."
+            }
+          ],
+          "interpretation_criteria": "Keep each configuration separate. Inspect both transfer directions, starting losses and remaining headroom. Preserve negative active gains, negative inactive gains and failures. State exact returned coverage."
+        },
+        "reason": "Complete a missing counterbalanced recurrent comparison without rerunning training.",
+        "outcomes": "Seed-1 B-first and single-context evidence sufficient to assess basic robustness.",
+        "request_json": "{\"artifact\":\"all_reports.json\",\"json_path\":[],\"offset\":29,\"limit\":3,\"question\":\"Retrieve complete reports 029,030,031 only, verifying each actual configuration. Report initial/final A/B losses and all block starting losses, active/inactive gains, signed loss changes and absolute changes. Assess persistence beyond initial switches with remaining headroom, retaining failures and negative effects. State any truncation explicitly.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_capacity_v1",
+        "parent": "open-78336f4479d0e28d1b95d68412733140",
+        "cpu_seconds": 20,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "Evidence bdf1ab7708d9f19e12effe7ee322a8f184e8f0dbf5d14f4380c83d841115541a inspected only three of six trial_024 diagnostic entries."
+          ],
+          "changes": "Retrieve the remaining three diagnostic entries and inspect actual step labels.",
+          "rationale": "Evidence-resolution question: can existing measurements already supply any valid same-step gradient/intervention comparisons?",
+          "predictions": [
+            {
+              "metric": "Exact gradient/fork step overlap",
+              "effect": "Overlap may be absent; absence means unavailable evidence rather than failure of the gradient account.",
+              "basis": "Previously visible diagnostics were at steps 0,16,80, while inspected forks were at 64,128,192."
+            }
+          ],
+          "interpretation_criteria": "Pair only identical recorded steps and weights. If no overlap exists, explicitly record the quantitative test as unavailable and use the assay revision for subsequent execution."
+        },
+        "reason": "Check remaining saved measurements before commissioning a new diagnostic execution.",
+        "outcomes": "Definitive coverage statement for trial_024's saved gradient pairing.",
+        "request_json": "{\"artifact\":\"trial_024/diagnostics.json\",\"json_path\":[],\"offset\":3,\"limit\":3,\"question\":\"Inspect remaining diagnostic entries 3\u20135, including actual step labels. Determine whether any match the saved fork steps 64,128,192. Calculate first-order predictions and observed-minus-predicted residuals only where identical-step pairing is verified; otherwise mark unavailable. Do not interpolate gradients across weights.\"}"
+      }
+    ],
+    "reason": "The investigation remains incomplete. Resolve narrowly identified saved controls while preparing a matched quantitative assay; the next execution should test local gradient predictions rather than repeat the broad sweep.",
+    "stop": false,
+    "addressed_message_ids": []
+  }
+}
