@@ -1,0 +1,18 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________ test_failed_job_keeps_error_visible_for_local_repair _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-52/test_failed_job_keeps_error_vi0')
+
+    def test_failed_job_keeps_error_visible_for_local_repair(tmp_path):
+     s=fixture(tmp_path);job(tmp_path,s,'bad',status='failed')
+     s.db.execute('update open_jobs set result=? where id=?',(json.dumps({'untrusted_log_tails':{'STDERR.log':'RuntimeError: tensor shape mismatch'}}),'bad'));s.db.commit()
+     view=cycle.context(cycle.build(tmp_path,s,[]))
+>    assert 'tensor shape mismatch' in str(view['experiments'][0]['execution_error']);s.close()
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    KeyError: 'execution_error'
+
+tests/cloud_open_research_v1/test_research_cycle.py:250: KeyError
+=========================== short test summary info ============================
+FAILED tests/cloud_open_research_v1/test_research_cycle.py::test_failed_job_keeps_error_visible_for_local_repair
+1 failed, 22 deselected in 0.20s

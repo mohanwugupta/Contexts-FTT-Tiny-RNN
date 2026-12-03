@@ -230,3 +230,29 @@ def test_geometry_and_signed_training_boundary_measurements_survive_compaction(t
  assert view['reported_scalar_metrics']['final_centroid_distance']==.8
  assert view['training_boundary_changes']['A->B']['mean_signed_change']==-.2
  assert view['training_boundary_changes']['A->B']['frozen_switch_control'] is False;s.close()
+
+
+def test_evaluation_only_rows_cannot_displace_training_measurements(tmp_path):
+ s=fixture(tmp_path)
+ for i in range(4):
+  job(tmp_path,s,'train'+str(i));artifacts(tmp_path,'train'+str(i),**{'report.json':{'initial_losses':{'A':1.},'final_losses':{'A':.5}}})
+ for i in range(4):
+  job(tmp_path,s,'eval'+str(i));s.db.execute("update open_jobs set mode='evaluate' where id=?",('eval'+str(i),))
+ s.db.commit();v=cycle.context(cycle.build(tmp_path,s,[]),max_experiments=4)
+ assert all(e['mode']!='evaluate' and e['observations']['arms'] for e in v['experiments'])
+ assert len(v['experiment_index'])==8;s.close()
+
+
+def test_failed_job_keeps_error_visible_for_local_repair(tmp_path):
+ s=fixture(tmp_path);job(tmp_path,s,'bad',status='failed')
+ s.db.execute('update open_jobs set result=? where id=?',(json.dumps({'untrusted_log_tails':{'STDERR.log':'RuntimeError: tensor shape mismatch'}}),'bad'));s.db.commit()
+ view=cycle.context(cycle.build(tmp_path,s,[]))
+ assert 'tensor shape mismatch' in str(view['experiments'][0]['execution_error']);s.close()
+
+
+def test_excluded_evaluation_body_keeps_predict_failure_in_repair_context(tmp_path):
+ s=fixture(tmp_path);job(tmp_path,s,'trained');job(tmp_path,s,'prediction',status='failed')
+ s.db.execute("update open_jobs set mode='evaluate',result=? where id=?",(json.dumps({'untrusted_log_tails':{'STDERR.log':'KeyError: checkpoint configuration'}}),'prediction'));s.db.commit()
+ v=cycle.context(cycle.build(tmp_path,s,[]))
+ assert v['experiments'][0]['job_id']=='trained'
+ assert 'checkpoint configuration' in str(v['repairs']);s.close()

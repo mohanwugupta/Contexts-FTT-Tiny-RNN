@@ -1,0 +1,21 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______ test_evaluation_only_rows_cannot_displace_training_measurements ________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-49/test_evaluation_only_rows_cann0')
+
+    def test_evaluation_only_rows_cannot_displace_training_measurements(tmp_path):
+     s=fixture(tmp_path)
+     for i in range(4):
+      job(tmp_path,s,'train'+str(i));artifacts(tmp_path,'train'+str(i),**{'report.json':{'initial_losses':{'A':1.},'final_losses':{'A':.5}}})
+     for i in range(4):
+      job(tmp_path,s,'eval'+str(i));s.db.execute("update open_jobs set mode='evaluate' where id=?",('eval'+str(i),))
+     s.db.commit();v=cycle.context(cycle.build(tmp_path,s,[]),max_experiments=4)
+>    assert all(e['mode']!='evaluate' and e['observations']['arms'] for e in v['experiments'])
+E    assert False
+E     +  where False = all(<generator object test_evaluation_only_rows_cannot_displace_training_measurements.<locals>.<genexpr> at 0x7ffbf0df8ee0>)
+
+tests/cloud_open_research_v1/test_research_cycle.py:242: AssertionError
+=========================== short test summary info ============================
+FAILED tests/cloud_open_research_v1/test_research_cycle.py::test_evaluation_only_rows_cannot_displace_training_measurements
+1 failed, 21 deselected in 0.22s

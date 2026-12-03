@@ -162,12 +162,13 @@ def build(root,store,history):
   measurement=report or returned or {}
   obs=dict(provenance='arithmetic over program-reported artifacts; not independent replication',arms=arms,switching=switches,host_evaluation=_host_scores(root,job['id'],warnings),reported_scalar_metrics={k:v for k,v in measurement.items() if _number(v) or type(v) is bool},training_boundary_changes=_training_boundaries(measurement))
   exp=dict(job_id=job['id'],program=job['program'],mode=job['mode'],parent=job['parent'],status=job['status'],kind=kind,updates=updates,request_source='open_jobs.request',artifacts='open_attempts/'+job['id']+'/artifacts',manifest='open_attempts/'+job['id']+'/ARTIFACTS.json',proposal_ids=[p['experiment_id'] for p in proposals if p['job_id']==job['id']],design=design,observations=obs,scientific_verdict='unassessed',warnings=warnings,advisories=advice)
+  exp['execution_error']=result.get('untrusted_log_tails') or result.get('error') if job['status']=='failed' else None
   exp['request_parameters']=params
   exp['hypothesis']=programs.get(job['program'],{}).get('hypothesis')
   exp['alternative']=programs.get(job['program'],{}).get('alternative')
   experiments.append(exp)
   if job['status'] in ['failed','unknown','running']:
-   repairs.append(dict(job_id=job['id'],program=job['program'],category='engineering_failure' if job['status']=='failed' else 'unresolved_execution',status=job['status'],evidence=exp['artifacts'],automatic_retry=False,scientific_implication='does not falsify the hypothesis',usage_or_cleanup_hold_must_be_reconciled=job['status'] in ['unknown','running']))
+   repairs.append(dict(job_id=job['id'],program=job['program'],error=exp.get('execution_error'),category='engineering_failure' if job['status']=='failed' else 'unresolved_execution',status=job['status'],evidence=exp['artifacts'],automatic_retry=False,scientific_implication='does not falsify the hypothesis',usage_or_cleanup_hold_must_be_reconciled=job['status'] in ['unknown','running']))
  interpretations=[]
  for entry in history:
   for result in entry.get('results',[]):
@@ -193,8 +194,10 @@ def context(board,max_experiments=8):
   if not isinstance(v,dict):return {}
   return {str(k)[:80]:x if type(x) in (int,float,bool) or x is None else text(x,120) for k,x in list(v.items())[:16]}
  experiments=[]
- for original in board['experiments'][-max_experiments:] if max_experiments else []:
-  e={k:original.get(k) for k in ['job_id','program','mode','parent','status','kind','updates','artifacts','manifest','scientific_verdict','warnings']}
+ primary=[e for e in board['experiments'] if e.get('mode')!='evaluate']
+ candidates=primary or board['experiments']
+ for original in candidates[-max_experiments:] if max_experiments else []:
+  e={k:original.get(k) for k in ['job_id','program','mode','parent','status','kind','updates','artifacts','manifest','scientific_verdict','warnings','execution_error']}
   e['request_parameters']=smallmap(original.get('request_parameters',{}))
   e['hypothesis']=text(original.get('hypothesis',''));e['alternative']=text(original.get('alternative',''))
   obs=original['observations'];arms={}
