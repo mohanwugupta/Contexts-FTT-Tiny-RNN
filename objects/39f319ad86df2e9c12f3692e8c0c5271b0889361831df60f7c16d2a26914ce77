@@ -1,0 +1,216 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "saved_switch_artifact_extractor_v464",
+      "parent": null,
+      "cpu_seconds": 10,
+      "wall_seconds": 20,
+      "research_log": {
+        "prior_observations": [
+          "Round 464 registered saved_switch_artifact_extractor_v464; earlier failed development attempts are superseded.",
+          "Cached reviews 0eb1b63cd432223785080211d49e969870d1fba64c68b69419137e40d51cf327 and 3dd8458d4d79120d930c7d349ab7d6c4b24f87f3e6dd8b3ae9db47ab332a033a contain no numerical switching results.",
+          "The extractor's required invocation fields are absent from the supplied evidence."
+        ],
+        "changes": "Retrieve only the registered extractor's run interface and necessary helpers; request no code revision.",
+        "rationale": "A focused source review establishes a valid diagnostic invocation before spending execution resources. This new source was not covered by cached reviews.",
+        "predictions": [
+          {
+            "metric": "Invocation coverage",
+            "effect": "Identify required request keys, parent artifact handling and output filenames, or explicitly identify unresolved requirements.",
+            "basis": "The newly registered standalone extractor has 11,206 source characters; its interface has not been supplied."
+          }
+        ],
+        "interpretation_criteria": "If the interface supports extraction from the completed parent's training_history.json, dispatch one bounded diagnostic next. If required fields or dispatch remain unresolved, identify the precise blocker. This review cannot establish behavioral effects."
+      },
+      "reason": "The critic recommends execution only with a documented invocation; retrieve the missing interface once.",
+      "outcomes": "A concrete request for the saved-artifact diagnostic, or an exact interface blocker; no new behavioral evidence.",
+      "request": {
+        "include_source": true,
+        "source_symbols": [
+          "run"
+        ],
+        "include_helpers": true,
+        "source_limit": 16000,
+        "question": "Document the exact minimal run request for extracting both arms and all three switching boundaries from completed parent open-5b85417452616b169ea7be0ecb38b737/training_history.json, without training or inference. State required keys, defaults, output filenames and any runtime blockers. Return a concrete invocation JSON.",
+        "reanalysis_reason": "Round 464 registered a new standalone extractor after the cached reviews; its invocation interface is new evidence and determines the next diagnostic dispatch."
+      }
+    },
+    "program": {
+      "id": "saved_switch_artifact_extractor_v464",
+      "hypothesis": "A lossless extraction of the saved switching measurements will expose positional losses and existing signed contrasts without further neural execution. Positive early switched-minus-repeat loss followed by attenuation would support a transient switching-cost interpretation; equal matched destination-reset losses would support the intended reset control.",
+      "alternative": "Directional or mixed-sign history effects may explain the saved measurements. Missing protocol definitions or unresolved pair matching may prevent valid contrasts even after complete extraction. Neither outcome establishes held-out transfer, representation splitting, continuation parity or the full scientific target.",
+      "source_sha256": "a2545cf559f29ff98c40fdc6859deac293ece580585ddb4bc18d5786949ea88d",
+      "source_sections": {
+        "run": {
+          "source": "def run(request, output_dir):\n    out = Path(output_dir)\n    out.mkdir(parents=True, exist_ok=True)\n    artifact = request.get('artifact', 'training_history.json')\n    if artifact != 'training_history.json':\n        raise ValueError('This diagnostic only reads training_history.json')\n    parent = Path(request.get('parent_checkpoint') or '/checkpoint')\n    src = parent / artifact\n    missing = []\n    records = []\n    summaries = []\n    data = None\n    digest = None\n    size = None\n    input_error = None\n    try:\n        raw = src.read_bytes()\n        size = len(raw)\n        digest = hashlib.sha256(raw).hexdigest()\n        def reject_constant(text):\n            raise ValueError('Nonstandard JSON constant: ' + text)\n        data = json.loads(raw, parse_constant=reject_constant)\n    except (OSError, ValueError, UnicodeError) as exc:\n        input_error = type(exc).__name__ + ': ' + str(exc)\n        missing.append({'path': [], 'reason': input_error})\n\n    for arm in ('A_then_B', 'B_then_A'):\n        base = ['arms', arm, 'measurements']\n        measurements = get(data, base)\n        if not isinstance(measurements, list):\n            missing.append({'path': base, 'reason': 'Missing or non-list measurements'})\n            continue\n        if not measurements:\n            missing.append({'path': base, 'reason': 'Empty measurements'})\n        for index, measurement in enumerate(measurements):\n            mp = base + [index]\n            sp = mp + ['switch_expression']\n            switch = get(data, sp)\n            boundary = {}\n            if isinstance(measurement, dict):\n                boundary = {k: v for k, v in measurement.items()\n                            if k not in ('switch_expression', 'contexts')}\n            entry = {'arm': arm, 'measurement_index': index,\n                     'measurement_path': mp, 'boundary_fields': boundary,\n                     'switch_expression_path': sp}\n            summary = {'arm': arm, 'measurement_index': index,\n                       'measurement_path': mp, 'boundary_fields': boundary,\n                       'contrasts': [], 'interpretation_status': 'unresolved',\n                       'reason': 'Unknown field schema; no matching or positional semantics inferred from numeric values or field-name similarity.'}\n            if not isinstance(switch, dict):\n                missing.append({'path': sp, 'reason': 'Missing or non-object switch_expression'})\n                entry['switch_expression'] = None if switch is MISSING else switch\n                summary['raw_pair_count'] = 0\n            else:\n                # Preserve the entire subtree, including settings, all pairs,\n                # existing contrasts, metadata, and unexpected future fields.\n                entry['switch_expression'] = switch\n                entry['leaf_values'] = list(leaves(switch, sp))\n                for field in ('settings', 'raw_pairs'):\n                    if field not in switch:\n                        missing.append({'path': sp + [field], 'reason': 'Missing field'})\n                pairs = switch.get('raw_pairs')\n                if isinstance(pairs, list):\n                    pair_items = list(enumerate(pairs))\n                elif isinstance(pairs, dict):\n                    pair_items = list(pairs.items())\n                else:\n                    pair_items = []\n                    if 'raw_pairs' in switch:\n                        missing.append({'path': sp + ['raw_pairs'], 'reason': 'Expected list or object'})\n                entry['raw_pair_paths'] = [sp + ['raw_pairs', key] for key, _ in pair_items]\n                summary['raw_pair_count'] = len(pair_items)\n                summary['settings_path'] = sp + ['settings']\n                summary['settings'] = switch.get('settings')\n                summary['pair_evidence'] = [\n                    {'path': sp + ['raw_pairs', key],\n                     'leaves': list(leaves(pair, sp + ['raw_pairs', key])),\n                     'matching_status': 'unresolved'}\n                    for key, pair in pair_items]\n            records.append(entry)\n            summaries.append(summary)\n\n    # Optional explicit schema supplied only after examining the saved evidence.\n    # Paths are absolute JSON paths into the input artifact. Require a saved\n    # protocol statement so that caller assertions alone cannot authorize pairing.\n    contrast_results = []\n    for spec in request.get('contrast_specs', []):\n        result = {'specification': spec, 'status': 'unresolved'}\n        try:\n            for key in ('left_path', 'right_path', 'protocol_path', 'protocol_value', 'semantics'):\n                if key not in spec:\n                    raise ValueError('Missing contrast specification field: ' + key)\n            if not isinstance(spec['semantics'], str) or not spec['semantics'].strip():\n                raise ValueError('Explicit matching and position semantics required')\n            protocol = get(data, spec['protocol_path'])\n            if protocol is MISSING or protocol != spec['protocol_value']:\n                raise ValueError('Saved protocol does not match specified evidence')\n            left = get(data, spec['left_path'])\n            right = get(data, spec['right_path'])\n            if left is MISSING or right is MISSING:\n                raise ValueError('Missing operand path')\n            result.update(status='computed_conditional_on_explicit_schema',\n                          left=left, right=right,\n                          signed_left_minus_right=subtract(left, right),\n                          protocol_evidence=protocol,\n                          qualification='Arithmetic verified by extraction only; semantic interpretation is supplied in the explicit schema and is not independently validated.')\n        except (ValueError, TypeError, KeyError) as exc:\n            result['reason'] = str(exc)\n        contrast_results.append(result)\n\n    coverage = {'input_read': data is not None,\n                'structural_coverage': 'complete' if not missing else 'partial',\n                'scope': 'Both requested arms, every available measurement, complete switch_expression subtrees',\n                'measurement_count': len(records),\n                'raw_pair_count': sum(s['raw_pair_count'] for s in summaries),\n                'missing_fields': missing,\n                'behavioral_interpretation_coverage': 'partial; matching, directions, positions and reset semantics require explicit saved protocol interpretation',\n                'new_behavioral_measurements': 0}\n    pairs_doc = {'program': PROGRAM, 'input_sha256': digest,\n                 'coverage': coverage, 'measurements': records}\n    summary_doc = {'program': PROGRAM, 'input_sha256': digest,\n                   'coverage': coverage, 'measurements': summaries,\n                   'explicit_schema_contrasts': contrast_results,\n                   'interpretation': 'No switching-cost, reset-equality or full-target conclusion is asserted. Preserve negative and unresolved results.'}\n    filenames = ['switch_pairs.json', 'switch_summary.json', 'RESEARCH_METADATA.json']\n    metadata = {'program': PROGRAM, 'kind': 'standalone_saved_json_extraction',\n                'input': {'artifact': artifact, 'path': str(src), 'sha256': digest,\n                          'bytes': size, 'error': input_error},\n                'effective_settings': {'arms': ['A_then_B', 'B_then_A'],\n                                       'all_measurements': True,\n                                       'preserve_complete_switch_subtrees': True,\n                                       'contrast_specs': request.get('contrast_specs', [])},\n                'dependencies': {'python': platform.python_version(),\n                                 'libraries': 'standard library only'},\n                'architecture': 'not applicable; no model instantiated',\n                'training': 'none', 'objective': 'saved-evidence extraction',\n                'initialization_and_seeds': 'not applicable; deterministic, no RNG used',\n                'input_representation': 'saved JSON, paths represented as key/index lists',\n                'data_identity': digest,\n                'continuation_state': 'none; no training or mutable model state',\n                'unavailable_fields': ['Original architecture, hyperparameters, seeds, dependency versions and checkpoint state are not independently inspected by this diagnostic.',\n                                       'Unspecified pair matching and positional/reset semantics remain unresolved.'],\n                'storage_omissions': [], 'prediction_artifacts': [],\n                'pilot_invocation': {'action': 'pilot', 'program': PROGRAM,\n                                     'parent': 'open-5b85417452616b169ea7be0ecb38b737',\n                                     'cpu_seconds': 20, 'wall_seconds': 40,\n                                     'request_json': json.dumps({'artifact': artifact})}}\n    for name, doc in zip(filenames, (pairs_doc, summary_doc, metadata)):\n        with (out / name).open('w', encoding='utf-8') as handle:\n            json.dump(doc, handle, ensure_ascii=False, allow_nan=False, separators=(',', ':'))\n    return {'program': PROGRAM, 'status': 'completed' if not missing else 'partial',\n            'artifacts': filenames, 'prediction_artifacts': [],\n            'coverage': coverage, 'claims': ['Extraction only; no new neural or behavioral execution.']}",
+          "complete": true,
+          "first_line": 45,
+          "last_line": 197
+        },
+        "get": {
+          "source": "def get(root, path):\n    try:\n        for key in path:\n            root = root[key]\n        return root\n    except (KeyError, IndexError, TypeError):\n        return MISSING",
+          "complete": true,
+          "first_line": 26,
+          "last_line": 32
+        },
+        "leaves": {
+          "source": "def leaves(value, path):\n    if isinstance(value, dict):\n        for key, child in value.items():\n            yield from leaves(child, path + [key])\n    elif isinstance(value, list):\n        for index, child in enumerate(value):\n            yield from leaves(child, path + [index])\n    else:\n        yield {'path': path, 'value': value}",
+          "complete": true,
+          "first_line": 16,
+          "last_line": 24
+        },
+        "subtract": {
+          "source": "def subtract(a, b):\n    if isinstance(a, bool) or isinstance(b, bool):\n        raise ValueError('Boolean values are not losses')\n    if isinstance(a, (float, int)) and isinstance(b, (float, int)):\n        if not math.isfinite(a) or not math.isfinite(b):\n            raise ValueError('Nonfinite loss')\n        return a - b\n    if isinstance(a, list) and isinstance(b, list) and len(a) == len(b) and a:\n        return [subtract(x, y) for x, y in zip(a, b)]\n    raise ValueError('Expected finite numbers or matching nonempty numeric arrays')",
+          "complete": true,
+          "first_line": 34,
+          "last_line": 43
+        }
+      },
+      "source_bundle_complete": true,
+      "source_complete": true,
+      "omitted_symbols": [],
+      "source_index": [
+        {
+          "name": "leaves",
+          "characters": 336,
+          "first_line": 16,
+          "last_line": 24
+        },
+        {
+          "name": "get",
+          "characters": 172,
+          "first_line": 26,
+          "last_line": 32
+        },
+        {
+          "name": "subtract",
+          "characters": 538,
+          "first_line": 34,
+          "last_line": 43
+        },
+        {
+          "name": "run",
+          "characters": 9419,
+          "first_line": 45,
+          "last_line": 197
+        },
+        {
+          "name": "predict",
+          "characters": 128,
+          "first_line": 199,
+          "last_line": 200
+        }
+      ],
+      "coverage": "Complete returned lexical bindings only. Latest top-level definitions and direct name aliases are followed; conditional assignments, dynamic rebinding and other globals remain unverified."
+    },
+    "saved_artifact_untrusted": {
+      "kind": "source_review",
+      "sha256": "a2545cf559f29ff98c40fdc6859deac293ece580585ddb4bc18d5786949ea88d",
+      "complete": true
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 460,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": null,
+              "source_sha256": null,
+              "audit": null,
+              "deferred_work": null,
+              "backlog_saved": null
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 461,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Round 460 did not dispatch a development model call. RESULT.json reports status metered_output_unavailable: \u201cComplete prompt exceeds transport allowance; no model call dispatched. Shorten narrative or request focused saved evidence next round.\u201d The proposed program linear_shared_private_switch_evidence_summary_v460 therefore has no demonstrated registration or validation. No new numerical switching evidence was produced.",
+                "next_test": "Submit one shortened develop request using source_program linear_shared_private_selective_switch_expression_v427 and a new program ID. Retain the narrow saved_switch_evidence_summary diagnostic: read parent open-5b85417452616b169ea7be0ecb38b737/training_history.json, summarize both arms and three boundaries, preserve raw pairs and signed positional/reset contrasts, and perform no training or inference. After successful development, execute its documented interface against that completed parent.",
+                "uncertainties": "The mode name saved_switch_evidence_summary and filenames switch_pairs.json, switch_summary.json and RESEARCH_METADATA.json were requested, not implemented or validated. No runnable invocation is established. Source-field compatibility, execution cost and numerical switching effects remain unknown."
+              },
+              "evidence_id": "3dd8458d4d79120d930c7d349ab7d6c4b24f87f3e6dd8b3ae9db47ab332a033a",
+              "evidence_sha256": "395447b8e5d7f990a893e35400e22d1ab54cfe6099f15983f04702379ece1406",
+              "evidence_complete": true,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 462,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": null,
+              "source_sha256": null,
+              "audit": null,
+              "deferred_work": null,
+              "backlog_saved": null
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 463,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Round 462 development status was metered_output_unavailable. Exact error: \u201cComplete prompt exceeds transport allowance; no model call dispatched. Shorten narrative or request focused saved evidence next round.\u201d No registered program, validation feedback or runnable interface was produced; linear_shared_private_switch_summary_v462 was only proposed.",
+                "next_test": "Submit one shorter develop request with a new program ID and source_program=linear_shared_private_selective_switch_expression_v427 for the narrow saved-artifact summary. Execute against completed parent open-5b85417452616b169ea7be0ecb38b737 only after registration and an invocation are documented.",
+                "uncertainties": "The requested saved_switch_evidence_summary mode and output filenames remain unimplemented or unvalidated. Source-field compatibility and execution cost are unknown. This review supplies no behavioral evidence."
+              },
+              "evidence_id": "0eb1b63cd432223785080211d49e969870d1fba64c68b69419137e40d51cf327",
+              "evidence_sha256": "f4df9e25d1b2bed0835c9e3b092a6eb6f9291fab1493b0973a4b86fa478d733f",
+              "evidence_complete": true,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 464,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": "saved_switch_artifact_extractor_v464",
+              "source_sha256": "bb3fe3c4377a6990128acbd287f0382b6da78706320a99d6978c097911badd34",
+              "audit": null,
+              "deferred_work": [],
+              "backlog_saved": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 174,
+      "total_rounds": 179,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Document the exact minimal run request for extracting both arms and all three switching boundaries from completed parent open-5b85417452616b169ea7be0ecb38b737/training_history.json, without training or inference. State required keys, defaults, output filenames and any runtime blockers. Return a concrete invocation JSON.",
+      "decision_it_informs": "The critic recommends execution only with a documented invocation; retrieve the missing interface once.",
+      "reanalysis_reason": "Round 464 registered a new standalone extractor after the cached reviews; its invocation interface is new evidence and determines the next diagnostic dispatch.",
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
