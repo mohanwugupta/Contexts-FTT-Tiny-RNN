@@ -1,0 +1,304 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "linear_shared_private_selective_loss_v4",
+      "parent": "open-21f151da6bd3f9779ac2076485ca50c9",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000558-p00 failed with ValueError requiring starting_orders to be a nonempty unique list containing A_then_B and/or B_then_A.",
+          "The actual submitted starting_orders value and parsing path are absent from the supplied evidence.",
+          "Review 6d54c54eaf24dbb10ecff9227859717335747c80e91068b599f742befd270a1b resolved native-state switching implementation structure; repeating that audit is unnecessary."
+        ],
+        "changes": "Inspect the failed job's saved request and the starting_orders parsing/validation in run_selective_learning. No neural execution or source revision.",
+        "rationale": "This focused review distinguishes malformed request settings from a parser defect, determining whether the next action is a corrected pilot or a narrow code revision. Retrying blindly could repeat the same failure.",
+        "predictions": [
+          {
+            "metric": "Saved starting_orders value versus accepted parsed values",
+            "effect": "A malformed saved value would identify a request correction; a valid list rejected by parsing would identify a code defect.",
+            "basis": "The traceback identifies the exact validation boundary but does not reveal its input."
+          }
+        ],
+        "interpretation_criteria": "Report the literal submitted field, relevant defaults or transformations, and validation expression. If evidence identifies a malformed request, proceed next with a fresh bounded pilot using the accepted list. If valid input is mishandled, revise only the parser under a new program ID. Missing request or source coverage leaves the cause unresolved; all behavioral hypotheses remain unassessed."
+      },
+      "reason": "Determine whether correcting the request alone enables the planned pilot, using new failure evidence rather than repeating the completed switching audit.",
+      "outcomes": "An evidence-linked diagnosis and the exact accepted request fields needed for execution, or a narrowly identified parser repair. No behavioral conclusions are expected.",
+      "request": {
+        "artifact": "STDERR.log",
+        "include_source": true,
+        "source_symbols": [
+          "run_selective_learning"
+        ],
+        "include_helpers": false,
+        "question": "Compare the actual saved job request's starting_orders field with run_selective_learning parsing and validation. Quote the literal request value, any nested-versus-top-level handling, default and transformations, and the validation expression. Determine whether a corrected request or a code revision is required. Also report the saved schedule and switching-measurement field names and values needed to preserve the intended pilot. Limit source coverage to this parsing/dispatch question; do not repeat the resolved switching-helper audit. If a field or source section is unavailable, explicitly mark it unavailable."
+      }
+    },
+    "program": {
+      "id": "linear_shared_private_selective_loss_v4",
+      "hypothesis": "Routing top-level selective schedule fields into the selective-learning assay will execute the requested matched-initialization starting-order arms and expose their actual boundary CE, active/inactive gains and retention trajectories.",
+      "alternative": "Correct dispatch may reveal similar active/inactive gains, interference or limited transfer. Schedule correctness alone establishes neither the scientific target nor runtime or continuation equivalence.",
+      "source_sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+      "source_sections": {
+        "run_selective_learning": {
+          "source": "def run_selective_learning(request, output_dir):\n    wall_start, cpu_start = time.monotonic(), time.process_time()\n    torch.set_num_threads(1)\n    os.makedirs(output_dir, exist_ok=True)\n    parent_dir = request.get('parent_checkpoint', '/checkpoint')\n    if parent_dir and os.path.isfile(os.path.join(parent_dir, 'checkpoint.pt')):\n        raise ValueError('Selective assay requires fresh initialization; arm continuation is unsupported')\n    if request.get('longitudinal_switching', False):\n        raise ValueError('Selective assay does not run switching measurements')\n    config = {k: request.get(k, v) for k, v in DEFAULTS.items()}\n    for k in ('width', 'prefix_slots', 'position_slots', 'block_steps', 'seed'):\n        config[k] = int(config[k])\n    for k in ('shared_lr', 'private_lr'):\n        config[k] = float(config[k])\n        if not math.isfinite(config[k]) or config[k] < 0:\n            raise ValueError('Learning rates must be finite and nonnegative')\n    if min(config[k] for k in ('width', 'prefix_slots', 'position_slots', 'block_steps')) <= 0:\n        raise ValueError('Dimensions and block_steps must be positive')\n    if max(config[k] for k in ('width', 'prefix_slots', 'position_slots')) > 512:\n        raise ValueError('Dimensions must be at most 512')\n    for unsupported in ('steps', 'block_steps'):\n        if unsupported in request:\n            raise ValueError(unsupported + ' is unsupported for selective_learning; use blocks_per_arm and updates_per_block')\n    block = request.get('updates_per_block', 16)\n    if isinstance(block, bool) or not isinstance(block, int) or not 1 <= block <= 100000:\n        raise ValueError('updates_per_block must be an integer in 1..100000')\n    blocks = request.get('blocks_per_arm', request.get('blocks_per_order', 8))\n    if isinstance(blocks, bool) or not isinstance(blocks, int) or not 1 <= blocks <= 8:\n        raise ValueError('blocks_per_arm must be an integer in 1..8 for this bounded assay')\n    if 'blocks_per_order' in request:\n        legacy = request['blocks_per_order']\n        if isinstance(legacy, bool) or not isinstance(legacy, int) or legacy != blocks:\n            raise ValueError('blocks_per_order must equal effective blocks_per_arm')\n    starting = request.get('starting_orders', ['A_then_B', 'B_then_A'])\n    if (not isinstance(starting, list) or not 1 <= len(starting) <= 2 or\n            any(not isinstance(n, str) or n not in ('A_then_B', 'B_then_A') for n in starting) or\n            len(set(starting)) != len(starting)):\n        raise ValueError('starting_orders must be a nonempty unique list drawn from A_then_B and B_then_A')\n    orders = {name: [('A' if name == 'A_then_B' else 'B') if i % 2 == 0\n                     else ('B' if name == 'A_then_B' else 'A')\n                     for i in range(blocks)] for name in starting}\n    if 'arm_orders' in request and request['arm_orders'] != list(orders.values()):\n        raise ValueError('arm_orders conflicts with effective starting_orders and blocks_per_arm')\n    selected = request.get('prediction_arm', starting[0])\n    if not isinstance(selected, str) or selected not in orders:\n        raise ValueError('prediction_arm must name a requested starting order')\n    config['selective_schedule'] = {\n        'requested': {k: copy.deepcopy(request[k]) for k in\n            ('assay', 'blocks_per_arm', 'blocks_per_order', 'updates_per_block',\n             'starting_orders', 'arm_orders', 'prediction_arm') if k in request},\n        'effective': {'assay': 'selective_learning', 'blocks_per_arm': blocks,\n            'updates_per_block': block, 'starting_orders': list(starting),\n            'arm_orders': copy.deepcopy(orders), 'prediction_arm': selected},\n        'dispatch': 'run routes explicit selective_learning or top-level selective schedule fields to run_selective_learning; conflicting assays fail before training'}\n    rows = request.get('provided_training_data')\n    if not isinstance(rows, list) or not rows or len(rows) > 512:\n        raise ValueError('Assay requires 1..512 supplied A/B rows')\n    if len(json.dumps(rows).encode()) > 256 * 1024:\n        raise ValueError('Supplied data exceeds bounded storage reserve')\n    for row in rows:\n        item = row['input']\n        c = item.get('context')\n        if c not in ('A', 'B') or list(item.get('cue', CONTEXTS[c])) != CONTEXTS[c]:\n            raise ValueError('Only supplied A/B rows with matching actual cues are allowed')\n        label = row['label']\n        if isinstance(label, bool) or int(label) != label or not 0 <= int(label) < 4:\n            raise ValueError('Labels must be integers in 0..3')\n    random.seed(config['seed'])\n    np.random.seed(config['seed'])\n    torch.manual_seed(config['seed'])\n    model = Model(config)\n    config = dict(model.config)\n    optimizer = make_optimizer(model, config)\n    model_bytes = sum(p.numel()*p.element_size() for p in model.parameters())\n    if 3 * model_bytes > 32 * 1024 * 1024:\n        raise ValueError('Required model copies exceed bounded storage reserve')\n    training, matched = prepare_data(rows, config)\n    probes = {}\n    for name, cue in CONTEXTS.items():\n        x, c = encode([dict(r['input'], context=name, cue=cue) for r in matched], config)\n        probes[name] = (x, c, torch.tensor([int(r['label']) for r in matched]))\n    initial_rng = selective_rng()\n    initial_optimizer = copy.deepcopy(optimizer.state_dict())\n    initial_hash = parameter_hash(model)\n    arms = {}\n    for name, order in orders.items():\n        m = copy.deepcopy(model)\n        opt = make_optimizer(m, config)\n        opt.load_state_dict(copy.deepcopy(initial_optimizer))\n        assert parameter_hash(m) == initial_hash\n        arms[name] = {'model': m, 'optimizer': opt, 'order': order,\n                      'rng': copy.deepcopy(initial_rng), 'count': 0,\n                      'history': [selective_measure(m, probes, 0)], 'segments': []}\n    budget = request.get('budget') or {}\n    cpu_limit = budget_limit(budget, ('remaining_cpu_seconds', 'cpu_seconds', 'cpu', 'remaining_cpu'))\n    wall_limit = budget_limit(budget, ('remaining_wall_seconds', 'wall_seconds', 'wall', 'remaining_wall'))\n    def time_left():\n        return ((cpu_limit is None or time.process_time()-cpu_start < max(0., cpu_limit-max(1., .25*cpu_limit))) and\n                (wall_limit is None or time.monotonic()-wall_start < max(0., wall_limit-max(2., .25*wall_limit))))\n    reason = 'requested_blocks_completed'\n    interrupted = False\n    for bi in range(blocks):\n        starts = {name: arm['history'][-1] for name, arm in arms.items()}\n        for _ in range(block):\n            for name, arm in arms.items():\n                if not time_left():\n                    reason, interrupted = 'budget_reserve_reached', True\n                    break\n                selective_rng(arm['rng'])\n                active = arm['order'][bi]\n                x, cue, y = training[active]\n                arm['model'].train()\n                arm['optimizer'].zero_grad(set_to_none=True)\n                loss = torch.nn.functional.cross_entropy(arm['model'](x, cue), y)\n                if not torch.isfinite(loss):\n                    reason, interrupted = 'nonfinite_loss_before_update', True\n                    break\n                loss.backward()\n                arm['optimizer'].step()\n                arm['count'] += 1\n                arm['rng'] = selective_rng()\n            if interrupted:\n                break\n        for name, arm in arms.items():\n            before = starts[name]\n            if arm['count'] == before['global_step']:\n                continue\n            after = selective_measure(arm['model'], probes, arm['count'])\n            arm['history'].append(after)\n            active = arm['order'][bi]\n            inactive = 'B' if active == 'A' else 'A'\n            signed = {c: after['contexts'][c]['loss']-before['contexts'][c]['loss'] for c in CONTEXTS}\n            arm['segments'].append({'block_index': bi, 'active_context': active,\n                'inactive_context': inactive, 'start_step': before['global_step'],\n                'end_step': arm['count'], 'effective_updates': arm['count']-before['global_step'],\n                'requested_updates': block, 'completed_block': arm['count']-before['global_step'] == block,\n                'signed_loss_change_after_minus_before': signed,\n                'active_loss_gain': -signed[active], 'inactive_loss_gain': -signed[inactive],\n                'active_minus_inactive_loss_gain': -signed[active]+signed[inactive]})\n        if interrupted:\n            break\n    return save_selective_learning(output_dir, config, rows, matched, arms, selected,\n        block, initial_rng, initial_optimizer, initial_hash, budget, cpu_limit,\n        wall_limit, cpu_start, wall_start, reason)",
+          "complete": true,
+          "first_line": 749,
+          "last_line": 892
+        }
+      },
+      "source_bundle_complete": true,
+      "source_complete": true,
+      "omitted_symbols": [],
+      "source_index": [
+        {
+          "name": "ContextProjectedSGD",
+          "characters": 398,
+          "first_line": 18,
+          "last_line": 27
+        },
+        {
+          "name": "dump_json",
+          "characters": 10833,
+          "first_line": 30,
+          "last_line": 144
+        },
+        {
+          "name": "canonical_hash",
+          "characters": 131,
+          "first_line": 147,
+          "last_line": 148
+        },
+        {
+          "name": "Model",
+          "characters": 4747,
+          "first_line": 151,
+          "last_line": 243
+        },
+        {
+          "name": "encode",
+          "characters": 1285,
+          "first_line": 246,
+          "last_line": 273
+        },
+        {
+          "name": "make_optimizer",
+          "characters": 480,
+          "first_line": 276,
+          "last_line": 280
+        },
+        {
+          "name": "prepare_data",
+          "characters": 1089,
+          "first_line": 283,
+          "last_line": 306
+        },
+        {
+          "name": "measure",
+          "characters": 1406,
+          "first_line": 310,
+          "last_line": 326
+        },
+        {
+          "name": "cue_state_step",
+          "characters": 155,
+          "first_line": 329,
+          "last_line": 331
+        },
+        {
+          "name": "parameter_hash",
+          "characters": 377,
+          "first_line": 334,
+          "last_line": 342
+        },
+        {
+          "name": "switching_sequences",
+          "characters": 1330,
+          "first_line": 345,
+          "last_line": 367
+        },
+        {
+          "name": "frozen_switch_arm",
+          "characters": 2917,
+          "first_line": 371,
+          "last_line": 418
+        },
+        {
+          "name": "budget_limit",
+          "characters": 245,
+          "first_line": 421,
+          "last_line": 427
+        },
+        {
+          "name": "run_frozen_switching",
+          "characters": 11566,
+          "first_line": 430,
+          "last_line": 580
+        },
+        {
+          "name": "longitudinal_switch_measure",
+          "characters": 4003,
+          "first_line": 584,
+          "last_line": 650
+        },
+        {
+          "name": "selective_rng",
+          "characters": 310,
+          "first_line": 653,
+          "last_line": 659
+        },
+        {
+          "name": "selective_measure",
+          "characters": 751,
+          "first_line": 663,
+          "last_line": 675
+        },
+        {
+          "name": "selective_metadata",
+          "characters": 5606,
+          "first_line": 678,
+          "last_line": 746
+        },
+        {
+          "name": "run_selective_learning",
+          "characters": 8776,
+          "first_line": 749,
+          "last_line": 892
+        },
+        {
+          "name": "save_selective_learning",
+          "characters": 15946,
+          "first_line": 895,
+          "last_line": 1113
+        },
+        {
+          "name": "run",
+          "characters": 25429,
+          "first_line": 1116,
+          "last_line": 1398
+        },
+        {
+          "name": "predict",
+          "characters": 1238,
+          "first_line": 1401,
+          "last_line": 1430
+        }
+      ],
+      "coverage": "Complete returned lexical bindings only. Latest top-level definitions and direct name aliases are followed; conditional assignments, dynamic rebinding and other globals remain unverified."
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "62befab57a4297dfb6da5200dd3a4167b9883aa91ebdc81411f1a15a45aed0a9",
+      "artifact": "STDERR.log",
+      "bytes": 875,
+      "complete": true,
+      "content": "Traceback (most recent call last):\n  File \"/runtime/child.py\", line 36, in <module>\n    if __name__=='__main__':main()\n                            ^^^^^^\n  File \"/runtime/child.py\", line 32, in main\n    result=module.run(dict(request['request'],mode=request['mode'],parent_checkpoint='/checkpoint',budget=budget),'/output')\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/program/experiment.py\", line 1123, in run\n    return run_selective_learning(request, output_dir)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/program/experiment.py\", line 786, in run_selective_learning\n    raise ValueError('starting_orders must be a nonempty unique list drawn from A_then_B and B_then_A')\nValueError: starting_orders must be a nonempty unique list drawn from A_then_B and B_then_A\n",
+      "offset": 0,
+      "total_characters": 875
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 556,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Native recurrent-state primitives exist: Model.context_step(state, actual_cue) computes R\u00b7state+U\u00b7cue, and forward(..., context_is_state=True) accepts that state directly. A diagnostic can therefore carry state across a context boundary without changing architecture. Ordinary forward instead reconstructs constant-context history independently for each row; it does not carry state between calls. make_optimizer includes R and U among trainable parameters. Coverage is partial: Model and run are complete, but the switching helpers are omitted, so their actual state handling and matching remain unverified. Several run metadata statements conflict with Model: they describe no recurrence, a fixed 0.5 trace and unchanged stateless prediction despite learned recurrent matrices and position-dependent state reconstruction. These descriptions cannot establish assay behavior.",
+                "next_test": "Retrieve one bounded bundle containing frozen_switch_arm, longitudinal_switch_measure, switching_sequences, cue_state_step, parameter_hash and encode, without recursively including run or dump_json; indexed definitions total approximately 10,067 characters. This resolves whether the existing assay already uses native state or requires a narrow revision. The smallest likely patch anchor is frozen_switch_arm: propagate model.context_step, then call model(..., context_is_state=True). Require cloned equal initial states, equal-length source/repeat prehistories, identical destination inputs/cues/labels, independent trial resets, and identical zero-state destination-reset controls. If already implemented, reuse it for a bounded frozen-weight pilot rather than duplicate the assay. Measure per-position switched-minus-repeat CE in both directions; positive early excess that decreases supports tra",
+                "uncertainties": "The omitted helpers may already implement some or all controls; their names and run declarations do not establish this. No behavioral measurements, runtime evidence or transport repair are demonstrated by this source packet. Frozen-weight switching alone would leave selective learning, retention, C/NoContext transfer, Mixed behavior across learning, representation explanations, continuation parity and the full scientific target unassessed. Formal linearity has not been verified."
+              },
+              "evidence_id": "1f5870aef63ef9ed3c4ceb4c97a489547c0e5042f640d536c5d43101358fc896",
+              "evidence_sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+              "evidence_complete": false,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 557,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "The six requested definitions are complete and establish that the existing switching assay uses native recurrent state. frozen_switch_arm calls model.context_step during prehistory and destination processing, then model(..., context_is_state=True). Each arm independently starts at zero and receives eight prehistory observations, cycling through seven rows. Switched and repeated arms share the identical destination sequence, so encoded inputs, actual cues and labels match. switching_sequences also validates matched A/B prefixes, positions and labels. The reset control zeros state at the destination boundary; no_carried_state zeros it before every destination observation. longitudinal_switch_measure asserts identical destination states, probabilities and CE between switched/repeated arms for both controls, preserves RNG/training flags, and checks unchanged parameter hashes. No state-propagation repair is indicated. This supports implementation readiness, not a measured switching effect.",
+                "next_test": "Reuse the existing assay for a cheap bounded frozen-weight pilot with an explicit seed and training schedule. Save per-position switched and repeated CE, signed switched-minus-repeat CE in both directions, raw states, amplification diagnostics and reset-control assertions. Positive early excess that subsequently decreases would support transient context-dependent expression on these training-derived sequences; absent, negative or persistent excess would respectively indicate no detected cost, facilitation or persistent interference under this protocol. Control mismatches or nonfinite outputs would require an implementation repair. Preserve the checkpoint and complete research metadata; correct previously identified inaccurate recurrence descriptions when reporting the run. Another source review is unnecessary before this exploratory test.",
+                "uncertainties": "Coverage includes all six requested lexical definitions, but excludes execution, outer dispatch and artifact-writing behavior. The eight-observation prehistory repeats position zero; adequacy of that state preparation remains empirical. Parameter-hash preservation does not independently establish optimizer-state or continuation parity. These are training-derived sequences, not held-out switching evidence. Selective-learning specificity, retention, C/NoContext transfer, Mixed trajectories, repres"
+              },
+              "evidence_id": "6d54c54eaf24dbb10ecff9227859717335747c80e91068b599f742befd270a1b",
+              "evidence_sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+              "evidence_complete": true,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 558,
+          "status": null,
+          "results": [
+            {
+              "job_id": "open-21f151da6bd3f9779ac2076485ca50c9",
+              "program": "linear_shared_private_selective_loss_v4",
+              "mode": "pilot",
+              "passed": false,
+              "CPU_seconds": 2.368019219,
+              "status": "development_only",
+              "artifact_manifest_sha256": "56e6b3afc9f929de36f320fa173a557afe8038686373aa58fe36cba6f6020d50",
+              "untrusted_error_preview": "  return run_selective_learning(request, output_dir)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/program/experiment.py\\\", line 786, in ru"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 270,
+      "total_rounds": 273,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Compare the actual saved job request's starting_orders field with run_selective_learning parsing and validation. Quote the literal request value, any nested-versus-top-level handling, default and transformations, and the validation expression. Determine whether a corrected request or a code revision is required. Also report the saved schedule and switching-measurement field names and values needed to preserve the intended pilot. Limit source coverage to this parsing/dispatch question; do not repeat the resolved switching-helper audit. If a field or source section is unavailable, explicitly mark it unavailable.",
+      "decision_it_informs": "Determine whether correcting the request alone enables the planned pilot, using new failure evidence rather than repeating the completed switching audit.",
+      "reanalysis_reason": null,
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-21f151da6bd3f9779ac2076485ca50c9",
+        "program": "linear_shared_private_selective_loss_v4",
+        "mode": "pilot",
+        "parent": null,
+        "status": "failed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"linear_shared_private_selective_loss_v4\", \"parent\": null, \"cpu_seconds\": 60, \"wall_seconds\": 90, \"research_log\": {\"prior_observations\": [\"Review 6d54c54eaf24dbb10ecff9227859717335747c80e91068b599f742befd270a1b establishes native recurrent-state propagation, matched destination sequences and reset controls in the existing assay.\", \"No new numerical outcomes establish switching effects or runtime readiness. Earlier development transport failures provide no behavioral evidence.\", \"Review 1f5870aef63ef9ed3c4ceb4c97a489547c0e5042f640d536c5d43101358fc896 identifies inaccurate recurrence descriptions in existing metadata.\"], \"changes\": \"Execute the existing program without source revision: seed 55801, matched-initialization A-first and B-first arms, eight alternating blocks of 16 updates, with frozen switching measurements at initialization and updates 16 and 128.\", \"rationale\": \"A bounded execution distinguishes transient context-dependent expression from null effects, facilitation or persistent interference. Another source review cannot answer this behavioral question. Runtime and total execution cost remain unknown.\", \"predictions\": [{\"metric\": \"Per-position switched-minus-repeat predictive cross-entropy, A\\u2192B and B\\u2192A\", \"effect\": \"The transient-cost hypothesis predicts positive early excess that decreases across destination observations; direction-dependent effects remain possible.\", \"basis\": \"Native carried context state can differ after matched source histories while destination observations remain identical.\"}, {\"metric\": \"Destination-reset and no-carried-state paired cross-entropy differences\", \"effect\": \"Switched and repeated arms should agree under both controls.\", \"basis\": \"The reviewed implementation removes the differing history state and asserts matched destination states, probabilities and losses.\"}, {\"metric\": \"Active and inactive context loss changes at training boundaries\", \"effect\": \"The specificity hypothesis predicts larger active-context loss reductions while preserving previously learned inactive-context capability.\", \"basis\": \"This is the owner hypothesis under test; source readiness supplies no empirical support for it.\"}, {\"metric\": \"C, NoContext and Mixed counterfactual loss trajectories\", \"effect\": \"C and NoContext may improve as A/B learning accumulates; Mixed has no prescribed ordering.\", \"basis\": \"These conditions receive no direct training. Measurements on supplied content describe counterfactual transfer rather than held-out host-probe transfer.\"}], \"interpretation_criteria\": \"Interpret each switching direction separately. Positive early excess followed by attenuation supports transient expression cost on these training-derived sequences; null, negative or persistent excess indicates no detected cost, facilitation or persistent interference. Control discrepancies or nonfinite values invalidate behavioral interpretation. Similar active/inactive gains weaken specificity; inactive loss increases indicate interference. Incomplete schedules leave later trajectories unassessed. One seed cannot establish reproducibility, representation splitting, continuation parity, formal linearity or the full target.\"}, \"reason\": \"The saved source review resolves the implementation question sufficiently for a cheap exploratory pilot. Reuse the existing assay before commissioning further code or reviews.\", \"outcomes\": \"Obtain actual update counts, loss trajectories and controlled positional switching contrasts, or concrete runtime failure evidence. Preserve negative results and all completed checkpoint artifacts.\", \"request\": {\"seed\": 55801, \"trial_id\": \"native-switch-pilot-55801\", \"assay\": \"selective_learning\", \"starting_orders\": [\"A\", \"B\"], \"matched_initialization\": true, \"selective_blocks\": 8, \"selective_updates_per_block\": 16, \"switching_checkpoints\": [0, 16, 128], \"notes\": \"Use the existing selective-learning and longitudinal frozen-weight switching paths. Requested schedule is eight alternating A/B blocks per starting order, 16 optimizer updates per block; record effective parsed settings and actual completed updates, and explicitly report unsupported request fields or omitted measurements. Switching: existing eight-observation prehistory, independent zero initial state per arm, matched destination inputs/cues/labels, both directions, destination-reset and no-carried-state controls. Save raw per-position switched/repeated CE, signed differences, states, amplification diagnostics and control assertions. Record five-context boundary CE, signed changes, active/inactive gains and retention on supplied content. Feed actual Mixed=[0.5,0.5,0]; NoContext=[0,0,0]. Never train C/NoContext/Mixed or evaluation probes. Preserve actual model and declare prediction_artifacts; save optimizer, RNG, cursor, histories and RESEARCH_METADATA.json within 64MiB. Metadata must describe learned R/U native recurrence and position-dependent constant-context reconstruction accurately; mark unavailable fields and storage omissions explicitly. Save partial progress and return normally before budget exhaustion. No continuation-equivalence claim.\"}}",
+      "request_complete": true,
+      "artifact_count": 3,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "STDERR.log",
+          "sha256": "62befab57a4297dfb6da5200dd3a4167b9883aa91ebdc81411f1a15a45aed0a9",
+          "bytes": 875
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}

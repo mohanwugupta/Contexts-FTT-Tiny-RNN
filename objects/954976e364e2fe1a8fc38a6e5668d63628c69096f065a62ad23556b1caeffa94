@@ -1,0 +1,43 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "exp-r000558-p00",
+      "comparison": "Predictions concerned switching excess cross-entropy, reset-control equivalence, selective learning and transfer. The run instead failed starting_orders validation after 2.368 CPU seconds, with no behavioral measurements or checkpoint listed.",
+      "interpretation": "The scientific predictions remain untested. This execution failure neither supports nor contradicts them; optimizer update counts are unknown.",
+      "implications": "Preserve the failed result and resolve the request/validator mismatch before another execution. There is no checkpoint to extend.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "linear_shared_private_selective_loss_v4",
+      "parent": "open-21f151da6bd3f9779ac2076485ca50c9",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000558-p00 failed with ValueError requiring starting_orders to be a nonempty unique list containing A_then_B and/or B_then_A.",
+          "The actual submitted starting_orders value and parsing path are absent from the supplied evidence.",
+          "Review 6d54c54eaf24dbb10ecff9227859717335747c80e91068b599f742befd270a1b resolved native-state switching implementation structure; repeating that audit is unnecessary."
+        ],
+        "changes": "Inspect the failed job's saved request and the starting_orders parsing/validation in run_selective_learning. No neural execution or source revision.",
+        "rationale": "This focused review distinguishes malformed request settings from a parser defect, determining whether the next action is a corrected pilot or a narrow code revision. Retrying blindly could repeat the same failure.",
+        "predictions": [
+          {
+            "metric": "Saved starting_orders value versus accepted parsed values",
+            "effect": "A malformed saved value would identify a request correction; a valid list rejected by parsing would identify a code defect.",
+            "basis": "The traceback identifies the exact validation boundary but does not reveal its input."
+          }
+        ],
+        "interpretation_criteria": "Report the literal submitted field, relevant defaults or transformations, and validation expression. If evidence identifies a malformed request, proceed next with a fresh bounded pilot using the accepted list. If valid input is mishandled, revise only the parser under a new program ID. Missing request or source coverage leaves the cause unresolved; all behavioral hypotheses remain unassessed."
+      },
+      "reason": "Determine whether correcting the request alone enables the planned pilot, using new failure evidence rather than repeating the completed switching audit.",
+      "outcomes": "An evidence-linked diagnosis and the exact accepted request fields needed for execution, or a narrowly identified parser repair. No behavioral conclusions are expected.",
+      "request_json": "{\"artifact\":\"STDERR.log\",\"include_source\":true,\"source_symbols\":[\"run_selective_learning\"],\"include_helpers\":false,\"question\":\"Compare the actual saved job request's starting_orders field with run_selective_learning parsing and validation. Quote the literal request value, any nested-versus-top-level handling, default and transformations, and the validation expression. Determine whether a corrected request or a code revision is required. Also report the saved schedule and switching-measurement field names and values needed to preserve the intended pilot. Limit source coverage to this parsing/dispatch question; do not repeat the resolved switching-helper audit. If a field or source section is unavailable, explicitly mark it unavailable.\"}"
+    }
+  ],
+  "reason": "The latest pilot produced an execution error rather than scientific evidence. A single focused inspection of its saved request and validator is the cheapest way to choose a concrete correction before resuming bounded experimentation.",
+  "stop": false,
+  "addressed_message_ids": []
+}
