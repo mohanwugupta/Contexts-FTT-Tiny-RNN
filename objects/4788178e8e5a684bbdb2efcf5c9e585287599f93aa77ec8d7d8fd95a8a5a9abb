@@ -1,0 +1,392 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "linear_shared_private_selective_loss_v4",
+      "parent": "open-7a84cc0de09f20fc3a8be60e055d3249",
+      "cpu_seconds": 10,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000571-p00 completed in 4.13849 reported CPU seconds and saved report.json, training_history.json and both arm checkpoints.",
+          "Final host A/B losses are similar; identical A/B content and labels make shared learning a competing explanation.",
+          "Initial losses, boundary trajectories, effective schedules and completed update counts are absent from the supplied evidence."
+        ],
+        "changes": "Review the new pilot's saved report without execution or source revision; identify exact trajectory paths if the report does not contain all boundary measurements.",
+        "rationale": "Saved evidence can distinguish selective accumulation from shared gains or interference more cheaply than another pilot. This new report has no supplied cached review.",
+        "predictions": [
+          {
+            "metric": "Per-block active and inactive context CE changes",
+            "effect": "Selective learning predicts larger active-context loss reductions with inactive capability preserved; similar reductions favor shared learning.",
+            "basis": "These are the sealed pilot's competing behavioral explanations."
+          },
+          {
+            "metric": "Returning-context CE and C/NoContext/Mixed boundary losses",
+            "effect": "Selective accumulation predicts retained earlier gains; desired transfer predicts decreasing C/NoContext loss. Mixed has no prescribed ordering.",
+            "basis": "Retention and transfer require longitudinal measurements, which endpoints cannot supply."
+          }
+        ],
+        "interpretation_criteria": "Verify whether each matched-initialization arm completed four ten-update alternating blocks. Calculate signed after-minus-before CE changes where records permit. Preferential active gains with retention motivate a longer independent-seed pilot; similar gains favor shared learning; inactive deterioration indicates interference. Missing records or negligible learning remain inconclusive. Supplied-content transfer cannot establish held-out transfer or the full target."
+      },
+      "reason": "Resolve whether the requested schedule executed and whether its observed learning was context-specific before allocating another neural run.",
+      "outcomes": "Return effective schedules, initialization identity, completed counts, five-context initialization and boundary losses for each arm, signed blockwise changes and input-matching provenance. Explicitly identify missing evidence and exact training_history.json paths needed for a subsequent bounded retrieval.",
+      "request": {
+        "artifact": "report.json",
+        "include_source": false,
+        "question": "Did the matched-initialization ABAB and BABA arms execute four ten-update blocks, and do saved boundary losses show preferential active-context improvement, retention and C/NoContext transfer? Review the complete report with explicit coverage. Extract effective settings, actual completion counts and all available five-context trajectories by arm; compute signed CE changes only from saved measurements. If trajectories are external, return their exact saved paths and schema rather than inferring them from host endpoints."
+      }
+    },
+    "program": {
+      "id": "linear_shared_private_selective_loss_v4",
+      "hypothesis": "Routing top-level selective schedule fields into the selective-learning assay will execute the requested matched-initialization starting-order arms and expose their actual boundary CE, active/inactive gains and retention trajectories.",
+      "alternative": "Correct dispatch may reveal similar active/inactive gains, interference or limited transfer. Schedule correctness alone establishes neither the scientific target nor runtime or continuation equivalence.",
+      "source_sha256": "456b3c176c36a7212a346cc1286afff999403cb9a452a58b367a50a2eab86ac2",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "5568cc0283637803d8ac50ab4b2ba00488819b6da3b00cd08887175fba406537",
+      "artifact": "report.json",
+      "bytes": 132526,
+      "complete": false,
+      "content": {
+        "program_id": "linear_shared_private_selective_loss_v4",
+        "assay": "selective_learning",
+        "primary_metric": "predictive_cross_entropy",
+        "measurement_scope": "auxiliary supplied-content trajectories; not host probes",
+        "arms": {
+          "type": "dict",
+          "items": 2,
+          "characters": 75640,
+          "fetch_json_path": [
+            "arms"
+          ]
+        },
+        "stop_reason": "requested_blocks_completed",
+        "completed_optimizer_updates_this_run": 256,
+        "prediction_arm": "A_then_B",
+        "prediction_artifacts": [
+          "checkpoint.pt"
+        ],
+        "checkpoint": "checkpoint.pt",
+        "arm_checkpoint_files": {
+          "A_then_B": "checkpoint_A_then_B.pt",
+          "B_then_A": "checkpoint_B_then_A.pt"
+        },
+        "prediction_semantics": "predict loads checkpoint.pt, a duplicate of the declared selected arm final checkpoint; independent zero state per input",
+        "artifacts": [
+          "checkpoint.pt",
+          "checkpoint_A_then_B.pt",
+          "checkpoint_B_then_A.pt",
+          "training_history.json",
+          "RESEARCH_METADATA.json",
+          "report.json"
+        ],
+        "storage_omissions": [],
+        "unassessed": [
+          "held-out transfer",
+          "switching costs",
+          "distinct underlying representations",
+          "independent seed reproducibility",
+          "formal linearity",
+          "checkpoint continuation parity",
+          "full owner target"
+        ],
+        "claims": [
+          "Only A/B contexts train the model.",
+          "Fixed five-context measurements pass actual cues through the model.",
+          "Both arms begin with identical parameters, optimizer and RNG state.",
+          "Partial progress and retention coverage are explicit.",
+          "No full-target, formal-linearity or continuation-parity claim."
+        ],
+        "schedule_settings": {
+          "requested": {
+            "assay": "selective_learning"
+          },
+          "effective": {
+            "assay": "selective_learning",
+            "blocks_per_arm": 8,
+            "updates_per_block": 16,
+            "starting_orders": [
+              "A_then_B",
+              "B_then_A"
+            ],
+            "arm_orders": {
+              "A_then_B": [
+                "A",
+                "B",
+                "A",
+                "B",
+                "A",
+                "B",
+                "A",
+                "B"
+              ],
+              "B_then_A": [
+                "B",
+                "A",
+                "B",
+                "A",
+                "B",
+                "A",
+                "B",
+                "A"
+              ]
+            },
+            "prediction_arm": "A_then_B"
+          },
+          "dispatch": "run routes explicit selective_learning or top-level selective schedule fields to run_selective_learning; conflicting assays fail before training"
+        },
+        "arm_progress": {
+          "A_then_B": {
+            "requested_blocks": 8,
+            "requested_updates": 128,
+            "completed_blocks": 8,
+            "completed_updates": 128,
+            "partial_block_updates": 0,
+            "completed": true,
+            "order": [
+              "A",
+              "B",
+              "A",
+              "B",
+              "A",
+              "B",
+              "A",
+              "B"
+            ]
+          },
+          "B_then_A": {
+            "requested_blocks": 8,
+            "requested_updates": 128,
+            "completed_blocks": 8,
+            "completed_updates": 128,
+            "partial_block_updates": 0,
+            "completed": true,
+            "order": [
+              "B",
+              "A",
+              "B",
+              "A",
+              "B",
+              "A",
+              "B",
+              "A"
+            ]
+          }
+        },
+        "realized_initial_identities_by_arm": {
+          "A_then_B": {
+            "initial_parameter_sha256": "532130072450468a25895ae5949810d62ec2753fccd95bb566b00227f9fcaa5f",
+            "initial_rng_sha256": "a9bfacc231f874c2c47ad640262569742ee07a71ae231862ede513de63e8a04b",
+            "model_identity_basis": "realized initialized model hash; each arm deep-copy hash asserted equal before training",
+            "rng_identity_basis": "full realized Python, NumPy and Torch initial RNG states; each arm receives a deep copy",
+            "initial_optimizer": "deep copy of the same saved initial optimizer state",
+            "independent_training_state": true
+          },
+          "B_then_A": {
+            "initial_parameter_sha256": "532130072450468a25895ae5949810d62ec2753fccd95bb566b00227f9fcaa5f",
+            "initial_rng_sha256": "a9bfacc231f874c2c47ad640262569742ee07a71ae231862ede513de63e8a04b",
+            "model_identity_basis": "realized initialized model hash; each arm deep-copy hash asserted equal before training",
+            "rng_identity_basis": "full realized Python, NumPy and Torch initial RNG states; each arm receives a deep copy",
+            "initial_optimizer": "deep copy of the same saved initial optimizer state",
+            "independent_training_state": true
+          }
+        },
+        "fresh_pilot_request_json": {
+          "assay": "selective_learning",
+          "seed": 54001,
+          "blocks_per_arm": 8,
+          "updates_per_block": 16,
+          "starting_orders": [
+            "A_then_B",
+            "B_then_A"
+          ],
+          "prediction_arm": "A_then_B"
+        }
+      },
+      "page": {
+        "json_path": [],
+        "offset": 0,
+        "total_items": null,
+        "returned_items": null
+      },
+      "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 570,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": null,
+              "source_sha256": null,
+              "audit": null,
+              "deferred_work": null,
+              "backlog_saved": null
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 571,
+          "status": null,
+          "results": [
+            {
+              "job_id": "open-7a84cc0de09f20fc3a8be60e055d3249",
+              "program": "linear_shared_private_selective_loss_v4",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 4.138489993000001,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-cf647cef5fb913c83c4f95fdb2ad5091",
+                "evaluation_version": "five-context-development-v2",
+                "evaluation_sha256": "274e62af685aa75d6fe374b6cdc99b70c3d432ddcc676d989096019f36c28c7a",
+                "scores": {
+                  "ce": 0.6765305448723068,
+                  "accuracy": 0.7714285714285715,
+                  "n": 140
+                },
+                "legacy_four_context_scores": {
+                  "ce": 0.7863292672093515,
+                  "accuracy": 0.7321428571428571,
+                  "n": 112
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 0.23679337822604138,
+                    "accuracy": 0.9285714285714286,
+                    "n": 28
+                  },
+                  "B": {
+                    "ce": 0.2381082156947467,
+                    "accuracy": 0.9285714285714286,
+                    "n": 28
+                  },
+                  "C": {
+                    "ce": 1.335207737458309,
+                    "accuracy": 0.5357142857142857,
+                    "n": 28
+                  },
+                  "Mixed": {
+                    "ce": 0.23733565552412836,
+                    "accuracy": 0.9285714285714286,
+                    "n": 28
+                  },
+                  "NoContext": {
+                    "ce": 1.335207737458309,
+                    "accuracy": 0.5357142857142857,
+                    "n": 28
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "checkpoint.pt"
+                  ],
+                  "identity": "819a658b3992645301b4f8b4dc61c784945b8c3e5c1e073311d3dd7e2d6d1756",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "0af3976309b45b497c53f610068a697a98d6e22de071539f3ceb1cc8a553ee15",
+              "untrusted_claims_preview": "{\"artifact_sha256\": \"898fdc658026425ba7c8bd2ca807f0ba2a73128fa7ca8e24952b0d722975ade6\", \"omitted\": true, \"preview\": \"{\\\"program_id\\\": \\\"linear_shared_private_se",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 284,
+      "total_rounds": 286,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Did the matched-initialization ABAB and BABA arms execute four ten-update blocks, and do saved boundary losses show preferential active-context improvement, retention and C/NoContext transfer? Review the complete report with explicit coverage. Extract effective settings, actual completion counts and all available five-context trajectories by arm; compute signed CE changes only from saved measurements. If trajectories are external, return their exact saved paths and schema rather than inferring them from host endpoints.",
+      "decision_it_informs": "Resolve whether the requested schedule executed and whether its observed learning was context-specific before allocating another neural run.",
+      "reanalysis_reason": null,
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-7a84cc0de09f20fc3a8be60e055d3249",
+        "program": "linear_shared_private_selective_loss_v4",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"linear_shared_private_selective_loss_v4\", \"parent\": null, \"cpu_seconds\": 60, \"wall_seconds\": 90, \"research_log\": {\"prior_observations\": [\"Round 570 registered selective_loss_v4 to repair selective-schedule dispatch; runtime behavior remains unverified.\", \"The supplied A/B examples have matched content and labels, making shared learning a substantive competing explanation.\", \"Saved switching evidence 0607e3c5076592e79f8c74445f167109336814320c3ab71bf7836d4628bbe11e shows facilitation in the inspected early A\\u2192B records; the full switching target remains unassessed.\"], \"changes\": \"Execute a short matched-initialization ABAB versus BABA selective-learning pilot, with four blocks of ten requested optimizer updates per arm.\", \"rationale\": \"A bounded runtime pilot can test schedule dispatch and distinguish preferential active-context learning from shared gains or interference. Another review of the previously inspected switching records would not resolve this question. Actual completion cost is unknown.\", \"predictions\": [{\"metric\": \"Active and inactive context cross-entropy changes after each block\", \"effect\": \"The specificity hypothesis predicts a more negative active-context change, with inactive capability preserved and small beneficial spillover allowed.\", \"basis\": \"Context-selective learning is the proposed mechanism; matched A/B labels also permit similar shared gains.\"}, {\"metric\": \"Cross-entropy when a previously trained context returns\", \"effect\": \"Earlier loss reductions should remain available before further training in that context.\", \"basis\": \"Retention is necessary to distinguish selective accumulation from destructive interference.\"}, {\"metric\": \"C, NoContext and Mixed cross-entropy trajectories\", \"effect\": \"C and NoContext may decrease as A/B learning accumulates; Mixed is measured separately without a prescribed ordering.\", \"basis\": \"These conditions receive no direct training. Measurements on supplied content provide only limited transfer evidence.\"}], \"interpretation_criteria\": \"Preferential active loss reductions with preserved inactive capability motivate a longer independent-seed trajectory. Similar active/inactive gains favor shared learning; inactive deterioration indicates interference. Incomplete execution, ignored schedule settings or negligible learning leave specificity inconclusive. Report actual effective schedules and completed counts. Switching, representation structure, held-out generalization and exact continuation parity remain unassessed.\"}, \"reason\": \"Follow the concrete critic recommendation with the smallest exploratory execution of the repaired schedule dispatcher.\", \"outcomes\": \"Obtain initialization and block-boundary loss levels, signed five-context changes, active/inactive contrasts and retention trajectories, together with effective schedule and checkpoint records.\", \"request\": {\"seed\": 57101, \"trial_id\": \"v4_dispatch_selectivity_ABAB_BABA_seed57101\", \"assay\": \"selective_learning\", \"selective_starting_orders\": [\"ABAB\", \"BABA\"], \"selective_blocks\": 4, \"selective_steps_per_block\": 10, \"question\": \"Does the repaired dispatcher execute matched-initialization ABAB and BABA arms and reveal preferential active-context CE reductions with retained inactive capability?\", \"protocol\": {\"arms\": [[\"A\", \"B\", \"A\", \"B\"], [\"B\", \"A\", \"B\", \"A\"]], \"optimizer_updates_per_block\": 10, \"matched_initialization\": true, \"training_contexts\": [\"A\", \"B\"], \"measurement_timing\": \"before training and after every block\", \"measurement_contexts\": [\"A\", \"B\", \"C\", \"NoContext\", \"Mixed\"], \"matched_measurement_inputs_and_labels\": true, \"mixed_cue\": [0.5, 0.5, 0], \"no_context_cue\": [0, 0, 0], \"primary_metric\": \"predictive cross-entropy\", \"signed_change\": \"after minus before\", \"accuracy\": \"secondary descriptive only\"}, \"record_effective_schedule_and_completed_updates\": true, \"preserve_artifacts\": {\"metadata\": \"RESEARCH_METADATA.json\", \"raw_measurements\": true, \"training_history\": true, \"model\": true, \"optimizer\": true, \"rng\": true, \"data_cursor\": true}, \"notes\": \"Use the existing v4 schedule interface. Explicitly report any unsupported or ignored requested settings; do not claim the intended schedule executed from request fields alone. Save resumable state before budget exhaustion and declare prediction_artifacts. No evaluation-probe training; no switching or representation claim.\"}}",
+      "request_complete": true,
+      "artifact_count": 11,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "992c1d1147c0fc0308aafbad46f44a41f63a76b5476d80adb0fe896d1a4328ae",
+          "bytes": 14666
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "898fdc658026425ba7c8bd2ca807f0ba2a73128fa7ca8e24952b0d722975ade6",
+          "bytes": 79280
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "checkpoint.pt",
+          "sha256": "aafaf55fe4072fd0f63791211353876fa9c0fcfde1f7fe0e9f00f84bc2da84cf",
+          "bytes": 111093
+        },
+        {
+          "name": "checkpoint_A_then_B.pt",
+          "sha256": "41e23ce241e921d29c3eb0243ea3632e5a7d309e40b63174eb8ac08754ec3943",
+          "bytes": 111264
+        },
+        {
+          "name": "checkpoint_B_then_A.pt",
+          "sha256": "2c64f8dd2a298a1f019bfb5f2dae97ec6a0f3a690ca048b828cc7240520ce3fb",
+          "bytes": 111264
+        },
+        {
+          "name": "report.json",
+          "sha256": "5568cc0283637803d8ac50ab4b2ba00488819b6da3b00cd08887175fba406537",
+          "bytes": 132526
+        },
+        {
+          "name": "training_history.json",
+          "sha256": "4afa929c22715850267e47d45bd78804e948baaae6ea1f95970eeb0edc1be3f0",
+          "bytes": 186044
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
