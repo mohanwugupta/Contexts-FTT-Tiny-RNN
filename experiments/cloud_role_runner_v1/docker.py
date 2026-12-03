@@ -68,6 +68,12 @@ def stage_runtime_source(source,destination,expected_codex):
   else:shutil.copy2(src,dst)
   return str(dst)
  shutil.copytree(source,destination,copy_function=copy)
+ # A private host umask must not make the trusted nonroot snapshot unreadable.
+ # CLI hardlinks retain their original pinned mode; never chmod that inode.
+ for path in [Path(destination),*Path(destination).rglob('*')]:
+  if path.is_symlink():raise ValueError('Symlink in trusted runtime snapshot')
+  if path.is_dir():path.chmod(0o755)
+  elif path.name!='codex':path.chmod(0o444)
 
 def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check=None,cpu_seconds=None,setup_timeout=SETUP_SECONDS,campaign_timeout=None):
  clock=OperationClock(timeout,setup_timeout,campaign_timeout)

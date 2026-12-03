@@ -205,3 +205,28 @@ def test_durable_backup_includes_board_index_and_deduplicated_cards(tmp_path):
  files={str(p.relative_to(tmp_path)) for p in selected_files(tmp_path)}
  assert 'EVIDENCE_BOARD.json' in files and 'research_cycle/rounds/000001.json' in files
  assert any(p.startswith('research_records/snapshots/research_cycle_experiments/') for p in files);s.close()
+
+
+def test_large_planning_text_cannot_evict_all_numerical_evidence(tmp_path):
+ s=fixture(tmp_path)
+ for i in range(4):
+  jid='job'+str(i);plan=job(tmp_path,s,jid,claims={'completed_optimizer_updates_this_run':16})
+  plan['request']['condition']='candidate'+str(i);plan['request']['seed']=101+i
+  s.db.execute('update open_jobs set request=? where id=?',(json.dumps(plan),jid));s.db.commit()
+  plan['research_log']={'predictions':[dict(metric='A loss',effect='gain '*3000,basis='mechanism '*3000)],'interpretation_criteria':'criteria '*3000}
+  eid=records.propose(tmp_path,s,plan,1,i);records.finish_proposal(tmp_path,eid,{'status':'completed','text':'detail '*3000})
+  artifacts(tmp_path,jid,**{'RETURN.json':{'completed_optimizer_updates_this_run':16},'report.json':{'seed':101+i,'initial_losses':{'A':1.,'B':1.},'final_losses':{'A':.6,'B':.9},'segments':[dict(active_context='A',active_loss_gain=.4,inactive_loss_gain=.1)]}})
+ b=cycle.build(tmp_path,s,[]);v=cycle.context(b)
+ assert len(v['experiments'])==4
+ assert all(e['observations']['arms'] for e in v['experiments'])
+ assert v['experiments'][0]['request_parameters']['seed']==101
+ assert len(json.dumps(v,ensure_ascii=False).encode())<=24000;s.close()
+
+
+def test_geometry_and_signed_training_boundary_measurements_survive_compaction(tmp_path):
+ s=fixture(tmp_path);job(tmp_path,s)
+ artifacts(tmp_path,'job',**{'report.json':{'final_centroid_distance':.8,'published_mean_absolute_boundary_change':.2,'signed_boundary_events':[dict(direction='A->B',signed_boundary_change=-.2)]}})
+ view=cycle.context(cycle.build(tmp_path,s,[]))['experiments'][0]['observations']
+ assert view['reported_scalar_metrics']['final_centroid_distance']==.8
+ assert view['training_boundary_changes']['A->B']['mean_signed_change']==-.2
+ assert view['training_boundary_changes']['A->B']['frozen_switch_control'] is False;s.close()

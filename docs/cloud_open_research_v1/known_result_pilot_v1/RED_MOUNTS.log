@@ -1,0 +1,34 @@
+..FF                                                                     [100%]
+=================================== FAILURES ===================================
+______________ test_baseline_copy_is_readable_with_private_umask _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-37/test_baseline_copy_is_readable0')
+
+    def test_baseline_copy_is_readable_with_private_umask(tmp_path):
+     import os
+>    from experiments.known_result_benchmark_v1.reproduction import readable_tree
+E    ImportError: cannot import name 'readable_tree' from 'experiments.known_result_benchmark_v1.reproduction' (/workspace/lab-evidence-cycle-v1/experiments/known_result_benchmark_v1/reproduction.py)
+
+tests/known_result_benchmark_v1/test_replication.py:17: ImportError
+_____ test_runtime_snapshot_scripts_are_readable_without_changing_original _____
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-37/test_runtime_snapshot_scripts_0')
+
+    def test_runtime_snapshot_scripts_are_readable_without_changing_original(tmp_path):
+     import hashlib
+     from experiments.cloud_role_runner_v1.docker import stage_runtime_source
+     source=tmp_path/'source';source.mkdir(mode=0o700)
+     (source/'proxy.py').write_text('print("fixture")');(source/'proxy.py').chmod(0o600)
+     (source/'codex').write_bytes(b'cli fixture');(source/'codex').chmod(0o555)
+     dest=tmp_path/'stage';stage_runtime_source(source,dest,hashlib.sha256(b'cli fixture').hexdigest())
+>    assert (dest/'proxy.py').stat().st_mode&0o444==0o444
+E    AssertionError: assert (33152 & 292) == 292
+E     +  where 33152 = os.stat_result(st_mode=33152, st_ino=1967153, st_dev=27, st_nlink=1, st_uid=1000, st_gid=1000, st_size=16, st_atime=1796327866, st_mtime=1796327866, st_ctime=1796327866).st_mode
+E     +    where os.stat_result(st_mode=33152, st_ino=1967153, st_dev=27, st_nlink=1, st_uid=1000, st_gid=1000, st_size=16, st_atime=1796327866, st_mtime=1796327866, st_ctime=1796327866) = stat()
+E     +      where stat = (PosixPath('/tmp/pytest-of-agent/pytest-37/test_runtime_snapshot_scripts_0/stage') / 'proxy.py').stat
+
+tests/known_result_benchmark_v1/test_replication.py:30: AssertionError
+=========================== short test summary info ============================
+FAILED tests/known_result_benchmark_v1/test_replication.py::test_baseline_copy_is_readable_with_private_umask
+FAILED tests/known_result_benchmark_v1/test_replication.py::test_runtime_snapshot_scripts_are_readable_without_changing_original
+2 failed, 2 passed in 1.80s

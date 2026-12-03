@@ -1,0 +1,24 @@
+...................F.                                                    [100%]
+=================================== FAILURES ===================================
+_________ test_large_planning_text_cannot_evict_all_numerical_evidence _________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-46/test_large_planning_text_canno0')
+
+    def test_large_planning_text_cannot_evict_all_numerical_evidence(tmp_path):
+     s=fixture(tmp_path)
+     for i in range(4):
+      jid='job'+str(i);plan=job(tmp_path,s,jid,claims={'completed_optimizer_updates_this_run':16})
+      plan['request']['condition']='candidate'+str(i);plan['request']['seed']=101+i
+      plan['research_log']={'predictions':[dict(metric='A loss',effect='gain '*3000,basis='mechanism '*3000)],'interpretation_criteria':'criteria '*3000}
+      eid=records.propose(tmp_path,s,plan,1,i);records.finish_proposal(tmp_path,eid,{'status':'completed','text':'detail '*3000})
+      artifacts(tmp_path,jid,**{'RETURN.json':{'completed_optimizer_updates_this_run':16},'report.json':{'seed':101+i,'initial_losses':{'A':1.,'B':1.},'final_losses':{'A':.6,'B':.9},'segments':[dict(active_context='A',active_loss_gain=.4,inactive_loss_gain=.1)]}})
+     b=cycle.build(tmp_path,s,[]);v=cycle.context(b)
+     assert len(v['experiments'])==4
+     assert all(e['observations']['arms'] for e in v['experiments'])
+>    assert v['experiments'][0]['request_parameters']['seed']==101
+E    assert 7 == 101
+
+tests/cloud_open_research_v1/test_research_cycle.py:221: AssertionError
+=========================== short test summary info ============================
+FAILED tests/cloud_open_research_v1/test_research_cycle.py::test_large_planning_text_cannot_evict_all_numerical_evidence
+1 failed, 20 passed in 1.31s

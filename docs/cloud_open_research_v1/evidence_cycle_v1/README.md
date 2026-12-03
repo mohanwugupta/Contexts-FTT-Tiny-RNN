@@ -37,4 +37,4 @@ This implements decision support, not proof of improved scientific throughput. C
 
 See RED/GREEN/regression logs and `VALIDATION.json`. New tests cover matched/unmatched switching pairs, negative signs, separate interpretations, altered/symlinked artifacts, unknown counts, local repairs, immutable snapshots, snapshot reuse, read-only export, existing-turn integration and preserved confirmation restrictions. All validation uses saved artifacts or fixtures; no live role or new neural experiment is launched.
 
-The paper-recovery benchmark is designed separately in [KNOWN_RESULT_RECOVERY.md](KNOWN_RESULT_RECOVERY.md); it is not launched or silently substituted for the linear-activation research task.
+The paper-recovery benchmark is designed separately in [KNOWN_RESULT_RECOVERY.md](KNOWN_RESULT_RECOVERY.md); the separately authorized [calibration pilot](../known_result_pilot_v1/REPORT.md) is now complete. It was not substituted for the linear-activation research task.

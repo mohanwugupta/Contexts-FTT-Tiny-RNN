@@ -89,6 +89,13 @@ def _switching(report):
  return rows
 
 
+def _training_boundaries(report):
+ groups={}
+ for e in report.get('signed_boundary_events',[]) if isinstance(report.get('signed_boundary_events',[]),list) else []:
+  if isinstance(e,dict) and _number(e.get('signed_boundary_change')):groups.setdefault(str(e.get('direction','unknown')),[]).append(e['signed_boundary_change'])
+ return {k:dict(n=len(v),mean_signed_change=sum(v)/len(v),min_signed_change=min(v),max_signed_change=max(v),positive_fraction=sum(x>0 for x in v)/len(v),frozen_switch_control=False,scope='training-boundary differences; not frozen switched-versus-repeat') for k,v in groups.items()}
+
+
 def _host_scores(root,jid,warnings):
  """Recalculate host CE from saved probabilities and the pinned labeled cases."""
  rows=[]
@@ -146,12 +153,16 @@ def build(root,store,history):
   updates=reported_updates(returned if returned is not None else claims)
   if any('hash mismatch' in w for w in warnings):updates=reported_updates({})
   request=json.loads(job['request']);design,advice=_design(request)
+  params=request.get('request',{})
+  params={k:v for k,v in params.items() if k not in ['research_design','provided_training_data','inputs']} if isinstance(params,dict) else {}
   kind='evaluation' if job['mode']=='evaluate' else updates['kind']
   try:arms=_losses(report or returned or {});switches=_switching(switch or {})
   except (TypeError,ValueError,AttributeError,KeyError,OverflowError,RecursionError):
    arms={};switches=[];warnings.append('malformed auxiliary measurement schema; not summarized, use saved evidence')
-  obs=dict(provenance='arithmetic over program-reported artifacts; not independent replication',arms=arms,switching=switches,host_evaluation=_host_scores(root,job['id'],warnings))
+  measurement=report or returned or {}
+  obs=dict(provenance='arithmetic over program-reported artifacts; not independent replication',arms=arms,switching=switches,host_evaluation=_host_scores(root,job['id'],warnings),reported_scalar_metrics={k:v for k,v in measurement.items() if _number(v) or type(v) is bool},training_boundary_changes=_training_boundaries(measurement))
   exp=dict(job_id=job['id'],program=job['program'],mode=job['mode'],parent=job['parent'],status=job['status'],kind=kind,updates=updates,request_source='open_jobs.request',artifacts='open_attempts/'+job['id']+'/artifacts',manifest='open_attempts/'+job['id']+'/ARTIFACTS.json',proposal_ids=[p['experiment_id'] for p in proposals if p['job_id']==job['id']],design=design,observations=obs,scientific_verdict='unassessed',warnings=warnings,advisories=advice)
+  exp['request_parameters']=params
   exp['hypothesis']=programs.get(job['program'],{}).get('hypothesis')
   exp['alternative']=programs.get(job['program'],{}).get('alternative')
   experiments.append(exp)
@@ -176,25 +187,41 @@ def build(root,store,history):
 
 
 def context(board,max_experiments=8):
- """Small context with full identities; older evidence remains discoverable."""
- recent=board['experiments'][-max_experiments:] if max_experiments else []
- v=dict(version=VERSION,counts=board['counts'],experiments=recent,omitted_experiments=len(board['experiments'])-len(recent),experiment_index=[{k:e[k] for k in ['job_id','program','kind','status','parent']} for e in board['experiments']],proposals=board['proposals'][-8:],interpretations=board['interpretations'][-4:],assessments=board['assessments'][-4:],repairs=board['repairs'][-6:],confirmation_authorized=False,notice=board['notice'])
- # Keep tables in immutable snapshots; avoid growing every role input with history.
- v=json.loads(json.dumps(v))
- for e in v['experiments']:
-  for a in e['observations']['arms'].values():
-   if len(a['segments'])>8:a['omitted_segments']=len(a['segments'])-8;a['segments']=a['segments'][-8:]
-  rows=e['observations']['switching'];e['observations']['omitted_switch_boundaries']=max(0,len(rows)-3);e['observations']['switching']=rows[-3:]
- # Index is intentionally complete; body previews are bounded with omissions explicit.
- if len(v['experiment_index'])>80:
-  v['omitted_index_entries']=len(v['experiment_index'])-80;v['experiment_index']=v['experiment_index'][-80:]
- for key in ['experiments','proposals','interpretations','assessments']:
+ """Prioritize measured outcomes; long planning prose cannot evict all evidence."""
+ def text(v,n=300):return str(v)[:n]
+ def smallmap(v):
+  if not isinstance(v,dict):return {}
+  return {str(k)[:80]:x if type(x) in (int,float,bool) or x is None else text(x,120) for k,x in list(v.items())[:16]}
+ experiments=[]
+ for original in board['experiments'][-max_experiments:] if max_experiments else []:
+  e={k:original.get(k) for k in ['job_id','program','mode','parent','status','kind','updates','artifacts','manifest','scientific_verdict','warnings']}
+  e['request_parameters']=smallmap(original.get('request_parameters',{}))
+  e['hypothesis']=text(original.get('hypothesis',''));e['alternative']=text(original.get('alternative',''))
+  obs=original['observations'];arms={}
+  for name,a in list(obs['arms'].items())[:4]:
+   segments=a['segments'];groups={}
+   for row in segments:groups.setdefault(row.get('active_context','unknown'),[]).append(row)
+   summaries={}
+   for label,rows in groups.items():
+    summaries[label]=dict(n=len(rows),mean_active_gain=sum(x['active_gain'] for x in rows)/len(rows),mean_inactive_gain=sum(x['inactive_gain'] for x in rows)/len(rows),min_active_minus_inactive_gain=min(x['active_minus_inactive_gain'] for x in rows),nonpositive_selectivity_blocks=sum(x['active_minus_inactive_gain']<=0 for x in rows))
+   # Uniformly spaced preview, never selected for favorable signs or effects.
+   indices=sorted({round(i*(len(segments)-1)/5) for i in range(6)}) if len(segments)>6 else list(range(len(segments)))
+   arms[name]=dict(initial_losses=smallmap(a['initial_losses']),final_losses=smallmap(a['final_losses']),loss_gains=smallmap(a['loss_gains']),initial_parameter_sha256=a.get('initial_parameter_sha256'),completed_updates=a.get('completed_updates'),segment_summary_by_active_context=summaries,segments=[segments[i] for i in indices],omitted_segments=len(segments)-len(indices),scope=text(a.get('scope',''),220))
+  switches=obs['switching'];e['observations']=dict(provenance=obs['provenance'],arms=arms,switching=switches[-2:],omitted_switch_boundaries=max(0,len(switches)-2),host_evaluation=obs.get('host_evaluation'),reported_scalar_metrics=smallmap(obs.get('reported_scalar_metrics',{})),training_boundary_changes=dict(list(obs.get('training_boundary_changes',{}).items())[:8]))
+  experiments.append(e)
+ proposals=[]
+ for p in board['proposals'][-4:]:
+  proposals.append(dict(experiment_id=p['experiment_id'],job_id=p['job_id'],source=p['source'],recorded_at=p['recorded_at'],timing=p['timing'],predictions=[{k:text(v,220) for k,v in x.items()} for x in p['predictions'][:2] if isinstance(x,dict)],interpretation_criteria=text(p.get('interpretation_criteria',''),220),outcomes=[dict(source=x['source'],status=x['value'].get('status')) for x in p['outcomes']],advisories=p['advisories'][:2]))
+ interpretations=[{k:text(v,650 if k=='assessment' else 300) if isinstance(v,str) else v for k,v in x.items()} for x in board['interpretations'][-2:]]
+ index=[{k:e[k] for k in ['job_id','program','kind','status','parent']} for e in board['experiments']]
+ v=dict(version=VERSION,counts=board['counts'],experiments=experiments,omitted_experiments=len(board['experiments'])-len(experiments),experiment_index=index[-80:],omitted_index_entries=max(0,len(index)-80),proposals=proposals,interpretations=interpretations,assessments=[dict(source=x['source'],status=x['status']) for x in board['assessments'][-4:]],repairs=board['repairs'][-4:],confirmation_authorized=False,notice=board['notice'])
+ for key in ['proposals','interpretations','assessments','repairs']:v['omitted_'+key]=len(board[key])-len(v[key])
+ for key in ['proposals','interpretations','assessments','repairs','experiment_index']:
   while len(json.dumps(v,ensure_ascii=False).encode())>24000 and v[key]:
-   v[key].pop(0);v['omitted_'+key]=len(board[key])-len(v[key])
- while len(json.dumps(v,ensure_ascii=False).encode())>24000 and v['repairs']:
-  v['repairs'].pop(0);v['omitted_repairs']=len(board['repairs'])-len(v['repairs'])
- while len(json.dumps(v,ensure_ascii=False).encode())>24000 and v['experiment_index']:
-  v['experiment_index'].pop(0);v['omitted_index_entries']=len(board['experiments'])-len(v['experiment_index'])
+   v[key].pop(0);v['omitted_'+('index_entries' if key=='experiment_index' else key)]=len(index if key=='experiment_index' else board[key])-len(v[key])
+ # Measured bodies are last to shrink; keep at least the newest execution visible.
+ while len(json.dumps(v,ensure_ascii=False).encode())>24000 and len(v['experiments'])>1:
+  v['experiments'].pop(0);v['omitted_experiments']=len(board['experiments'])-len(v['experiments'])
  return v
 
 

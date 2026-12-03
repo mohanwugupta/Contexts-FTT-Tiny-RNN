@@ -39,3 +39,8 @@ After reproduction/recovery is assessed, run the owner-approved linear-activatio
 ## Execution status
 
 Design only. No model calls, training, new data collection, dependencies, runtime build, campaign preparation, new quota allowance or deadline was created for this benchmark. Choose the future run's scientific scope, window and accounting from an explicit launch instruction; the expired prior campaign window is not reset.
+
+
+## Later execution update
+
+The owner subsequently authorized a fresh two-hour calibration window, at most two coordinator loops per arm, retaining the50% weekly ceiling. The [separate pilot report](../known_result_pilot_v1/REPORT.md) records its completed reproduction, answer-withheld configuration search, held-out seed tests and evidence-context repair. The design-only execution status above describes this document’s initial preparation; historical campaign deadlines/ledgers remain unchanged.
