@@ -27,8 +27,9 @@ def metrics(store,history,root=None):
   if row['status']=='failed':failed+=1
   if row['status']!='completed':continue
   result=json.loads(row['result'] or '{}');claims=result.get('untrusted_claims') or {};updates=result.get('optimizer_updates')
-  if updates is None:updates=claims.get('optimizer_updates',claims.get('completed_optimizer_updates'))
-  kind='evaluation' if row['mode']=='evaluate' else 'training' if isinstance(updates,(int,float)) and updates>0 else 'diagnostic' if updates==0 else 'unknown'
+  from .research_cycle import reported_updates
+  counts=reported_updates(dict(claims,**({'optimizer_updates':updates} if updates is not None else {})))
+  kind='evaluation' if row['mode']=='evaluate' else counts['kind']
   kinds[kind]+=1
  row=store.db.execute("SELECT count(*) AS n,coalesce(sum(total),0) AS tokens FROM calls WHERE status='reconciled'").fetchone()
  pending=store.db.execute("SELECT count(*) FROM calls WHERE status!='reconciled'").fetchone()[0]

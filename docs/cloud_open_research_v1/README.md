@@ -108,3 +108,7 @@ The [efficiency and Mixed-condition update](efficiency_mixed_v1/README.md) adds 
 The [research logging and preservation audit](../cloud_research_records_v1/README.md) adds sealed pre-execution notes, separate host observations and agent assessments, experiment-ID retrieval/export, and lossless sharing of identical completed artifacts. Search methods, evaluator, roles and behavioral targets remain unchanged.
 
 The [empirical-flow update](../cloud_empirical_flow_v1/README.md) adds coherent source/helper bundles with real artifact provenance, retained next-step context, soft analysis-loop advisories, and complete small assay implementations through the existing patch interface. It does not force training or change the scientific evaluator or resource limits.
+
+## Cumulative evidence cycle
+
+Fresh preparations include a [source-linked evidence board and staged experiment guidance](evidence_cycle_v1/README.md), using existing sealed logs and artifacts. This includes automatic saved-result arithmetic, explicit competing predictions and local repair tracking without new scientific acceptance gates. The [known-result recovery benchmark design](evidence_cycle_v1/KNOWN_RESULT_RECOVERY.md) is separate from the current linear-activation target and has not been launched.

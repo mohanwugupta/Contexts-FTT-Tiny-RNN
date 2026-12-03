@@ -5,7 +5,7 @@ from research_search.common import read,write,sha
 from research_search.orchestration.queue import worker_lock
 from research_search.orchestration.budget import BudgetError
 from .contract import VERSION,validate_program,validate_plan,digest
-from . import engine,records,empirical_flow,productivity
+from . import engine,records,empirical_flow,productivity,research_cycle
 from .planning import PROPOSERS
 
 
@@ -55,6 +55,7 @@ def prepare(out,runtime,image,dependencies,*,workers=4,budget_from=None,wall_hou
   definition.update(percentage_policy_version='weekly-total-ceiling-v2',owner_weekly_limit=weekly_limit,stop_dispatch_percent=weekly_limit-2,weekly_max_percentage_points=ceiling,weekly_cumulative_dispatch_stop=max(0,ceiling-2),weekly_limit_owner_approval=dict(total_weekly_ceiling=weekly_limit,inherited_allowance=allowance,scope='total weekly used percent including existing usage'))
  definition.update(max_rounds=round_cap,extended_round_cap_owner_approved=round_cap==1000,evaluation_version='five-context-development-v2',evaluation_file='EVALUATION.json',evaluation_output_directory='open_evaluations_v2')
  definition['research_records_version']=records.VERSION
+ definition['research_cycle_version']=research_cycle.VERSION
  definition['open_seed_policy']='Explicit per-request seeds/trial ids; no fixed two-seed count'
  definition['open_dispatch_version']=VERSION
  definition.update(experiment_protocol=VERSION,open_optimizer_accounting='unverified; kernel CPU/wall limits replace exact step accounting for arbitrary code',open_confirmation_authorized=False)
@@ -211,6 +212,10 @@ def run(out,auth,*,call=None,execute=None):
      context['review_memory']=evidence.memory(store,max_chars=4000)
      context['evidence_brief']=productivity.brief(history)
      context['research_efficiency']=productivity.metrics(store,history,root)
+    if definition.get('research_cycle_version')==research_cycle.VERSION:
+     board=research_cycle.build(root,store,history)
+     context['evidence_board']=research_cycle.context(board)
+     context['research_cycle']=dict(version=research_cycle.VERSION,stages=research_cycle.STAGES,policy='advisory; no automatic retry, promotion or changed admission',full_board='research_cycle/rounds',confirmation_authorized=False)
     if input_path.exists():context=read(input_path)
     else:write(input_path,context,True)
     feedback=[]
@@ -294,6 +299,7 @@ def run(out,auth,*,call=None,execute=None):
     history.append(result)
     with store.transaction():store.set('open_history',history);store.set('open_next_round',number+1)
     if definition.get('evidence_throughput_version'):productivity.save(root,store,history,number)
+    if definition.get('research_cycle_version')==research_cycle.VERSION:research_cycle.save(root,research_cycle.build(root,store,history),number)
     c.state(root,status='running',round=number,phase='open_review',completed_open_jobs=store.db.execute("SELECT count(*) FROM open_jobs WHERE status='completed'").fetchone()[0])
     if definition.get('durable_backup'):
      from .durable_backup import checkpoint
