@@ -1,0 +1,603 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "linear_shared_private_selective_loss_v3",
+      "parent": "open-3818818e24f7afd0dcbdae1a03ea1866",
+      "cpu_seconds": 1,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "The requested replication used seed 54001, distinct from preceding seed 53501.",
+          "A changed requested seed does not establish changed realized initialization or data.",
+          "RESEARCH_METADATA.json is listed among the completed job's artifacts."
+        ],
+        "changes": "Review saved effective configuration and randomization metadata.",
+        "rationale": "This determines whether matching trajectories provide independent-seed evidence or deterministic repeatability, changing whether another replication is informative.",
+        "predictions": [
+          {
+            "metric": "Effective initialization and data randomization",
+            "effect": "Unknown: determine which realized quantities depend on seed 54001.",
+            "basis": "Only the requested seed and artifact listing are currently available."
+          }
+        ],
+        "interpretation_criteria": "Documented changed realized randomization permits a seed-robustness interpretation of reproduced trajectories. Fixed initialization and unchanged data support repeatability only. Seed declarations without realized-state evidence leave independence unverified; request no redundant training merely to fill that gap."
+      },
+      "reason": "Determine what the completed replication actually randomized before claiming robustness.",
+      "outcomes": "Effective architecture, schedule, seed handling, initialization/data identities and continuation-state coverage, with unavailable fields explicit.",
+      "request": {
+        "artifact": "RESEARCH_METADATA.json",
+        "question": "Determine effective seed handling for this completed replication: initialization method and realized-state identity if saved, data identity/order/randomization, stochastic training operations, effective architecture/objective/optimizer/schedule, and saved RNG/optimizer/cursor state. Distinguish requested seed from evidence of changed realized quantities. Identify whether comparison with the prior job is supported by saved identities or remains unavailable. Do not infer independent replication from a seed declaration or claim continuation parity."
+      }
+    },
+    "program": {
+      "id": "linear_shared_private_selective_loss_v3",
+      "hypothesis": "Eight alternating A/B blocks in each matched starting order will reveal whether preferential active-context loss gains and previously acquired capability persist through repeated alternation. Five-context measurements describe supplied content only.",
+      "alternative": "Repeated alternation may produce similar active/inactive gains, interference, or absent C/NoContext improvement. These trajectories cannot establish switching costs, held-out transfer, or distinct underlying representations.",
+      "source_sha256": "db966f1460587adbe89df0a8d653cd0f7c4be8edf4983de94ad7f8e40c7b9746",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "d41bb3bd4a0b22f86c915b787d807e766c89fe8b971df4e6beb340d66314c4fa",
+      "artifact": "RESEARCH_METADATA.json",
+      "bytes": 16329,
+      "complete": true,
+      "content": {
+        "program_id": "linear_shared_private_selective_loss_v3",
+        "architecture": {
+          "kind": "factorized_shared_plus_three_cue_weighted_private_linear_paths",
+          "effective_config": {
+            "width": 32,
+            "prefix_slots": 16,
+            "position_slots": 32,
+            "shared_lr": 0.02,
+            "private_lr": 0.1,
+            "block_steps": 40,
+            "seed": 54001,
+            "context_recurrence_norm_cap": 0.95
+          },
+          "hidden_activations": "identity; no nonlinear hidden activations",
+          "output": "four logits followed by softmax for prediction",
+          "cue_interaction": "actual three-component cue multiplies each private path output; conditional on cue, logits are affine in encoded prefix features; jointly cue-feature interactions are bilinear",
+          "linearity_verification": "not performed; architectural description is not a formal verification",
+          "recurrence": {
+            "recurrence": "s_t = R*s_previous + U*actual_cue; identity activation; no bias; update before prediction",
+            "initialization": "R = 0.5*I_3; U = 0.5*I_3; both trainable",
+            "optimizer": "SGD, private_lr parameter group, momentum=0, weight_decay=0",
+            "training_state": "zero at each supplied sequence start; reconstruct position+1 same-cue observations for each row; differentiate through every recurrence step",
+            "ordinary_prediction": "independent zero state per input; reconstruct position+1 observations using the actual supplied cue, clipped by position_slots; no cross-call state or inferred past context switches",
+            "measurement_state": "independent zero state per sequence, direction, control and arm; eight source observations followed by seven matched destination observations",
+            "reset": "zero state immediately before the first destination update in both paired arms",
+            "no_carried_state": "zero state before every destination update, retaining the learned U transformation",
+            "cue_policy": "actual Mixed vector is processed directly; NoContext is the distinct zero vector",
+            "checkpoint": "R and U are model state; optimizer state is saved; no persistent inference state exists",
+            "compatibility": "fresh initialization required for first pilot; old model/optimizer checkpoints unsupported; same-program continuation parity unverified"
+          },
+          "C_private_path": "No C-context training; learned context mixing can indirectly update any private path during A/B training"
+        },
+        "initialization": {
+          "seed": 54001,
+          "shared_and_private_input_weights": "Xavier uniform; three private input matrices initially identical",
+          "all_output_weights_and_bias": "zero",
+          "rng_libraries": [
+            "Python random",
+            "NumPy",
+            "PyTorch CPU"
+          ]
+        },
+        "training": {
+          "objective": "mean predictive cross entropy on active supplied A/B rows",
+          "optimizer": "SGD",
+          "momentum": 0.0,
+          "weight_decay": 0.0,
+          "shared_lr": 0.02,
+          "private_lr": 0.1,
+          "schedule": "alternating A then B blocks indexed by absolute optimizer step",
+          "block_steps": 40,
+          "initial_global_step": 0,
+          "requested_additional_steps": 240,
+          "completed_additional_steps": 240,
+          "final_global_step": 240,
+          "batch_policy": "full active-context batch",
+          "gradient_clipping": null,
+          "data_shuffling": false
+        },
+        "input_representation": {
+          "prefix": "last prefix_slots symbols, right-aligned lag-position one-hot; longer prefixes truncated",
+          "position": "one-hot with overflow clipped into last position slot",
+          "constant_feature": true,
+          "cue": "supplied actual vector; named-context fallback only if cue absent",
+          "contexts": {
+            "A": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "B": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "C": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "NoContext": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Mixed": [
+              0.5,
+              0.5,
+              0.0
+            ]
+          }
+        },
+        "data_identity": {
+          "sha256": "64b38cc556d7b9492c1e1e0d33f5dd06e9112f73e843fed195a5aa17e3093d9c",
+          "source": "request.provided_training_data",
+          "row_count": 56,
+          "auxiliary_transfer_labels": "deduplicated supplied A labels only, including distinct contradictory labels; not hidden evaluation labels"
+        },
+        "dependencies": {
+          "python": "3.12.16",
+          "numpy": "2.2.6",
+          "torch": "2.8.0+cpu"
+        },
+        "continuation": {
+          "loaded_parent": false,
+          "parent_global_step": null,
+          "saved": [
+            "model",
+            "optimizer",
+            "Python RNG",
+            "NumPy RNG",
+            "Torch RNG",
+            "absolute step and block cursor",
+            "training data",
+            "measurement history",
+            "longitudinal switching setting, raw measurements and boundary status"
+          ],
+          "exact_continuation_equivalence": "unverified; independent uninterrupted-versus-resumed parity test required",
+          "next_context": "A"
+        },
+        "budget": {
+          "received": {
+            "cpu_seconds": 90,
+            "remaining_cpu_seconds": 85.319183,
+            "wall_seconds": 150,
+            "remaining_wall_seconds": 145.32724885900097
+          },
+          "recognized_cpu_seconds": 85.319183,
+          "recognized_wall_seconds": 145.32724885900097,
+          "elapsed_cpu_seconds_before_final_reports": 1.5361085969999997,
+          "elapsed_wall_seconds_before_final_reports": 1.6830105359986192,
+          "stop_reason": "requested_steps_completed"
+        },
+        "storage_omissions": [],
+        "unassessed": [
+          "host-owned generalization until host evaluation",
+          "transient switching cost versus repeated-context control",
+          "distinct underlying representations",
+          "independent seed reproducibility",
+          "untouched confirmation",
+          "formal linearity",
+          "checkpoint continuation parity",
+          "held-out learned switching; training-derived recurrence measurements alone are insufficient"
+        ],
+        "research_log": {
+          "previous_empirical_observations": "Saved endpoint review reported opposite-sign directional effects for the imposed trace and zero aggregate reset/stateless differences; the bidirectional positive-cost prediction was contradicted.",
+          "saved_evidence_ids": [
+            "06a299c3771b0bfb04a63c5630cf1f9b677f8278bf4af295afac00d5d3443de2"
+          ],
+          "proposed_change": "Replace fixed trace coefficients with trainable linear R and U matrices, optimized through A/B predictive CE and used in ordinary inference and switching measurements.",
+          "rationale": "Test whether predictive optimization changes the previously imposed switching mechanism.",
+          "predicted_effects": "Reset/stateless paired CE differences should remain zero. Learned carried-state excess CE may be positive, negative or null. Active/inactive A/B loss gains and C/NoContext/Mixed loss changes remain separately measured.",
+          "prospective_interpretation": "Positive early excess that diminishes in both directions motivates replication. Persistent directional benefits or absent costs weaken this mechanism. Control discrepancies invalidate the paired comparison. No behavioral threshold or full-target conclusion is introduced.",
+          "experiment_assessments": []
+        },
+        "artifacts": [
+          "checkpoint.pt",
+          "RESEARCH_METADATA.json",
+          "training_history.json",
+          "longitudinal_switching.json",
+          "report.json"
+        ],
+        "prediction_artifacts": [
+          "checkpoint.pt"
+        ],
+        "longitudinal_switching": {
+          "enabled": false,
+          "measurement_only": true,
+          "scope": "training-derived supplied labeled sequences; not host evaluation or held-out evidence",
+          "timing": "initialization and every completed training block; partial-block exits explicitly skipped",
+          "state_policy": "independent zero state per sequence, direction, control and arm; eight source observations followed by seven matched destination observations; learned recurrence before prediction",
+          "source_observations": 8,
+          "source_order": "positions 0..6 then position 0",
+          "destination_positions": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "sequences_per_direction": 4,
+          "comparisons": [
+            "A->B versus B->B",
+            "B->A versus A->A"
+          ],
+          "controls": [
+            "carried learned state",
+            "zero destination reset",
+            "zero state before every destination observation"
+          ],
+          "matching": "identical destination occurrence index, prefix, position, cue and label in paired arms",
+          "freeze_policy": "no_grad, requires_grad disabled, parameter hashes asserted equal; training mode restored",
+          "rng_policy": "Python, NumPy and Torch CPU states restored in finally",
+          "ordinary_prediction": "independent zero state per input; reconstruct position+1 observations using the actual supplied cue, clipped by position_slots; no cross-call state or inferred past context switches",
+          "raw_storage_reserve_bytes": 4194304,
+          "completed_measurement_boundaries": [],
+          "skipped_measurements": [],
+          "raw_artifact": "longitudinal_switching.json",
+          "interpretation": "Learned recurrence parameters are shared with CE training; signed training-derived switching effects do not establish positive costs, held-out switching or the full target"
+        },
+        "context_recurrence_constraint": {
+          "operator": "model.context_recurrent.weight (R); nn.Linear applies state @ R.T",
+          "state_equation": "s_next = state @ R.T + actual_cue @ U.T",
+          "effective_cap": 0.95,
+          "enabled": true,
+          "disabled_setting": "context_recurrence_norm_cap=null explicitly disables projection",
+          "projection": "If ||R||_2 exceeds cap, radially rescale R; norm computed by float64 SVD; inward floating-point margin used when rescaling",
+          "projection_timing": "after R/U initialization and after every SGD update, before measurements or checkpoint serialization",
+          "load_policy": "require explicit saved cap; validate saved R without modifying it; reject incompatible or out-of-cap checkpoints",
+          "execution_paths": "training, frozen switching and predict all use the same saved context_recurrent.weight",
+          "unconstrained": [
+            "U",
+            "shared and private paths"
+          ],
+          "state_activation": "identity; no state clipping or nonlinear activation",
+          "diagnostics": "Each raw switching pair carries switched/repeat R spectral norm, maximum absolute source/destination state and maximum absolute destination logits; directional maxima aggregate existing executions only",
+          "limitations": "Bounding R does not bound U or logits; source logits are not evaluated by the existing assay; continuation parity and runtime validity remain unverified"
+        },
+        "recurrence_intervention_research_log": {
+          "previous_empirical_observations": "Saved step-240 review reported carried first-position CE near 200 and opposite-sign directional differences; reset/stateless summaries were equal.",
+          "saved_evidence_ids": [
+            "a9c3bc715f17f56103ecd9bcc81b1862472036d4f1ec5f35eafee86842a0811c"
+          ],
+          "proposed_change": "Bound only learned previous-context-state operator R; add magnitudes from existing switching executions.",
+          "rationale": "Discriminate recurrent amplification from other causes of extreme carried CE.",
+          "predicted_effects": "R spectral norm remains within the effective cap. Carried state/logit maxima and CE may decrease; directional CE signs, active/inactive loss gains and C/NoContext/Mixed transfer remain empirical questions.",
+          "prospective_interpretation": "Reduced magnitudes and CE would support an amplification contribution; persistent extreme values implicate other mechanisms. Neither outcome establishes the full target.",
+          "experiment_assessments": []
+        },
+        "longitudinal_enablement": {
+          "requested": {
+            "mode": "pilot"
+          },
+          "effective_enabled": false,
+          "resolution": "fresh_default_false",
+          "mode_effect": "none; ordinary pilot/full/extend training uses the same enablement resolution",
+          "skips": "budget/storage safeguards retain explicit skipped status and reason"
+        },
+        "longitudinal_effective_assay_settings": {
+          "timing": "initialization and every completed alternating A/B training block",
+          "block_steps": 40,
+          "initial_global_step": 0,
+          "target_global_step": 240,
+          "final_global_step": 240,
+          "source_observations": 8,
+          "source_positions": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            0
+          ],
+          "destination_positions": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "sequences_per_direction": 4,
+          "comparisons": [
+            "A->B versus B->B",
+            "B->A versus A->A"
+          ],
+          "primary_arm": "carried",
+          "controls": {
+            "reset": "zero state immediately before first destination update in both arms",
+            "no_carried_state": "one learned context update from zero for each destination observation"
+          },
+          "recurrence": "s = R*s_previous + U*actual_cue before prediction; identity activation",
+          "state_isolation": "independent zero initial state per sequence, direction, control and arm",
+          "matching": "same destination occurrence index, prefix, position, actual cue and label",
+          "freeze_policy": "no_grad; parameters frozen; before/after parameter hashes equal; RNG restored",
+          "boundary_losses": [
+            "A",
+            "B",
+            "C",
+            "NoContext",
+            "Mixed"
+          ],
+          "boundary_loss_scope": "matched supplied A examples; actual Mixed cue; no probe-context training",
+          "raw_evidence": "per-sequence positional CE, probabilities, states and matched inputs in measurements",
+          "raw_storage_reserve_bytes": 4194304
+        },
+        "longitudinal_effective_recurrent_matrices": {
+          "initial_global_step": 0,
+          "final_global_step": 240,
+          "initial": {
+            "R": [
+              [
+                0.5,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.5
+              ]
+            ],
+            "U": [
+              [
+                0.5,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.5
+              ]
+            ]
+          },
+          "final": {
+            "R": [
+              [
+                0.9177401661872864,
+                0.221653014421463,
+                0.0
+              ],
+              [
+                0.09949623793363571,
+                0.03719499334692955,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.010646811686456203
+              ]
+            ],
+            "U": [
+              [
+                1.7856929302215576,
+                1.7097468376159668,
+                0.0
+              ],
+              [
+                0.1140742227435112,
+                0.7972834706306458,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.5
+              ]
+            ]
+          }
+        },
+        "learned_context_state": {
+          "recurrence": "s_t = R*s_previous + U*actual_cue; identity activation; no bias; update before prediction",
+          "initialization": "R = 0.5*I_3; U = 0.5*I_3; both trainable",
+          "optimizer": "SGD, private_lr parameter group, momentum=0, weight_decay=0",
+          "training_state": "zero at each supplied sequence start; reconstruct position+1 same-cue observations for each row; differentiate through every recurrence step",
+          "ordinary_prediction": "independent zero state per input; reconstruct position+1 observations using the actual supplied cue, clipped by position_slots; no cross-call state or inferred past context switches",
+          "measurement_state": "independent zero state per sequence, direction, control and arm; eight source observations followed by seven matched destination observations",
+          "reset": "zero state immediately before the first destination update in both paired arms",
+          "no_carried_state": "zero state before every destination update, retaining the learned U transformation",
+          "cue_policy": "actual Mixed vector is processed directly; NoContext is the distinct zero vector",
+          "checkpoint": "R and U are model state; optimizer state is saved; no persistent inference state exists",
+          "compatibility": "fresh initialization required for first pilot; old model/optimizer checkpoints unsupported; same-program continuation parity unverified"
+        },
+        "effective_recurrent_hyperparameters": {
+          "state_dimension": 3,
+          "initial_R_diagonal": 0.5,
+          "initial_U_diagonal": 0.5,
+          "initial_off_diagonal": 0.0,
+          "bias": false,
+          "activation": "identity",
+          "learning_rate": 0.1,
+          "gradient_clipping": null,
+          "spectral_constraint": null,
+          "ordinary_rollout_length": "encoded clipped position + 1"
+        }
+      },
+      "page": {
+        "json_path": [],
+        "offset": 0,
+        "total_items": null,
+        "returned_items": null
+      },
+      "next_action": null
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 540,
+          "status": null,
+          "results": [
+            {
+              "job_id": "open-3818818e24f7afd0dcbdae1a03ea1866",
+              "program": "linear_shared_private_selective_loss_v3",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 4.645800606,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-04966b61802237f75ab536ea6f3702c8",
+                "evaluation_version": "five-context-development-v2",
+                "evaluation_sha256": "274e62af685aa75d6fe374b6cdc99b70c3d432ddcc676d989096019f36c28c7a",
+                "scores": {
+                  "ce": 0.6169145856782103,
+                  "accuracy": 0.7714285714285715,
+                  "n": 140
+                },
+                "legacy_four_context_scores": {
+                  "ce": 0.7373697513327041,
+                  "accuracy": 0.7321428571428571,
+                  "n": 112
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 0.13566764349050495,
+                    "accuracy": 0.9285714285714286,
+                    "n": 28
+                  },
+                  "B": {
+                    "ce": 0.1345901469747369,
+                    "accuracy": 0.9285714285714286,
+                    "n": 28
+                  },
+                  "C": {
+                    "ce": 1.3396106074327874,
+                    "accuracy": 0.5357142857142857,
+                    "n": 28
+                  },
+                  "Mixed": {
+                    "ce": 0.13509392306023552,
+                    "accuracy": 0.9285714285714286,
+                    "n": 28
+                  },
+                  "NoContext": {
+                    "ce": 1.3396106074327874,
+                    "accuracy": 0.5357142857142857,
+                    "n": 28
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "checkpoint.pt"
+                  ],
+                  "identity": "c1e3d7b729fe2b53e3f90f47af1c6246aecb1e0673e59a9a81ecbef7537eb126",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "357f5a16162bada20ff4e7d67fe550021698f3bbb3bf973e044945e3a8b9785a",
+              "untrusted_claims_preview": "{\"artifact_sha256\": \"467496a97a730191c1edb1ea100d6c7f3ab62f8593fa2dc6990ac57eb31ba25a\", \"omitted\": true, \"preview\": \"{\\\"program_id\\\": \\\"linear_shared_private_se",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 254,
+      "total_rounds": 255,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Determine effective seed handling for this completed replication: initialization method and realized-state identity if saved, data identity/order/randomization, stochastic training operations, effective architecture/objective/optimizer/schedule, and saved RNG/optimizer/cursor state. Distinguish requested seed from evidence of changed realized quantities. Identify whether comparison with the prior job is supported by saved identities or remains unavailable. Do not infer independent replication from a seed declaration or claim continuation parity.",
+      "decision_it_informs": "Determine what the completed replication actually randomized before claiming robustness.",
+      "reanalysis_reason": null,
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-3818818e24f7afd0dcbdae1a03ea1866",
+        "program": "linear_shared_private_selective_loss_v3",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"linear_shared_private_selective_loss_v3\", \"parent\": null, \"cpu_seconds\": 90, \"wall_seconds\": 150, \"research_log\": {\"prior_observations\": [\"Job open-b9bdb78d9ba7c35a5643f0c747e04e19: cached reviews 0a19ac1dd83cd14b8456a3a1035572c74d15fdd174afbe1855ad7dda2e4e547e and 2a55de5e606ca68ef13ae72a395d821754d5b8d39451ee6bed1751c2b2b1531c cover both starting orders.\", \"A/B supplied-content CE decreased from 1.386294 to approximately 0.227. Active gains exceeded inactive gains in every block, with substantial beneficial spillover and no boundary interference.\", \"C and NoContext CE each ended at 1.334801 after slight late deterioration; Mixed ended at 0.226718. Held-out transfer and switching costs remain unassessed.\", \"Previous execution cost and whether changing the seed changes effective initialization or data are unavailable.\"], \"changes\": \"Repeat the unchanged eight-block, 16-updates-per-block assay with seed 54001 and a distinct trial identifier. Preserve both matched starting orders and existing architecture, objective, optimizer and data protocol.\", \"rationale\": \"A bounded execution tests reproducibility more directly than another review of resolved trajectories. The competing explanation is initialization-specific behavior; if the seed does not alter initialization or sampled data, this execution cannot test seed robustness.\", \"predictions\": [{\"metric\": \"Active and inactive context boundary CE changes, after minus before\", \"effect\": \"Useful negative active changes with larger gains than the inactive context, alongside beneficial spillover.\", \"basis\": \"Both cached starting-order trajectories show this pattern across eight blocks.\"}, {\"metric\": \"Previously trained context CE after opposite-context training\", \"effect\": \"Previously acquired capability remains available at block boundaries.\", \"basis\": \"Inactive-context CE did not increase in the preceding execution.\"}, {\"metric\": \"C, NoContext and Mixed supplied-content CE trajectories\", \"effect\": \"C and NoContext show modest net improvement, potentially with late deterioration; Mixed shows substantial improvement.\", \"basis\": \"Observed preceding trajectories; these predictions do not establish held-out transfer.\"}], \"interpretation_criteria\": \"First establish whether initialization or sampled data actually differs. With effective randomization, reproduced useful active advantages and boundary retention favor a small matched switching assay next. Similarly sized active/inactive gains favor revising specificity; inactive deterioration indicates interference. Negligible learning leaves specificity inconclusive. Identical deterministic execution provides repeatability evidence only. Switching, held-out transfer, representation mechanisms and continuation parity remain unassessed.\"}, \"reason\": \"The cached arm reviews resolve the current boundary trajectories. One fresh-seed exploratory pilot is the cheapest next test of their robustness; no source revision or duplicate review is needed.\", \"outcomes\": \"Retain both starting-order trajectories, five-context CE at initialization and every boundary, signed active/inactive changes, retention measurements and actual completion counts. Compare effective randomization with the preceding run where saved evidence permits; otherwise mark independence unverified.\", \"request\": {\"seed\": 54001, \"trial_id\": \"v3-eight-block-seed54001\", \"blocks_per_arm\": 8, \"updates_per_block\": 16, \"starting_orders\": [\"A_then_B\", \"B_then_A\"], \"evaluation_question\": \"Do useful active-context CE advantages and boundary retention recur under an effectively distinct seed?\", \"notes\": \"Use the unchanged v3 assay and effective configuration. Record whether seed changes initialization or sampled data; do not assume independence from a different seed number alone. Measure initial and every boundary A/B/C/NoContext/Mixed CE on matched supplied content; Mixed must use its actual cue. Do not train C, NoContext or Mixed or any evaluation probes. Preserve RESEARCH_METADATA.json, effective settings, data identity, dependency versions, histories, raw measurements, model and optimizer/RNG/data-cursor state, and prediction artifact declarations. Report incomplete schedules and unavailable fields explicitly. This is exploratory development evaluation, not untouched confirmation.\"}}",
+      "request_complete": true,
+      "artifact_count": 10,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "d41bb3bd4a0b22f86c915b787d807e766c89fe8b971df4e6beb340d66314c4fa",
+          "bytes": 16329
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "467496a97a730191c1edb1ea100d6c7f3ab62f8593fa2dc6990ac57eb31ba25a",
+          "bytes": 9658
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "checkpoint.pt",
+          "sha256": "8ac58b1856da940dd030711d954ed01bd8a0f7665b8523526c0cac1b4fdc9015",
+          "bytes": 131893
+        },
+        {
+          "name": "longitudinal_switching.json",
+          "sha256": "d2bdf141c63a9187aaf48893c14241cdf5a4c13e00b702243ede2fcb8a65bebf",
+          "bytes": 3144
+        },
+        {
+          "name": "report.json",
+          "sha256": "a3068b11b0e3a131e21281729add80cbe5c3400bf054ff270162b7712b77906f",
+          "bytes": 11604
+        },
+        {
+          "name": "training_history.json",
+          "sha256": "f742954908ec539e746761f9b1ded6ff44734356dfb069554ce581fdd9a627ce",
+          "bytes": 206054
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
