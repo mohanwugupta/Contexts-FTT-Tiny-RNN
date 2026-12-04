@@ -1,0 +1,119 @@
+{
+  "round": 78,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 10,
+      "wall_seconds": 20,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 11b21a9c5504d985e16a83a2c8a23527f5db9514629793f061f34cb9e2d0f255 supplied only records 0\u20137.",
+          "Visible paired records agree numerically; later endpoint values remain unavailable."
+        ],
+        "changes": "Retrieve one bounded page beginning at original record 32.",
+        "rationale": "This page should expose intermediate-training measurements without repeating the already reviewed beginning of the artifact.",
+        "predictions": [
+          {
+            "metric": "Destination-specific signed switch-minus-repeat loss",
+            "effect": "Unknown at intermediate training; early attenuation may continue or reverse.",
+            "basis": "Early effects decrease in magnitude, but extrapolation is untested."
+          }
+        ],
+        "interpretation_criteria": "Verify actual steps and original indices. Report repeat loss, switch loss, signed difference and absolute magnitude separately for A/B. Compare duplicate contents before deduplication; do not infer endpoint roles absent metadata."
+      },
+      "reason": "Close the intermediate switching-evidence gap using an explicit eight-record page.",
+      "outcomes": "Pending saved-artifact retrieval; no fitting or model execution.",
+      "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"json_path\":[\"records\"],\"offset\":32,\"limit\":8,\"question\":\"Read original records 32 through 39 only. Preserve indices and actual step fields. Report destination A/B repeat_loss, switch_loss, signed switch-minus-repeat and absolute magnitude; compare numerical duplicates. Mark missing endpoint-role metadata unavailable.\",\"reanalysis_reason\":\"The earlier review saw only records 0\u20137; this requests a disjoint bounded page needed to assess persistence.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 10,
+      "wall_seconds": 20,
+      "research_log": {
+        "prior_observations": [
+          "The matched-policy artifact has 66 indexed records.",
+          "The primary trajectory completed 512 updates, but its final matched switching measurements are unavailable in the supplied review."
+        ],
+        "changes": "Retrieve the final two original records directly.",
+        "rationale": "A two-record endpoint page resolves whether history sensitivity survives meaningful learning at minimal retrieval cost.",
+        "predictions": [
+          {
+            "metric": "Final signed switch-minus-repeat loss",
+            "effect": "Direction and magnitude remain open for each destination.",
+            "basis": "Initial effects have opposite signs; endpoint learning losses cannot determine history effects."
+          }
+        ],
+        "interpretation_criteria": "Verify the records actually measure step 512. Preserve underlying losses and both signed directions. Small or beneficial effects count against a general persistent switching-cost account; endpoint differences alone cannot establish mechanism."
+      },
+      "reason": "Recover final switching measurements without requesting an oversized page.",
+      "outcomes": "Pending saved-artifact retrieval.",
+      "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"json_path\":[\"records\"],\"offset\":64,\"limit\":2,\"question\":\"Retrieve original records 64 and 65, preserving indices and actual steps. Check duplicate numerical agreement. For each destination report repeat_loss, switch_loss, signed switch-minus-repeat and absolute magnitude. State whether step 512 is present and mark unspecified endpoint roles unavailable.\",\"reanalysis_reason\":\"Final records were absent from the earlier eight-record review; this is a new endpoint-specific question.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The host supplied the trials table schema and factorial means for 72 trials.",
+          "Matched condition identities remain unavailable; pooled means conceal seed/order variation."
+        ],
+        "changes": "Request eight trial identities with explicit configuration columns.",
+        "rationale": "Recover actual condition mappings before choosing matched recurrent, readout and single-context comparisons.",
+        "predictions": [
+          {
+            "metric": "Retrieved trial configuration coverage",
+            "effect": "Eight explicit identities should replace speculation about trial ordering.",
+            "basis": "The table contains 72 indexed trials with the requested fields."
+          }
+        ],
+        "interpretation_criteria": "Use returned identities only. Do not infer unseen condition mappings or interpret this configuration retrieval as scientific evidence."
+      },
+      "reason": "Recover comparison identities through host arithmetic rather than another broad review.",
+      "outcomes": "Pending read-only table response.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"seed\",\"starting_context\",\"context_mode\",\"context_scale\",\"learning_rate\",\"schedule\",\"initial_A\",\"initial_B\",\"final_A\",\"final_B\"],\"offset\":0,\"limit\":8}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Records 32\u201339 cover steps 256\u2013304. Pairs (32,33), (34,35), (36,37), and (38,39) have identical supplied measurements; only probe_index differs. Below, each tuple is (repeat_loss, switch_loss, signed switch-minus-repeat, absolute magnitude).\nStep 256, indices 32/33: A=(0.436455488,0.420060962,-0.016394526,0.016394526); B=(0.412184507,0.502338767,+0.090154260,0.090154260).\nStep 272, indices 34/35: A=(0.378899992,0.384532720,+0.005632728,0.005632728); B=(0.383499414,0.416399390,+0.032899976,0.032899976).\nStep 288, indices 36/37: A=(0.376579195,0.361294895,-0.015284300,0.015284300); B=(0.354200423,0.469228417,+0.115027994,0.115027994).\nStep 304, indices 38/39: A=(0.322464615,0.335632980,+0.013168365,0.013168365); B=(0.332242757,0.362844259,+0.030601501,0.030601501).\nPositive differences indicate worse prediction after switching; negative differences indicate improvement. B shows disruption at all four intermediate checkpoints, whereas A alternates between improvement and disruption. Both repeat losses decline across this page. These observations establish intermediate effects beyond the first switch in this trial, but not uniform disruption or monotonic attenuation. The contrasts are fixed-weight, destination-matched finite-history probes; they do not establish continuous-carry behavior, separate representations, or a unique mechanism.",
+        "next_test": "Retrieve original records 58\u201365 to inspect actual late-training steps, including step 512 if present. Retrieve training_policy.json and explicit endpoint-role metadata separately. Compare duplicates before deduplication, preserve signed effects by destination, and use saved counterbalanced trials and single-context controls before generalizing. No training rerun is needed.",
+        "uncertainties": "Coverage is limited to the supplied eight-record page, containing four unique numerical checkpoints. Before/after endpoint roles are unavailable and cannot be assigned from duplicate values. Final-step effects, intervening trajectories, seed/order robustness, and matched single-context comparisons are absent from this page. The intermediate effects do not establish persistence through the final update or explain learning selectivity."
+      },
+      "review_reused": false,
+      "evidence_id": "b6089619783e52237269971bb592b145d570eca9d1cf0827a28eb23baf79fed6",
+      "evidence_sha256": "5f0b3c94a9adf99251244c7e7af2fe81a5c55d1302342bc5c1462f8a64c9be94",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000078-p00"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Original records 64 and 65 both explicitly measure step 512. Their supplied numerical measurements agree exactly; probe_index differs. For destination A, repeat_loss=0.16071180999279022 and switch_loss=0.1630028784275055; signed switch-minus-repeat=+0.002291068434715271 and absolute magnitude=0.002291068434715271. For destination B, repeat_loss=0.1522068828344345 and switch_loss=0.29173970222473145; signed difference=+0.13953281939029694 and absolute magnitude=0.13953281939029694. Switching therefore worsens prediction for both destinations at this endpoint, with a much larger effect for B. Compared with the previously reviewed initial measurements, A's effect is smaller, while B changes from beneficial to detrimental. Endpoint history sensitivity is present after 512 updates, but these are fixed-weight, destination-matched finite-history contrasts, not demonstrated chronological switching costs or evidence for separate representations.",
+        "next_test": "Reuse these verified endpoint measurements without rerunning training. Retrieve records 32 and 33 and verify their actual steps to assess intermediate history effects. Retrieve endpoint-role metadata separately; retain both original endpoint records while counting their identical measurements only once in temporal summaries.",
+        "uncertainties": "Only records 64 and 65 were supplied in this page. Their before/after endpoint roles are unspecified and unavailable. Intermediate persistence, population robustness across seeds/orders, and the alternative model comparison remain unresolved by this page. Ordinary zero-reset endpoint losses are A=0.2598225474357605 and B=0.28819534182548523; they use a different history policy and cannot substitute for the matched repeat controls. Endpoint contrasts alone establish neither a causal learning mechanism nor continuous-carry behavior."
+      },
+      "review_reused": false,
+      "evidence_id": "e848e3ac6d8cb5de1e92a14151b8a0cf786f7f3e74e2554610e369c1b4637939",
+      "evidence_sha256": "5f0b3c94a9adf99251244c7e7af2fe81a5c55d1302342bc5c1462f8a64c9be94",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000078-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Recover comparison identities through host arithmetic rather than another broad review.",
+      "experiment_id": "exp-r000078-p02"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}

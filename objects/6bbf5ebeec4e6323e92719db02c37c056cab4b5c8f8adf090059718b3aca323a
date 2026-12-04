@@ -1,0 +1,105 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Learning selectivity across practice and the readout-conditioning alternative.",
+      "interpretation": "The primary trajectory learned substantially. Its final B block decreased B loss by 0.024405 while increasing A loss by 0.012136. The first A block instead improved inactive B more than active A. Pooled readout-only conditions also showed selective gains.",
+      "implications": "Persistent selective learning is supported in the primary trajectory, with adverse early selectivity retained. Recurrent context processing is not established as necessary. Late destination-matched switching effects and matched single-context controls remain unresolved.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "11b21a9c5504d985e16a83a2c8a23527f5db9514629793f061f34cb9e2d0f255",
+      "comparison": "Visible fixed-weight switch-versus-repeat measurements through step 48.",
+      "interpretation": "Initial switching worsened destination A and improved destination B. Both absolute effects became smaller in the visible early records. Measurements at steps 256 and 512 were not supplied.",
+      "implications": "Early mixed history sensitivity does not establish a persistent switch cost. Missing late measurements require retrieval, not another training run.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 10,
+      "wall_seconds": 20,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 11b21a9c5504d985e16a83a2c8a23527f5db9514629793f061f34cb9e2d0f255 supplied only records 0\u20137.",
+          "Visible paired records agree numerically; later endpoint values remain unavailable."
+        ],
+        "changes": "Retrieve one bounded page beginning at original record 32.",
+        "rationale": "This page should expose intermediate-training measurements without repeating the already reviewed beginning of the artifact.",
+        "predictions": [
+          {
+            "metric": "Destination-specific signed switch-minus-repeat loss",
+            "effect": "Unknown at intermediate training; early attenuation may continue or reverse.",
+            "basis": "Early effects decrease in magnitude, but extrapolation is untested."
+          }
+        ],
+        "interpretation_criteria": "Verify actual steps and original indices. Report repeat loss, switch loss, signed difference and absolute magnitude separately for A/B. Compare duplicate contents before deduplication; do not infer endpoint roles absent metadata."
+      },
+      "reason": "Close the intermediate switching-evidence gap using an explicit eight-record page.",
+      "outcomes": "Pending saved-artifact retrieval; no fitting or model execution.",
+      "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"json_path\":[\"records\"],\"offset\":32,\"limit\":8,\"question\":\"Read original records 32 through 39 only. Preserve indices and actual step fields. Report destination A/B repeat_loss, switch_loss, signed switch-minus-repeat and absolute magnitude; compare numerical duplicates. Mark missing endpoint-role metadata unavailable.\",\"reanalysis_reason\":\"The earlier review saw only records 0\u20137; this requests a disjoint bounded page needed to assess persistence.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 10,
+      "wall_seconds": 20,
+      "research_log": {
+        "prior_observations": [
+          "The matched-policy artifact has 66 indexed records.",
+          "The primary trajectory completed 512 updates, but its final matched switching measurements are unavailable in the supplied review."
+        ],
+        "changes": "Retrieve the final two original records directly.",
+        "rationale": "A two-record endpoint page resolves whether history sensitivity survives meaningful learning at minimal retrieval cost.",
+        "predictions": [
+          {
+            "metric": "Final signed switch-minus-repeat loss",
+            "effect": "Direction and magnitude remain open for each destination.",
+            "basis": "Initial effects have opposite signs; endpoint learning losses cannot determine history effects."
+          }
+        ],
+        "interpretation_criteria": "Verify the records actually measure step 512. Preserve underlying losses and both signed directions. Small or beneficial effects count against a general persistent switching-cost account; endpoint differences alone cannot establish mechanism."
+      },
+      "reason": "Recover final switching measurements without requesting an oversized page.",
+      "outcomes": "Pending saved-artifact retrieval.",
+      "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"json_path\":[\"records\"],\"offset\":64,\"limit\":2,\"question\":\"Retrieve original records 64 and 65, preserving indices and actual steps. Check duplicate numerical agreement. For each destination report repeat_loss, switch_loss, signed switch-minus-repeat and absolute magnitude. State whether step 512 is present and mark unspecified endpoint roles unavailable.\",\"reanalysis_reason\":\"Final records were absent from the earlier eight-record review; this is a new endpoint-specific question.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The host supplied the trials table schema and factorial means for 72 trials.",
+          "Matched condition identities remain unavailable; pooled means conceal seed/order variation."
+        ],
+        "changes": "Request eight trial identities with explicit configuration columns.",
+        "rationale": "Recover actual condition mappings before choosing matched recurrent, readout and single-context comparisons.",
+        "predictions": [
+          {
+            "metric": "Retrieved trial configuration coverage",
+            "effect": "Eight explicit identities should replace speculation about trial ordering.",
+            "basis": "The table contains 72 indexed trials with the requested fields."
+          }
+        ],
+        "interpretation_criteria": "Use returned identities only. Do not infer unseen condition mappings or interpret this configuration retrieval as scientific evidence."
+      },
+      "reason": "Recover comparison identities through host arithmetic rather than another broad review.",
+      "outcomes": "Pending read-only table response.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"seed\",\"starting_context\",\"context_mode\",\"context_scale\",\"learning_rate\",\"schedule\",\"initial_A\",\"initial_B\",\"final_A\",\"final_B\"],\"offset\":0,\"limit\":8}}"
+    }
+  ],
+  "reason": "Existing execution establishes learning and some persistent selective interference, but complete behavioral reproduction remains unproven. Retrieve narrowly targeted missing intermediate/final switching measurements and condition identities before commissioning additional training.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-806e6d652d4f",
+    "evtbl-answer0-c1cfd217619d",
+    "evtbl-answer1-e358203fd747"
+  ]
+}
