@@ -1,0 +1,132 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-7ea30d517ee603906cc4821031989631",
+      "comparison": "Zero-cue, zero-modulation control, seed 18, alternating_A.",
+      "interpretation": "Displayed A/B gains are identical. Displayed signed boundaries are loss decreases, although their absolute magnitudes are positive.",
+      "implications": "This supports ordinary shared learning. Absolute boundary magnitude alone cannot establish disruption.",
+      "verdict": "supported"
+    },
+    {
+      "experiment_id": "open-7ea30d517ee603906cc4821031989631",
+      "comparison": "Additive cue, presentation modulation and combined encoding.",
+      "interpretation": "Endpoints demonstrate learning, but available contextual block measurements are insufficiently displayed to compare persistence, transfer and matched boundaries.",
+      "implications": "Retrieve compact, complete numerical rows from saved tables before choosing another training intervention.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": "open-7ea30d517ee603906cc4821031989631",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-7ea30d517ee603906cc4821031989631: setting 0 has identical displayed A/B gains.",
+          "992364dff3b8fd74a861b41a4b4592ef70857e8752358fda40e18af25cd0c48f: cue-only endpoint evidence did not include block measurements."
+        ],
+        "changes": "Retrieve every cue-only block's signed A/B gains, disaggregated by seed and condition.",
+        "rationale": "Determine whether additive conditioning alone produces persistent preferential learning before attributing effects to symbol-dependent presentation.",
+        "predictions": [
+          {
+            "metric": "Active versus inactive probe gain across blocks",
+            "effect": "The conditioning account predicts larger active gains beyond the first switch, potentially with positive inactive transfer.",
+            "basis": "Context can change activation and update sensitivity within shared recurrent weights."
+          }
+        ],
+        "interpretation_criteria": "Inspect each seed, starting order and control separately. Persistent active advantages support selective learning; equal gains weaken it; reversed gains remain adverse evidence. Missing starting losses limit headroom interpretation."
+      },
+      "reason": "Resolve the additive-cue alternative from existing measurements.",
+      "outcomes": "Pending saved-data retrieval; no additional training.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-7ea30d517ee603906cc4821031989631\",\"table\":\"human_learning\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"A_gain\",\"B_gain\"],\"where\":{\"setting_index\":1},\"offset\":0,\"limit\":null}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": "open-7ea30d517ee603906cc4821031989631",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "553fd7ba83f08185a035d41bd70026b9bff8fe9cc7afd842b458e6e1450c4f78: presentation-only initial/final probes demonstrate improvement in both contexts; trajectories were unavailable."
+        ],
+        "changes": "Retrieve complete presentation-only signed block gains for both seeds and all conditions.",
+        "rationale": "Test whether presentation modulation contributes selective learning beyond ordinary transfer and whether the effect persists.",
+        "predictions": [
+          {
+            "metric": "Late-block active-minus-inactive gain",
+            "effect": "Reduced sensory overlap predicts a positive advantage in both alternating orders, with imperfect transfer.",
+            "basis": "Context-modulated symbol features can reduce shared update effects without separate experts."
+          }
+        ],
+        "interpretation_criteria": "Compare blocks 2\u20134 with 7\u201310 and retain negative gains and reversed selectivity. Consistent advantages support a contribution; seed/order reversals qualify it. Endpoint improvement alone is insufficient."
+      },
+      "reason": "Resolve presentation-only learning selectivity without rerunning training.",
+      "outcomes": "Pending complete signed gain rows.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-7ea30d517ee603906cc4821031989631\",\"table\":\"human_learning\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"A_gain\",\"B_gain\"],\"where\":{\"setting_index\":2},\"offset\":0,\"limit\":null}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": "open-7ea30d517ee603906cc4821031989631",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "811c98cf2c7afa657081b77bc34211be90d3fea0a595ebce2df218ce67c3310d: combined-encoding endpoints improve, but block gains were omitted."
+        ],
+        "changes": "Retrieve all combined-encoding block gains using the same compact columns as both component settings.",
+        "rationale": "Assess the interaction rather than assume that combining encodings strengthens selectivity.",
+        "predictions": [
+          {
+            "metric": "Combined versus component active-minus-inactive gains",
+            "effect": "A reinforcing interaction predicts larger persistent selective gains; no increment or reversals would weaken that account.",
+            "basis": "Symbol modulation and additive conditioning affect shared recurrent computation through different input components."
+          }
+        ],
+        "interpretation_criteria": "Compare matched seed, condition and block with settings 1 and 2. Preserve deterioration and negative interaction effects. Differences in starting losses remain a qualification requiring subsequent headroom diagnosis."
+      },
+      "reason": "Complete the existing factorial comparison before parameter refinement.",
+      "outcomes": "Pending combined-encoding gain rows.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-7ea30d517ee603906cc4821031989631\",\"table\":\"human_learning\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"A_gain\",\"B_gain\"],\"where\":{\"setting_index\":3},\"offset\":0,\"limit\":null}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": "open-7ea30d517ee603906cc4821031989631",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-7ea30d517ee603906cc4821031989631: displayed setting-0 boundaries are improvements, from signed -0.01698 to -0.00912.",
+          "Host query ab7cd8d77a95 computed 360 boundary rows but displayed only six."
+        ],
+        "changes": "Retrieve all 360 boundaries with only identifiers, direction and magnitude, avoiding nested artifact indexes.",
+        "rationale": "Pair each alternating boundary with same-setting, same-seed, same-block single-context controls and distinguish improvement from disruption.",
+        "predictions": [
+          {
+            "metric": "Signed and absolute sequence-2-minus-prior-sequence-10 boundaries",
+            "effect": "Behavioral reproduction predicts contextual discontinuities exceeding ordinary-learning controls beyond early blocks, with signed increases identifying actual deterioration.",
+            "basis": "The required human boundary measure combines learning and context differences; matched controls reveal the ordinary-learning contribution."
+          }
+        ],
+        "interpretation_criteria": "Compare both incoming directions and starting orders, separately for blocks 2\u20134 and 7\u201310. Excess absolute magnitude without signed increases supports discontinuity only. Comparable control magnitudes weaken reproduction. These comparisons do not establish a causal switch cost."
+      },
+      "reason": "Resolve control-relative boundary behavior using already computed probabilities.",
+      "outcomes": "Pending full compact boundary table; no model execution.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-7ea30d517ee603906cc4821031989631\",\"table\":\"human_boundaries\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\"],\"offset\":0,\"limit\":null}}"
+    }
+  ],
+  "reason": "The consequential uncertainty is persistent contextual selectivity and control-relative discontinuity. Existing host computations cover the needed blocks; compact complete retrieval is cheaper and more informative than another training run.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-8fd031ae954c",
+    "evtbl-answer0-61a94fe10568",
+    "evtbl-answer1-dc40d6b23870",
+    "evtbl-answer2-a30828842b47",
+    "evtbl-answer3-26468193481b"
+  ]
+}
