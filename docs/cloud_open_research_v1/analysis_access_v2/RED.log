@@ -1,0 +1,102 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+___________ test_full_request_is_neither_rejected_nor_byte_truncated ___________
+
+    def test_full_request_is_neither_rejected_nor_byte_truncated():
+     from experiments.cloud_open_research_v1.evidence_tables import query
+>    r=query(dataset(),{'table':'trials','limit':600})
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/analysis_access_v2/test_access.py:10: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+data = {'identity': 'source', 'provenance': 'fixture', 'tables': {'trials': [{'seed': 0, 'trial_id': '0', 'v0': 0.0, 'v1': 0....'seed': 0, 'trial_id': '4', 'v0': 4.0, 'v1': 4.0, ...}, {'seed': 1, 'trial_id': '5', 'v0': 5.0, 'v1': 5.0, ...}, ...]}}
+request = {'limit': 600, 'table': 'trials'}
+
+    def query(data,request):
+     allowed={'table','where','columns','group_by','aggregates','limit','offset','job_id'}
+     if not isinstance(request,dict) or set(request)-allowed:raise ValueError('Only bounded declarative table queries are supported')
+     table=request.get('table','trials')
+     if table not in TABLES:raise ValueError('Unknown evidence table')
+     rows=data['tables'][table];fields={k for r in rows for k in r};where=request.get('where',[])
+     if not isinstance(where,list) or len(where)>12:raise ValueError('At most12filters')
+     for condition in where:
+      if not isinstance(condition,dict) or set(condition)!={'field','op','value'} or condition['field'] not in fields:raise ValueError('Invalid filter')
+      op=condition['op'];value=condition['value'];field=condition['field']
+      if op not in ['eq','ne','lt','lte','gt','gte','in']:raise ValueError('Unsupported filter operator')
+      if op=='in' and (not isinstance(value,list) or len(value)>100):raise ValueError('Bounded membership list required')
+      def matches(row):
+       x=row.get(field)
+       if op=='eq':return x==value
+       if op=='ne':return x!=value
+       if op=='in':return x in value
+       if not number(x) or not number(value):return False
+       return {'lt':x<value,'lte':x<=value,'gt':x>value,'gte':x>=value}[op]
+      rows=[r for r in rows if matches(r)]
+     group=request.get('group_by');aggs=request.get('aggregates')
+     if group is not None or aggs is not None:
+      group=group or [];aggs=aggs or []
+      if not isinstance(group,list) or len(group)>4 or any(k not in fields for k in group) or not isinstance(aggs,list) or len(aggs)>8:raise ValueError('Invalid bounded aggregation')
+      for a in aggs:
+       if set(a)!={'field','op','as_name'} or a['field'] not in fields or a['op'] not in ['mean','sum','min','max','count','positive_count','negative_count','zero_count'] or not isinstance(a['as_name'],str) or not ID.fullmatch(a['as_name']) or a['as_name'] in set(group)|{'n_rows','n_seeds'}:raise ValueError('Invalid aggregate')
+      if len({a['as_name'] for a in aggs})!=len(aggs):raise ValueError('Duplicate aggregate output')
+      grouped=defaultdict(list)
+      for row in rows:
+       key=tuple(row.get(k) for k in group)
+       if any(type(x) not in [str,int,float,bool,type(None)] for x in key):raise ValueError('Group keys must be scalar')
+       grouped[key].append(row)
+      result=[]
+      for key,values in sorted(grouped.items(),key=lambda x:str(x[0])):
+       r=dict(zip(group,key));r.update(n_rows=len(values),n_seeds=len({v.get('seed') for v in values if v.get('seed') is not None}))
+       for a in aggs:
+        vs=[v.get(a['field']) for v in values if number(v.get(a['field']))];op=a['op'];r[a['as_name']]=len(vs) if op=='count' else sum(x>0 for x in vs) if op=='positive_count' else sum(x<0 for x in vs) if op=='negative_count' else sum(x==0 for x in vs) if op=='zero_count' else (sum(vs)/len(vs) if op=='mean' else sum(vs) if op=='sum' else min(vs) if op=='min' else max(vs)) if vs else None
+        r[a['as_name']+'_n']=len(vs)
+       result.append(r)
+      rows=result;fields={k for r in rows for k in r}
+     offset=request.get('offset',0);limit=request.get('limit',20);columns=request.get('columns')
+>    if type(offset) is not int or offset<0 or type(limit) is not int or not 1<=limit<=200:raise ValueError('Invalid bounded page')
+                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    ValueError: Invalid bounded page
+
+experiments/cloud_open_research_v1/evidence_tables.py:175: ValueError
+_____________ test_ordinary_dimensions_are_not_arbitrarily_capped ______________
+
+    def test_ordinary_dimensions_are_not_arbitrarily_capped():
+     from experiments.cloud_open_research_v1.evidence_tables import query
+     d=dataset(130)
+>    r=query(d,{'columns':['v'+str(i) for i in range(25)],'where':[{'field':'seed','op':'in','value':list(range(150))}]*13})
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/analysis_access_v2/test_access.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+data = {'identity': 'source', 'provenance': 'fixture', 'tables': {'trials': [{'seed': 0, 'trial_id': '0', 'v0': 0.0, 'v1': 0....'seed': 0, 'trial_id': '4', 'v0': 4.0, 'v1': 4.0, ...}, {'seed': 1, 'trial_id': '5', 'v0': 5.0, 'v1': 5.0, ...}, ...]}}
+request = {'columns': ['v0', 'v1', 'v2', 'v3', 'v4', 'v5', ...], 'where': [{'field': 'seed', 'op': 'in', 'value': [0, 1, 2, 3, 4..., 'op': 'in', 'value': [0, 1, 2, 3, 4, 5, ...]}, {'field': 'seed', 'op': 'in', 'value': [0, 1, 2, 3, 4, 5, ...]}, ...]}
+
+    def query(data,request):
+     allowed={'table','where','columns','group_by','aggregates','limit','offset','job_id'}
+     if not isinstance(request,dict) or set(request)-allowed:raise ValueError('Only bounded declarative table queries are supported')
+     table=request.get('table','trials')
+     if table not in TABLES:raise ValueError('Unknown evidence table')
+     rows=data['tables'][table];fields={k for r in rows for k in r};where=request.get('where',[])
+>    if not isinstance(where,list) or len(where)>12:raise ValueError('At most12filters')
+                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    ValueError: At most12filters
+
+experiments/cloud_open_research_v1/evidence_tables.py:140: ValueError
+_________ test_profile_describes_full_result_and_keeps_negative_values _________
+
+    def test_profile_describes_full_result_and_keeps_negative_values():
+     from experiments.cloud_open_research_v1.evidence_tables import query
+     d=dataset(600);d['tables']['trials'][599]['v0']=-99
+     r=query(d,{'columns':['trial_id','v0']})
+>    assert r['analysis_summary']['rows_analyzed']==600
+            ^^^^^^^^^^^^^^^^^^^^^
+E    KeyError: 'analysis_summary'
+
+tests/analysis_access_v2/test_access.py:32: KeyError
+=========================== short test summary info ============================
+FAILED tests/analysis_access_v2/test_access.py::test_full_request_is_neither_rejected_nor_byte_truncated
+FAILED tests/analysis_access_v2/test_access.py::test_ordinary_dimensions_are_not_arbitrarily_capped
+FAILED tests/analysis_access_v2/test_access.py::test_profile_describes_full_result_and_keeps_negative_values
+3 failed in 0.13s

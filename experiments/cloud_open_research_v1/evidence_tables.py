@@ -5,10 +5,9 @@ from pathlib import Path
 from research_search.common import read,sha,write
 from .contract import ID,digest
 from . import records
-VERSION='saved-evidence-tables-v1'
+VERSION='saved-evidence-tables-v2'
 TABLES=['trials','blocks','phases','switches','controls','interventions','human_sequences','human_boundaries','human_learning']
 MAX_BYTES=64*1024**2
-MAX_ROWS=100000
 
 
 def number(v):return type(v) in (int,float) and math.isfinite(v)
@@ -32,7 +31,7 @@ class Reader:
   p=self.folder/name
   if p.is_symlink() or not p.resolve().is_relative_to(self.folder.resolve()) or not p.is_file():raise ValueError('Unsafe saved artifact')
   size=p.stat().st_size
-  if size>32*1024**2 or self.used+size>MAX_BYTES:raise ValueError('Bounded JSON extraction byte limit')
+  if size>MAX_BYTES or self.used+size>MAX_BYTES:raise ValueError('Bounded JSON extraction byte limit')
   if sha(p)!=self.manifest[name]:raise ValueError('Artifact hash mismatch: '+name)
   self.used+=size;self.sources[name]=self.manifest[name]
   def invalid(v):raise ValueError('Nonfinite JSON constant')
@@ -118,15 +117,22 @@ def build(root,jid,*,program=None,status='unknown'):
   definition=read(Path(root)/'definition.json');protocol_path=Path(root)/definition.get('human_protocol_file','HUMAN_PROTOCOL.json')
   if sha(protocol_path)!=definition.get('human_protocol_sha256'):raise ValueError('Pinned human protocol changed')
   from experiments.srn_human_matched_v1.protocol import score_trace
-  scored=score_trace(reader.get('human_sequence_trace.json'),read(protocol_path))
+  raw_human=reader.get('human_sequence_trace.json');scored=score_trace(raw_human,read(protocol_path))
+  metadata={}
+  for row in raw_human.get('trials',[]):
+   if isinstance(row,dict) and isinstance(row.get('trial_id'),str):metadata.setdefault(row['trial_id'],[]).append(row)
   for trial in scored['trials']:
    base=dict(job_id=jid,trial_id=trial['trial_id'],seed=trial['seed'],condition=trial['condition'],schedule_complete=trial['schedule_complete'],source=reader.ref('human_sequence_trace.json',[]))
+   explicit=metadata.get(trial['trial_id'],[])
+   if len(explicit)==1:
+    item=explicit[0];spec=item.get('model_spec',{})
+    base.update(setting_index=item.get('setting_index'),initial_parameter_sha256=item.get('initial_parameter_sha256'),reset_policy=item.get('reset_policy'))
+    if isinstance(spec,dict):base.update({'config_'+str(k):v for k,v in spec.items() if type(v) in [str,int,float,bool,type(None)]})
    for row in trial['analyzed_sequences']:tables['human_sequences'].append(dict(base,**row))
    for row in trial['boundaries']:tables['human_boundaries'].append(dict(base,**row))
    for row in trial['block_learning']:
     tables['human_learning'].append(dict(base,block=row['block'],active_context=row['active_context'],A_before=row['loss_before']['A'],B_before=row['loss_before']['B'],A_after=row['loss_after']['A'],B_after=row['loss_after']['B'],A_gain=row['gains']['A'],B_gain=row['gains']['B']))
    if trial['errors'] or trial['probe_errors']:warnings.append('Human trace incomplete for '+str(trial['trial_id']))
- if any(len(v)>MAX_ROWS for v in tables.values()):raise ValueError('Bounded table row limit; no silent truncation')
  identity=digest(dict(version=VERSION,job_id=jid,sources=reader.sources,program=program,status=status))
  return dict(version=VERSION,identity=identity,job_id=jid,program=program,tables=tables,sources=reader.sources,warnings=sorted(set(warnings)),coverage=dict(trials=len(tables['trials']),source_bytes=reader.used,unrecognized_auxiliary_fields_not_inferred=True),provenance='Host arithmetic over hash-verified program-reported JSON; no training/model/checkpoint execution. Blocks are repeated observations, not independent seeds. Same-weight contrasts and history interventions are distinct; missing values remain null.')
 
@@ -137,12 +143,12 @@ def query(data,request):
  table=request.get('table','trials')
  if table not in TABLES:raise ValueError('Unknown evidence table')
  rows=data['tables'][table];fields={k for r in rows for k in r};where=request.get('where',[])
- if not isinstance(where,list) or len(where)>12:raise ValueError('At most12filters')
+ if not isinstance(where,list):raise ValueError('Filters must be a list')
  for condition in where:
   if not isinstance(condition,dict) or set(condition)!={'field','op','value'} or condition['field'] not in fields:raise ValueError('Invalid filter')
   op=condition['op'];value=condition['value'];field=condition['field']
   if op not in ['eq','ne','lt','lte','gt','gte','in']:raise ValueError('Unsupported filter operator')
-  if op=='in' and (not isinstance(value,list) or len(value)>100):raise ValueError('Bounded membership list required')
+  if op=='in' and not isinstance(value,list):raise ValueError('Membership filter requires a list')
   def matches(row):
    x=row.get(field)
    if op=='eq':return x==value
@@ -154,9 +160,9 @@ def query(data,request):
  group=request.get('group_by');aggs=request.get('aggregates')
  if group is not None or aggs is not None:
   group=group or [];aggs=aggs or []
-  if not isinstance(group,list) or len(group)>4 or any(k not in fields for k in group) or not isinstance(aggs,list) or len(aggs)>8:raise ValueError('Invalid bounded aggregation')
+  if not isinstance(group,list) or any(k not in fields for k in group) or not isinstance(aggs,list):raise ValueError('Invalid aggregation fields/schema')
   for a in aggs:
-   if set(a)!={'field','op','as_name'} or a['field'] not in fields or a['op'] not in ['mean','sum','min','max','count','positive_count','negative_count','zero_count'] or not isinstance(a['as_name'],str) or not ID.fullmatch(a['as_name']) or a['as_name'] in set(group)|{'n_rows','n_seeds'}:raise ValueError('Invalid aggregate')
+   if set(a)!={'field','op','as_name'} or a['field'] not in fields or a['op'] not in ['mean','sum','min','max','count','positive_count','negative_count','zero_count'] or not isinstance(a['as_name'],str) or not a['as_name'] or a['as_name'] in set(group)|{'n_rows','n_seeds'}:raise ValueError('Invalid aggregate')
   if len({a['as_name'] for a in aggs})!=len(aggs):raise ValueError('Duplicate aggregate output')
   grouped=defaultdict(list)
   for row in rows:
@@ -171,14 +177,15 @@ def query(data,request):
     r[a['as_name']+'_n']=len(vs)
    result.append(r)
   rows=result;fields={k for r in rows for k in r}
- offset=request.get('offset',0);limit=request.get('limit',20);columns=request.get('columns')
- if type(offset) is not int or offset<0 or type(limit) is not int or not 1<=limit<=200:raise ValueError('Invalid bounded page')
- if columns is not None and (not isinstance(columns,list) or len(columns)>20 or any(k not in fields for k in columns)):raise ValueError('Invalid columns')
+ offset=request.get('offset',0);limit=request.get('limit');columns=request.get('columns')
+ if limit is None or limit=='all':limit=len(rows)
+ if type(offset) is not int or offset<0 or type(limit) is not int or limit<0:raise ValueError('Offset/limit must be nonnegative integers; null/all selects all rows')
+ if columns is not None and (not isinstance(columns,list) or any(k not in fields for k in columns)):raise ValueError('Invalid columns')
  selected=rows[offset:offset+limit]
  if columns is not None:selected=[{k:r.get(k) for k in columns} for r in selected]
  total=len(rows);size_limited=False
- while selected and len(json.dumps(selected,separators=(',',':')))>20000:selected.pop();size_limited=True
- return dict(version=VERSION,identity=digest(dict(source=data['identity'],query=request)),source_identity=data['identity'],table=table,rows=selected,total_rows=total,offset=offset,returned_rows=len(selected),next_offset=offset+len(selected) if offset+len(selected)<total else None,complete=offset==0 and len(selected)==total,size_limited=size_limited,source_coverage=data.get('coverage'),provenance=data['provenance'])
+ summary=dict(rows_analyzed=len(selected),numeric={k:stats([r.get(k) for r in selected]) for k in sorted({k for r in selected for k,v in r.items() if number(v)})},scope='Descriptive arithmetic over the complete requested result, not independent-seed inference or scientific acceptance')
+ return dict(version=VERSION,identity=digest(dict(source=data['identity'],query=request)),source_identity=data['identity'],table=table,rows=selected,total_rows=total,offset=offset,returned_rows=len(selected),next_offset=offset+len(selected) if offset+len(selected)<total else None,complete=offset==0 and len(selected)==total,size_limited=size_limited,source_coverage=data.get('coverage'),analysis_summary=summary,provenance=data['provenance'])
 
 
 def save(root,data):

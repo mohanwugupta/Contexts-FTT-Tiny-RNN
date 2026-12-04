@@ -10,3 +10,7 @@ Read `REPO_MAP.md` and `PUBLICATION.md` before editing or running scientific cod
 - Current-output-silent claims require allfour softmax probabilities, double geometry and separately bounded float32 replay. Identical future tokens/cues and frozen recurrence are required.
 - Oracle existence does not establish natural retrieval. Infeasibility is not a zero behavioral effect. Bootstrap trained seeds, not transitions, references or directions.
 - Do not edit ignore rules to sweep raw human data, credentials, caches or multi-gigabyte histories into Git. Evidence restoration is documented in `PUBLICATION.md`.
+
+## Autonomous lab infrastructure
+
+For ordinary analysis, prompt, output or presentation size issues, prefer complete retained exports, streaming/paging, compact computed summaries and actionable feedback. Do not introduce arbitrary row/dimension/format rejection gates that block scientific work or stop a controller/service. Clearly distinguish full computational coverage from a prompt preview. Keep failures and old receipts immutable when repairing read-only retrieval. Preserve credential/path isolation, source integrity, execution containment, usage reconciliation and owner-approved resource/deadline limits. Availability of data is not scientific validation.

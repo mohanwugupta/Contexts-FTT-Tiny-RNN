@@ -90,7 +90,7 @@ def test_packet_width_failure_is_explicit_and_diagnostic_query_keeps_signs():
  from experiments.cloud_open_research_v1.table_companion import packed
  from experiments.cloud_open_research_v1.decision_support import diagnostic_query
  result=dict(table='trials',rows=[{'wide_'+str(i)+'x'*50:i for i in range(20)}],total_rows=1,offset=0,complete=True,source_identity='a'*64)
- packet=json.loads(packed(result,300));assert packet['returned_rows']==0 and 'packet_error' in packet
+ packet=json.loads(packed(result,300));assert packet['returned_rows']==0 and 'notice' in packet and 'packet_error' not in packet
  row=dict(trial_id='t',seed=1,kind='history',incoming_context='A',step=2,signed_effect=-.25)
  data=dict(job_id='j',identity='a'*64,sources={},warnings=[],provenance='fixture',tables=dict(trials=[],phases=[],blocks=[],controls=[],interventions=[],switches=[row]))
  answer=diagnostic_query(data,dict(section='switching',columns=['trial_id','signed_mean']))
