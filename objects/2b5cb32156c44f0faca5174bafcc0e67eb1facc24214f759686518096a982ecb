@@ -1,0 +1,134 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Finite-history training versus destination-matched repeat histories and single-context controls.",
+        "interpretation": "Trial_000 learns and retains selective gains late in training. Its endpoint switch-minus-repeat losses are +0.002291 for A and +0.139533 for B. Intermediate A effects include improvements as well as disruptions. The newly supplied pooled switching summaries mix destinations and checkpoints; the four endpoint control differences also have mixed signs.",
+        "implications": "Partial reproduction is supported. Uniform disruption, attenuation and population robustness remain unresolved. Neither pooled positive means nor endpoint losses identify a mechanism. Zero-reset host predictions and repeat-history training probes measure different policies.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The completed sweep contains 72 trials and 36864 reported updates.",
+            "Query a8362464204f supplies only three pooled trial summaries; configuration identities remain unavailable."
+          ],
+          "changes": "Retrieve the complete trial table with configuration identities and endpoint outcomes.",
+          "rationale": "Population comparisons require joining mode, strength, learning rate, seed, order and schedule before interpreting pooled effects.",
+          "predictions": [
+            {
+              "metric": "Final A/B predictive losses",
+              "effect": "Variation across configurations is expected; learning failures will remain included.",
+              "basis": "Existing pilots show directional asymmetry and parameter-dependent behavior."
+            }
+          ],
+          "interpretation_criteria": "Use actual returned configuration fields; do not infer identities from trial numbering. Missing fields remain unavailable."
+        },
+        "reason": "Recover population identities and learning outcomes from saved data.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"offset\":0,\"limit\":72}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Trial_000 has late positive active gains and negative inactive gains.",
+            "The first A block instead improves the inactive context more."
+          ],
+          "changes": "Retrieve saved phase summaries across the sweep.",
+          "rationale": "Assess persistence and adverse effects across practice without repeating training or extrapolating from one trial.",
+          "predictions": [
+            {
+              "metric": "Active and inactive signed phase gains",
+              "effect": "Selective gains may persist but need not be universal or monotonically attenuate.",
+              "basis": "Trial_000 contains both early reversed selectivity and late negative transfer."
+            }
+          ],
+          "interpretation_criteria": "Retain phase definitions, counts, starting losses and signed negative gains. Aggregate only comparable policies; unavailable headroom cannot be treated as zero."
+        },
+        "reason": "Resolve temporal learning selectivity using existing measurements.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"offset\":0,\"limit\":216}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query a8362464204f reports 40 history contrasts per trial without identifying their temporal units.",
+            "Reviewed matched-policy records contain identical duplicate endpoint measurements."
+          ],
+          "changes": "Retrieve eight unaggregated switch-table rows to expose their measurement schema and temporal indexing.",
+          "rationale": "Determine whether this table can support destination-specific temporal analysis before issuing another population aggregation.",
+          "predictions": [
+            {
+              "metric": "Switch observation indexing",
+              "effect": "Rows may represent auxiliary assay checkpoints rather than every chronological transition.",
+              "basis": "The reported count differs from the 32-block schedule and the 66 matched-policy records."
+            }
+          ],
+          "interpretation_criteria": "Identify kind, destination, step and history policy where present. Do not assign missing temporal fields or interpret absolute changes as disruption."
+        },
+        "reason": "Resolve the switching estimand and counting unit with a bounded schema inspection.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"offset\":0,\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 9959913bc690 exposes four of 36 control rows.",
+            "Those equal-update differences range from -0.001324 to +0.061113 while destination exposures differ."
+          ],
+          "changes": "Retrieve all 36 saved control rows, retaining both exposure counts and comparison labels.",
+          "rationale": "Distinguish equal-total-update comparisons from equal-destination-exposure comparisons and preserve signed schedule differences.",
+          "predictions": [
+            {
+              "metric": "Alternating minus single-context loss",
+              "effect": "Differences may change sign across matching conventions and configurations.",
+              "basis": "The supplied equal-update rows already have mixed signs."
+            }
+          ],
+          "interpretation_criteria": "Compare matching conventions separately. Equal exposure permits additional other-context updates; neither convention alone isolates a causal switching effect. Verify initialization matching from saved identities before attributing differences to schedules."
+        },
+        "reason": "Complete the small control table without another training run.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":36}}"
+      }
+    ],
+    "reason": "The existing sweep is sufficient for the next population assessment, but the supplied pages do not establish its configuration-specific outcomes. Retrieve complete saved trial, phase and control tables and clarify the switch-table unit before choosing a new intervention.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-f88e858b300a",
+      "evtbl-answer1-16894033f01b"
+    ]
+  },
+  "usage": {
+    "input_tokens": 35171,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2058,
+    "reasoning_output_tokens": 447
+  },
+  "weekly_percent": 14,
+  "receipt": "calls/round-0084-open_pi-exec/RECEIPT.json"
+}
