@@ -93,8 +93,11 @@ def run(root,*,resume_prestart=False,resume_repair=False):
   write(root/'PRESTART_RESUME.json',dict(at=time.time(),deadline=deadline,pid=os.getpid(),prior_start_sha256=sha(root/'START.json'),zero_model_calls=True,zero_numerical_jobs=True),True)
  else:
   if resume_prestart:raise ValueError('Prestart repair requires the existing launch')
-  now=time.time();store.set('started',now);store.control('running');deadline=now+86400
-  write(root/'START.json',dict(started_at=now,deadline=deadline,completion_grace_ends=deadline+900,pid=os.getpid(),scope='fresh authorized24hour baseline'),True)
+  now=time.time();window_started=definition.get('resource_window_started_at',now);deadline=window_started+store.limits['wall_seconds']
+  if time.time()>=deadline:raise ValueError('Original admission deadline expired')
+  if definition.get('admission_deadline',deadline)!=deadline:raise ValueError('Inconsistent inherited deadline')
+  store.set('started',window_started);store.control('running')
+  write(root/'START.json',dict(started_at=window_started,cohort_started_at=now,deadline=deadline,completion_grace_ends=deadline+900,pid=os.getpid(),scope='new cohort under inherited window' if 'resource_window_started_at' in definition else 'fresh authorized24hour baseline'),True)
  c.state(root,status='running',round=store.get('open_next_round') or 1,phase='starting',deadline=deadline)
  roles=BaselineRoles.__new__(BaselineRoles);roles.root=root;roles.runtime=read(definition['runtime']);roles.limits=definition['limits'];roles.store=store;roles.deadline=deadline;roles.cumulative_stop=definition['weekly_cumulative_dispatch_stop'];roles.auth=read(root/'AUTHORIZATION.json')
  def call(role,context,number):

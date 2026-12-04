@@ -95,7 +95,7 @@ def compact_history(history,max_chars=22000):
     item.update({k:result[k] for k in ['evidence_id','evidence_sha256','evidence_complete','review_reused','review_origin_round','requested_focus_not_reassessed'] if k in result})
    elif result.get('action')=='develop':item={k:result.get(k) for k in ['action','program','source_sha256','audit','deferred_work','backlog_saved']}
    else:
-    item={k:result[k] for k in ['job_id','program','mode','passed','CPU_seconds','status','evaluation','artifact_manifest_sha256','error'] if k in result}
+    item={k:result[k] for k in ['job_id','program','mode','passed','CPU_seconds','status','evaluation','artifact_manifest_sha256','error','human_protocol_audit'] if k in result}
     if result.get('untrusted_claims') is not None:item['untrusted_claims_preview']=json.dumps(result['untrusted_claims'],sort_keys=True,ensure_ascii=False)[:400]
     if result.get('untrusted_log_tails'):item['untrusted_error_preview']=json.dumps(result['untrusted_log_tails'],sort_keys=True,ensure_ascii=False)[-400:]
     if not item:item=dict(action=result.get('action'),preview=str(result)[:500])

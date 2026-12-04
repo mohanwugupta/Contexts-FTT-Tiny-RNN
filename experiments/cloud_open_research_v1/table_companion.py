@@ -5,7 +5,7 @@ from research_search.common import read,write,sha
 from research_search.orchestration.queue import worker_lock
 from .contract import digest
 from . import records
-from .evidence_tables import build,query,save,VERSION
+from .evidence_tables import build,query,save,VERSION,TABLES
 
 _CACHE={}
 
@@ -86,7 +86,7 @@ def _cycle(root):
    if not manifest.exists():
     if row['status']!='failed':raise ValueError('Completed job lacks artifact manifest')
     # Retain the execution failure explicitly; no fabricated measurements.
-    value=dict(version=VERSION,identity=digest(dict(job_id=jid,status='failed',manifest=None)),job_id=jid,program=row['program'],tables={k:[] for k in ['trials','blocks','phases','switches','controls','interventions']},sources={},warnings=['Failed job: no published JSON measurements'],coverage=dict(trials=0),provenance='Execution failure is retained, not a scientific falsification.')
+    value=dict(version=VERSION,identity=digest(dict(job_id=jid,status='failed',manifest=None)),job_id=jid,program=row['program'],tables={k:[] for k in TABLES},sources={},warnings=['Failed job: no published JSON measurements'],coverage=dict(trials=0),provenance='Execution failure is retained, not a scientific falsification.')
     value['tables']['trials']=[dict(job_id=jid,trial_id='unavailable',program=row['program'],status='failed',final_A=None,final_B=None,measurement_status='no_published_artifacts',source={})]
    else:value=build(root,jid,program=row['program'],status=row['status'])
    path=save(root,value);data[jid]=value;errors.pop(jid,None);jobs[jid]=dict(manifest_sha256=identity,table_record=str(path.relative_to(root)),identity=value['identity'],trials=len(value['tables']['trials']),status=row['status'])

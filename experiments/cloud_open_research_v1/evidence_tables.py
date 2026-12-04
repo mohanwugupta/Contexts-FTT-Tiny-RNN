@@ -6,7 +6,7 @@ from research_search.common import read,sha,write
 from .contract import ID,digest
 from . import records
 VERSION='saved-evidence-tables-v1'
-TABLES=['trials','blocks','phases','switches','controls','interventions']
+TABLES=['trials','blocks','phases','switches','controls','interventions','human_sequences','human_boundaries','human_learning']
 MAX_BYTES=64*1024**2
 MAX_ROWS=100000
 
@@ -114,6 +114,18 @@ def build(root,jid,*,program=None,status='unknown'):
    for j,b in enumerate(c.get('matched_boundaries',[])):
     if not isinstance(b,dict):continue
     tables['controls'].append(dict(job_id=jid,program=program,trial_id=c.get('alternating_trial'),control_trial=c.get('single_context_trial'),context=c.get('context'),step=b.get('step'),signed_difference=b.get('signed_alternating_minus_single_loss'),alternating_loss=b.get('alternating_context_loss'),control_loss=b.get('single_context_loss'),alternating_exposure=b.get('alternating_training_exposure_to_context'),control_exposure=b.get('single_context_training_exposure'),comparison='equal_total_updates; context exposures may differ',available=c.get('available'),source=reader.ref('single_context_comparisons.json',[i,'matched_boundaries',j])))
+ if 'human_sequence_trace.json' in reader.manifest:
+  definition=read(Path(root)/'definition.json');protocol_path=Path(root)/definition.get('human_protocol_file','HUMAN_PROTOCOL.json')
+  if sha(protocol_path)!=definition.get('human_protocol_sha256'):raise ValueError('Pinned human protocol changed')
+  from experiments.srn_human_matched_v1.protocol import score_trace
+  scored=score_trace(reader.get('human_sequence_trace.json'),read(protocol_path))
+  for trial in scored['trials']:
+   base=dict(job_id=jid,trial_id=trial['trial_id'],seed=trial['seed'],condition=trial['condition'],schedule_complete=trial['schedule_complete'],source=reader.ref('human_sequence_trace.json',[]))
+   for row in trial['analyzed_sequences']:tables['human_sequences'].append(dict(base,**row))
+   for row in trial['boundaries']:tables['human_boundaries'].append(dict(base,**row))
+   for row in trial['block_learning']:
+    tables['human_learning'].append(dict(base,block=row['block'],active_context=row['active_context'],A_before=row['loss_before']['A'],B_before=row['loss_before']['B'],A_after=row['loss_after']['A'],B_after=row['loss_after']['B'],A_gain=row['gains']['A'],B_gain=row['gains']['B']))
+   if trial['errors'] or trial['probe_errors']:warnings.append('Human trace incomplete for '+str(trial['trial_id']))
  if any(len(v)>MAX_ROWS for v in tables.values()):raise ValueError('Bounded table row limit; no silent truncation')
  identity=digest(dict(version=VERSION,job_id=jid,sources=reader.sources,program=program,status=status))
  return dict(version=VERSION,identity=identity,job_id=jid,program=program,tables=tables,sources=reader.sources,warnings=sorted(set(warnings)),coverage=dict(trials=len(tables['trials']),source_bytes=reader.used,unrecognized_auxiliary_fields_not_inferred=True),provenance='Host arithmetic over hash-verified program-reported JSON; no training/model/checkpoint execution. Blocks are repeated observations, not independent seeds. Same-weight contrasts and history interventions are distinct; missing values remain null.')

@@ -104,6 +104,10 @@ def run_job(root,definition,store,plan,deadline,*,mode=None):
   if job['mode']!='evaluate' and training.exists():
    if sha(training)!=definition['training_sha256']:raise ValueError('Pinned training inputs changed')
    payload['provided_training_data']=read(training)
+  if job['mode']!='evaluate' and definition.get('human_protocol_file'):
+   protocol=Path(root)/definition['human_protocol_file']
+   if sha(protocol)!=definition['human_protocol_sha256']:raise ValueError('Pinned human task changed')
+   payload['provided_human_protocol']=read(protocol)
   grace=definition.get('finish_active_grace_seconds',0)
   if type(grace) is not int or not 0<=grace<=900:raise ValueError('Invalid admitted-job completion grace')
   request=dict(job,request=payload,cpu_seconds=plan['cpu_seconds'],wall_seconds=min(plan['wall_seconds'],max(1,int(deadline+grace-time.time()))))
@@ -128,6 +132,9 @@ def run_job(root,definition,store,plan,deadline,*,mode=None):
     with path.open('rb') as stream:
      stream.seek(max(0,path.stat().st_size-2000));logs[name]=stream.read().decode(errors='replace')
   result=dict(untrusted_claims=claims,untrusted_log_tails=logs,artifact_files=list(manifest),job_id=job['id'],program=plan['program'],mode=job['mode'],passed=receipt['passed'],CPU_seconds=receipt['cpu_seconds'],optimizer_updates=None,artifact_manifest_sha256=sha(directory.parent/'ARTIFACTS.json'),status='development_only',source_sha256=sha_source(source['source']),program_manifest_sha256=digest(source))
+  if job['mode']!='evaluate' and definition.get('human_protocol_file'):
+   from experiments.srn_human_matched_v1.audit import audit_job
+   result['human_protocol_audit']=audit_job(root,definition,job['id'],manifest)
   with store.transaction():store.db.execute('UPDATE open_jobs SET status=?,result=? WHERE id=?',('completed' if receipt['passed'] else 'failed',json.dumps(result),job['id']));store.event('open_job_finished',result)
   return result
  except BaseException:
