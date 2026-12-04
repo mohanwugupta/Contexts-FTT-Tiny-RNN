@@ -1,0 +1,136 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Finite-history alternating training, readout-only and context-disabled comparisons.",
+        "interpretation": "The primary trial learns over 512 updates and retains selective gains late in practice, including negative transfer. Pooled selectivity also occurs with readout-only context. Available control rows cover only four early boundaries of one trial; full-run destination-matched switching effects remain unknown.",
+        "implications": "Supports partial reproduction and a plausible readout alternative. Recover saved signed switching measurements and practice-dependent selectivity before choosing further experiments or claiming attenuation.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": null,
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b completed 72 trials.",
+            "The supplied evidence contains no numerical full-run destination-matched switching trajectories."
+          ],
+          "changes": "Retrieve actual switch rows without guessing column names.",
+          "rationale": "A bounded numerical page will distinguish missing table coverage from available signed switch evidence.",
+          "predictions": [
+            {
+              "metric": "Destination-matched switch-minus-repeat loss",
+              "effect": "Direction remains uncertain; beneficial and detrimental switches must both be retained.",
+              "basis": "The earlier eight-update assay showed opposite signs for A and B."
+            }
+          ],
+          "interpretation_criteria": "Inspect returned numerical rows and coverage. Empty or unavailable measurements establish neither zero cost nor failure of the hypothesis."
+        },
+        "reason": "Recover the primary missing contrast through saved-data arithmetic.",
+        "outcomes": "Pending numerical switch records and their schema.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": null,
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 3e37011d20b7 exposed the blocks schema and 2304 available rows, but returned no numerical rows.",
+            "Full-run pooled gains differ jointly with context mode, scale and learning rate."
+          ],
+          "changes": "Use the known block fields to aggregate signed gains and starting loss by practice phase, configuration and active context.",
+          "rationale": "Phase-specific estimates distinguish persistent selectivity from effects confined to early practice while retaining loss headroom.",
+          "predictions": [
+            {
+              "metric": "Late-phase active versus inactive gain",
+              "effect": "Some context-conditioned settings may retain preferential active gains, including negative inactive gains.",
+              "basis": "Primary late B blocks show positive active gains and negative inactive gains."
+            }
+          ],
+          "interpretation_criteria": "Compare active_gain, inactive_gain, selectivity and both starting losses together. Phase averages are exploratory summaries, not independent replications or proof of a mechanism."
+        },
+        "reason": "Obtain numerical persistence evidence using the now-known schema.",
+        "outcomes": "Pending phase-specific gains and headroom summaries.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\",\"phase\",\"active_context\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"mean_active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"mean_inactive_gain\"},{\"field\":\"selectivity\",\"op\":\"mean\",\"as_name\":\"mean_selectivity\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_active_start_loss\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_inactive_start_loss\"}],\"offset\":0,\"limit\":128}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": null,
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 03eb11a36216 returned four of 32 control rows.",
+            "Those rows compare equal total updates, with unequal context exposure after the first boundary."
+          ],
+          "changes": "Retrieve the remaining 28 control rows with explicit exposure and signed-difference fields.",
+          "rationale": "Complete the existing control trajectory before attributing ordinary learning differences to switching.",
+          "predictions": [
+            {
+              "metric": "Alternating loss minus single-context control loss",
+              "effect": "May vary across practice; no uniformly positive difference is assumed.",
+              "basis": "Early displayed differences range from zero to positive values."
+            }
+          ],
+          "interpretation_criteria": "Preserve signed differences and exposure counts. Equal-total-update comparisons do not isolate switching from differences in context exposure."
+        },
+        "reason": "Complete a known bounded saved trajectory without rerunning training.",
+        "outcomes": "Pending remaining ordinary-learning control measurements.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"columns\":[\"trial_id\",\"control_trial\",\"step\",\"context\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\",\"comparison\",\"available\"],\"offset\":4,\"limit\":28}}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 20,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "The primary full-run repeat-history losses decrease to A=0.16071 and B=0.15221.",
+            "Earlier short-run matched-policy records included beneficial B switches and detrimental A switches.",
+            "The full-run switching summary supplied to PI is empty."
+          ],
+          "changes": "Inspect a bounded page of the primary trial's saved matched-policy records directly.",
+          "rationale": "Direct artifact retrieval provides a concrete fallback if the derived switches table omits the required measurements.",
+          "predictions": [
+            {
+              "metric": "Signed and absolute destination-matched history effects",
+              "effect": "Effects may be mixed; their persistence and attenuation are unresolved.",
+              "basis": "Short-run effects cannot establish the full-run trajectory."
+            }
+          ],
+          "interpretation_criteria": "Report actual numerical records, policy, step and destination. Check signed differences against underlying losses and mark duplicate records. If retrieval is indexed or incomplete, identify exact missing coverage rather than infer values."
+        },
+        "reason": "Resolve the artifact-to-table coverage uncertainty with a narrowly targeted review.",
+        "outcomes": "Pending initial matched-policy numerical records and retrieval coverage.",
+        "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"json_path\":[\"records\"],\"offset\":0,\"limit\":10,\"question\":\"Extract actual numerical records: step, destination, repeat loss, switch loss, zero-reset loss, signed switch-minus-repeat and absolute magnitude. Identify duplicate endpoints, effective probe policy, total record count and exact remaining coverage. Do not substitute a filename/index for numerical contents.\",\"reanalysis_reason\":\"The completed full sweep has not supplied numerical destination-matched switch records to PI; the earlier complete review concerned a different eight-update job.\"}"
+      }
+    ],
+    "reason": "Use retained measurements to close specific switching, persistence and control gaps before spending resources on another training sweep.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-71fd5738b558",
+      "evtbl-answer1-4b408ee5c630"
+    ]
+  },
+  "usage": {
+    "input_tokens": 37231,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1974,
+    "reasoning_output_tokens": 166
+  },
+  "weekly_percent": 13,
+  "receipt": "calls/round-0052-open_pi-exec/RECEIPT.json"
+}
