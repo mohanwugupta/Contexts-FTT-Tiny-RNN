@@ -1,0 +1,123 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Readout conditioning at scale 0.5 and learning rate 0.03 across practice phases.",
+        "interpretation": "Active and inactive mean gains are 0.11017 and 0.09818 early, versus 0.01129 and 0.00980 late. Both contexts improve substantially; smaller absolute selectivity accompanies smaller starting losses and gains.",
+        "implications": "The readout alternative produces modest selectivity. These observations do not establish substantially restricted transfer or attenuation of relative context dependence.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Trial_000 at step 16, same-weight incoming-versus-preceding context contrast.",
+        "interpretation": "The signed difference is -0.0171716, with absolute magnitude 0.0171716. Incoming B performs better. This record is not a destination-matched switch-minus-repeat comparison.",
+        "implications": "It provides no evidence of disruption from switching. Absolute changes must retain their signed direction.",
+        "verdict": "inconclusive"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Three reconstructed alternating-versus-single-context comparisons at 256 destination updates.",
+        "interpretation": "Alternating-minus-single-context losses are -0.25494, -0.26032 and -0.19795. Alternating practice also includes 256 additional updates in the other context.",
+        "implications": "These comparisons favor alternating practice but confound switching with additional shared-parameter training. They cannot isolate a switching mechanism.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 49536ce59dc2 exposes kind, signed_effect, absolute_effect, incoming_context and step in the switches table.",
+            "Its single supplied record is a beneficial same-weight context contrast, not a switch-minus-repeat cost."
+          ],
+          "changes": "Summarize saved switching records at the final training endpoint, retaining each seed, starting order and destination separately.",
+          "rationale": "The existing execution already contains the relevant comparisons. Signed endpoint summaries can distinguish persistent adverse history effects from beneficial or null effects without further fitting.",
+          "predictions": [
+            {
+              "metric": "Final signed switching effect by record kind and condition",
+              "effect": "Recurrent conditioning may yield destination-dependent effects; readout-only conditioning should have no predecessor-context effect on hidden state.",
+              "basis": "Recurrent context enters state transitions, whereas readout context does not enter the recurrent state."
+            }
+          ],
+          "interpretation_criteria": "Interpret each kind separately. Positive destination-matched switch-minus-repeat effects indicate higher switched loss under the finite-history assay; negative effects indicate benefits. Same-weight context contrasts do not establish switching costs. Seeds and orders are replication units."
+        },
+        "reason": "Recover the decisive late signed comparisons from existing numerical evidence.",
+        "outcomes": "A compact condition-by-replication endpoint summary, including adverse directions.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"group_by\":[\"kind\",\"context_mode\",\"context_scale\",\"learning_rate\",\"seed\",\"starting_context\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"signed_effect\",\"op\":\"min\",\"as_name\":\"minimum_signed_effect\"},{\"field\":\"signed_effect\",\"op\":\"max\",\"as_name\":\"maximum_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":256}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The supplied blocks summary covers only three of 27 aggregate rows.",
+            "Readout scale 0.5, learning rate 0.03 shows substantial inactive-context improvement.",
+            "Trial_000 retains selective learning in its final block, including negative inactive gain."
+          ],
+          "changes": "Retrieve a small raw blocks page to establish exact field names and provenance before requesting complete replication-level arithmetic.",
+          "rationale": "A bounded schema repair avoids guessing gain or phase fields and prevents further incomplete aggregate reviews.",
+          "predictions": [
+            {
+              "metric": "Availability of signed block gains and starting losses",
+              "effect": "Saved rows should expose the measurements underlying the previous aggregate summary.",
+              "basis": "The earlier computed query successfully aggregated these measurements."
+            }
+          ],
+          "interpretation_criteria": "Missing fields remain unavailable. The next summary must retain active and inactive starting losses, signed gains, seed, starting order and practice phase; block counts must not be treated as independent replications."
+        },
+        "reason": "Resolve the exact remaining block-table schema gap cheaply.",
+        "outcomes": "Raw field names and example records sufficient for a complete subsequent query.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"limit\":2}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The switches table contains 5,112 records of multiple kinds.",
+            "Only one raw switching record has been supplied, and it lacks destination-matched underlying losses."
+          ],
+          "changes": "Inspect saved phases records for an existing trajectory summary that includes underlying repeat and switch losses.",
+          "rationale": "Use the indexed evidence before commissioning another analysis or training run.",
+          "predictions": [
+            {
+              "metric": "Available trajectory-summary fields",
+              "effect": "The table may expose phase-specific switching losses or identify precisely which measurements remain absent.",
+              "basis": "The host explicitly provides a phases table alongside switches and blocks."
+            }
+          ],
+          "interpretation_criteria": "A schema or catalog is not numerical trajectory evidence. Any absent underlying losses require focused artifact retrieval; signed and absolute effects remain distinct."
+        },
+        "reason": "Find the shortest route to early-versus-late matched switching comparisons.",
+        "outcomes": "Two raw phase records with their actual schema, without rerunning models.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"limit\":2}}"
+      }
+    ],
+    "reason": "Learning is verified, but complete reproduction remains unresolved. Existing counterbalanced measurements should settle the main uncertainty; these bounded queries target signed late switching effects and repair the specific schemas needed for trajectory and transfer summaries.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-3aadbf3df227",
+      "evtbl-answer1-49551ab09a05"
+    ]
+  },
+  "usage": {
+    "input_tokens": 35646,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2251,
+    "reasoning_output_tokens": 516
+  },
+  "weekly_percent": 13,
+  "receipt": "calls/round-0064-open_pi-exec/RECEIPT.json"
+}
