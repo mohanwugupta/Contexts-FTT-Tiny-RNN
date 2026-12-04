@@ -1,0 +1,135 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Finite-history alternating training versus readout conditioning and context-disabled controls.",
+        "interpretation": "Learning and selective gains are supported. The primary trial retained negative transfer at steps 496\u2013512: active B loss decreased by 0.02441 while inactive A loss increased by 0.01214. The first A block showed reversed selectivity. Readout conditioning also produced selective gains. Available switching probes include both disruption and benefit; late switching effects remain unresolved.",
+        "implications": "The results partially reproduce the behavioral pattern without separate experts. They do not uniquely support recurrent context processing or establish persistent switching disruption. Repeat-predecessor losses and host-scored zero-reset losses measure different state policies.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "analyze",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 30,
+        "wall_seconds": 45,
+        "research_log": {
+          "prior_observations": [
+            "Review 882dfa35cc5c6d5a8df7ea715fc4a9b4a4f39a8c2f48abf4d0d2289ce5219187 covered records 0\u20139 only, with identical duplicate endpoint pairs.",
+            "Through step 64, signed switch-minus-repeat effects attenuated and differed in direction between destinations."
+          ],
+          "changes": "Retrieve the next 28 existing probe records; no training or source changes.",
+          "rationale": "The switching table has supplied no numerical contrasts. The retained raw artifact directly addresses persistence beyond the first switch.",
+          "predictions": [
+            {
+              "metric": "Destination-matched signed switch-minus-repeat loss",
+              "effect": "Effects may attenuate or reverse during continued learning.",
+              "basis": "Earlier A disruption declined, while B changed from benefit to slight disruption."
+            }
+          ],
+          "interpretation_criteria": "Report every unique endpoint with repeat, switch and zero-reset losses, signed difference and absolute magnitude. Verify duplicate agreement, retain both directions, and distinguish missing records from zero effects."
+        },
+        "reason": "Recover the middle portion of the existing switching trajectory without rerunning models.",
+        "outcomes": "Resolve whether signed history effects persist or reverse during intermediate practice.",
+        "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"json_path\":[\"records\"],\"offset\":10,\"limit\":28,\"question\":\"Extract records 10\u201337. Deduplicate identical endpoints only after checking agreement. Give step, destination, repeat loss, switch loss, zero-reset loss, signed switch-minus-repeat and absolute magnitude. Assess persistence and reversals using underlying losses; do not infer a mechanism or pool beneficial and detrimental effects into an absolute cost.\",\"reanalysis_reason\":\"The previous review covered only records 0\u20139; these numerical records have not been assessed in the supplied evidence.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 30,
+        "wall_seconds": 45,
+        "research_log": {
+          "prior_observations": [
+            "Job open-2148e4294117c60ebe291f934347377b completed 512 primary updates.",
+            "Late primary blocks retained selective gains and negative transfer, but late destination-matched switching losses have not been retrieved."
+          ],
+          "changes": "Retrieve the remaining 28 existing probe records.",
+          "rationale": "Late measurements discriminate sustained switching effects from an initialization transient.",
+          "predictions": [
+            {
+              "metric": "Late signed switch-minus-repeat loss",
+              "effect": "A persistent positive effect is uncertain; benefits, near-zero effects and reversals remain plausible.",
+              "basis": "Early effects were small, destination dependent and changed direction."
+            }
+          ],
+          "interpretation_criteria": "Preserve all signed effects and underlying losses through the final endpoint. Count unique endpoints separately from duplicate records. Discuss attenuation alongside remaining loss, without imposing an acceptance threshold."
+        },
+        "reason": "Complete raw switching evidence coverage for the primary trajectory.",
+        "outcomes": "Determine whether the primary trial reproduces disruption through meaningful practice or only transient history sensitivity.",
+        "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"json_path\":[\"records\"],\"offset\":38,\"limit\":28,\"question\":\"Extract records 38\u201365 through the final endpoint. Check duplicate agreement and report unique endpoints with step, destination, repeat/switch/zero-reset losses, signed switch-minus-repeat and absolute magnitude. Retain beneficial effects and reversals. State whether late effects coexist with remaining predictive loss and distinguish finite-history probes from ordinary zero-reset prediction.\",\"reanalysis_reason\":\"Late records were absent from the previous review; this request completes coverage rather than reviewing unchanged evidence.\"}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The factorial overview averages gains across practice and cannot establish persistence.",
+            "A previous aggregation returned Invalid bounded aggregation."
+          ],
+          "changes": "Request a small unaggregated blocks page with its available fields.",
+          "rationale": "Inspect the actual table schema before constructing headroom-aware, seed- and order-specific summaries.",
+          "predictions": [
+            {
+              "metric": "Block-level evidence availability",
+              "effect": "The page should expose fields needed to retain starting losses, signed gains and training position.",
+              "basis": "Matched segment measurements were saved during training; exact flattened field names remain unavailable."
+            }
+          ],
+          "interpretation_criteria": "Treat this as schema discovery, not a representative scientific sample. Use returned field names for subsequent bounded arithmetic; do not repeat the invalid aggregation."
+        },
+        "reason": "Repair the numerical query specification before comparing persistence across conditions.",
+        "outcomes": "Obtain valid block fields and provenance for targeted saved-data summaries.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"limit\":4,\"offset\":0}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Saved controls compare equal total updates while context exposures can differ.",
+            "The controls page already retrieved steps 80\u2013128 for trial_000."
+          ],
+          "changes": "Retrieve the final eight control rows for trial_000 using known fields and a valid equality filter.",
+          "rationale": "Complete the late ordinary-learning comparison while preserving the exposure mismatch explicitly.",
+          "predictions": [
+            {
+              "metric": "Alternating-minus-single-context signed loss difference",
+              "effect": "The difference may vary during late learning and cannot be attributed solely to switching.",
+              "basis": "Earlier signed differences varied, and equal total updates did not match context exposure."
+            }
+          ],
+          "interpretation_criteria": "Report context, step, both losses, signed difference and both exposure counts. Describe this as an equal-total-update comparison; equal-context-exposure evidence remains unavailable unless separately matched."
+        },
+        "reason": "Recover late single-context controls using saved arithmetic.",
+        "outcomes": "Establish how late alternating losses compare with ordinary single-context learning at equal total updates.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"columns\":[\"trial_id\",\"context\",\"step\",\"alternating_loss\",\"control_loss\",\"signed_difference\",\"alternating_exposure\",\"control_exposure\",\"comparison\"],\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"offset\":24,\"limit\":8}}"
+      }
+    ],
+    "reason": "Existing training demonstrates learning and selectivity, but persistent signed switching effects and late ordinary-learning controls remain incompletely examined. Complete these specific saved-data gaps before choosing further experiments.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-b0fbce692334",
+      "evtbl-answer1-b4473ed46429"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36966,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2164,
+    "reasoning_output_tokens": 214
+  },
+  "weekly_percent": 13,
+  "receipt": "calls/round-0053-open_pi-exec/RECEIPT.json"
+}
