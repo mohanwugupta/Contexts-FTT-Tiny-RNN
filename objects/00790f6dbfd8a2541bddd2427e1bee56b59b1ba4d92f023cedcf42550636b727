@@ -1,0 +1,101 @@
+{
+  "context_sha256": "3767dfc691e71fc91ee6bce0c08e656cef4ed17235990a7b3b273c858efdbece",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Finite-history training versus readout-only and context-disabled alternatives.",
+        "interpretation": "The primary trial learns substantially and retains late selective learning, including negative transfer. Its destination-matched switching effects include both disruption and benefit. Pooled factorial gains show selectivity with both recurrent and readout context inputs.",
+        "implications": "Partial reproduction is supported. Recurrent processing is not uniquely implicated; robustness, attenuation and matched ordinary-learning comparisons remain unresolved. Zero-reset host scores and finite-history probe losses describe different policies.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Round 54 found persistent B disruption and mixed A effects through step 512 in trial_000.",
+            "The supplied table queries exposed block and control schemas but did not expose the switching schema."
+          ],
+          "changes": "Retrieve three saved switching rows with all available fields.",
+          "rationale": "Identify the destination-matched effect kind, underlying losses and endpoint identity before aggregating or deduplicating.",
+          "predictions": [
+            {
+              "metric": "Switching table measurement identity",
+              "effect": "Unknown until retrieved.",
+              "basis": "The switching schema is absent from the supplied evidence."
+            }
+          ],
+          "interpretation_criteria": "Use only destination-matched switch-versus-repeat measurements for history effects. Same-weight A/B differences and absolute changes cannot establish disruption."
+        },
+        "reason": "Resolve the switching measurement schema before cross-condition arithmetic.",
+        "outcomes": "Pending saved-data retrieval; no model execution.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"limit\":3}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b pooled alternating gains favor active practice in recurrent and readout conditions.",
+            "Trial_000 includes late inactive loss increases; pooled means conceal their direction and heterogeneity."
+          ],
+          "changes": "Retrieve every late alternating block, retaining trial, seed, order, starting losses and signed gains.",
+          "rationale": "Compare persistence across seeds and orders with remaining loss headroom without pooling away adverse blocks.",
+          "predictions": [
+            {
+              "metric": "Late active minus inactive loss gain",
+              "effect": "Expected to vary with context strength and architecture; negative cases remain possible.",
+              "basis": "Existing pooled effects differ across settings, and early primary-trial selectivity reverses."
+            }
+          ],
+          "interpretation_criteria": "Assess signed gains within trial and destination alongside starting losses. Preserve learning failures, negative selectivity and inactive deterioration; do not interpret small gains near low loss as evidence of equal transfer."
+        },
+        "reason": "Recover late learning evidence directly from saved blocks.",
+        "outcomes": "Pending numerical rows for cross-condition comparison.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"columns\":[\"trial_id\",\"seed\",\"starting_context\",\"schedule\",\"context_mode\",\"context_scale\",\"learning_rate\",\"block_index\",\"start_step\",\"end_step\",\"active_context\",\"active_start_loss\",\"inactive_start_loss\",\"active_gain\",\"inactive_gain\",\"active_loss_change\",\"inactive_loss_change\",\"selectivity\"],\"where\":[{\"field\":\"start_step\",\"op\":\"gte\",\"value\":384}],\"limit\":576}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Saved control row at step 16 for trial_000 agrees exactly with its single-context comparison before switching.",
+            "Later single-context numerical comparisons remain unavailable in the supplied evidence."
+          ],
+          "changes": "Retrieve trial_000 matched single-context comparisons across all saved boundaries.",
+          "rationale": "Establish how ordinary learning differs from alternating practice, retaining exposure counts and comparison labels.",
+          "predictions": [
+            {
+              "metric": "Alternating minus single-context predictive loss",
+              "effect": "May become positive after switching; direction and trajectory remain unknown.",
+              "basis": "Selective transfer suggests a possible disadvantage at equal total updates, but context exposure differs."
+            }
+          ],
+          "interpretation_criteria": "Report signed differences with underlying losses and exposure counts. Equal total updates with unequal destination exposure does not isolate a causal switching penalty."
+        },
+        "reason": "Recover the primary ordinary-learning control without rerunning training.",
+        "outcomes": "Pending saved boundary comparisons.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"limit\":64}}"
+      }
+    ],
+    "reason": "Saved numerical evidence should resolve the remaining comparisons before further training. The next retrievals target switching measurement identity, late signed learning gains and single-context controls.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-7bf514f7c819",
+      "evtbl-answer1-1cdc7e3ea503"
+    ]
+  }
+}
