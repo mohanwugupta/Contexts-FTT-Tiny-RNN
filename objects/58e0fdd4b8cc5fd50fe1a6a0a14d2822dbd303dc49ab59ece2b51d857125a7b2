@@ -1,0 +1,131 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Initial and late destination-matched switch-minus-repeat loss in trial_000.",
+      "interpretation": "Late disruption persists, but its direction depends on destination and checkpoint. At step 512, signed effects are +0.002291 for A and +0.139533 for B; A improves after switching at step 480. Initial effects also have opposite signs. General attenuation is unresolved.",
+      "implications": "Supports partial reproduction under the specified detached finite-history policy. Absolute differences cannot substitute for signed disruption, and duplicate probes are not replications.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Recurrent versus readout-only context conditioning and context-disabled controls.",
+      "interpretation": "Both context-conditioned architectures show aggregate active-over-inactive gains. Context-disabled gains are equal. These pooled results do not establish temporal persistence or uniquely implicate recurrent context processing.",
+      "implications": "Retain readout conditioning as a viable alternative and resolve phase-specific learning and matched controls from saved measurements.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-2148e4294117c60ebe291f934347377b contains 324 phase rows; the supplied phase query returned zero rows despite a nonzero total.",
+          "Primary-trial late B blocks include positive active gains and negative inactive gains."
+        ],
+        "changes": "Request explicit phase aggregates with a positive page limit, retaining source and architecture strata.",
+        "rationale": "Resolve persistence and remaining loss headroom without retraining or another unchanged review.",
+        "predictions": [
+          {
+            "metric": "Phase-specific active and inactive signed gains",
+            "effect": "Some conditioned settings may retain selective gains late; uniform selectivity is not predicted.",
+            "basis": "Late primary-trial interference and adverse initial A selectivity."
+          }
+        ],
+        "interpretation_criteria": "Compare phases within source and configuration. Positive gain means loss reduction; retain negative gains. Falling gains alongside falling starting loss do not alone demonstrate attenuation of context dependence."
+      },
+      "reason": "Repair the temporal evidence gap using computed saved-data aggregates.",
+      "outcomes": "Phase-specific signed gains, starting losses and positive/negative counts, with explicit pagination.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"group_by\":[\"source\",\"context_mode\",\"context_scale\",\"learning_rate\",\"phase\"],\"aggregates\":[{\"field\":\"active_gain_mean\",\"op\":\"mean\",\"as_name\":\"active_gain\"},{\"field\":\"inactive_gain_mean\",\"op\":\"mean\",\"as_name\":\"inactive_gain\"},{\"field\":\"selectivity_mean\",\"op\":\"mean\",\"as_name\":\"selectivity\"},{\"field\":\"active_start_loss_mean\",\"op\":\"mean\",\"as_name\":\"active_start_loss\"},{\"field\":\"active_negative\",\"op\":\"sum\",\"as_name\":\"active_negative\"},{\"field\":\"inactive_negative\",\"op\":\"sum\",\"as_name\":\"inactive_negative\"},{\"field\":\"active_positive\",\"op\":\"sum\",\"as_name\":\"active_positive\"},{\"field\":\"inactive_positive\",\"op\":\"sum\",\"as_name\":\"inactive_positive\"},{\"field\":\"blocks\",\"op\":\"sum\",\"as_name\":\"blocks\"}],\"offset\":0,\"limit\":108}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-2148e4294117c60ebe291f934347377b trial_000 has destination-specific beneficial and disruptive history effects.",
+          "Saved reviews verify numerical duplicate agreement for initial and late trial_000 records."
+        ],
+        "changes": "Retrieve actual switching-table rows and their default field names without guessing a schema.",
+        "rationale": "A verified schema is needed for population and temporal switching comparisons.",
+        "predictions": [
+          {
+            "metric": "Signed destination-matched switching effects",
+            "effect": "Mixed signs may remain visible.",
+            "basis": "Verified initial and late trial_000 probes."
+          }
+        ],
+        "interpretation_criteria": "Check whether rows identify destination, step, repeat/switch losses and duplicate provenance. Missing fields remain unavailable; chronological jumps are not substituted."
+      },
+      "reason": "Recover the switching schema and numerical records needed for a precise subsequent aggregation.",
+      "outcomes": "A bounded switching-table page with actual field names and measurements.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":4}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The supplied controls query exposes four of 32 rows, all early A equal-total-update comparisons.",
+          "Their signed alternating-minus-control losses range from zero to +0.011840."
+        ],
+        "changes": "Retrieve the remaining 28 controls with both update and exposure counts.",
+        "rationale": "Complete the available control evidence before deciding whether a new control experiment is necessary.",
+        "predictions": [
+          {
+            "metric": "Alternating-minus-single-context signed loss",
+            "effect": "Differences may depend on matching by updates versus destination exposure.",
+            "basis": "Alternation changes destination exposure at equal total updates."
+          }
+        ],
+        "interpretation_criteria": "Keep the two matching conventions separate. Assess available destinations and practice coverage; do not generalize beyond the saved pairs."
+      },
+      "reason": "Finish the known control table without repeating its first four rows.",
+      "outcomes": "All remaining available single-context comparison rows.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"columns\":[\"trial_id\",\"control_trial\",\"available\",\"comparison\",\"context\",\"step\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\"],\"offset\":4,\"limit\":28}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The full job reports 72 completed trials across context modes, scales, learning rates, seeds, orders and schedules.",
+          "Only pooled factorial means are supplied in the current evidence."
+        ],
+        "changes": "Retrieve the complete compact trial-to-configuration mapping.",
+        "rationale": "Link switching and control records to their seed, order and architecture before interpreting replication.",
+        "predictions": [
+          {
+            "metric": "Configuration coverage",
+            "effect": "The mapping should expose counterbalanced schedules and seeds; any missing coverage will be retained.",
+            "basis": "The completed job reports a 72-trial factorial sweep."
+          }
+        ],
+        "interpretation_criteria": "Treat trial identities as mapping information, not independent evidence of behavioral success. Use final losses only to identify learning failures and headroom."
+      },
+      "reason": "Make subsequent comparisons configuration-specific with one bounded mapping retrieval.",
+      "outcomes": "Compact configuration and endpoint records for all 72 trials.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"seed\",\"starting_context\",\"context_mode\",\"context_scale\",\"learning_rate\",\"schedule\",\"final_A\",\"final_B\"],\"offset\":0,\"limit\":72}}"
+    }
+  ],
+  "reason": "The evidence partially reproduces learning selectivity and late finite-history disruption, while readout conditioning remains a plausible alternative. Complete the bounded saved-data comparisons before commissioning additional training; attenuation and population persistence remain unresolved.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-806e6d652d4f",
+    "evtbl-answer0-b377d6183007",
+    "evtbl-answer1-bca676e302b6"
+  ]
+}
