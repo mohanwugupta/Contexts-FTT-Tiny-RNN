@@ -1,0 +1,126 @@
+{
+  "context_sha256": "4d3e549c9a56dc6bc93a25d71fb4ca9f3eecbf90e12402edeabc4e3e3dd64401",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Learning selectivity and destination-matched history effects over 512 updates.",
+        "interpretation": "Trial_000 learns substantially and retains selective gains late, including inactive-context deterioration. Late switch-minus-repeat effects include both disruption and improvement. Pooled readout-only results also show selective learning.",
+        "implications": "The pattern is partially reproduced, but recurrent context processing is not uniquely supported. Population persistence, attenuation and exposure-matched schedule effects remain unresolved. Reset-objective interventions cannot directly explain finite-history training.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 58d5019bdc9b exposed a same_weight_context_contrast row; this is not a destination-matched switching effect.",
+            "Saved late trial_000 history probes contain positive and negative signed effects."
+          ],
+          "changes": "Summarize existing switching rows by measurement kind before selecting a temporal estimand.",
+          "rationale": "Resolve measurement identity without another model review or training run.",
+          "predictions": [
+            {
+              "metric": "Mean signed and absolute effects by kind",
+              "effect": "Signed means may conceal opposing directions.",
+              "basis": "Trial_000 contains both disruptive and beneficial history effects."
+            }
+          ],
+          "interpretation_criteria": "Use kind labels to distinguish context contrasts from destination-matched history comparisons. Pooled magnitudes establish neither late persistence nor attenuation."
+        },
+        "reason": "Identify the valid switching estimand using saved arithmetic.",
+        "outcomes": "Measurement kinds and their pooled signed and absolute effects.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"kind\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":16}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query eeea5e3db712 returned four of 36 final control rows.",
+            "Those equal-update differences were +0.022763, -0.001324, +0.061113 and +0.004742, with unequal destination exposures."
+          ],
+          "changes": "Retrieve the remaining 32 saved control rows with the verified column names.",
+          "rationale": "Complete the bounded comparison and retain adverse effects before interpreting schedule differences.",
+          "predictions": [
+            {
+              "metric": "Alternating-minus-control loss",
+              "effect": "Direction may vary across trials and exposure comparisons.",
+              "basis": "The first four rows already contain both signs."
+            }
+          ],
+          "interpretation_criteria": "Keep equal-total-update and equal-destination-exposure rows separate. Positive differences indicate worse alternating loss; negative differences indicate improvement. Neither comparison alone identifies a switching mechanism."
+        },
+        "reason": "Finish the existing final control table without retraining.",
+        "outcomes": "Remaining final control measurements, exposure counts and comparison labels.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"columns\":[\"trial_id\",\"control_trial\",\"comparison\",\"context\",\"step\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\",\"available\"],\"offset\":4,\"limit\":32}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 could not compute temporal selectivity from truncated artifacts.",
+            "Primary trial late B blocks improve B while worsening A."
+          ],
+          "changes": "Retrieve one complete block-table row without projecting guessed field names.",
+          "rationale": "Obtain the actual schema for starting losses, gains and temporal indexing so the next aggregation is executable.",
+          "predictions": [
+            {
+              "metric": "Available block measurements",
+              "effect": "Starting-loss and signed-gain fields will be identified or explicitly found unavailable.",
+              "basis": "Matched segment probes were saved by the executed program."
+            }
+          ],
+          "interpretation_criteria": "This is schema retrieval only. Do not infer population selectivity from the example row or substitute missing starting losses with zero."
+        },
+        "reason": "Repair the precise schema gap blocking temporal learning analysis.",
+        "outcomes": "Verified block column names and one auditable measurement.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"limit\":1}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The completed sweep contains 72 trials, including alternating and single-context schedules.",
+            "Available control rows identify trial IDs but omit architecture and seed."
+          ],
+          "changes": "Retrieve the compact trial-to-configuration mapping from saved tables.",
+          "rationale": "Connect control outcomes to architecture, context strength, learning rate, seed and starting order without guessing trial numbering.",
+          "predictions": [
+            {
+              "metric": "Configuration coverage",
+              "effect": "Expose the factorial and counterbalancing coverage needed to interpret heterogeneity.",
+              "basis": "The job reports 72 completed trials."
+            }
+          ],
+          "interpretation_criteria": "Treat this as design identification. Report missing configuration fields explicitly; trial counts do not establish behavioral robustness."
+        },
+        "reason": "Make the completed control comparisons interpretable by configuration.",
+        "outcomes": "Trial configuration mapping for subsequent stratified arithmetic.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"seed\",\"context_mode\",\"context_scale\",\"learning_rate\",\"starting_context\"],\"limit\":72}}"
+      }
+    ],
+    "reason": "Saved measurements can resolve the remaining uncertainties. These bounded queries identify the switching estimand, complete final controls and expose the schema needed for temporal stratification; additional training is not yet justified.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-9fbd123cd9b7",
+      "evtbl-answer1-a97609e9f421"
+    ]
+  }
+}
