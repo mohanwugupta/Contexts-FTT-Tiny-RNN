@@ -1,0 +1,123 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-e32266364525e5624b5c502a3ddce190",
+        "comparison": "Presentation strengths 0.25 and 0.5 with cue_strength=0, using supplied seed-7 alternating_A measurements.",
+        "interpretation": "First-block active/inactive gains were 0.25069/0.20621 and 0.25256/0.12568 respectively. Stronger presentation differentiation preserved active improvement while reducing transfer. Setting_004 boundaries included both improvement (-0.13833) and disruption (+0.12926). These are early observations; persistence and matched-control effects remain unresolved.",
+        "implications": "Provisionally supports context-linked learning in a shared SRN. It does not establish separate representations or a causal switching mechanism. Retrieve later controlled measurements and test whether the encoding effect depends on learning rate.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-e32266364525e5624b5c502a3ddce190",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-e32266364525e5624b5c502a3ddce190: setting_004 first-block active/inactive gains were 0.25256/0.12568 for seed-7 alternating_A.",
+            "Retained excerpts do not establish late selectivity or counterbalanced persistence."
+          ],
+          "changes": "Retrieve the contiguous setting_004 learning records for both seeds and all five conditions without training.",
+          "rationale": "Matched before/after losses distinguish preferential improvement, positive transfer, deterioration and shrinking loss headroom.",
+          "predictions": [
+            {
+              "metric": "Late-block active versus inactive loss gains",
+              "effect": "Persistent contextual learning predicts preferential active improvement beyond the first switch, potentially with small positive inactive gains.",
+              "basis": "The presentation account predicts reduced sharing; ordinary learning and loss floors offer competing explanations."
+            }
+          ],
+          "interpretation_criteria": "Inspect individual blocks, starting losses, both seeds and starting orders. Preserve negative gains and reversed selectivity. Missing rows remain unknown."
+        },
+        "reason": "Resolve persistence using retained host-recomputed probabilities.",
+        "outcomes": "Pending retrieval; no new empirical conclusion.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-e32266364525e5624b5c502a3ddce190\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":400,\"limit\":100}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-e32266364525e5624b5c502a3ddce190",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-e32266364525e5624b5c502a3ddce190: setting_004 seed-7 alternating_A boundaries entering blocks 2\u20135 were -0.13833, +0.12926, -0.08512 and +0.05719.",
+            "Early supplied A_only boundaries were decreases; complete late comparisons remain unavailable."
+          ],
+          "changes": "Retrieve all setting_004 signed and absolute boundaries across seeds and conditions.",
+          "rationale": "Compare recurrent discontinuities against ordinary learning at corresponding single-context boundaries.",
+          "predictions": [
+            {
+              "metric": "Sequence-2 minus preceding sequence-10 boundary loss",
+              "effect": "Context-linked trajectories may yield recurrent increases and decreases exceeding matched control changes, with attenuation during practice.",
+              "basis": "Early boundaries changed in both directions and declined in magnitude."
+            }
+          ],
+          "interpretation_criteria": "Pair by seed, setting and block; retain both directions and compare both alternating orders with A_only, B_only and NoContext. Absolute differences alone do not identify a causal switch cost."
+        },
+        "reason": "Recover the controlled primary boundary comparison without additional exposure.",
+        "outcomes": "Pending retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-e32266364525e5624b5c502a3ddce190\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"schedule_complete\"],\"offset\":360,\"limit\":90}}"
+      },
+      {
+        "action": "pilot",
+        "program": "srn_presentation_overlap_v2",
+        "parent": null,
+        "cpu_seconds": 90,
+        "wall_seconds": 120,
+        "research_log": {
+          "prior_observations": [
+            "open-e32266364525e5624b5c502a3ddce190: at learning_rate=0.05, increasing presentation_strength from 0.25 to 0.5 reduced early inactive improvement while preserving active improvement.",
+            "Existing pooled summaries contain inactive deterioration and reversed selectivity; they cannot establish uniform replication.",
+            "Existing numerical excerpts do not resolve whether attenuation reflects ordinary optimization progress or contextual presentation."
+          ],
+          "changes": "Cross presentation strengths 0, 0.25 and 0.5 with SGD learning rates 0.015 and 0.15, keeping cue strength zero. Use fresh seeds 9/10, both alternating orders and all three controls, with paired initialization and exactly 100 presentations per trial.",
+          "rationale": "A logarithmically spaced learning-rate contrast tests a consequential interaction with presentation differentiation. The zero-presentation arms supply ordinary-learning baselines at each rate. This bounded experiment advances beyond repeated retrieval attempts without extending primary exposure.",
+          "predictions": [
+            {
+              "metric": "Blockwise active and inactive probe gains",
+              "effect": "Presentation differentiation should reduce inactive relative to active improvement over a meaningful portion of training if the account generalizes across update sizes.",
+              "basis": "The observed early presentation-strength contrast motivates an interaction test rather than selecting one setting."
+            },
+            {
+              "metric": "Controlled signed and absolute boundary trajectories",
+              "effect": "Nonzero presentation differentiation may produce recurrent context-linked boundaries; slower learning should preserve more late loss headroom.",
+              "basis": "Changing learning rate changes optimization progress within the fixed exposure schedule."
+            },
+            {
+              "metric": "Zero-presentation condition agreement",
+              "effect": "With identical initialization and absent context features, condition trajectories should coincide within seed and learning rate.",
+              "basis": "All conditions then present identical inputs, targets and update counts."
+            }
+          ],
+          "interpretation_criteria": "Analyze sequence 2\u201310 curves, signed boundaries against matched controls, and active/inactive gains with starting losses. Persistence across rates supports robustness of the descriptive account. Effects limited to early blocks, learning failure, or control-equivalent boundaries weaken it. Floor-limited or inconsistent results remain inconclusive. Do not infer causal mediation or separate representations."
+        },
+        "reason": "Test presentation-by-learning-rate interaction with matched baselines while preserving the human exposure schedule.",
+        "outcomes": "Prospective exploratory experiment; retain every configuration, failure, trace and checkpoint.",
+        "request_json": "{\"seed\":9,\"seeds\":[9,10],\"hidden_size\":12,\"recurrent_gain\":0.8,\"experiment_grid\":[{\"presentation_strength\":0.0,\"cue_strength\":0.0,\"learning_rate\":0.015},{\"presentation_strength\":0.0,\"cue_strength\":0.0,\"learning_rate\":0.15},{\"presentation_strength\":0.25,\"cue_strength\":0.0,\"learning_rate\":0.015},{\"presentation_strength\":0.25,\"cue_strength\":0.0,\"learning_rate\":0.15},{\"presentation_strength\":0.5,\"cue_strength\":0.0,\"learning_rate\":0.015},{\"presentation_strength\":0.5,\"cue_strength\":0.0,\"learning_rate\":0.15}],\"momentum\":0.0,\"weight_decay\":0.0,\"gradient_clip\":5.0,\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"budget\":{\"cpu_seconds\":90,\"wall_seconds\":120},\"decision_question\":{\"uncertainty\":\"Does persistent contextual learning generalize across optimization rates, or reflect transient optimization progress?\",\"alternatives\":[\"Presentation differentiation reduces learning transfer within shared computation\",\"Ordinary learning progress and unequal headroom explain apparent selectivity\"],\"intervention\":\"Cross presentation differentiation with a tenfold learning-rate contrast under identical primary exposure\",\"if_supported\":\"Prioritize a matched-checkpoint A-versus-B update intervention after inspecting controlled trajectories\",\"if_contradicted\":\"Revise the presentation account and retain adverse settings\",\"inconclusive\":\"Identify whether incomplete execution, loss floors, or inconsistent seeds prevent discrimination\"}}"
+      }
+    ],
+    "reason": "Early evidence supports a descriptive presentation effect, but controlled persistence remains unknown. Retrieve existing late measurements and run a bounded interaction experiment.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-dashboard-722ea8e14223",
+      "evtbl-answer0-0c588cade771",
+      "evtbl-answer1-c14bc833681b",
+      "evtbl-answer2-9cc98091ead1",
+      "evtbl-answer3-cb1ebd7f89f5"
+    ]
+  },
+  "usage": {
+    "input_tokens": 75930,
+    "cached_input_tokens": 46464,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2668,
+    "reasoning_output_tokens": 437
+  },
+  "weekly_percent": 20,
+  "receipt": "calls/round-0036-open_pi-exec/RECEIPT.json"
+}
