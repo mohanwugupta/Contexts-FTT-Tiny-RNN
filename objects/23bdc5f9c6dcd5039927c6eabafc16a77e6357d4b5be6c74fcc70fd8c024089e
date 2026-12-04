@@ -1,0 +1,92 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-581886944afd4deff97c0c66b978eefd",
+        "comparison": "Early and late context-selective learning and matched SGD interventions.",
+        "interpretation": "The primary trajectory supports selective improvement beyond the first switch with remaining loss headroom. Gradient predictions describe local updates increasingly well at smaller intervention sizes. Alternative-condition and single-context outcomes remain unreviewed.",
+        "implications": "Retain the local gradient account as partially supported; recurrent specificity, uniformly increasing transfer and a behavioral switching cost remain unresolved.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-ebd422a6575a970336d70c70955e8b2e",
+        "comparison": "Initial and final destination-matched history interventions.",
+        "interpretation": "Signed switch effects reverse in both destinations. Absolute effects shrink, but all carried branches perform worse than reset controls. The duplicate histories do not provide independent replication.",
+        "implications": "The imposed-history assay does not establish consistent switching harm. Testing a history explanation requires an explicitly trained history policy.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "analyze",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 20,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "open-581886944afd4deff97c0c66b978eefd reports 72 completed trials, but supplied numerical evidence principally covers the primary trial.",
+            "Rounds 32 and 33 recorded unavailable-artifact errors for attempted aggregate retrievals."
+          ],
+          "changes": "Audit the source that writes artifacts, using the accessible primary report as the evidence anchor.",
+          "rationale": "Determine the actual saved paths and report structure before another control retrieval. This addresses the access failure without repeating training or requesting the same unavailable filenames.",
+          "predictions": [
+            {
+              "metric": "Control-evidence accessibility",
+              "effect": "Identify exact emitted filenames and whether alternative and single-context results are embedded in an accessible report.",
+              "basis": "The completed run reports 72 trials; the run function defines their serialization."
+            }
+          ],
+          "interpretation_criteria": "Return exact source-supported paths and indexing keys. Distinguish files written by the program from files actually exposed by the host. If the catalog and writer disagree, report the access defect explicitly; do not infer missing scientific outcomes."
+        },
+        "reason": "Resolve the evidence-access bottleneck before evaluating the already completed controls.",
+        "outcomes": "A concrete retrieval map or a precisely identified artifact-exposure defect.",
+        "request_json": "{\"artifact\":\"report.json\",\"json_path\":[],\"offset\":0,\"limit\":8,\"source_symbols\":[\"run\"],\"include_helpers\":false,\"source_limit\":18000,\"question\":\"Audit the run function's artifact-writing and trial-indexing code. Identify the exact filenames and structures containing all trial configurations, reports and single-context comparisons. Compare these with artifacts actually exposed by the host. Do not repeat prior gradient or history reviews.\",\"reanalysis_reason\":\"Previous aggregate retrievals failed; this is a targeted source audit to diagnose paths or exposure, rather than another scientific review of the same primary trajectory.\"}"
+      },
+      {
+        "action": "develop",
+        "program": "srn_trained_history_v1",
+        "parent": null,
+        "cpu_seconds": 60,
+        "wall_seconds": 90,
+        "research_log": {
+          "prior_observations": [
+            "open-ebd422a6575a970336d70c70955e8b2e used zero-reset training and imposed history only during auxiliary assays.",
+            "Its initial and final switch effects reverse direction, and every reported carried branch has higher loss than its destination-matched reset control.",
+            "open-581886944afd4deff97c0c66b978eefd supports persistent selective learning under reset training, but cannot produce fixed-weight history-dependent switching under that policy."
+          ],
+          "changes": "Add an optional explicitly trained finite-history initialization policy while preserving reset training as the default and matched comparison.",
+          "rationale": "A trained history policy directly tests whether the adverse carried-state results reflect an untrained intervention. It retains the shared SRN and identical targets, and permits destination-matched switch-versus-repeat comparisons.",
+          "predictions": [
+            {
+              "metric": "Carried-history loss relative to reset loss",
+              "effect": "Training with the history policy may reduce the large carried-state disadvantage; failure or reversal remains possible.",
+              "basis": "The existing disadvantage was measured in reset-trained networks."
+            },
+            {
+              "metric": "Signed destination-matched switch-minus-repeat loss",
+              "effect": "May differ across training policies and stages; no consistent positive effect is assumed.",
+              "basis": "Existing endpoint effects have opposite signs across destinations and reverse during training."
+            }
+          ],
+          "interpretation_criteria": "The patch supplies a testable implementation, not empirical support. Subsequent experiments must cross policy with consequential context strengths and learning rates, counterbalance seeds and starting orders, and retain reset, readout and single-context controls. Judge learning, signed switching effects and late persistence separately."
+        },
+        "reason": "Prepare a discriminating empirical branch while the existing control artifacts are recovered.",
+        "outcomes": "An executable narrow revision supporting matched reset-trained and history-trained experiments, with preserved existing behavior.",
+        "request_json": "{\"source_program\":\"srn_history_assay_v1\",\"patch_task\":\"Add an optional training_history_policy setting, default 'reset', with alternative 'detached_finite_history'. Preserve unchanged functions wherever possible and remain within the anchored patch limits. For the alternative, use one canonical distinct maximum-length supplied token prefix, record its selection, construct its final hidden state from zero under the preceding training context at the current weights, detach it, and broadcast it as the incoming state for every destination training prefix. The preceding context is the context of the preceding completed optimizer update, so within-block updates repeat and block boundaries switch; the first update resets. Recompute the finite history at current weights and explicitly describe this as a finite-history policy, not a continuous stream. Persist the preceding-context cursor for resume. Use the existing initial_hidden support and identical next-symbol targets, shared recurrence and head. Add matched before/after A/B block probes under one fixed, explicitly recorded incoming-history policy so segment gains never compare different probe histories; keep ordinary zero-reset losses and host prediction artifacts separately available. At initial, scheduled and final diagnostics, measure both destination-matched repeat and switch histories at identical weights plus reset controls, reporting signed and absolute differences and unique-history counts. predict remains learning-free and uses a documented fixed policy compatible with prefix/context inputs; preserve the current zero-reset prediction default. Record policy, detach convention, first-update behavior and omissions in metadata. Add state-preservation checks for diagnostic parameters, optimizer, RNG and cursor where feasible. Provide effective request settings for subsequent cheap factorial pilots, but do not claim numerical outcomes or run an implicit sweep during development. Return exact base_source_sha256 and anchored edits; report deferred work explicitly.\"}"
+      }
+    ],
+    "reason": "Existing evidence supports part of the target behavior. Recover the completed controls through a focused serialization audit, and prepare an explicitly trained history comparison to address the unresolved switching claim.",
+    "stop": false,
+    "addressed_message_ids": []
+  },
+  "usage": {
+    "input_tokens": 38014,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2512,
+    "reasoning_output_tokens": 887
+  },
+  "weekly_percent": 11,
+  "receipt": "calls/round-0035-open_pi-exec/RECEIPT.json"
+}
