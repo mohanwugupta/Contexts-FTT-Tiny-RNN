@@ -1,0 +1,140 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Alternating versus single-context training at 512 total updates.",
+        "interpretation": "The four supplied comparisons have signed alternating-minus-control losses +0.02276, -0.00132, +0.06111 and +0.00474. Alternating practice is worse in three comparisons and slightly better in one. Alternating destination exposure is 256 versus 512 in the controls.",
+        "implications": "These are informative schedule comparisons, but unequal destination exposure prevents attributing their differences specifically to switching. Configuration identities and equal-exposure comparisons remain unresolved.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Temporal persistence of selective learning across configurations.",
+        "interpretation": "The latest blocks response supplies column names but no numerical rows. It adds no evidence about population persistence, adverse counts or loss headroom.",
+        "implications": "Use the verified phase, gain and starting-loss fields to obtain bounded numerical summaries. Missing rows remain unknown.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b: pooled recurrent scale-4, learning-rate-0.03 active/inactive gains are 0.04473/0.00456.",
+            "evtbl-answer0-ffd7021921f0 exposes valid block fields but returns no numerical rows."
+          ],
+          "changes": "Retrieve per-seed, per-starting-order phase summaries for the consequential recurrent scale-4, learning-rate-0.03 alternating condition.",
+          "rationale": "Phase-stratified signed gains and starting losses distinguish sustained selectivity from an early transient or exhausted learning.",
+          "predictions": [
+            {
+              "metric": "Late-phase active_gain minus inactive_gain",
+              "effect": "May remain positive, with seed/order exceptions retained.",
+              "basis": "Pooled selectivity and the displayed late selective blocks motivate, but do not establish, this prediction."
+            }
+          ],
+          "interpretation_criteria": "Compare all returned phases within each seed/order. Positive active gains with smaller or negative inactive gains support selective improvement; nonpositive active gains indicate absent improvement. Starting losses constrain headroom interpretation. Do not infer phase ordering without inspecting labels."
+        },
+        "reason": "Resolve temporal persistence using verified saved fields.",
+        "outcomes": "Numerical phase summaries, including signed adverse effects and starting losses.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"where\":[{\"field\":\"context_mode\",\"op\":\"eq\",\"value\":\"recurrent\"},{\"field\":\"context_scale\",\"op\":\"eq\",\"value\":4.0},{\"field\":\"learning_rate\",\"op\":\"eq\",\"value\":0.03}],\"group_by\":[\"seed\",\"starting_context\",\"phase\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"active_mean\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"inactive_mean\"},{\"field\":\"selectivity\",\"op\":\"min\",\"as_name\":\"minimum_selectivity\"},{\"field\":\"active_gain\",\"op\":\"min\",\"as_name\":\"minimum_active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"min\",\"as_name\":\"minimum_inactive_gain\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"active_start_mean\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"inactive_start_mean\"}],\"limit\":16}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b: pooled readout scale-4, learning-rate-0.03 active/inactive gains are 0.13245/0.04274."
+          ],
+          "changes": "Obtain the same temporal summaries for the readout-only alternative.",
+          "rationale": "A matched temporal comparison tests whether sustained selectivity requires recurrent context input.",
+          "predictions": [
+            {
+              "metric": "Readout phase-specific active and inactive gains",
+              "effect": "Selective improvement may persist in the readout alternative.",
+              "basis": "Its pooled active gains exceed inactive gains."
+            }
+          ],
+          "interpretation_criteria": "Compare phase trajectories with the recurrent query while preserving seed/order differences and starting losses. Persistence in both leaves the readout alternative viable; differences alone do not identify a unique causal mechanism."
+        },
+        "reason": "Test the plausible alternative on the same temporal basis.",
+        "outcomes": "Matched architecture comparison without new training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"where\":[{\"field\":\"context_mode\",\"op\":\"eq\",\"value\":\"readout\"},{\"field\":\"context_scale\",\"op\":\"eq\",\"value\":4.0},{\"field\":\"learning_rate\",\"op\":\"eq\",\"value\":0.03}],\"group_by\":[\"seed\",\"starting_context\",\"phase\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"active_mean\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"inactive_mean\"},{\"field\":\"selectivity\",\"op\":\"min\",\"as_name\":\"minimum_selectivity\"},{\"field\":\"active_gain\",\"op\":\"min\",\"as_name\":\"minimum_active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"min\",\"as_name\":\"minimum_inactive_gain\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"active_start_mean\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"inactive_start_mean\"}],\"limit\":16}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Saved trial_000 history probes show signed step-512 switch-minus-repeat effects +0.002291 for A and +0.139533 for B.",
+            "Previous switches retrieval returned no numerical rows."
+          ],
+          "changes": "Request one unfiltered switch row with its complete exposed schema.",
+          "rationale": "Establish the actual table estimand and valid fields before requesting temporal arithmetic.",
+          "predictions": [
+            {
+              "metric": "Switch-table measurement availability",
+              "effect": "Unknown; the table may contain a different estimand or no usable history measurements.",
+              "basis": "A filename or empty response does not establish measurement coverage."
+            }
+          ],
+          "interpretation_criteria": "Require destination-matched repeat and switch measurements at identical weights and an explicit history/reset policy. If absent, identify the missing fields and use the saved matched_policy_probes artifact in the subsequent repair."
+        },
+        "reason": "Resolve the exact switching schema gap with one bounded retrieval.",
+        "outcomes": "One actual row or explicit evidence of unavailable measurements.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"limit\":1}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "evtbl-answer1-445368ec819c supplies four final equal-total-update controls with mixed signed differences and unequal destination exposure."
+          ],
+          "changes": "Summarize every saved control by comparison type and destination context.",
+          "rationale": "Determine whether equal-exposure controls actually exist and retain both favorable and adverse schedule differences.",
+          "predictions": [
+            {
+              "metric": "Signed alternating-minus-control loss",
+              "effect": "May have both signs; equal-exposure coverage is unknown.",
+              "basis": "The four visible equal-update comparisons already include both signs."
+            }
+          ],
+          "interpretation_criteria": "Keep comparison types separate. Inspect exposure counts before interpreting schedule effects. A missing equal-exposure group means unavailable evidence, not a zero effect."
+        },
+        "reason": "Obtain compact control coverage and signed ranges before further retrieval.",
+        "outcomes": "Control comparison types, loss differences and exposure summaries.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"group_by\":[\"comparison\",\"context\"],\"aggregates\":[{\"field\":\"signed_difference\",\"op\":\"mean\",\"as_name\":\"mean_difference\"},{\"field\":\"signed_difference\",\"op\":\"min\",\"as_name\":\"minimum_difference\"},{\"field\":\"signed_difference\",\"op\":\"max\",\"as_name\":\"maximum_difference\"},{\"field\":\"alternating_loss\",\"op\":\"mean\",\"as_name\":\"mean_alternating_loss\"},{\"field\":\"control_loss\",\"op\":\"mean\",\"as_name\":\"mean_control_loss\"},{\"field\":\"alternating_exposure\",\"op\":\"mean\",\"as_name\":\"mean_alternating_exposure\"},{\"field\":\"control_exposure\",\"op\":\"mean\",\"as_name\":\"mean_control_exposure\"}],\"limit\":8}}"
+      }
+    ],
+    "reason": "Existing execution demonstrates substantial learning and some late selective effects, while the readout alternative survives. The cheapest informative step is bounded arithmetic over verified saved fields; further training would not repair the current evidence-access gaps.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-ffd7021921f0",
+      "evtbl-answer1-445368ec819c"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36686,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2702,
+    "reasoning_output_tokens": 364
+  },
+  "weekly_percent": 18,
+  "receipt": "calls/round-0136-open_pi-exec/RECEIPT.json"
+}
