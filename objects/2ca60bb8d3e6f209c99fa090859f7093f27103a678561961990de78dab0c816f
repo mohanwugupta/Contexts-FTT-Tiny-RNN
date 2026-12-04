@@ -1,0 +1,86 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Matched early and final training blocks in the primary trial.",
+        "interpretation": "Learning and late selectivity are supported in this trial: the final B block decreases B loss by 0.024405 and increases A loss by 0.012136. The first A block instead improves inactive B more strongly. Population persistence and switching disruption remain unresolved.",
+        "implications": "Preserve both directions. Retrieve saved temporal and destination-matched switching measurements before commissioning more training.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 0a7645b1bfdc returned no rows because the requested phase schema exceeded the packet budget.",
+            "Review ca588e12cfe584b22d61b69c0f1549151e7b284d0da50dc36da8cafb1dd950dc lacked complete population temporal measurements."
+          ],
+          "changes": "Request two phase rows with only trial identity and phase, avoiding complex columns and aggregation.",
+          "rationale": "Recover the concrete scalar schema before requesting numerical phase summaries; another broad review cannot repair this access failure.",
+          "predictions": [
+            {
+              "metric": "Saved-data accessibility",
+              "effect": "A small page should expose phase identities within the packet limit.",
+              "basis": "The previous failure concerned schema size, not missing training records."
+            }
+          ],
+          "interpretation_criteria": "This is an access diagnostic. Missing or unrecognized fields remain unknown and require a specific schema correction; they provide no evidence against persistence."
+        },
+        "reason": "Repair the phase-table access failure with a minimal page.",
+        "outcomes": "Recover phase identifiers and available scalar field names for a subsequent numerical summary.",
+        "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"section\":\"learning_by_phase\",\"columns\":[\"trial_id\",\"phase\"],\"offset\":0,\"limit\":2}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 809daee10ab2 exposed switching fields kind, step, signed_mean, signed_positive, signed_negative and signed_zero.",
+            "Its visible rows were same_weight_context_contrast measurements, which cannot establish history-dependent disruption."
+          ],
+          "changes": "Retrieve unique comparison kinds before selecting destination-matched switching measurements.",
+          "rationale": "Identify which saved measurements actually compare switching with repetition, avoiding conflation with A/B context sensitivity.",
+          "predictions": [
+            {
+              "metric": "Comparison-kind coverage",
+              "effect": "Grouping should expose the saved measurement kinds without returning thousands of boundary rows.",
+              "basis": "The verified switching table contains an explicit kind field."
+            }
+          ],
+          "interpretation_criteria": "Only destination-matched switch-minus-repeat comparisons can address history effects. Same-weight context contrasts remain separate; absence of an appropriate kind means unavailable evidence."
+        },
+        "reason": "Resolve switching semantics before computing temporal effects.",
+        "outcomes": "Identify the exact saved comparison kinds for a targeted signed temporal calculation.",
+        "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"section\":\"switching\",\"columns\":[\"kind\"],\"group_by\":[\"kind\"],\"offset\":0,\"limit\":8}}"
+      }
+    ],
+    "reason": "The available evidence supports partial reproduction in individual trials. The immediate bottleneck is bounded access to existing population measurements, not insufficient training. These two small queries repair distinct access and comparison-semantic gaps without repeating training or broad reviews.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-fa2187967bdf",
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-answer0-83da6310df98",
+      "evtbl-answer1-35ba4b404733",
+      "evtbl-answer2-806954e391b4",
+      "evtbl-answer3-9a180b28257a"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36870,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1398,
+    "reasoning_output_tokens": 337
+  },
+  "weekly_percent": 19,
+  "receipt": "calls/round-0165-open_pi-exec/RECEIPT.json"
+}
