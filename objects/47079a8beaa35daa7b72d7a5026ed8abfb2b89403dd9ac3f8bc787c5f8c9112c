@@ -1,0 +1,141 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-40195fa5bcc9df50c0d69fea72041572",
+      "comparison": "Host-recomputed zero-presentation, zero-cue baseline, seed 5, alternating_A.",
+      "interpretation": "The first four blocks have identical A/B probe gains: 0.27582, 0.20701, 0.13933 and 0.09557. The first five published signed boundaries are decreases, from -0.04848 to -0.01262. Thus ordinary shared learning produces nonzero absolute boundaries without performance disruption.",
+      "implications": "This supports the baseline control logic. Contextual settings must be compared with signed boundaries and matched controls; the supplied baseline excerpt does not establish the contextual account.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "exp-r000018-p00",
+      "comparison": "Bounded retrieval of human_boundaries.",
+      "interpretation": "The query returned five usable baseline rows and exposed the table columns. Earlier invalid-page and excessive-filter errors supply no scientific evidence.",
+      "implications": "Retrieve disjoint configuration-specific pages using offsets and explicit columns, avoiding speculative filters.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_presentation_overlap_v2",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-40195fa5bcc9df50c0d69fea72041572 contains 40 coverage-complete trials.",
+          "Its baseline human_learning excerpt shows exactly equal A/B gains; pooled contextual gains remain configuration-ambiguous.",
+          "Source/configuration review maps setting_002 to presentation_strength=1 and cue_strength=0; expanded trial mapping remains to be verified."
+        ],
+        "changes": "Retrieve the 50 learning rows starting at offset 200, with identities and all matched A/B before/after losses.",
+        "rationale": "Test whether presentation-only encoding supports persistent selective learning, including deterioration and remaining loss headroom, across both starting orders and single-context controls in the first seed.",
+        "predictions": [
+          {
+            "metric": "Active versus inactive block loss gain",
+            "effect": "Presentation conditioning predicts preferential active gains across multiple later blocks; ordinary shared learning predicts similar gains.",
+            "basis": "Context-dependent symbol features can change gradients in a shared recurrent network."
+          },
+          {
+            "metric": "Inactive loss gain",
+            "effect": "May be positive, negligible or negative; retain each sign alongside its starting loss.",
+            "basis": "Shared parameters permit transfer and interference."
+          }
+        ],
+        "interpretation_criteria": "Verify returned trial identities before assigning settings. Compare blocks separately, both orders and controls. Late differences with appreciable starting loss support persistence; differences confined to initial blocks weaken it. Missing or mismapped rows remain inconclusive."
+      },
+      "reason": "Recover a complete setting-and-seed learning comparison from retained probabilities.",
+      "outcomes": "Pending host-recomputed evidence; no new training.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-40195fa5bcc9df50c0d69fea72041572\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":200,\"limit\":50}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_presentation_overlap_v2",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-40195fa5bcc9df50c0d69fea72041572 baseline boundaries are signed loss decreases despite nonzero absolute magnitudes.",
+          "The human_boundaries schema and 360-row total are now available.",
+          "Setting_002 is intended to be presentation-only; validate returned identities."
+        ],
+        "changes": "Retrieve 45 boundaries starting at offset 180, expected to cover all five conditions for setting_002, seed 5.",
+        "rationale": "Distinguish recurrent contextual boundary disruption from ordinary learning changes using same-setting, same-seed single-context boundaries.",
+        "predictions": [
+          {
+            "metric": "Signed and absolute sequence-2-minus-previous-sequence-10 CE",
+            "effect": "The contextual account predicts recurring positive changes or larger absolute discontinuities in alternating conditions relative to controls, potentially diminishing later.",
+            "basis": "Returning to a differently conditioned shared computation may expose less-practiced predictions."
+          }
+        ],
+        "interpretation_criteria": "Pair by seed, setting and block. Preserve incoming context and both starting orders. Positive changes indicate deterioration; negative changes indicate improvement. Absolute differences alone do not establish a causal switching cost. If controls show comparable changes, ordinary learning remains sufficient."
+      },
+      "reason": "Resolve primary boundary direction and the control comparison without retraining.",
+      "outcomes": "Pending paired boundary evidence.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-40195fa5bcc9df50c0d69fea72041572\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"schedule_complete\"],\"offset\":180,\"limit\":45}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_presentation_overlap_v2",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The retained factorial includes a cue-only setting_001, intended presentation_strength=0 and cue_strength=2.",
+          "Pooled contextual gains cannot distinguish additive-cue conditioning from contextual symbol encoding."
+        ],
+        "changes": "Retrieve the 50 human_learning rows starting at offset 100, expected to cover setting_001, seed 5, all conditions.",
+        "rationale": "Test the plausible additive-cue alternative using the same architecture, initialization and primary schedule.",
+        "predictions": [
+          {
+            "metric": "Late active/inactive gains and starting losses",
+            "effect": "If additive conditioning suffices, cue-only trials should show persistent selective gains comparable to presentation-only trials during successful learning.",
+            "basis": "A repeated cue shifts the shared SRN operating point without changing targets."
+          }
+        ],
+        "interpretation_criteria": "Verify identities and compare with setting_002 by condition and block. Comparable effects weaken any claim that contextual symbol modulation is necessary. Smaller effects support a behavioral distinction between implementations, not separate representations. Failed learning or loss-floor comparisons remain inconclusive."
+      },
+      "reason": "Recover the competing account's matched learning evidence.",
+      "outcomes": "Pending comparison of cue-only and presentation-only learning.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-40195fa5bcc9df50c0d69fea72041572\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":100,\"limit\":50}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_presentation_overlap_v2",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The retained factorial includes combined setting_003, intended presentation_strength=1 and cue_strength=2.",
+          "The pooled report includes inactive deterioration and some nonpositive selectivity; their settings and phases remain unresolved."
+        ],
+        "changes": "Retrieve 50 human_learning rows starting at offset 300, expected to cover setting_003, seed 5, all conditions.",
+        "rationale": "Inspect the interaction between presentation encoding and additive cue before selecting any additional parameter sweep or checkpoint intervention.",
+        "predictions": [
+          {
+            "metric": "Block-specific active and inactive CE gains",
+            "effect": "The combined setting may amplify, suppress or reverse selectivity relative to either component.",
+            "basis": "Tanh saturation and shared gradient alignment make additive effects an unjustified assumption."
+          }
+        ],
+        "interpretation_criteria": "Retain adverse blocks and deterioration explicitly. Compare component and combined settings at matched exposure and starting-loss headroom. If persistent selectivity and control-relative boundaries emerge, next inspect seed 6 and choose cloned-checkpoint A-versus-B updates. If effects are transient or learning fails, refine encoding strength and learning rate jointly rather than claiming replication."
+      },
+      "reason": "Resolve the consequential interaction using existing trials.",
+      "outcomes": "Pending evidence to select a targeted empirical intervention.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-40195fa5bcc9df50c0d69fea72041572\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":300,\"limit\":50}}"
+    }
+  ],
+  "reason": "The valid table excerpts establish a shared-learning baseline and usable schemas. Disjoint bounded pages now target contextual settings, controls and the presentation-by-cue interaction. These measurements can resolve whether another training experiment is warranted; current evidence does not establish human-pattern reproduction.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-0afca8d6a653",
+    "evtbl-answer0-e80d0dc696a0",
+    "evtbl-answer1-36b501d94b1d",
+    "evtbl-answer2-b22e68f6b706",
+    "evtbl-answer3-3013580040af"
+  ]
+}
