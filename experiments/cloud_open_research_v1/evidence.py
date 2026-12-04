@@ -126,6 +126,12 @@ def _put(root,store,key,value):
 
 
 def analyze(root,store,plan,number,index,ask,history):
+ if 'table_query' in plan.get('request',{}):
+  from .evidence_tables import build,query,save
+  request=dict(plan['request']['table_query']);jid=request.get('job_id',plan.get('parent'))
+  if not jid or plan.get('parent') and jid!=plan['parent']:raise ValueError('Select one saved parent job for table query')
+  data=build(root,jid,program=plan.get('program'));path=save(root,data);result=query(data,request)
+  return dict(action='analyze',model_calls=0,training_runs=0,table_result=result,derived_evidence=str(path.relative_to(root)),review=dict(assessment='Deterministic saved-data query; '+str(result['returned_rows'])+' rows returned.',uncertainties=data['provenance'],next_test='Interpret the table or request another bounded selection; original records are unchanged.'),evidence_complete=result['complete'],evidence_sha256=result['identity'],review_reused=False)
  row=store.db.execute('SELECT value FROM open_programs WHERE id=?',(plan['program'],)).fetchone()
  if row is None:raise ValueError('Unknown program for saved-evidence review')
  program=json.loads(row[0]);request=dict(plan['request']);source_only=False
