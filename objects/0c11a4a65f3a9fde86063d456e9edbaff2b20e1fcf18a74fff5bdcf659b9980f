@@ -1,0 +1,103 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Finite-history recurrent SRN versus readout conditioning, with matched loss probes.",
+      "interpretation": "Trial_000 shows substantial learning, late selective gains and some late destination-matched switching disruption. Switching also sometimes improves loss. Pooled selective gains occur in both architectures; population persistence and attenuation remain unresolved.",
+      "implications": "Partial reproduction is supported. Neither separate representations nor a recurrent-specific explanation is established. Saved temporal and control measurements should resolve the remaining comparisons before further training.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-2148e4294117c60ebe291f934347377b: pooled active/inactive gains at scale 4 and learning rate 0.03 are 0.04473/0.00456 for recurrent conditioning and 0.13245/0.04274 for readout conditioning.",
+          "Query 2ece091d1ff7 verified blocks fields, including phase, signed gains, starting losses and absolute changes."
+        ],
+        "changes": "Compute temporal summaries for the consequential high-context setting from existing block measurements.",
+        "rationale": "Phase-stratified measurements can distinguish sustained selective learning from an early pooled effect without retraining.",
+        "predictions": [
+          {
+            "metric": "Late active_gain minus inactive_gain",
+            "effect": "May remain positive in both architectures.",
+            "basis": "Pooled selectivity occurs in both; trial_000 retains late selective gains."
+          },
+          {
+            "metric": "Late inactive_loss_change",
+            "effect": "May become positive despite overall learning.",
+            "basis": "Trial_000 contains late inactive-context loss increases."
+          }
+        ],
+        "interpretation_criteria": "Interpret phase means alongside starting losses and signed changes. Positive selectivity in readout conditioning weakens recurrent specificity. Pooled means cannot establish seed/order consistency."
+      },
+      "reason": "Use verified numerical fields to resolve temporal persistence directly.",
+      "outcomes": "Pending saved-data arithmetic; no new model execution.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"where\":[{\"field\":\"context_scale\",\"op\":\"eq\",\"value\":4.0},{\"field\":\"learning_rate\",\"op\":\"eq\",\"value\":0.03}],\"group_by\":[\"context_mode\",\"phase\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"inactive_gain\"},{\"field\":\"selectivity\",\"op\":\"mean\",\"as_name\":\"selectivity\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"active_start_loss\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"inactive_start_loss\"},{\"field\":\"active_loss_change\",\"op\":\"mean\",\"as_name\":\"active_loss_change\"},{\"field\":\"inactive_loss_change\",\"op\":\"mean\",\"as_name\":\"inactive_loss_change\"},{\"field\":\"active_abs_change\",\"op\":\"mean\",\"as_name\":\"active_abs_change\"},{\"field\":\"inactive_abs_change\",\"op\":\"mean\",\"as_name\":\"inactive_abs_change\"}],\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query d3c1dd34dfab reports final destination-matched signed effects of +0.002291 for A and +0.139533 for B, each represented twice.",
+          "Review ab4eee51fab7a52604fc5f21de87f8c5fa6bc03a3c6c525cb9523bac065fd92c identifies beneficial switching for A at step 480."
+        ],
+        "changes": "Retrieve concrete switching rows with all available fields.",
+        "rationale": "Temporal aggregation requires verifying checkpoint, trial and comparison-kind fields; endpoint grouped effects cannot establish attenuation.",
+        "predictions": [
+          {
+            "metric": "Signed destination-matched switch-minus-repeat loss",
+            "effect": "Mixed signs across checkpoints or destinations.",
+            "basis": "Saved early and late trial_000 records include both disruption and improvement."
+          }
+        ],
+        "interpretation_criteria": "Keep destination-matched history interventions separate from same-weight context contrasts. Verify duplicate agreement before counting checkpoints once. Missing temporal fields remain unavailable."
+      },
+      "reason": "Establish the switching table's concrete measurement scope for a subsequent temporal calculation.",
+      "outcomes": "Pending saved rows; no training.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 lacked complete control trajectories.",
+          "Available equal-update comparisons confound schedule with destination exposure."
+        ],
+        "changes": "Retrieve complete numerical control rows and their matching fields.",
+        "rationale": "Exposure and update matching answer different questions and must be separated before attributing differences to switching.",
+        "predictions": [
+          {
+            "metric": "Alternating-minus-single-context predictive loss",
+            "effect": "May depend on whether updates or destination exposures are matched.",
+            "basis": "Alternating schedules allocate fewer updates to each destination at equal total practice."
+          }
+        ],
+        "interpretation_criteria": "Identify context, update count, exposure count and initialization identity where supplied. Do not interpret unmatched comparisons as switching effects; explicitly retain unavailable matching evidence."
+      },
+      "reason": "Recover the saved control evidence needed to distinguish ordinary learning from schedule-associated changes.",
+      "outcomes": "Pending saved rows; no model rerun.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":8}}"
+    }
+  ],
+  "reason": "The available SRN evidence supports partial reproduction. Three bounded saved-data queries address specific unresolved comparisons without repeating training or a broad review.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-806e6d652d4f",
+    "evtbl-answer0-201b7ff89b10",
+    "evtbl-answer1-1d8280d3208b"
+  ]
+}
