@@ -1,0 +1,133 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Shared SRNs with recurrent versus readout context conditioning and single-context controls.",
+        "interpretation": "Both architectures show preferential active-context gains in pooled results. Destination-matched history effects have a positive pooled signed mean, but include facilitation. Final equal-update alternating-minus-single-context losses average +0.01616 for A and +0.02700 for B; these comparisons differ in destination exposure and pool configurations.",
+        "implications": "Partial behavioral reproduction is supported. Temporal persistence, attenuation and exposure-matched schedule effects remain unresolved. Readout conditioning remains a plausible alternative; pooled effects do not establish separate representations or a causal mechanism.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b: recurrent scale-4, learning-rate-0.03 pooled active/inactive gains are 0.04473/0.00456.",
+            "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 lacked complete temporal records."
+          ],
+          "changes": "Retrieve bounded saved phase rows for the recurrent strong-context condition, preserving all available fields.",
+          "rationale": "Phase records can resolve persistence without training or another broad review. Raw fields also establish which starting-loss and adverse-count measurements actually exist.",
+          "predictions": [
+            {
+              "metric": "Late active minus inactive loss gain",
+              "effect": "May remain positive; magnitude and seed/order consistency are unknown.",
+              "basis": "Pooled selectivity and late primary-trial negative transfer."
+            }
+          ],
+          "interpretation_criteria": "Compare early, middle and late rows within seed/order. Retain signed negative gains and remaining loss headroom. Missing fields remain unavailable."
+        },
+        "reason": "Resolve temporal selectivity using existing measurements.",
+        "outcomes": "Pending saved-table retrieval; no new optimizer updates.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"where\":[{\"field\":\"context_mode\",\"op\":\"eq\",\"value\":\"recurrent\"},{\"field\":\"context_scale\",\"op\":\"eq\",\"value\":4.0},{\"field\":\"learning_rate\",\"op\":\"eq\",\"value\":0.03}],\"offset\":0,\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b: readout scale-4, learning-rate-0.03 pooled active/inactive gains are 0.13245/0.04274."
+          ],
+          "changes": "Retrieve the corresponding readout-conditioned phase records.",
+          "rationale": "A matched temporal alternative comparison tests whether persistent selective learning requires recurrent context conditioning.",
+          "predictions": [
+            {
+              "metric": "Readout late active minus inactive loss gain",
+              "effect": "Could remain positive despite context-independent recurrent dynamics.",
+              "basis": "Readout conditioning already produces pooled preferential active gains."
+            }
+          ],
+          "interpretation_criteria": "Compare with recurrent rows at matching scale, learning rate, seed, starting order and phase; distinguish learning failure from context selectivity."
+        },
+        "reason": "Test the plausible alternative on the same temporal basis.",
+        "outcomes": "Pending saved-table retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"where\":[{\"field\":\"context_mode\",\"op\":\"eq\",\"value\":\"readout\"},{\"field\":\"context_scale\",\"op\":\"eq\",\"value\":4.0},{\"field\":\"learning_rate\",\"op\":\"eq\",\"value\":0.03}],\"offset\":0,\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Computed query 713dcfc343af reports destination-matched mean signed effect +0.01824 and mean absolute effect 0.03167.",
+            "Primary-trial late effects include both disruption and facilitation."
+          ],
+          "changes": "Retrieve raw destination-matched switching rows, excluding same-weight context contrasts.",
+          "rationale": "The pooled mean cannot determine temporal attenuation, destination variation or measurement duplication. A bounded raw page exposes the available identifiers and measurements.",
+          "predictions": [
+            {
+              "metric": "Signed switch-minus-repeat loss",
+              "effect": "Mixed signs are expected; absolute effects should exceed the magnitude of the pooled signed mean.",
+              "basis": "Saved pooled arithmetic and destination-specific adverse outcomes."
+            }
+          ],
+          "interpretation_criteria": "Identify actual checkpoint, destination, state policy and duplicate identifiers before temporal aggregation. Positive signed effects indicate disruption; negative effects indicate facilitation."
+        },
+        "reason": "Recover the measurement fields needed for a valid temporal switching comparison.",
+        "outcomes": "Pending saved-table retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"kind\",\"op\":\"eq\",\"value\":\"destination_matched_history_intervention\"}],\"offset\":0,\"limit\":4}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Computed query dc89ff5119f3 reports final equal-total-update loss differences +0.01616 for A and +0.02700 for B, with alternating/control destination exposures 256/512."
+          ],
+          "changes": "Retrieve raw control records with their comparison labels, configuration identifiers, steps and exposures.",
+          "rationale": "Equal-update and equal-destination-exposure comparisons answer different questions; pooled endpoint arithmetic cannot substitute for their trajectories.",
+          "predictions": [
+            {
+              "metric": "Alternating minus single-context predictive loss",
+              "effect": "Its sign or magnitude may change under exposure matching.",
+              "basis": "The available equal-update comparison gives the single-context arm twice the destination exposure."
+            }
+          ],
+          "interpretation_criteria": "Keep comparison types separate. Establish available matching fields and temporal coverage before interpreting schedule effects; absent exposure-matched records remain unknown."
+        },
+        "reason": "Make the saved single-context controls interpretable without rerunning models.",
+        "outcomes": "Pending saved-table retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":4}}"
+      }
+    ],
+    "reason": "The existing executions support partial reproduction. Bounded numerical retrieval should resolve the remaining temporal and control questions before any additional training.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-4c72746113c9",
+      "evtbl-answer1-179beee284bd"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36729,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2113,
+    "reasoning_output_tokens": 298
+  },
+  "weekly_percent": 17,
+  "receipt": "calls/round-0134-open_pi-exec/RECEIPT.json"
+}
