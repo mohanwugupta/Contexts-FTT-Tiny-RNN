@@ -1,0 +1,559 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 20,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "The supplied critique identifies phase/context counts of 32 despite only 16 blocks per active context in trial_000.",
+          "Trial_000 has saved history.json and matched_policy_probes.json.",
+          "Zero-reset gradient interventions do not measure the finite-history training objective."
+        ],
+        "changes": "Audit raw primary-trial segments and extract initial, middle and final destination-matched losses with exact record identities.",
+        "rationale": "Resolve the specific counting and underlying-loss gaps before designing further interventions.",
+        "predictions": [
+          {
+            "metric": "Unique training segment count",
+            "effect": "A complete trial should contain 32 unique segments, 16 per active context; larger counts require an explicit aggregation explanation.",
+            "basis": "Executed configuration specifies 32 alternating blocks."
+          },
+          {
+            "metric": "Matched switch-minus-repeat reconstruction",
+            "effect": "Signed differences should equal switched loss minus repeated loss at identical weights and destination.",
+            "basis": "Required switching contrast definition."
+          }
+        ],
+        "interpretation_criteria": "Report raw record indices, deduplication rules, underlying losses and unavailable values. Do not infer absent measurements or equate history probes with zero-reset predictions."
+      },
+      "reason": "Repair concrete measurement uncertainties using saved records; no repeated training or general source review.",
+      "outcomes": "Expected output is a compact auditable numerical table and a count reconciliation.",
+      "request": {
+        "files": [
+          "trial_000/history.json",
+          "trial_000/matched_policy_probes.json"
+        ],
+        "question": "Audit unique raw training segments: identify schema, total count, counts by active context and duplicates. Recompute early/middle/late active and inactive signed gains using explicitly stated phase boundaries and report starting losses/headroom. From matched_policy_probes.json extract destination A/B repeat and switch losses at steps 0,256,512, preserving record indices and duplicate agreement. Reconstruct signed switch-minus-repeat and absolute magnitudes. Explain whether the previously reported phase/context count of 32 can be reconciled; mark unavailable aggregation provenance explicitly.",
+        "analysis_task": "Targeted numerical audit of saved measurements, not a broad mechanism review.",
+        "reanalysis_reason": "Newly supplied critique identifies a concrete phase-count inconsistency; underlying matched losses are still absent from the switching table summaries."
+      }
+    },
+    "program": {
+      "id": "srn_history_reporting_v2",
+      "hypothesis": "Consistent reporting will distinguish finite-history training and destination-repeat loss probes from zero-reset prediction and auxiliary reset-objective interventions.",
+      "alternative": "Reporting corrections do not establish behavioral effects or a mechanism; numerical results may remain adverse or inconclusive.",
+      "source_sha256": "df02d77eba97b6bb6bc676b7f7082089f3cf8df47f9e1811a395f608bb7c6195",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "kind": "artifact_bundle",
+      "sha256": "d59047081eb0fd563afcdbc95baf36181e27aa4831f8f377c122b0203147d5b3",
+      "artifacts": {
+        "trial_000/history.json": {
+          "sha256": "abdb1590c4fe10351d72276830b1865ed35aca9049cba24cf886e0d20e396a8c",
+          "artifact": "trial_000/history.json",
+          "bytes": 52246,
+          "complete": false,
+          "content": [
+            {
+              "step": 1,
+              "active_context": "A",
+              "pre_update_active_loss": 1.86091148853302
+            },
+            {
+              "step": 2,
+              "active_context": "A",
+              "pre_update_active_loss": 1.8032877445220947
+            },
+            {
+              "step": 3,
+              "active_context": "A",
+              "pre_update_active_loss": 1.73068368434906
+            },
+            {
+              "step": 4,
+              "active_context": "A",
+              "pre_update_active_loss": 1.671578049659729
+            },
+            {
+              "step": 5,
+              "active_context": "A",
+              "pre_update_active_loss": 1.6313410997390747
+            },
+            {
+              "step": 6,
+              "active_context": "A",
+              "pre_update_active_loss": 1.6021690368652344
+            },
+            {
+              "step": 7,
+              "active_context": "A",
+              "pre_update_active_loss": 1.5786106586456299
+            },
+            {
+              "step": 8,
+              "active_context": "A",
+              "pre_update_active_loss": 1.558241605758667
+            }
+          ],
+          "page": {
+            "json_path": [],
+            "offset": 0,
+            "total_items": 512,
+            "returned_items": 8
+          },
+          "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+        },
+        "trial_000/matched_policy_probes.json": {
+          "sha256": "5f0b3c94a9adf99251244c7e7af2fe81a5c55d1302342bc5c1462f8a64c9be94",
+          "artifact": "trial_000/matched_policy_probes.json",
+          "bytes": 150753,
+          "complete": false,
+          "content": {
+            "policy": {
+              "type": "dict",
+              "items": 13,
+              "characters": 2282,
+              "fetch_json_path": [
+                "policy"
+              ]
+            },
+            "records": {
+              "type": "list",
+              "items": 66,
+              "characters": 105634,
+              "fetch_json_path": [
+                "records"
+              ]
+            },
+            "initial_zero_reset_losses": {
+              "A": 1.4890609979629517,
+              "B": 1.309849500656128
+            },
+            "latest_zero_reset_losses": {
+              "A": 0.2598225474357605,
+              "B": 0.28819534182548523
+            },
+            "record_order": "Initial, block-before, block-after, final; repeated endpoints retained. Each record is a complete fixed-weight matched probe."
+          },
+          "page": {
+            "json_path": [],
+            "offset": 0,
+            "total_items": null,
+            "returned_items": null
+          },
+          "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+        }
+      },
+      "complete": false,
+      "next_action": "Use artifact plus json_path/offset/limit to retrieve indexed sections; listed files are not automatically complete"
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 67,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Recover temporal selectivity with valid arithmetic over existing records.', 'experiment_id': 'exp-r000067-p00'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Resolve the switching schema with a bounded query that requests actual rows.', 'experiment_id': 'exp-r000067-p01'}"
+            },
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "The supplied endpoints permit four equal-total-update contrasts (512 updates per trial), with signed difference defined as alternating minus single-context destination loss: trial_000/001, A, seed 0: +0.022763; trial_003/002, B, seed 0: \u22120.001324; trial_004/006, A, seed 29: +0.061113; trial_005/007, B, seed 29: +0.004742. Absolute magnitudes are respectively 0.022763, 0.001324, 0.061113 and 0.004742. Alternating practice has higher loss in three pairs and lower loss in one. Alternating destination exposure is 256 updates versus 512 for these controls. The previous saved review reconstructed three equal-destination-exposure comparisons: differences \u22120.254937, \u22120.260320 and \u22120.197955, all favoring alternating practice, but alternating receives 512 total updates versus 256 for controls. Together these observations show that the matching convention changes the comparison; neither isolates a benefit or cost caused by switching. Complete configurations for trial_000/001 match architecture, optimizer, seed, finite-history selection, initial predecessor and destination-repeat probe policy; only schedule differs. Identical initial-checkpoint hashes verify initialization identity for trial_000/001 and trial_003/002.",
+                "next_test": "Retrieve the numerical matched_boundaries records from single_context_comparisons.json, beginning at [0,\"matched_boundaries\"], and page the remaining comparison entries and manifest. Join boundaries by both total updates and destination exposure, retaining signed differences, pair identities and initialization verification. Use saved measurements rather than rerunning training.",
+                "uncertainties": "Coverage remains incomplete: only five of 72 manifest entries and one comparison-entry index are supplied here; its boundary values are omitted. The eight-row endpoint query supports the four arithmetic contrasts above, but does not independently establish their loss-probe definitions or all configuration matches. Equal-exposure values come from the identified prior review, not newly supplied boundary records. Initialization hashes for the seed-29 pairs are unavailable. No complete condition-lev"
+              },
+              "evidence_id": "82c7124221a2dafb9813ff527a2eb2a35eeddfd1b363b9b57690eb03dec3d0bb",
+              "evidence_sha256": "874951e7cfcd21e5717b1d3af87d238381698263f1346f60673bdfc2ad3d4ceb",
+              "evidence_complete": false,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 68,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Close the persistence and robustness evidence gap using all saved phase summaries.', 'experiment_id': 'exp-r000068-p00'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Identify the saved switching contrasts precisely before targeted temporal analysis.', 'experiment_id': 'exp-r000068-p01'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Recover the complete executed factorial map without retraining.', 'experiment_id': 'exp-r000068-p02'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 69,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Resolve the precise switching-table schema using the now-identified matched contrast.', 'experiment_id': 'exp-r000069-p00'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Recover complete temporal summaries from existing evidence before choosing a discriminating execution.', 'experiment_id': 'exp-r000069-p01'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 70,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Repair the precise missing switching measurements with a valid small page.', 'experiment_id': 'exp-r000070-p00'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Recover the exact temporal fields needed to assess persistence across the executed factorial.', 'experiment_id': 'exp-r000070-p01'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Repair the failed control query and identify the shortest complete saved-data comparison.', 'experiment_id': 'exp-r000070-p02'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 71,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Repair the switching retrieval gap with an explicitly bounded nonempty page.', 'experiment_id': 'exp-r000071-p00'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Recover numerical temporal evidence through a valid positive-limit query.', 'experiment_id': 'exp-r000071-p01'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Enable reliable joins of saved measurements before choosing a discriminating execution.', 'experiment_id': 'exp-r000071-p02'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 72,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Complete the now-working temporal retrieval rather than repeat schema discovery.', 'experiment_id': 'exp-r000072-p00'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Finish the successful configuration retrieval in one continuation.', 'experiment_id': 'exp-r000072-p01'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Resolve the remaining switching measurement gap through existing records.', 'experiment_id': 'exp-r000072-p02'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 66,
+      "total_rounds": 72,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Audit unique raw training segments: identify schema, total count, counts by active context and duplicates. Recompute early/middle/late active and inactive signed gains using explicitly stated phase boundaries and report starting losses/headroom. From matched_policy_probes.json extract destination A/B repeat and switch losses at steps 0,256,512, preserving record indices and duplicate agreement. Reconstruct signed switch-minus-repeat and absolute magnitudes. Explain whether the previously reported phase/context count of 32 can be reconciled; mark unavailable aggregation provenance explicitly.",
+      "decision_it_informs": "Repair concrete measurement uncertainties using saved records; no repeated training or general source review.",
+      "reanalysis_reason": "Newly supplied critique identifies a concrete phase-count inconsistency; underlying matched losses are still absent from the switching table summaries.",
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-2148e4294117c60ebe291f934347377b",
+        "program": "srn_history_reporting_v2",
+        "mode": "full",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"full\", \"program\": \"srn_history_reporting_v2\", \"parent\": null, \"cpu_seconds\": 240, \"wall_seconds\": 330, \"research_log\": {\"prior_observations\": [\"open-581886944afd4deff97c0c66b978eefd demonstrated sustained reset-policy learning and parameter-dependent selectivity; readout conditioning remained a viable alternative.\", \"open-d028848af0707aac00cc6629364b02f0 demonstrated executable finite-history training but only eight primary updates and mixed active-context selectivity.\", \"srn_history_reporting_v2 repairs policy descriptions and exposes zero-reset endpoint losses without changing training mathematics.\"], \"changes\": \"Execute the reporting revision from fresh initialization with finite-history training over 512 updates per trial. Cross context strength and learning rate, compare recurrent and readout conditioning, include context-disabled and matched single-context schedules, and counterbalance seeds and starting contexts using the existing sweep.\", \"rationale\": \"A sustained factorial directly tests whether trained finite history supports destination-matched disruption and selective learning beyond the first switch, while preserving the readout alternative. Fresh runs avoid reliance on unvalidated continuation.\", \"predictions\": [{\"metric\": \"Destination-repeat and zero-reset loss trajectories\", \"effect\": \"Learning may occur under both policies, with potentially different endpoints; retain failures.\", \"basis\": \"The finite-history smoke improved both losses, but its duration was insufficient.\"}, {\"metric\": \"Signed active-minus-inactive block gains\", \"effect\": \"Effects should depend jointly on context magnitude and learning rate; uniform preferential learning is not assumed.\", \"basis\": \"Reset sweeps showed parameter dependence and the finite-history smoke included adverse selectivity.\"}, {\"metric\": \"Destination-matched switch-minus-repeat losses over practice\", \"effect\": \"Recurrent conditioning can yield effects of either sign; readout-only and context-disabled conditions should yield zero predecessor-context effects up to numerical precision.\", \"basis\": \"Only recurrent context input changes the recomputed predecessor hidden state.\"}, {\"metric\": \"Single-context versus alternating trajectories\", \"effect\": \"Schedule differences may vary with exposure and remaining loss headroom.\", \"basis\": \"Equal total updates do not imply equal context exposure.\"}], \"interpretation_criteria\": \"First establish successful execution and accurate policy reporting. Analyze signed gains, starting losses and remaining headroom across early, middle and late blocks, retaining individual seed/order results and failures. Distinguish same-weight context gaps, signed matched switch effects and chronological boundary changes. Compare controls at equal total updates and equal context exposure where saved boundaries permit. Positive matched switch effects support disruption only under the explicitly trained detached finite-history policy; they do not establish continuous carry, separate representations or a unique causal mechanism. Treat reset-gradient interventions as auxiliary evidence for a different objective.\"}, \"reason\": \"Progress from smoke tests and reporting reviews to a sustained exploratory test of the unresolved behavioral pattern.\", \"outcomes\": \"Executed repaired reporting, factorial learning traces, signed matched-policy switch probes, single-context comparisons, saved predictions and checkpoints, including adverse and incomplete trials.\", \"request\": {\"seed\": 0, \"hidden_size\": 4, \"context_mode\": \"recurrent\", \"context_scale\": 0.5, \"learning_rate\": 0.03, \"optimizer\": \"sgd\", \"momentum\": 0.0, \"weight_decay\": 0.0, \"starting_context\": \"A\", \"training_policy\": \"finite_history\", \"initial_predecessor\": \"starting_context\", \"blocks\": 32, \"steps_per_block\": 16, \"diagnostic_every_blocks\": 4, \"enable_history_assay\": true, \"sweep\": true, \"hidden_sizes\": [4], \"context_scales\": [0.5, 4.0], \"alternative_context_scales\": [0.5, 4.0], \"learning_rates\": [0.03, 0.3], \"seeds\": [0, 29], \"starting_contexts\": [\"A\", \"B\"], \"budget\": {\"cpu_seconds\": 240, \"wall_seconds\": 330}}}",
+      "request_complete": true,
+      "artifact_count": 734,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "516a61cdfab6a4ec981aa324fb48d14e0b819c46c5dfc3dbc9986d332fb52345",
+          "bytes": 11557
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "3c0d090825df1653ba2b8a60267215d77d2db613cf9f8624f4d0e1dddbab60d4",
+          "bytes": 1440
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "all_reports.json",
+          "sha256": "d58c37dbb7e0f4df1bce68f873fa675f9437009e1a820dc2da903aa3bdc9949a",
+          "bytes": 2613267
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "final.pt",
+          "sha256": "f4182af947d720077b4e3d8917d12547725011207d3ea04012e0442f045c92da",
+          "bytes": 19862
+        },
+        {
+          "name": "manifest.json",
+          "sha256": "c259d5d15d98d688d2dd467a32f3c447cbb21dcacd9fba7a81d3ec2b0f2723d8",
+          "bytes": 127886
+        },
+        {
+          "name": "predictions.json",
+          "sha256": "155e98419835d0107180870016d665f0ffbc8a26b92c8a7df5a2165021a2532f",
+          "bytes": 3513
+        },
+        {
+          "name": "provided_training_data.json",
+          "sha256": "fb5f40a78821c4629675c9789665e3dfe8f40efbf453c20c9ad020d9f9f7f5fb",
+          "bytes": 2030
+        },
+        {
+          "name": "report.json",
+          "sha256": "1af360487ee4ba00274a1512321171797f8ace6a768f19d4e5c738abc2ebffa8",
+          "bytes": 32575
+        },
+        {
+          "name": "research_log.json",
+          "sha256": "aff5ce5c9c1743ed5a150afad7a732e8eb0689a3df5d891739664ddc7ab16b2e",
+          "bytes": 2181
+        },
+        {
+          "name": "single_context_comparisons.json",
+          "sha256": "610a35e8ccd5e9efce0ea47fac2f87fd583d1e439d22e295ec3569d5accebf62",
+          "bytes": 432053
+        },
+        {
+          "name": "trial_000/boundaries.json",
+          "sha256": "b83ff7815a32963205f8aa4e65e682a7b232b29b3e6d3cb0c818b6ab9b53628d",
+          "bytes": 94881
+        },
+        {
+          "name": "trial_000/config.json",
+          "sha256": "16cef19ed32977f3bce43281c7eec5c2894dbbbbea2d0382e518eeec47c285b0",
+          "bytes": 1545
+        },
+        {
+          "name": "trial_000/diagnostics.json",
+          "sha256": "9b64a9a4cda0be2cf3e73d9fad3d8ef6104bcac939599a40c898b6fca441ebc0",
+          "bytes": 492932
+        },
+        {
+          "name": "trial_000/final.pt",
+          "sha256": "f4182af947d720077b4e3d8917d12547725011207d3ea04012e0442f045c92da",
+          "bytes": 19862
+        },
+        {
+          "name": "trial_000/history.json",
+          "sha256": "abdb1590c4fe10351d72276830b1865ed35aca9049cba24cf886e0d20e396a8c",
+          "bytes": 52246
+        },
+        {
+          "name": "trial_000/initial.pt",
+          "sha256": "fe9e57705ab150ac54fe8333b526bfd0c4abc3f3dab20e540bd512aea5c46858",
+          "bytes": 4053
+        },
+        {
+          "name": "trial_000/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_000/matched_policy_probes.json",
+          "sha256": "5f0b3c94a9adf99251244c7e7af2fe81a5c55d1302342bc5c1462f8a64c9be94",
+          "bytes": 150753
+        },
+        {
+          "name": "trial_000/report.json",
+          "sha256": "2f2f9b05f5aa7a71155ced2b09f4de2e6ef42ce46f9a9b12742e9b13311ae366",
+          "bytes": 31584
+        },
+        {
+          "name": "trial_000/training_policy.json",
+          "sha256": "82e0ed1a23afc00ecc408bff6d1daecf63e6e03eb2ee84a936c29ae5993f231f",
+          "bytes": 2652
+        },
+        {
+          "name": "trial_001/boundaries.json",
+          "sha256": "015b0d87153bd06828ce870cb280b61a039e6ecd9d850224761047e87c08c882",
+          "bytes": 93598
+        },
+        {
+          "name": "trial_001/config.json",
+          "sha256": "c62179e4608212d23eae182e7d7a2a599b550dc4bd1cf8de5aeea73f4cba5fcd",
+          "bytes": 1535
+        },
+        {
+          "name": "trial_001/diagnostics.json",
+          "sha256": "f0e28cbaa48dbbd89e914a2c9e9d8c61dee61b6143cb02aeadbcd0238e462647",
+          "bytes": 493065
+        },
+        {
+          "name": "trial_001/final.pt",
+          "sha256": "8c3e16e269f7a9eafa5b05168b72fc68ff1c126b1ccf34b256e10ab7e5249492",
+          "bytes": 19798
+        },
+        {
+          "name": "trial_001/history.json",
+          "sha256": "a6ecf3e3f0003889e02bcdabac39fba5ccd92dc0be1388aa1ac592f4ba4e3647",
+          "bytes": 52239
+        },
+        {
+          "name": "trial_001/initial.pt",
+          "sha256": "fe9e57705ab150ac54fe8333b526bfd0c4abc3f3dab20e540bd512aea5c46858",
+          "bytes": 4053
+        },
+        {
+          "name": "trial_001/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_001/matched_policy_probes.json",
+          "sha256": "d1505ff5e9563cdc55ca898764aac423e1a85f5aa5e9313ba5818418a9c1ad99",
+          "bytes": 150718
+        },
+        {
+          "name": "trial_001/report.json",
+          "sha256": "fc73bda07eb20e86afa96f321b1f18c170ef2d7f6d36f7a1126b93ac800b0d13",
+          "bytes": 31552
+        },
+        {
+          "name": "trial_001/training_policy.json",
+          "sha256": "82e0ed1a23afc00ecc408bff6d1daecf63e6e03eb2ee84a936c29ae5993f231f",
+          "bytes": 2652
+        },
+        {
+          "name": "trial_002/boundaries.json",
+          "sha256": "b12cf41afbd9a8907110a18dd520be3f966764829751bce2d70807c50730efe0",
+          "bytes": 93584
+        },
+        {
+          "name": "trial_002/config.json",
+          "sha256": "0198bb28e845e070d2cd16ccb86edbbd3cb0abaae1895f34be9d9b474a97d8cc",
+          "bytes": 1535
+        },
+        {
+          "name": "trial_002/diagnostics.json",
+          "sha256": "f0d1ec5be062ff3828537ffda10e8fc8bf51a01584ebcfeed46e85b47d7e5cbb",
+          "bytes": 493065
+        },
+        {
+          "name": "trial_002/final.pt",
+          "sha256": "9b633980a3ac90f15a5ff0b92ce45f3147ea9209899ad695904ebf6d522a505f",
+          "bytes": 19798
+        },
+        {
+          "name": "trial_002/history.json",
+          "sha256": "b4fb7498d3120e1891e5e3b7e75bea026c28148f48537b7f697cc1265012ebc5",
+          "bytes": 52248
+        },
+        {
+          "name": "trial_002/initial.pt",
+          "sha256": "87c2ab6c8851682fb6a7b7df94e6bf72651182495b27f0a922e8f54ac8e4371a",
+          "bytes": 4053
+        },
+        {
+          "name": "trial_002/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_002/matched_policy_probes.json",
+          "sha256": "dfbe7ef0f72ac9259a2abc90e04ebc0396543a947fc938d28dbf4e87fd859a3f",
+          "bytes": 150921
+        },
+        {
+          "name": "trial_002/report.json",
+          "sha256": "a175a660d27269e0c43c4ad7fc3af196d0814bd53a2640b061e03e93ee7103f3",
+          "bytes": 31584
+        },
+        {
+          "name": "trial_002/training_policy.json",
+          "sha256": "68b5c769c0c2a193749b11f2b5eee69ff1d2de8d0b4f8b0c31fe07c8e7854d24",
+          "bytes": 2652
+        },
+        {
+          "name": "trial_003/boundaries.json",
+          "sha256": "d103d4cfb00d78876aa48c0076f3b5ae9d9f3bc5e73ccb9fa21904156e9131ce",
+          "bytes": 94850
+        },
+        {
+          "name": "trial_003/config.json",
+          "sha256": "f698c01250cf1ad61507dd3eaa1ba385ba20058508f555b7046c5c8693839591",
+          "bytes": 1545
+        },
+        {
+          "name": "trial_003/diagnostics.json",
+          "sha256": "a0baa2ba41be62dbb14656ce739bcf037d8a429724ce76b22f9eb86166585606",
+          "bytes": 493097
+        },
+        {
+          "name": "trial_003/final.pt",
+          "sha256": "8075483ff1054fc7734759fa940e0baa204c88d5a9d76bea31ff0e044daa1c11",
+          "bytes": 19862
+        },
+        {
+          "name": "trial_003/history.json",
+          "sha256": "36757cd8d1a4a5f177a2812ec425d593b4c04f187a2af1e972aeeedb6a51f4c7",
+          "bytes": 52249
+        },
+        {
+          "name": "trial_003/initial.pt",
+          "sha256": "87c2ab6c8851682fb6a7b7df94e6bf72651182495b27f0a922e8f54ac8e4371a",
+          "bytes": 4053
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
