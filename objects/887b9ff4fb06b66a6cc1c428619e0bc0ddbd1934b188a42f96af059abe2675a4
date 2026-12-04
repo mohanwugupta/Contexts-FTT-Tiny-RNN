@@ -1,0 +1,124 @@
+{
+  "context_sha256": "fa3441c311194c7f6237e86967ba31f8df99f45de42d13be995ad42a560356e6",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-baeefe6c46f932c9a922478a18bbfe4b",
+        "comparison": "Constant-cue sweep versus cue-absent and single-context controls, seed 0.",
+        "interpretation": "The exposed zero-cue trial shows equal active and inactive gains. Strong-cue boundaries include both deterioration (+0.041743 CE) and improvement (-0.030023 CE). Persistent control-relative context dependence remains unestablished.",
+        "implications": "Retain both boundary directions and reversed selectivity. Recover complete paired measurements before interpreting persistence.",
+        "verdict": "inconclusive"
+      },
+      {
+        "experiment_id": "open-30f5a505d83e9c2d3876ebadbba2bdb4",
+        "comparison": "Cue-strength and learning-rate sweep across seeds 1 and 2.",
+        "interpretation": "Configuration 2, alternating_A, shows first-block active/inactive gains of 0.053203/0.024058 for seed 1 and 0.037878/0.015941 for seed 2. These support early preferential improvement, but the exposed boundaries alternate between increases and decreases. Later persistence and paired control differences remain unknown.",
+        "implications": "Early selectivity warrants investigation, not a replication claim. Retrieve all blocks and controls; endpoint loss and schedule coverage cannot resolve the competing accounts.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "open_capacity",
+        "parent": "open-30f5a505d83e9c2d3876ebadbba2bdb4",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Host query 15194cbca3cb exposes seed-1 configuration-2 block-1 gains of 0.053203 A and 0.024058 B.",
+            "Host query e454f495a9fb exposes seed-2 configuration-2 block-1 gains of 0.037878 A and 0.015941 B.",
+            "Previous pages contained isolated rows rather than complete paired trajectories."
+          ],
+          "changes": "Retrieve the complete projected learning table in one bounded request, preserving all conditions, seeds and blocks.",
+          "rationale": "The immediate uncertainty is whether preferential improvement persists during continued learning or gives way to broad transfer and reversals.",
+          "predictions": [
+            {
+              "metric": "Signed active and inactive block gains alongside starting losses",
+              "effect": "Persistent conditioning predicts repeated active preference beyond initial adaptation; ordinary shared learning predicts substantial transfer or recurrent reversals.",
+              "basis": "Both accounts permit early selectivity, so first-block observations do not distinguish them."
+            }
+          ],
+          "interpretation_criteria": "Verify configuration identities through trial_id. Compare blocks 3\u201310 across both starting orders and matched controls, retaining inactive deterioration, reversed selectivity and loss headroom. Missing rows remain unknown."
+        },
+        "reason": "Recover existing numerical evidence without additional exposure.",
+        "outcomes": "Pending complete host-recomputed blockwise learning measurements.",
+        "request_json": "{\"research_design\":{\"stage\":\"development\",\"question\":\"Does active-context preference persist beyond initial adaptation across seeds and controls?\"},\"table_query\":{\"job_id\":\"open-30f5a505d83e9c2d3876ebadbba2bdb4\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\",\"schedule_complete\"],\"offset\":0,\"limit\":400}}"
+      },
+      {
+        "action": "defer",
+        "program": "open_capacity",
+        "parent": "open-30f5a505d83e9c2d3876ebadbba2bdb4",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 9419a1aaba6e shows seed-1 configuration-2 alternating_A boundaries of +0.114466, -0.078085 and +0.074414 CE.",
+            "Query eaf9e0d6df6f shows smaller seed-2 boundaries with both signs.",
+            "Paired single-context boundary values have not been exposed."
+          ],
+          "changes": "Retrieve all signed and absolute boundaries for the completed two-seed cohort, including every control.",
+          "rationale": "Absolute changes include improvements. Their interpretation requires corresponding ordinary-learning changes in matched controls.",
+          "predictions": [
+            {
+              "metric": "Sequence-2 minus preceding sequence-10 signed and absolute CE",
+              "effect": "Persistent context-linked trajectories predict later alternating-condition deviations from controls; ordinary learning predicts comparable changes in controls.",
+              "basis": "The mandatory boundary statistic combines learning between readouts with changes in presentation."
+            }
+          ],
+          "interpretation_criteria": "Pair by configuration, seed and boundary block. Inspect both starting orders and positive and negative changes separately. Combine with blockwise learning headroom; descriptive boundary differences alone cannot identify a causal switching cost."
+        },
+        "reason": "Resolve the missing control comparison using saved execution probabilities.",
+        "outcomes": "Pending complete boundary comparisons; no causal mechanism verdict.",
+        "request_json": "{\"research_design\":{\"stage\":\"development\",\"question\":\"Do later alternating-context boundary discontinuities differ from matched single-context boundaries?\"},\"table_query\":{\"job_id\":\"open-30f5a505d83e9c2d3876ebadbba2bdb4\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"schedule_complete\"],\"offset\":0,\"limit\":360}}"
+      },
+      {
+        "action": "pilot",
+        "program": "srn_presentation_overlap_v1",
+        "parent": null,
+        "cpu_seconds": 180,
+        "wall_seconds": 240,
+        "research_log": {
+          "prior_observations": [
+            "The completed open_capacity cohorts establish execution and endpoint learning, while full behavioral reproduction remains inconclusive.",
+            "Exposed constant-cue trials show early selective gains but also cross-context improvement and boundaries of both signs.",
+            "srn_presentation_overlap_v1 is registered but has no completed execution in the evidence board."
+          ],
+          "changes": "Run a fresh one-seed interface and mechanism pilot crossing presentation strength 0/1 with cue strength 0/2 at learning rate 0.1. Include both alternating orders and all three controls, each with the fixed 100-presentation schedule.",
+          "rationale": "This small crossed experiment tests whether modality-dependent symbol features contribute beyond an additive context cue. Presentation strength 1 makes A/B sensory features orthogonal while retaining one shared recurrent state and head; this is an explicit encoding assumption to test, not evidence of internal splitting. The zero-presentation and zero-cue cells distinguish their contributions and interaction.",
+          "predictions": [
+            {
+              "metric": "Active versus inactive matched-probe gains throughout training",
+              "effect": "Reduced sensory overlap may reduce inactive transfer relative to cue-only encoding while preserving active learning.",
+              "basis": "Different fixed sensory features can change shared-parameter gradient sharing without adding separate experts."
+            },
+            {
+              "metric": "Signed and absolute later-block boundaries relative to matched controls",
+              "effect": "If presentation-dependent learning matters, its trajectory differences should recur beyond the first switch; a purely transient cue account predicts early effects that attenuate.",
+              "basis": "The crossed design separates sensory encoding from the constant contextual cue."
+            },
+            {
+              "metric": "Artifact completeness and effective configuration",
+              "effect": "The pilot should retain 20 complete trial traces with matched initialization within seed and valid seven-by-four readouts.",
+              "basis": "This program has not yet been executed; interface and measurement integrity must be checked before interpreting behavior."
+            }
+          ],
+          "interpretation_criteria": "Inspect effective configurations, execution failures, probability validity and logging semantics first. Compare full curves excluding sequence 1, paired controls, signed transfer and remaining headroom. Broad transfer, deterioration, failed learning or effects confined to initial adaptation are retained adverse outcomes. One seed cannot establish reliable human replication. Promising interactions require independent-seed and learning-rate follow-up; neither gradient alignment nor boundary magnitude establishes separate representations."
+        },
+        "reason": "Advance to a cheap empirical test of a distinct presentation mechanism while recovering existing control evidence.",
+        "outcomes": "Pending execution; exploratory interface and crossed-encoding pilot only.",
+        "request_json": "{\"seed\":3,\"seeds\":[3],\"hidden_size\":12,\"recurrent_gain\":0.8,\"presentation_strengths\":[0.0,1.0],\"cue_strengths\":[0.0,2.0],\"learning_rates\":[0.1],\"configurations\":[{\"presentation_strength\":0.0,\"cue_strength\":0.0,\"learning_rate\":0.1},{\"presentation_strength\":0.0,\"cue_strength\":2.0,\"learning_rate\":0.1},{\"presentation_strength\":1.0,\"cue_strength\":0.0,\"learning_rate\":0.1},{\"presentation_strength\":1.0,\"cue_strength\":2.0,\"learning_rate\":0.1}],\"momentum\":0.0,\"weight_decay\":0.0,\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"budget\":{\"cpu_seconds\":180,\"wall_seconds\":240},\"research_design\":{\"stage\":\"interface_check\",\"question\":\"Does modality-dependent sensory encoding alter transfer and persistent context-linked trajectories beyond an additive cue?\"},\"decision_question\":{\"uncertainty\":\"Sensory encoding versus additive-cue conditioning within a shared SRN\",\"alternatives\":[\"Presentation-dependent features reduce learning transfer\",\"Constant cue sensitivity and ordinary shared learning suffice\"],\"diagnosis\":\"Existing exposed constant-cue results show early selectivity but substantial transfer and boundaries of both signs; persistent control-relative effects remain unresolved.\",\"intervention\":\"Cross presentation strength 0/1 with cue strength 0/2, keeping targets, schedule, architecture, initialization and learning rate matched.\",\"predictions\":\"Presentation-dependent learning predicts reduced inactive gains alongside continuing active improvement and later control-relative trajectory differences.\",\"if_supported\":\"Replicate informative cells across independent seeds and crossed learning rates before a matched-weight practice intervention.\",\"if_contradicted\":\"Retain broad transfer or reversed selectivity and reconsider the encoding account.\",\"inconclusive\":\"Invalid artifacts, missing effective settings, failed learning, loss floors or a single-seed effect require targeted diagnosis rather than a mechanism claim.\"}}"
+      }
+    ],
+    "reason": "Existing evidence supports early contextual differences but does not establish sustained human-pattern reproduction. Complete saved-data comparisons and a small crossed presentation pilot address distinct uncertainties without claiming internal representational splitting.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-dashboard-dc23209cdae6",
+      "evtbl-answer0-b37a8b0df3b7",
+      "evtbl-answer1-117d0b569000",
+      "evtbl-answer2-fb0f84a866d0",
+      "evtbl-answer3-31bd67ad7d3a"
+    ]
+  }
+}
