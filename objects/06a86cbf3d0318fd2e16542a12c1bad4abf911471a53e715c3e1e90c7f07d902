@@ -1,0 +1,136 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-baeefe6c46f932c9a922478a18bbfe4b",
+      "comparison": "Six cue-strength/learning-rate settings, five conditions, seed 0.",
+      "interpretation": "Execution and learning are supported. Host-recomputed zero-cue observations show identical A/B block gains and negative signed boundary changes, as expected under ordinary shared learning. Pooled nonzero-cue results show substantial transfer, but do not resolve setting-specific persistence.",
+      "implications": "Retrieve strong-cue block gains and control boundaries before choosing replication or changing presentation encoding. Human-pattern reproduction remains unestablished.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "open_capacity",
+      "parent": "open-baeefe6c46f932c9a922478a18bbfe4b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 8a3295d62685 establishes the human_learning schema and 300 available rows.",
+          "Source audit maps config4 to cue_scale=3, learning_rate=0.03.",
+          "Pooled gains cannot establish sustained contextual selectivity."
+        ],
+        "changes": "Retrieve the 50 strong-cue, lower-rate block records across all five conditions.",
+        "rationale": "Distinguish preferential active learning from broadly shared transfer using existing matched probes and starting losses.",
+        "predictions": [
+          {
+            "metric": "Active minus inactive block gain",
+            "effect": "The contextual-conditioning account predicts preferential active improvement in later alternating blocks; ordinary shared learning predicts similar gains.",
+            "basis": "Both contexts have identical targets; only the presentation cue differs."
+          }
+        ],
+        "interpretation_criteria": "Inspect blocks 3\u201310 separately by starting order and controls. Preserve inactive deterioration and negative selectivity. Small gains near a floor remain inconclusive."
+      },
+      "reason": "Resolve the lower-rate strong-cue setting without additional training.",
+      "outcomes": "Setting-specific signed transfer, starting losses and persistence evidence.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-baeefe6c46f932c9a922478a18bbfe4b\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"condition\",\"seed\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":200,\"limit\":50}}"
+    },
+    {
+      "action": "defer",
+      "program": "open_capacity",
+      "parent": "open-baeefe6c46f932c9a922478a18bbfe4b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 8a3295d62685 establishes the human_learning schema and row ordering begins with config0.",
+          "Source audit maps config5 to cue_scale=3, learning_rate=0.15.",
+          "The existing pilot crosses cue strength and learning rate."
+        ],
+        "changes": "Retrieve the remaining 50 strong-cue, higher-rate block records.",
+        "rationale": "Test whether learning rate changes selectivity, persistence or deterioration rather than drawing conclusions from one optimizer setting.",
+        "predictions": [
+          {
+            "metric": "Signed A/B block gains and remaining loss",
+            "effect": "Higher learning rate may accelerate learning and change transfer; effects confined to early blocks or floors would weaken the sustained-context account.",
+            "basis": "Cue conditioning and update magnitude can interact in a nonlinear shared SRN."
+          }
+        ],
+        "interpretation_criteria": "Compare with config4 using starting losses, alternating orders and controls. Retain all adverse gains; endpoint improvement alone is insufficient."
+      },
+      "reason": "Recover the interaction most likely to discriminate sustained selectivity from ordinary learning.",
+      "outcomes": "Higher-rate strong-cue learning and transfer measurements.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-baeefe6c46f932c9a922478a18bbfe4b\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"condition\",\"seed\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":250,\"limit\":50}}"
+    },
+    {
+      "action": "defer",
+      "program": "open_capacity",
+      "parent": "open-baeefe6c46f932c9a922478a18bbfe4b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 82529bfca19c establishes 270 human_boundaries rows and their signed/absolute schema.",
+          "Its first zero-cue boundaries are decreases, approximately -0.0064 to -0.0072.",
+          "An absolute discontinuity can therefore reflect continued ordinary improvement."
+        ],
+        "changes": "Retrieve boundaries for both strong-cue settings and their matched controls.",
+        "rationale": "Determine boundary direction and control differences throughout training before calling any discontinuity disruption.",
+        "predictions": [
+          {
+            "metric": "Signed and absolute sequence-2-minus-previous-sequence-10 CE",
+            "effect": "A useful contextual candidate should show context-linked boundary deviations beyond matched single-context learning changes, including later boundaries.",
+            "basis": "The human boundary definition includes learning between readouts and is not a causal switching assay."
+          }
+        ],
+        "interpretation_criteria": "Pair by configuration, seed and block using trial identities. Report both directions and both starting orders. Do not infer a mechanism from boundary magnitude."
+      },
+      "reason": "Use saved predictions to distinguish ordinary boundary improvement from contextual disruption.",
+      "outcomes": "Strong-cue signed and absolute boundary series with controls.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-baeefe6c46f932c9a922478a18bbfe4b\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"condition\",\"seed\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"schedule_complete\"],\"offset\":180,\"limit\":90}}"
+    },
+    {
+      "action": "analyze",
+      "program": "open_capacity",
+      "parent": "open-baeefe6c46f932c9a922478a18bbfe4b",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Review 3bbf1016140790c8ee6af0bc2e9486ac1a09d9e2e9110aad383da3ac8e947514 audited architecture but did not recover configuration-specific numerical trajectories.",
+          "Coverage audit reports 30 complete schedules; within-seed hash identity and probability integrity remain unverified.",
+          "The selected endpoint checkpoint is a zero-cue trial and cannot select a contextual candidate."
+        ],
+        "changes": "Perform a numerical artifact analysis rather than repeat the source review.",
+        "rationale": "Select the next empirical intervention from all six settings while checking that traces support the intended matched comparisons.",
+        "predictions": [
+          {
+            "metric": "Trace integrity and initialization identity",
+            "effect": "Each trial should contain 100 sequence readouts and 20 paired probes; initial hashes should match within seed.",
+            "basis": "These are implementation requirements, not scientific outcomes."
+          },
+          {
+            "metric": "Later-block selectivity and control-adjusted boundaries",
+            "effect": "Persistent effects with continuing learning would motivate independent-seed replication; broadly shared transfer would motivate testing presentation overlap.",
+            "basis": "These alternatives remain unresolved by pooled gains and endpoint CE."
+          }
+        ],
+        "interpretation_criteria": "Give numerical results by setting and condition, preserving failures and unavailable measurements. Identify the smallest discriminating next experiment; do not declare human replication from one seed."
+      },
+      "reason": "Convert existing complete traces into a decision about replication versus a presentation-encoding intervention.",
+      "outcomes": "Configuration-specific evidence and a concrete next-experiment recommendation.",
+      "request_json": "{\"files\":[\"report.json\",\"human_sequence_trace.json\",\"RESEARCH_METADATA.json\"],\"question\":\"Which settings, if any, show sustained context-selective learning and human boundary deviations beyond ordinary learning controls?\",\"reanalysis_reason\":\"The previous review audited source and indexed artifacts; newly established host schemas expose numerical trajectories, but setting-specific persistence and integrity are still unresolved.\",\"analysis_task\":\"Inspect actual artifact contents using bounded pages as needed. Verify protocol identity, per-trial sequence/probe coverage, seven normalized finite four-class rows per readout, and within-seed initial parameter hashes. Compute CE using supplied targets [3,0,2,1,3,0,1]. Report all six settings and five conditions: block means excluding sequence1, signed active/inactive probe gains with starting losses, and signed/absolute sequence2-minus-previous-sequence10 boundaries paired with single-context controls. Separate early and later blocks and compare equal total exposure and equal context exposure. Preserve deterioration, nonpositive selectivity and failures. If arrays cannot be accessed, explicitly identify missing evidence instead of substituting catalog entries. Recommend either independent-seed replication of an informative setting plus zero cue, or a small crossed presentation-overlap/cue-strength intervention if transfer remains broadly shared with headroom. Do not infer separate representations or causal switching costs.\"}"
+    }
+  ],
+  "reason": "Existing execution is valid but contextual reproduction is unresolved. Recover configuration-specific numerical evidence before spending on replication or revising the model.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-b44f69d4ff78",
+    "evtbl-answer0-8ffab5e3a807",
+    "evtbl-answer1-b83b58c8b1f5",
+    "evtbl-answer2-48f6e18a1cc2",
+    "evtbl-answer3-f4f6cfd9efdb"
+  ]
+}
