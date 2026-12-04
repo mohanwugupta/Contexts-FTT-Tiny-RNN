@@ -1,0 +1,126 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Alternating training, matched history probes, and readout-only alternative.",
+      "interpretation": "The primary trial learns and retains selective gains late in training, including inactive-context deterioration. Late destination-matched history effects include both disruption and improvement. Readout conditioning also produces selective learning.",
+      "implications": "Partial reproduction is supported. Population persistence, attenuation, and a uniquely recurrent explanation remain unresolved. Zero-reset prediction losses and finite-history probe losses must remain distinct.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "ea47eb8a957e",
+      "comparison": "Pooled equal-total-update single-context controls.",
+      "interpretation": "Alternating losses exceed controls by 0.01616 for A and 0.02700 for B, with half as much destination-context exposure. Reported seed counts are unresolved.",
+      "implications": "The difference cannot isolate switching impairment. Retrieve equal-exposure comparisons before interpreting schedule effects.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 2eb97c44bbf8 returned a same-weight context contrast; it is not a destination-matched switching comparison."
+        ],
+        "changes": "Enumerate measurement kinds using saved switch rows.",
+        "rationale": "Identify the correct switching estimand before requesting temporal aggregation.",
+        "predictions": [
+          {
+            "metric": "Measurement kinds",
+            "effect": "The table may contain distinct context contrasts and matched-history comparisons.",
+            "basis": "Saved artifacts contain both forms of measurement."
+          }
+        ],
+        "interpretation_criteria": "Use kind labels to select destination-matched switch-minus-repeat records; pooled means across kinds have no switching interpretation."
+      },
+      "reason": "Resolve measurement identity with a small computed query.",
+      "outcomes": "Pending.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"kind\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"count\",\"as_name\":\"n\"},{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute\"}],\"limit\":16}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 lacked complete temporal summaries."
+        ],
+        "changes": "Retrieve two complete phase-table rows with their column names.",
+        "rationale": "Determine whether existing phase summaries already encode temporal windows, seed identity, headroom and signed gains.",
+        "predictions": [
+          {
+            "metric": "Phase-table coverage",
+            "effect": "May expose ready-to-use temporal fields.",
+            "basis": "A saved phases table is available, but its schema is absent from current evidence."
+          }
+        ],
+        "interpretation_criteria": "Treat this as schema discovery; two rows cannot establish population persistence. Missing fields remain unavailable."
+      },
+      "reason": "Obtain the exact fields required for a valid temporal query.",
+      "outcomes": "Pending.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"offset\":0,\"limit\":2}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The primary trial has adverse initial selectivity and late inactive-context deterioration; pooled averages conceal these directions."
+        ],
+        "changes": "Retrieve two complete block-table rows with their column names.",
+        "rationale": "Identify exact starting-loss, gain, block-index and seed fields for subsequent per-trial temporal aggregation.",
+        "predictions": [
+          {
+            "metric": "Block diagnostic availability",
+            "effect": "Matched before/after fields should permit signed selectivity calculations if retained.",
+            "basis": "The program reports measured segments throughout training."
+          }
+        ],
+        "interpretation_criteria": "Verify field availability before aggregation; do not infer absent headroom or adverse-block counts."
+      },
+      "reason": "Resolve the block schema without another truncated narrative review.",
+      "outcomes": "Pending.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"offset\":0,\"limit\":2}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query ea47eb8a957e established only an equal-total-update comparison with unequal destination exposure."
+        ],
+        "changes": "Retrieve complete control rows and their schema before selecting equal-exposure comparisons.",
+        "rationale": "Resolve comparison labels and provenance fields, including whether seed identifiers are actually retained.",
+        "predictions": [
+          {
+            "metric": "Control matching fields",
+            "effect": "Rows may distinguish equal-total-update and equal-destination-exposure comparisons.",
+            "basis": "Both comparisons were requested in the saved experiment."
+          }
+        ],
+        "interpretation_criteria": "Check actual comparison labels, exposures and identity fields. Do not substitute zero for unavailable seed information or pool different matching policies."
+      },
+      "reason": "Resolve the precise control evidence gap using saved records.",
+      "outcomes": "Pending.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":2}}"
+    }
+  ],
+  "reason": "Existing training contains the needed trajectories. Four bounded numerical queries resolve measurement and schema gaps before computing temporal, alternative-model and exposure-matched comparisons; retraining would not resolve these retrieval gaps.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-answer0-1a05e4cd52ac",
+    "evtbl-answer1-fff35cf7ce74"
+  ]
+}
