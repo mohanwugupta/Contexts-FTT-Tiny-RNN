@@ -1,0 +1,109 @@
+{
+  "round": 43,
+  "plans": [
+    {
+      "action": "develop",
+      "program": "srn_trained_history_v2",
+      "parent": null,
+      "cpu_seconds": 60,
+      "wall_seconds": 120,
+      "research_log": {
+        "prior_observations": [
+          "open-ebd422a6575a970336d70c70955e8b2e: imposed histories on reset-trained models produced mixed effects and endpoint sign reversals.",
+          "open-581886944afd4deff97c0c66b978eefd: selective learning persisted through the final primary block, while readout conditioning remained a plausible alternative.",
+          "exp-r000042-p00: proposed revision failed indentation validation and did not run."
+        ],
+        "changes": "Add an optional, explicitly trained finite-history policy to the valid history-assay source, with matched switch/repeat/reset probes. Preserve the existing reset policy as the default.",
+        "rationale": "Training and probing under the same explicit history policy addresses the principal switching-evidence gap without treating an out-of-distribution history intervention as ordinary performance.",
+        "predictions": [
+          {
+            "metric": "Signed destination-matched switch-minus-repeat loss",
+            "effect": "May differ from the mixed effects observed in reset-trained models; positive costs, negative benefits and null effects remain possible.",
+            "basis": "The previous assay imposed histories absent during training."
+          },
+          {
+            "metric": "Reset-control switch-minus-repeat loss",
+            "effect": "Should remain zero at identical weights and destination inputs.",
+            "basis": "Reset removes the preceding-context manipulation."
+          }
+        ],
+        "interpretation_criteria": "Require executable smoke-test evidence first. Interpret switching only from same-weight, same-destination, matched-token-history comparisons under the declared trained policy. Inspect both destinations, early and late measurements, signed and absolute effects, and reset performance. No mechanism or successful reproduction follows from implementation alone."
+      },
+      "reason": "Resolve the training/probing policy mismatch with a concrete bounded revision before commissioning another sweep.",
+      "outcomes": "Executable anchored patch, validation receipt, and a small smoke-test trace if supported by the development workflow; otherwise explicitly mark numerical execution pending.",
+      "request_json": "{\"source_program\":\"srn_history_assay_v1\",\"base_source_sha256\":\"f1b68b849b19b72cb6dcbfb2953efaf6804fb7ea76c75649222c9b5c04ead872\",\"patch_task\":\"Develop from this valid source, not the rejected round-42 text. Make at most four anchored edits within the patch size limit. Add optional training_history_policy='previous_episode' while retaining default 'zero'. Define an episode as one supplied prefix presentation; use the supplied maximum-length token prefix as a fixed preceding episode, deduplicating identical A/B copies and declaring the deterministic tie rule. At each optimizer update, compute its final hidden state from zero under the preceding training context using current incoming weights, detach it, broadcast it to the destination prefix batch, and train the unchanged next-symbol targets using SRN.forward(initial_hidden=...). This is an explicit finite-history protocol, not persistent continuous-stream state. On the first update use zero; subsequently preceding context is the previous optimizer update's active context, including across blocks. Save this cursor in checkpoints. At initial, scheduled and final boundaries measure both destinations from identical weights using the same preceding tokens under repeat versus opposite context, plus zero-reset controls; record raw losses, signed switch-minus-repeat and absolute differences, and losses relative to reset. For matched block learning gains use the same explicitly declared probe protocol before and after, retain starting losses, and keep ordinary reset losses separately labeled. Prediction must remain deterministic and learning-free with zero-reset behavior for ordinary host inputs; do not silently substitute auxiliary history losses for host-scored loss. Record policy, history, omissions and interpretation limits in metadata. Preserve existing functions and experiments wherever possible, initialization identity, optimizer/RNG integrity and real checkpoint saving. Validate the complete patched Python source for syntax/indentation. If development supports execution, run only a tiny two-block smoke test with the provided data and report its actual updates and artifacts; do not claim it ran otherwise. Defer broad sweeps and any changes exceeding this bounded patch.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_matched_gradient_v2",
+      "parent": "open-581886944afd4deff97c0c66b978eefd",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The supplied factorial overview pools training blocks and cannot establish late selectivity or attenuation across settings.",
+          "The preceding table query failed with Invalid filter."
+        ],
+        "changes": "Retrieve a small unfiltered phase-table page to establish exact field names before aggregation.",
+        "rationale": "A valid schema sample avoids another speculative filter and permits a subsequent headroom-aware temporal comparison without rerunning models.",
+        "predictions": [
+          {
+            "metric": "Phase-table field availability",
+            "effect": "Reveal the stored temporal and configuration fields, or explicitly expose missing measurements.",
+            "basis": "The host advertises a saved phases table."
+          }
+        ],
+        "interpretation_criteria": "Treat this as schema retrieval only. Do not infer persistence from the returned first page or missing fields."
+      },
+      "reason": "Repair the saved-data query narrowly while implementation work proceeds.",
+      "outcomes": "Exact phase-table schema and a bounded sample.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-581886944afd4deff97c0c66b978eefd\",\"table\":\"phases\",\"limit\":4}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_matched_gradient_v2",
+      "parent": "open-581886944afd4deff97c0c66b978eefd",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-581886944afd4deff97c0c66b978eefd: four supplied endpoint control differences span -0.001901 to +0.001677 at equal total updates and unequal context exposure.",
+          "These four records do not cover the full configuration comparison."
+        ],
+        "changes": "Retrieve all 72 retained control records using the already demonstrated controls-table interface.",
+        "rationale": "Complete saved numerical coverage can distinguish consistent schedule effects from mixed endpoint differences without additional training or another broad review.",
+        "predictions": [
+          {
+            "metric": "Signed alternating-minus-single-context endpoint loss",
+            "effect": "May vary with conditioning mode, scale and learning rate; retain both signs.",
+            "basis": "The supplied first four records already have mixed signs."
+          }
+        ],
+        "interpretation_criteria": "Keep equal-total-update comparisons distinct from equal-exposure comparisons. Interpret only verified configuration mappings; endpoint differences alone cannot establish switching costs or a causal mechanism."
+      },
+      "reason": "Complete an existing comparison cheaply using retained measurements.",
+      "outcomes": "Full saved control table, including exposure counts and signed differences.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-581886944afd4deff97c0c66b978eefd\",\"table\":\"controls\",\"limit\":80}}"
+    }
+  ],
+  "results": [
+    {
+      "status": "invalid_plan",
+      "error": "Patch anchor must be unique in the exact current source",
+      "experiment_id": "exp-r000043-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Repair the saved-data query narrowly while implementation work proceeds.",
+      "experiment_id": "exp-r000043-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Complete an existing comparison cheaply using retained measurements.",
+      "experiment_id": "exp-r000043-p02"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
