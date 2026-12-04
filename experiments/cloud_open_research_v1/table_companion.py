@@ -104,8 +104,8 @@ def cycle(root):
  if data:
   jid=max(data,key=lambda k:(len(data[k]['tables']['trials']),list(data).index(k)));value=data[jid];fields={k for row in value['tables']['trials'] for k in row}
   if all(k in fields for k in ['context_mode','context_scale','learning_rate','schedule','active_gain_mean','inactive_gain_mean']):
-   q=dict(table='trials',group_by=['context_mode','context_scale','learning_rate','schedule'],aggregates=[dict(field='active_gain_mean',op='mean',as_name='active'),dict(field='inactive_gain_mean',op='mean',as_name='inactive')],columns=['context_mode','context_scale','learning_rate','schedule','n_rows','n_seeds','active','inactive'],limit=12)
-   result=query(value,q);label=' Numerical factorial overview for '+jid+': ';budget=min(1000,2600-len(dashboard)-len(label))
+   q=dict(table='trials',where=[dict(field='schedule',op='eq',value='alternating')],group_by=['context_mode','context_scale','learning_rate','schedule'],aggregates=[dict(field='active_gain_mean',op='mean',as_name='active'),dict(field='inactive_gain_mean',op='mean',as_name='inactive')],columns=['context_mode','context_scale','learning_rate','schedule','n_rows','n_seeds','active','inactive'],limit=12)
+   result=query(value,q);label=' Numerical factorial overview for '+jid+': ';budget=min(1300,2700-len(dashboard)-len(label))
    if budget>=350:dashboard+=label+packed(result,budget)
  dashboard+=' Past review interpretations/questions remain in question_memory; missing evidence is not zero. Use computed tables before paying for another unchanged broad review.'
  if len(dashboard)>3000:raise ValueError('Dashboard metadata exceeds inbox budget; numerical rows were not silently cut')
