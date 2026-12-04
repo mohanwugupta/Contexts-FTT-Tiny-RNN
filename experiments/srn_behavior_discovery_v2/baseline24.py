@@ -30,6 +30,8 @@ def make_prompt(role,context,guidance):
  elif role.startswith('open_revision_'):task='Return a complete runnable program for the supplied coherent revision request.'
  elif role.startswith('open_review_'):task='Analyze only the actually supplied saved evidence/source and answer its specific question; state incomplete coverage honestly.'
  prompt=PATTERNS+'\n'+INTERFACE+'\n'+GUIDANCE+'\nROLE '+role+': '+task+'\nOWNER MESSAGES '+json.dumps(guidance)+'\nCONTEXT '+json.dumps(context,separators=(',',':'))
+ from experiments.srn_scaffolding_ab_v1.protocol import neutralize
+ prompt=neutralize(prompt,context)
  safe_prompt(prompt);return prompt
 
 

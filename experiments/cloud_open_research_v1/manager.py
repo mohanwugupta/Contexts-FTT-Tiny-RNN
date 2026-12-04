@@ -216,6 +216,9 @@ def run(out,auth,*,call=None,execute=None):
      board=research_cycle.build(root,store,history)
      context['evidence_board']=research_cycle.context(board)
      context['research_cycle']=dict(version=research_cycle.VERSION,stages=research_cycle.STAGES,policy='advisory; no automatic retry, promotion or changed admission',full_board='research_cycle/rounds',confirmation_authorized=False)
+    from experiments.srn_scaffolding_ab_v1.protocol import context as scaffolding_context
+    scaffold=scaffolding_context(definition,history)
+    if scaffold is not None:context['research_scaffolding']=scaffold
     if input_path.exists():context=read(input_path)
     else:write(input_path,context,True)
     feedback=[]
