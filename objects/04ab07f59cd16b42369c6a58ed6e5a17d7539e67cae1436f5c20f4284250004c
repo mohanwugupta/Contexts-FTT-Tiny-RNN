@@ -1,0 +1,104 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Matched block gains and destination-matched history probes across practice.",
+      "interpretation": "The primary trial learns substantially and shows late selective learning, including inactive-context deterioration. Switching effects have both signs. B's final switch-minus-repeat magnitude exceeds its initial magnitude, so early attenuation does not generalize throughout this trajectory.",
+      "implications": "Partial behavioral reproduction is supported. Recurrent specificity, population persistence and general attenuation remain unresolved; readout conditioning remains a viable alternative.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "686eff340206",
+      "comparison": "Pooled alternating versus single-context losses at equal total updates.",
+      "interpretation": "Mean alternating-minus-control losses are positive for A (+0.01074) and B (+0.01944), but individual differences span both signs. Context exposure differs between schedules.",
+      "implications": "These pooled comparisons cannot isolate switching effects or establish exposure-matched learning selectivity.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review 2efebe24989c933501a9a95e70621f4ed12490af52707e0ce790b37046dbbe9a establishes mixed initial history effects in trial_000.",
+          "Query 664e00ec62cb exposes signed_effect, absolute_effect, kind and configuration fields in the switches table."
+        ],
+        "changes": "Compute initial effects separately by measurement kind, architecture, context strength, learning rate and destination.",
+        "rationale": "A configuration-matched initial comparator is necessary to interpret later effects without conflating context contrasts and switch-versus-repeat measurements.",
+        "predictions": [
+          {
+            "metric": "Initial signed_effect",
+            "effect": "Signs may differ across destinations and initializations.",
+            "basis": "Trial_000 initially worsens A and improves B under switched history."
+          }
+        ],
+        "interpretation_criteria": "Keep measurement kinds separate. Means, minima and maxima retain directional heterogeneity; absolute-effect means describe magnitude only."
+      },
+      "reason": "Compute the initial comparator directly from saved numerical records.",
+      "outcomes": "Pending computed query.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":0}],\"group_by\":[\"kind\",\"context_mode\",\"context_scale\",\"learning_rate\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed\"},{\"field\":\"signed_effect\",\"op\":\"min\",\"as_name\":\"minimum_signed\"},{\"field\":\"signed_effect\",\"op\":\"max\",\"as_name\":\"maximum_signed\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute\"}],\"limit\":100}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review ab4eee51fab7a52604fc5f21de87f8c5fa6bc03a3c6c525cb9523bac065fd92c establishes late disruption and occasional improvement in trial_000.",
+          "Middle-training population measurements remain unavailable in the supplied evidence."
+        ],
+        "changes": "Apply the same configuration-stratified calculation at step 256.",
+        "rationale": "A middle checkpoint distinguishes first-switch effects from effects during meaningful training.",
+        "predictions": [
+          {
+            "metric": "Step-256 signed and absolute history effects",
+            "effect": "Effects may persist with destination and configuration dependence.",
+            "basis": "Both early and late effects exist in the primary trial, but the intervening trajectory is unresolved."
+          }
+        ],
+        "interpretation_criteria": "Compare identical kinds and configuration strata with initial and final summaries. Mixed extrema preclude claiming universal disruption."
+      },
+      "reason": "Resolve the middle-training evidence gap using existing measurements.",
+      "outcomes": "Pending computed query.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":256}],\"group_by\":[\"kind\",\"context_mode\",\"context_scale\",\"learning_rate\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed\"},{\"field\":\"signed_effect\",\"op\":\"min\",\"as_name\":\"minimum_signed\"},{\"field\":\"signed_effect\",\"op\":\"max\",\"as_name\":\"maximum_signed\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute\"}],\"limit\":100}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Trial_000 step-512 switch-minus-repeat effects are A=+0.002291 and B=+0.139533.",
+          "The readout-only alternative also produces selective learning; recurrent processing is not uniquely supported."
+        ],
+        "changes": "Calculate final switching summaries using the same strata and metrics as the initial and middle queries.",
+        "rationale": "Matched temporal summaries permit an exploratory comparison of persistence, attenuation and the readout-only alternative without new training.",
+        "predictions": [
+          {
+            "metric": "Final mean signed and absolute effects",
+            "effect": "Recurrent history effects may remain, while readout-only predecessor effects should vanish if predecessor context cannot affect hidden state.",
+            "basis": "In the readout architecture, context enters only the prediction head; this prediction applies specifically to destination-matched predecessor-history comparisons."
+          }
+        ],
+        "interpretation_criteria": "Evaluate the architectural prediction only within destination-matched switch-versus-repeat kinds. Same-weight context contrasts are separate evidence. Duplicate records do not provide independent replication."
+      },
+      "reason": "Complete a matched temporal and alternative-model comparison before commissioning more training.",
+      "outcomes": "Pending computed query.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"group_by\":[\"kind\",\"context_mode\",\"context_scale\",\"learning_rate\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed\"},{\"field\":\"signed_effect\",\"op\":\"min\",\"as_name\":\"minimum_signed\"},{\"field\":\"signed_effect\",\"op\":\"max\",\"as_name\":\"maximum_signed\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute\"}],\"limit\":100}}"
+    }
+  ],
+  "reason": "Saved executions already contain the needed temporal and architectural comparisons. Use documented numerical fields to obtain matched initial, middle and final summaries; retain mixed signs and distinguish measurement policies.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-answer0-6ecdbfe60abd",
+    "evtbl-answer1-06885d5ee66f"
+  ]
+}
