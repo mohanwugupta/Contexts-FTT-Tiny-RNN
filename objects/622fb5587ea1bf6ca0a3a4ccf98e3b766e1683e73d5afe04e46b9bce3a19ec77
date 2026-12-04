@@ -1,0 +1,52 @@
+{
+  "context_sha256": "a29866d31a6144a8553be01737e52ff262cd5a33e8f3c3729380a8766cf3559b",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-581886944afd4deff97c0c66b978eefd",
+        "comparison": "Late alternating recurrent and readout-conditioned trials against context-disabled and single-context controls.",
+        "interpretation": "The supplied late blocks support persistent selective learning in both conditioned architectures. Context-disabled controls improve equally in A/B. Readout conditioning remains a viable alternative. Smaller absolute gains do not establish attenuation of context dependence, and independent prefix resets preclude a destination-matched history-dependent switching cost.",
+        "implications": "Partial reproduction is supported. The next experiment should manipulate preceding hidden state at fixed weights and destination inputs, retaining signed benefits as well as costs. Existing gradient excerpts remain incomplete.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "develop",
+        "program": "srn_history_assay_v1",
+        "parent": null,
+        "cpu_seconds": 120,
+        "wall_seconds": 180,
+        "research_log": {
+          "prior_observations": [
+            "open-581886944afd4deff97c0c66b978eefd: primary losses decreased to A=0.273373/B=0.263634 after 512 updates; host probability scoring agreed.",
+            "Evidence 96ed448d8233671c0df8d2b80bb6f818794f596d9cc4e7337b590b6d949761f3: late selective gains occurred in both recurrent and readout-conditioned alternating trials.",
+            "Evidence 2f1c9f048daa5fa820ac53c39e8a5d88480267d10062ccd29ee90abf1ecace3b: context-disabled late gains were equal across contexts and schedules.",
+            "Existing independent zero resets cannot produce a preceding-context effect at fixed weights and destination inputs."
+          ],
+          "changes": "Development stage: add a narrowly scoped, explicitly auxiliary preceding-state intervention to the existing executable. Preserve training, checkpoint compatibility and ordinary prediction behavior.",
+          "rationale": "The decision-relevant question is whether the existing shared recurrent dynamics can transmit preceding-context effects, and whether those effects disrupt or improve destination performance. This addresses the missing history dependence without introducing penalties or prematurely changing training.",
+          "predictions": [
+            {
+              "metric": "Destination-matched switched-minus-repeated predictive loss",
+              "effect": "Zero-reset branches should coincide; carried-state branches may show positive costs, negative benefits or negligible differences.",
+              "basis": "Only the carried-state branches retain information about the preceding context; recurrence does not guarantee a disruptive effect."
+            },
+            {
+              "metric": "History effects by conditioning mode and context strength",
+              "effect": "Context-disabled and readout-only models should have identical preceding A/B hidden states when their token histories match. Recurrent conditioning may produce differences.",
+              "basis": "The existing readout alternative inserts context after recurrent processing."
+            }
+          ],
+          "interpretation_criteria": "Require identical parameter hashes, identical destination prefixes/context/targets, and equal preceding token histories across switch/repeat branches. Report signed switch-minus-repeat loss and its absolute magnitude separately for both destinations, including per-prefix values. Reset controls must be computed. Preserve adverse and null outcomes. A carried-state effect establishes sensitivity to this specified auxiliary history intervention, not reproduction under trained carry dynamics or a psychological mechanism."
+        },
+        "reason": "After extensive retrieval, the unresolved scientific gap is history-dependent switching. A small assay extension enables a bounded discriminating execution while preserving the established baseline.",
+        "outcomes": "Executable anchored patch with unchanged training and prediction interfaces, saved initial/boundary history assays, explicit measurement limitations, and configuration controls for a subsequent factorial execution.",
+        "request_json": "{\"source_program\":\"srn_matched_gradient_v2\",\"base_source_sha256\":\"6a598290d1f8ec82da5830ad0e17e40f8f2b7d0c7a4e304951c64f6359ba88a9\",\"patch_task\":\"Use at most four anchored edits. Preserve unchanged functions wherever possible. Extend SRN.forward with an optional initial_hidden argument, defaulting to the existing zero initialization, with shape validation and no mutation of caller tensors. Add an auxiliary history_state_assay invoked from the existing initial/boundary diagnostics. At identical fixed weights, take each supplied longest prefix (retain ties explicitly) as a preceding token history, run it independently from zero in preceding context A and B, detach its final hidden state, and broadcast that state to every destination prefix. For each destination A/B compare a preceding same-context state (repeat) against a preceding other-context state (switch), using exactly the same preceding tokens and destination examples. Also compute both branches with initial state zero. Save actual preceding states, parameter hashes computed before and after the assay, per-prefix four-class probabilities, matched losses, signed switch-minus-repeat losses, absolute magnitudes, and signed differences from zero-reset loss. No updates, optimizer changes, penalties or adjusted losses are allowed. Mark this as an auxiliary finite-history intervention on zero-reset-trained models, not a trained carry policy or established behavioral switch cost. Read an enable_history_assay request setting through effective configuration, default true; record the history/reset policy and omissions in metadata. Keep ordinary predict independently zero-reset and without learning. Retain existing training, sweep axes, checkpoints and raw records. Ensure readout/context-disabled controls are measured rather than assigned zero. Return exact base hash and deferred work. Run available static/interface checks; a subsequent bounded job will provide numerical evidence.\",\"research_design\":{\"stage\":\"development\",\"question\":\"Can a specified preceding hidden state produce signed destination-matched history effects in the existing shared SRN, and do reset and readout controls eliminate those effects?\"}}"
+      }
+    ],
+    "reason": "Available evidence supports learning and persistent selectivity, but leaves a history-dependent switching phenomenon untested. Develop a minimal fixed-weight history assay before changing the learning procedure; then execute a bounded factorial comparison of conditioning strength, architecture, seeds and starting order.",
+    "stop": false,
+    "addressed_message_ids": []
+  }
+}
