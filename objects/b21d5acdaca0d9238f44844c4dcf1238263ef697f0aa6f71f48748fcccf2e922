@@ -1,0 +1,125 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-40195fa5bcc9df50c0d69fea72041572",
+        "comparison": "Seed 5 presentation-only, cue-only and combined encodings; available block and boundary excerpts.",
+        "interpretation": "Presentation-only block 1 improves A by 0.24583 while B deteriorates by 0.06914; cue-only improves both contexts by 0.21733 and 0.12983. Combined encoding shows active improvement and inactive deterioration across blocks 1\u20133. Presentation-only boundaries include a signed increase of 0.71079 followed by a decrease of 0.39104. These excerpts support context-dependent learning but do not establish persistence, control-relative disruption or consistency across seeds.",
+        "implications": "Retrieve complete matched comparisons. Test sensitivity to partially overlapping sensory encodings because presentation_strength=1 makes A/B input vectors orthogonal. Separate representations remain unestablished.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-40195fa5bcc9df50c0d69fea72041572",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-40195fa5bcc9df50c0d69fea72041572: available setting_002 seed 5 block 1 gains are A=0.24583 and B=-0.06914.",
+            "The same job's setting_001 seed 5 block 1 gains are A=0.21733 and B=0.12983.",
+            "Earlier retrieval supplied isolated rows rather than complete matched trajectories."
+          ],
+          "changes": "Retrieve the complete 400-row learning table in one bounded request, without training.",
+          "rationale": "Configuration, condition, seed and block must remain identifiable to assess persistence and loss headroom without pooled summaries.",
+          "predictions": [
+            {
+              "metric": "Active minus inactive block loss gain",
+              "effect": "Presentation-dependent encoding may retain larger contrasts than cue-only encoding in later alternating blocks.",
+              "basis": "Available early presentation-dependent excerpts show selective gains and inactive deterioration."
+            }
+          ],
+          "interpretation_criteria": "Compare both starting orders and seeds, retaining negative gains and before/after losses. Shared late gains weaken persistent selectivity; low starting losses limit interpretation. Missing rows remain unknown."
+        },
+        "reason": "Recover complete transfer and headroom evidence from retained probabilities.",
+        "outcomes": "Pending host-recomputed learning records; no additional optimizer exposure.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-40195fa5bcc9df50c0d69fea72041572\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":0,\"limit\":400}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-40195fa5bcc9df50c0d69fea72041572",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-40195fa5bcc9df50c0d69fea72041572: setting_002_seed_5_alternating_A boundaries at blocks 2 and 3 are +0.71079 and -0.39104.",
+            "Available baseline boundaries are signed decreases during ordinary learning."
+          ],
+          "changes": "Retrieve all 360 retained signed and absolute boundaries with trial identities.",
+          "rationale": "A large absolute boundary can reflect improvement. Matched single-context controls and both transition directions are necessary.",
+          "predictions": [
+            {
+              "metric": "Signed and absolute sequence-2 minus preceding sequence-10 CE",
+              "effect": "A successful behavioral account should exhibit recurring context-linked discontinuities, including signed deterioration, beyond ordinary control changes.",
+              "basis": "The observed presentation-only excerpt contains both deterioration and improvement."
+            }
+          ],
+          "interpretation_criteria": "Compare identical block boundaries within seed and setting against A_only, B_only and NoContext; inspect both alternating orders and early versus late blocks. These published measures do not identify a causal switch cost."
+        },
+        "reason": "Resolve recurrence, direction and control comparisons without retraining.",
+        "outcomes": "Pending complete boundary evidence.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-40195fa5bcc9df50c0d69fea72041572\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"schedule_complete\"],\"offset\":0,\"limit\":360}}"
+      },
+      {
+        "action": "pilot",
+        "program": "srn_presentation_overlap_v2",
+        "parent": null,
+        "cpu_seconds": 90,
+        "wall_seconds": 120,
+        "research_log": {
+          "prior_observations": [
+            "open-a935aeee25050748a1c84c72f8a72088 and open-40195fa5bcc9df50c0d69fea72041572 completed the intended factorial schedules.",
+            "Available context-dependent excerpts show selective improvement, sometimes accompanied by inactive deterioration.",
+            "At presentation_strength=1, A/B symbol feature vectors are orthogonal; robustness under substantial sensory overlap is unknown.",
+            "Endpoint learning alone has not established human-pattern reproduction."
+          ],
+          "changes": "Cross presentation_strength={0,0.25,0.5,1} with cue_strength={0,2}, using independent seeds 7 and 8 and all five schedule conditions. Keep architecture, optimizer, resets and 100-presentation primary exposure fixed.",
+          "rationale": "This coarse interaction sweep tests whether the candidate account requires orthogonal sensory inputs and compares it with additive-cue conditioning under paired initialization.",
+          "predictions": [
+            {
+              "metric": "Late active and inactive probe gains with starting losses",
+              "effect": "If reduced sensory overlap contributes continuously, intermediate encodings should show graded selectivity while predictive loss improves.",
+              "basis": "The fixed encoding changes A/B input overlap continuously without changing targets or adding experts."
+            },
+            {
+              "metric": "Signed and absolute boundaries relative to single-context controls",
+              "effect": "Intermediate encodings may retain recurring context-linked discontinuities smaller than the orthogonal endpoint.",
+              "basis": "A graded overlap account predicts sensitivity to presentation strength; an orthogonality-dependent artifact predicts collapse away from strength 1."
+            },
+            {
+              "metric": "Interaction with cue strength",
+              "effect": "Cue-only and presentation-dependent encoding may produce different transfer trajectories or interact.",
+              "basis": "Existing block-1 excerpts distinguish shared cue-only improvement from presentation-only inactive deterioration."
+            }
+          ],
+          "interpretation_criteria": "Retain every configuration and failure. Compare sequences 2\u201310, both starting orders, signed boundaries against controls, exposure-matched learning and later headroom. Persistence at intermediate overlap supports robustness of the encoding account; effects confined to orthogonality weaken it. Inconsistent seeds, failed learning or floor-limited effects remain inconclusive. No representational or causal conclusion follows from these behavioral measurements alone."
+        },
+        "reason": "Test a consequential encoding assumption with a bounded interaction sweep while complete existing comparisons are recovered.",
+        "outcomes": "Prospective sensitivity pilot; exploratory, with no replication claim.",
+        "request_json": "{\"seed\":7,\"seeds\":[7,8],\"hidden_size\":12,\"recurrent_gain\":0.8,\"experiment_grid\":[{\"presentation_strength\":0.0,\"cue_strength\":0.0,\"learning_rate\":0.05},{\"presentation_strength\":0.0,\"cue_strength\":2.0,\"learning_rate\":0.05},{\"presentation_strength\":0.25,\"cue_strength\":0.0,\"learning_rate\":0.05},{\"presentation_strength\":0.25,\"cue_strength\":2.0,\"learning_rate\":0.05},{\"presentation_strength\":0.5,\"cue_strength\":0.0,\"learning_rate\":0.05},{\"presentation_strength\":0.5,\"cue_strength\":2.0,\"learning_rate\":0.05},{\"presentation_strength\":1.0,\"cue_strength\":0.0,\"learning_rate\":0.05},{\"presentation_strength\":1.0,\"cue_strength\":2.0,\"learning_rate\":0.05}],\"momentum\":0.0,\"weight_decay\":0.0,\"gradient_clip\":5.0,\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"budget\":{\"cpu_seconds\":90,\"wall_seconds\":120},\"decision_question\":{\"uncertainty\":\"Does context-selective learning require orthogonal sensory encoding?\",\"alternatives\":[\"Graded presentation-dependent learning within shared recurrence\",\"Additive-cue conditioning\",\"Effects confined to orthogonal input encoding or ordinary learning\"],\"intervention\":\"Cross partial sensory overlap with cue strength under matched initialization and the immutable primary schedule.\",\"if_supported\":\"Inspect complete trajectories and select intermediate-overlap checkpoints for auxiliary matched-update interventions.\",\"if_contradicted\":\"Retain the adverse sensitivity result and revise the presentation account.\",\"inconclusive\":\"Failed learning, loss floors, inconsistent seeds or missing measurements prevent discrimination.\"}}"
+      }
+    ],
+    "reason": "Current excerpts support selective learning but leave persistence and control-relative boundaries unresolved. Recover complete saved comparisons and test whether the encoding account survives substantial sensory overlap.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-dashboard-0afca8d6a653",
+      "evtbl-answer0-0376f2cafdf7",
+      "evtbl-answer1-5ef14f740eb1",
+      "evtbl-answer2-d668c48bd57a",
+      "evtbl-answer3-05cc93f04e19"
+    ]
+  },
+  "usage": {
+    "input_tokens": 76888,
+    "cached_input_tokens": 46976,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2959,
+    "reasoning_output_tokens": 654
+  },
+  "weekly_percent": 20,
+  "receipt": "calls/round-0020-open_pi-exec/RECEIPT.json"
+}
