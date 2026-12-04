@@ -1,0 +1,113 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Recurrent context versus readout-only and context-disabled controls.",
+      "interpretation": "Both context-conditioned architectures show preferential active-context gains in pooled results. Context-disabled gains are identical across contexts. These averages do not establish temporal persistence across seeds and starting orders.",
+      "implications": "Selective learning supports context conditioning in a shared network, but does not uniquely support recurrent context processing or separate representations.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Initial and late destination-matched history probes in trial_000.",
+      "interpretation": "Signed switch-minus-repeat effects include both disruption and improvement. Late disruption occurs beyond the first switch, but attenuation differs by destination. Population persistence remains unknown.",
+      "implications": "Keep signed effects separate from absolute sensitivity. These finite-history comparisons do not establish continuous-state switching behavior.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Alternating versus single-context practice.",
+      "interpretation": "Available control summaries lack verified subtraction direction, exposure matching and seed coverage. Failed retrievals supply no evidence about the scientific comparison.",
+      "implications": "Resolve saved control records before attributing learning changes to switching.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 could not establish temporal persistence.",
+          "The latest phase retrieval returned zero rows despite an available-row count of 324."
+        ],
+        "changes": "Retrieve eight phase rows without projections, filters, grouping or aggregates.",
+        "rationale": "Remove query transformations to distinguish an interface failure from unavailable saved measurements.",
+        "predictions": [
+          {
+            "metric": "Returned phase records",
+            "effect": "Unknown; expect records if the basic retrieval path works.",
+            "basis": "The host reports 324 available phase rows."
+          }
+        ],
+        "interpretation_criteria": "Use returned field names and numerical records to design temporal summaries. An empty or erroneous response remains an access failure, not an absent behavioral effect."
+      },
+      "reason": "Repair temporal evidence access with a minimal query before any additional training.",
+      "outcomes": "Pending saved-data retrieval; no model execution requested.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"offset\":0,\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query b3e590e44700 exposed switches.kind, signed_effect, absolute_effect and step.",
+          "Its first row was a same_weight_context_contrast, which is not a destination-matched switch-versus-repeat effect.",
+          "Query ea405fcb77df failed with Invalid aggregate."
+        ],
+        "changes": "Use the documented mean aggregation syntax to inventory measurement kinds before filtering or interpreting switching effects.",
+        "rationale": "Separating measurement semantics prevents same-weight context differences from being counted as switching costs.",
+        "predictions": [
+          {
+            "metric": "Mean signed and absolute effects by kind",
+            "effect": "Unknown; signed means may cancel despite nonzero absolute effects.",
+            "basis": "Inspected destination-matched measurements include both beneficial and disruptive effects."
+          }
+        ],
+        "interpretation_criteria": "Treat results as a measurement inventory only. Pooled means cannot establish late persistence, attenuation or robustness."
+      },
+      "reason": "Identify available switching comparisons using verified fields and documented aggregate syntax.",
+      "outcomes": "Pending compact numerical inventory.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"kind\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The control aggregate reported n_seeds=0.",
+          "Available control differences lack a verified subtraction convention and exposure-matching interpretation."
+        ],
+        "changes": "Retrieve two complete untransformed control rows, including their source provenance.",
+        "rationale": "Raw records are needed to verify control semantics before computing schedule comparisons.",
+        "predictions": [
+          {
+            "metric": "Control metadata and numerical coverage",
+            "effect": "Unknown; absent seed or initialization fields will remain explicitly unavailable.",
+            "basis": "Existing aggregate seed coverage is unresolved."
+          }
+        ],
+        "interpretation_criteria": "Identify subtraction direction, matching policy, exposures and source locations from actual returned fields. Do not infer initialization identity from matching configuration labels."
+      },
+      "reason": "Resolve control semantics without rerunning models.",
+      "outcomes": "Pending raw control records.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":2}}"
+    }
+  ],
+  "reason": "Existing results support partial reproduction. Temporal robustness and control interpretation remain unresolved because saved-data access has failed. These bounded queries isolate that failure without repeating training or commissioning another unchanged broad review.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-806e6d652d4f",
+    "evtbl-answer0-d07df49f7fe9",
+    "evtbl-answer1-fa6fc15e8982"
+  ]
+}
