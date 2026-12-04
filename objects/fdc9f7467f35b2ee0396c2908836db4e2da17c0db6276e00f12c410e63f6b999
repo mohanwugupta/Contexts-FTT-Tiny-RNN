@@ -1,0 +1,108 @@
+{
+  "context_sha256": "3561f01bb96cd5c81b4b6e4eaca35bc1b596fc19df7b77d5d4defbbc7f56b141",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Shared recurrent SRN versus readout-conditioned SRN, with finite-history training.",
+        "interpretation": "Both architectures show pooled preferential active-context improvement. The primary recurrent trial also shows late adverse transfer: its final B block improves B by 0.024405 while increasing A loss by 0.012136. Its first A block instead improves inactive B more. Population-level temporal consistency remains unknown.",
+        "implications": "Partial behavioral reproduction is supported. Readout conditioning remains a plausible alternative; recurrent processing and separate representations are not established explanations.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b:trial_000:matched_history",
+        "comparison": "Same-weight, destination-matched switch versus repeat histories.",
+        "interpretation": "At step 512, switching increases loss by 0.002291 for A and 0.139533 for B. At step 480, switching decreases A loss by 0.005495 and increases B loss by 0.149198. These signed effects demonstrate mixed directions beyond the first switch.",
+        "implications": "Late history dependence exists in this documented trial. Uniform disruption, population persistence and attenuation remain unresolved. These finite-history assays do not establish continuous-state behavior.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Computed query b8c527fd4b98 reports 324 phase rows but returns none; this is missing evidence.",
+            "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 could not establish population temporal persistence."
+          ],
+          "changes": "Request eight unfiltered phase rows with explicitly exposed columns and an explicit positive limit.",
+          "rationale": "Actual phase values and numerical rows are needed before filtering or aggregating early and late practice. No training is required.",
+          "predictions": [
+            {
+              "metric": "phase selectivity_mean",
+              "effect": "Direction and temporal variation remain open.",
+              "basis": "The documented primary trajectory contains both positive selectivity and an adverse first block."
+            }
+          ],
+          "interpretation_criteria": "Verify returned phase values, configuration fields and starting losses. Do not infer population persistence from eight rows or treat an empty retrieval as zero selectivity."
+        },
+        "reason": "Repair the evidence-access gap using the exact exposed phase schema.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"columns\":[\"trial_id\",\"phase\",\"context_mode\",\"context_scale\",\"learning_rate\",\"seed\",\"starting_context\",\"active_context\",\"active_start_loss_mean\",\"active_gain_mean\",\"inactive_gain_mean\",\"active_negative\",\"inactive_negative\",\"selectivity_mean\"],\"offset\":0,\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The saved trial_000 matched-history measurements contain both harmful and beneficial late switching effects.",
+            "The switching table schema is unavailable in the supplied evidence."
+          ],
+          "changes": "Retrieve two unfiltered switching rows without a column projection.",
+          "rationale": "Establish actual field names, destination matching, step indexing and duplicate semantics before computing population signed and absolute effects.",
+          "predictions": [
+            {
+              "metric": "signed switch-minus-repeat loss",
+              "effect": "May include both increases and decreases.",
+              "basis": "Trial_000 has positive B effects and a negative A effect at step 480."
+            }
+          ],
+          "interpretation_criteria": "Identify whether rows measure matched histories or merely adjacent-context loss changes. Only the former supports a destination-matched switching comparison; retain signed and absolute effects separately."
+        },
+        "reason": "Resolve switching measurement semantics before aggregation.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":2}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Computed query e6489558d149 exposes controls fields comparison, context, step and mean_signed_difference.",
+            "Its equal-total-update rows explicitly allow unequal context exposures; step-16 differences are zero."
+          ],
+          "changes": "Retrieve final-step control summaries separately by comparison type and destination context.",
+          "rationale": "A final-step query using verified fields provides a bounded control comparison without confusing equal updates with equal destination exposure.",
+          "predictions": [
+            {
+              "metric": "mean_signed_difference at step 512",
+              "effect": "Unknown; may differ across control matching policies.",
+              "basis": "Available intermediate equal-update differences are positive, but final values and equal-exposure comparisons were not supplied."
+            }
+          ],
+          "interpretation_criteria": "Preserve the comparison labels and establish the difference's subtraction order before interpreting its sign. Missing equal-exposure rows remain unavailable. Pooled endpoint controls alone cannot establish a switching mechanism."
+        },
+        "reason": "Recover informative saved single-context controls using verified numerical fields.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"group_by\":[\"comparison\",\"context\",\"step\"],\"aggregates\":[{\"field\":\"mean_signed_difference\",\"op\":\"mean\",\"as_name\":\"mean_signed_difference\"}],\"offset\":0,\"limit\":8}}"
+      }
+    ],
+    "reason": "Existing executions support partial reproduction but leave population persistence and control interpretation unresolved. Retrieve bounded saved numerical evidence before choosing another experiment; repeated access failures are not scientific failures.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-dcee33094287",
+      "evtbl-answer1-9b81dc79be4b"
+    ]
+  }
+}
