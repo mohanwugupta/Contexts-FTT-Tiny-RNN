@@ -1,0 +1,116 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Learning selectivity and destination-matched history effects across practice.",
+        "interpretation": "Trial_000 shows late selective learning: the final block improves active B loss by 0.02441 and increases inactive A loss by 0.01214. Late switch-minus-repeat effects include disruption and improvement. Population persistence and attenuation remain unresolved.",
+        "implications": "Partial reproduction is supported. Neither uniform selectivity, consistent attenuation nor separate representations is established. Reported finite-history losses and host-scored zero-reset losses measure different policies.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Recurrent context input versus readout-only conditioning.",
+        "interpretation": "Both architectures show greater pooled active than inactive gains. Readout conditioning therefore remains a plausible explanation for learning selectivity.",
+        "implications": "Selective learning alone cannot identify recurrent context processing as its cause. Temporal and single-context comparisons remain necessary.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 4f3b2a1b988a returned a switching schema but zero numerical rows; it supplies no switching result.",
+            "Saved trial_000 probes show mixed signed effects at late checkpoints."
+          ],
+          "changes": "Query existing switching rows without a kind filter, grouping only by the known kind field.",
+          "rationale": "Recover the actual measurement labels before selecting or aggregating a switching estimand.",
+          "predictions": [
+            {
+              "metric": "Mean signed_effect by kind",
+              "effect": "Direction is unknown; retain negative and positive means.",
+              "basis": "Existing destination-specific effects have mixed signs."
+            }
+          ],
+          "interpretation_criteria": "Use returned kind labels to identify destination-matched history comparisons. These pooled means identify available measurements; they do not establish temporal persistence."
+        },
+        "reason": "Repair the zero-row query using only fields already exposed by the saved schema.",
+        "outcomes": "Actual switching measurement labels and numerical coverage.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"kind\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 could not compute temporal selectivity from incomplete excerpts.",
+            "Trial_000 has an adverse first-block selectivity result and negative inactive gains late."
+          ],
+          "changes": "Retrieve two complete block-table rows without selecting unverified column names.",
+          "rationale": "Establish the exact saved fields for starting losses, signed gains and block timing before issuing temporal arithmetic.",
+          "predictions": [
+            {
+              "metric": "Block measurement availability",
+              "effect": "Unknown until the numerical rows are returned.",
+              "basis": "The current packet exposes segment examples but no complete block-table schema."
+            }
+          ],
+          "interpretation_criteria": "Map available fields explicitly. Missing starting-loss or exposure measurements remain unavailable; do not substitute zero or infer them from pooled gains."
+        },
+        "reason": "Resolve the precise schema gap preventing a bounded temporal analysis.",
+        "outcomes": "Two auditable numerical block records and their column names.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"offset\":0,\"limit\":2}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query a3d30856ffc0 exposes an equal-update control at step 16 with identical losses and exposures.",
+            "That initial equality does not establish schedule effects."
+          ],
+          "changes": "Retrieve final-step control records using the verified step field, preserving comparison labels and exposure counts.",
+          "rationale": "Final numerical records can distinguish informative control comparisons from initial equalities without rerunning training.",
+          "predictions": [
+            {
+              "metric": "Final signed_difference",
+              "effect": "Unknown; either direction is scientifically relevant.",
+              "basis": "Selective updates can change both destination learning and transfer."
+            }
+          ],
+          "interpretation_criteria": "Interpret each comparison according to its label and actual exposure counts. Equal total updates and equal destination exposure must remain separate; this page cannot establish population effects."
+        },
+        "reason": "Obtain informative saved single-context comparisons with verified fields.",
+        "outcomes": "Final control losses, signed differences, exposure counts and trial identities.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"columns\":[\"trial_id\",\"control_trial\",\"comparison\",\"context\",\"step\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\"],\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"offset\":0,\"limit\":4}}"
+      }
+    ],
+    "reason": "Existing executions support partial reproduction, but the remaining uncertainty concerns saved temporal and control measurements. Three small queries repair specific evidence gaps without additional training or another incomplete broad review.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-287023ce8e10",
+      "evtbl-answer1-dc7d4c5dd3c0"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36722,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1757,
+    "reasoning_output_tokens": 255
+  },
+  "weekly_percent": 18,
+  "receipt": "calls/round-0135-open_pi-exec/RECEIPT.json"
+}
