@@ -1,0 +1,834 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "srn_matched_gradient_v2",
+      "parent": "open-581886944afd4deff97c0c66b978eefd",
+      "cpu_seconds": 20,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 0ab5e159334deb4971d32a8a717b9e51ad84a7e82849e37d05f144663e1459ca catalogs single_context_comparisons.json but does not expose its contents.",
+          "The run serializes paired_comparisons(reports); that helper's matching rules have not been inspected in the supplied evidence.",
+          "Primary-run selectivity persists through step 512, while matched control effects remain unknown."
+        ],
+        "changes": "Retrieve the first comparison entry and the exact comparison helper instead of requesting an unbounded aggregate review.",
+        "rationale": "Establish whether saved comparisons match initialization and distinguish equal total updates from equal context exposure. This determines which existing evidence can test ordinary learning and the readout alternative.",
+        "predictions": [
+          {
+            "metric": "Comparison structure and matching rules",
+            "effect": "Explicit keys and pairing rules should become available; no direction of the control effects is assumed.",
+            "basis": "The aggregate is cataloged and its generating helper is named in the inspected run source."
+          },
+          {
+            "metric": "Signed control differences",
+            "effect": "May favor either schedule or be inconclusive; preserve negative transfer and learning failures.",
+            "basis": "The available primary trajectory does not constrain the unseen comparator outcomes."
+          }
+        ],
+        "interpretation_criteria": "Expose the returned record and helper, not merely a filename summary. Establish matching variables and exposure definitions before interpreting differences. If the root is not an array, report its actual type and keys. Missing or inaccessible values remain unknown."
+      },
+      "reason": "Recover existing control evidence and its pairing semantics before further model development.",
+      "outcomes": "Verified comparison structure, supported numerical contrasts if present, and exact paths for targeted follow-up.",
+      "request": {
+        "artifact": "single_context_comparisons.json",
+        "json_path": [],
+        "offset": 0,
+        "limit": 1,
+        "source_symbols": [
+          "paired_comparisons"
+        ],
+        "include_helpers": true,
+        "question": "Retrieve the first actual comparison record and total collection length, plus the exact paired_comparisons helper. Establish pairing keys, initialization matching, schedule definitions, and equal-total-update versus equal-context-exposure comparisons. For any numerical contrast actually returned, report starting losses, signed loss differences and absolute magnitudes, preserving adverse outcomes. If indexing fails, return the exact error and any available root type/keys; do not substitute the primary report.",
+        "reanalysis_reason": "The preceding review supplied only catalog presence and run serialization behavior. The aggregate contents and helper body are new evidence needed to select and interpret matched controls."
+      }
+    },
+    "program": {
+      "id": "srn_matched_gradient_v2",
+      "hypothesis": "At identical incoming weights, full-batch objective gradient inner products predict the first-order direction and magnitude of context-specific loss gains under plain SGD. Smaller intervention steps should help distinguish local gradient predictions from finite-step nonlinear effects.",
+      "alternative": "Finite-step curvature may make gradient predictions inaccurate at the configured learning rate. Matching gradients and interventions does not establish that recurrent context processing uniquely explains selectivity; readout conditioning remains a plausible alternative.",
+      "source_sha256": "6a598290d1f8ec82da5830ad0e17e40f8f2b7d0c7a4e304951c64f6359ba88a9",
+      "source_sections": {
+        "paired_comparisons": {
+          "source": "def paired_comparisons(reports):\n    groups = {}\n    for entry in reports:\n        cfg = dict(entry['report']['config'])\n        cfg.pop('starting_context', None)\n        key = json.dumps(cfg, sort_keys=True)\n        groups.setdefault(key, []).append(entry)\n    result = []\n    for entries in groups.values():\n        singles = {e['report']['schedule']: e for e in entries if e['report']['schedule'] in ['A', 'B']}\n        for entry in entries:\n            r = entry['report']\n            if r['schedule'] != 'alternating':\n                continue\n            for context in ['A', 'B']:\n                if context not in singles:\n                    result.append({'alternating_trial': entry['trial_id'], 'context': context, 'available': False, 'reason': 'Matched single-context trial not completed'})\n                    continue\n                control = singles[context]\n                pairs = []\n                for sa, ss in zip(r['segments'], control['report']['segments']):\n                    if sa['end_step'] != ss['end_step']:\n                        continue\n                    pairs.append({'step': sa['end_step'], 'alternating_active_context': sa['active_context'], 'alternating_context_loss': sa['after_losses'][context], 'single_context_loss': ss['after_losses'][context], 'signed_alternating_minus_single_loss': sa['after_losses'][context] - ss['after_losses'][context], 'alternating_training_exposure_to_context': sum(s['end_step'] - s['start_step'] for s in r['segments'] if s['active_context'] == context and s['end_step'] <= sa['end_step']), 'single_context_training_exposure': ss['end_step']})\n                result.append({'alternating_trial': entry['trial_id'], 'single_context_trial': control['trial_id'], 'context': context, 'available': True, 'comparison': 'Matched initialization and total optimizer updates; context exposures differ and are reported', 'matched_boundaries': pairs})\n    return result",
+          "complete": true,
+          "first_line": 395,
+          "last_line": 420
+        }
+      },
+      "source_bundle_complete": true,
+      "source_complete": true,
+      "omitted_symbols": [],
+      "source_index": [
+        {
+          "name": "write_json",
+          "characters": 114,
+          "first_line": 17,
+          "last_line": 19
+        },
+        {
+          "name": "seed_all",
+          "characters": 104,
+          "first_line": 21,
+          "last_line": 24
+        },
+        {
+          "name": "load_checkpoint",
+          "characters": 181,
+          "first_line": 26,
+          "last_line": 30
+        },
+        {
+          "name": "unwrap",
+          "characters": 43,
+          "first_line": 32,
+          "last_line": 33
+        },
+        {
+          "name": "dataset",
+          "characters": 1199,
+          "first_line": 35,
+          "last_line": 57
+        },
+        {
+          "name": "pack",
+          "characters": 834,
+          "first_line": 59,
+          "last_line": 77
+        },
+        {
+          "name": "SRN",
+          "characters": 2416,
+          "first_line": 79,
+          "last_line": 124
+        },
+        {
+          "name": "optimizer_for",
+          "characters": 400,
+          "first_line": 126,
+          "last_line": 131
+        },
+        {
+          "name": "make_batches",
+          "characters": 144,
+          "first_line": 133,
+          "last_line": 134
+        },
+        {
+          "name": "losses",
+          "characters": 241,
+          "first_line": 136,
+          "last_line": 141
+        },
+        {
+          "name": "accuracies",
+          "characters": 159,
+          "first_line": 143,
+          "last_line": 145
+        },
+        {
+          "name": "update",
+          "characters": 301,
+          "first_line": 147,
+          "last_line": 155
+        },
+        {
+          "name": "diagnostics",
+          "characters": 1417,
+          "first_line": 157,
+          "last_line": 174
+        },
+        {
+          "name": "fork_assay",
+          "characters": 5066,
+          "first_line": 176,
+          "last_line": 235
+        },
+        {
+          "name": "rng_state",
+          "characters": 121,
+          "first_line": 237,
+          "last_line": 238
+        },
+        {
+          "name": "restore_rng",
+          "characters": 166,
+          "first_line": 240,
+          "last_line": 244
+        },
+        {
+          "name": "checkpoint",
+          "characters": 374,
+          "first_line": 246,
+          "last_line": 247
+        },
+        {
+          "name": "direction_summary",
+          "characters": 289,
+          "first_line": 249,
+          "last_line": 250
+        },
+        {
+          "name": "trial",
+          "characters": 6831,
+          "first_line": 252,
+          "last_line": 329
+        },
+        {
+          "name": "config_from",
+          "characters": 993,
+          "first_line": 331,
+          "last_line": 347
+        },
+        {
+          "name": "resource_limits",
+          "characters": 477,
+          "first_line": 349,
+          "last_line": 360
+        },
+        {
+          "name": "plans",
+          "characters": 1808,
+          "first_line": 362,
+          "last_line": 393
+        },
+        {
+          "name": "paired_comparisons",
+          "characters": 1932,
+          "first_line": 395,
+          "last_line": 420
+        },
+        {
+          "name": "predict",
+          "characters": 617,
+          "first_line": 422,
+          "last_line": 437
+        },
+        {
+          "name": "run",
+          "characters": 10006,
+          "first_line": 439,
+          "last_line": 519
+        }
+      ],
+      "coverage": "Complete returned lexical bindings only. Latest top-level definitions and direct name aliases are followed; conditional assignments, dynamic rebinding and other globals remain unverified."
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "75920a966570acfc7be3ee6c1fbed3c18e91e3db43b91ff548625477e7b719cb",
+      "artifact": "single_context_comparisons.json",
+      "bytes": 853089,
+      "complete": false,
+      "content": [
+        {
+          "alternating_trial": "trial_000",
+          "single_context_trial": "trial_001",
+          "context": "A",
+          "available": true,
+          "comparison": "Matched initialization and total optimizer updates; context exposures differ and are reported",
+          "matched_boundaries": [
+            {
+              "step": 16,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 1.3071163892745972,
+              "single_context_loss": 1.3071163892745972,
+              "signed_alternating_minus_single_loss": 0.0,
+              "alternating_training_exposure_to_context": 16,
+              "single_context_training_exposure": 16
+            },
+            {
+              "step": 32,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 1.2408218383789062,
+              "single_context_loss": 1.2131984233856201,
+              "signed_alternating_minus_single_loss": 0.027623414993286133,
+              "alternating_training_exposure_to_context": 16,
+              "single_context_training_exposure": 32
+            },
+            {
+              "step": 48,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 1.1537638902664185,
+              "single_context_loss": 1.1485023498535156,
+              "signed_alternating_minus_single_loss": 0.005261540412902832,
+              "alternating_training_exposure_to_context": 32,
+              "single_context_training_exposure": 48
+            },
+            {
+              "step": 64,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 1.1013622283935547,
+              "single_context_loss": 1.0951812267303467,
+              "signed_alternating_minus_single_loss": 0.006181001663208008,
+              "alternating_training_exposure_to_context": 32,
+              "single_context_training_exposure": 64
+            },
+            {
+              "step": 80,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 1.0410183668136597,
+              "single_context_loss": 1.0467580556869507,
+              "signed_alternating_minus_single_loss": -0.005739688873291016,
+              "alternating_training_exposure_to_context": 48,
+              "single_context_training_exposure": 80
+            },
+            {
+              "step": 96,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 0.9888356328010559,
+              "single_context_loss": 0.9999351501464844,
+              "signed_alternating_minus_single_loss": -0.011099517345428467,
+              "alternating_training_exposure_to_context": 48,
+              "single_context_training_exposure": 96
+            },
+            {
+              "step": 112,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 0.9235405921936035,
+              "single_context_loss": 0.9528636336326599,
+              "signed_alternating_minus_single_loss": -0.029323041439056396,
+              "alternating_training_exposure_to_context": 64,
+              "single_context_training_exposure": 112
+            },
+            {
+              "step": 128,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 0.8647351861000061,
+              "single_context_loss": 0.9039092659950256,
+              "signed_alternating_minus_single_loss": -0.03917407989501953,
+              "alternating_training_exposure_to_context": 64,
+              "single_context_training_exposure": 128
+            },
+            {
+              "step": 144,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 0.7913252711296082,
+              "single_context_loss": 0.8505663275718689,
+              "signed_alternating_minus_single_loss": -0.05924105644226074,
+              "alternating_training_exposure_to_context": 80,
+              "single_context_training_exposure": 144
+            },
+            {
+              "step": 160,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 0.7450574040412903,
+              "single_context_loss": 0.791820228099823,
+              "signed_alternating_minus_single_loss": -0.046762824058532715,
+              "alternating_training_exposure_to_context": 80,
+              "single_context_training_exposure": 160
+            },
+            {
+              "step": 176,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 0.6816866993904114,
+              "single_context_loss": 0.7356597185134888,
+              "signed_alternating_minus_single_loss": -0.05397301912307739,
+              "alternating_training_exposure_to_context": 96,
+              "single_context_training_exposure": 176
+            },
+            {
+              "step": 192,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 0.6449984908103943,
+              "single_context_loss": 0.6856797337532043,
+              "signed_alternating_minus_single_loss": -0.04068124294281006,
+              "alternating_training_exposure_to_context": 96,
+              "single_context_training_exposure": 192
+            },
+            {
+              "step": 208,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 0.5935536623001099,
+              "single_context_loss": 0.6403568983078003,
+              "signed_alternating_minus_single_loss": -0.04680323600769043,
+              "alternating_training_exposure_to_context": 112,
+              "single_context_training_exposure": 208
+            },
+            {
+              "step": 224,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 0.5645570158958435,
+              "single_context_loss": 0.5992562174797058,
+              "signed_alternating_minus_single_loss": -0.034699201583862305,
+              "alternating_training_exposure_to_context": 112,
+              "single_context_training_exposure": 224
+            },
+            {
+              "step": 240,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 0.5235885381698608,
+              "single_context_loss": 0.5621511340141296,
+              "signed_alternating_minus_single_loss": -0.0385625958442688,
+              "alternating_training_exposure_to_context": 128,
+              "single_context_training_exposure": 240
+            },
+            {
+              "step": 256,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 0.500752329826355,
+              "single_context_loss": 0.5287632346153259,
+              "signed_alternating_minus_single_loss": -0.028010904788970947,
+              "alternating_training_exposure_to_context": 128,
+              "single_context_training_exposure": 256
+            },
+            {
+              "step": 272,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 0.4681226909160614,
+              "single_context_loss": 0.49877509474754333,
+              "signed_alternating_minus_single_loss": -0.030652403831481934,
+              "alternating_training_exposure_to_context": 144,
+              "single_context_training_exposure": 272
+            },
+            {
+              "step": 288,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 0.4501184821128845,
+              "single_context_loss": 0.4718557298183441,
+              "signed_alternating_minus_single_loss": -0.021737247705459595,
+              "alternating_training_exposure_to_context": 144,
+              "single_context_training_exposure": 288
+            },
+            {
+              "step": 304,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 0.4238719940185547,
+              "single_context_loss": 0.44767847657203674,
+              "signed_alternating_minus_single_loss": -0.023806482553482056,
+              "alternating_training_exposure_to_context": 160,
+              "single_context_training_exposure": 304
+            },
+            {
+              "step": 320,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 0.40959903597831726,
+              "single_context_loss": 0.4259309768676758,
+              "signed_alternating_minus_single_loss": -0.01633194088935852,
+              "alternating_training_exposure_to_context": 160,
+              "single_context_training_exposure": 320
+            },
+            {
+              "step": 336,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 0.3881479799747467,
+              "single_context_loss": 0.406321257352829,
+              "signed_alternating_minus_single_loss": -0.018173277378082275,
+              "alternating_training_exposure_to_context": 176,
+              "single_context_training_exposure": 336
+            },
+            {
+              "step": 352,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 0.3767273426055908,
+              "single_context_loss": 0.3885805308818817,
+              "signed_alternating_minus_single_loss": -0.011853188276290894,
+              "alternating_training_exposure_to_context": 176,
+              "single_context_training_exposure": 352
+            },
+            {
+              "step": 368,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 0.35882487893104553,
+              "single_context_loss": 0.3724649250507355,
+              "signed_alternating_minus_single_loss": -0.013640046119689941,
+              "alternating_training_exposure_to_context": 192,
+              "single_context_training_exposure": 368
+            },
+            {
+              "step": 384,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 0.349575936794281,
+              "single_context_loss": 0.3577550947666168,
+              "signed_alternating_minus_single_loss": -0.008179157972335815,
+              "alternating_training_exposure_to_context": 192,
+              "single_context_training_exposure": 384
+            },
+            {
+              "step": 400,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 0.33425551652908325,
+              "single_context_loss": 0.3442559838294983,
+              "signed_alternating_minus_single_loss": -0.010000467300415039,
+              "alternating_training_exposure_to_context": 208,
+              "single_context_training_exposure": 400
+            },
+            {
+              "step": 416,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 0.3266626298427582,
+              "single_context_loss": 0.3317953646183014,
+              "signed_alternating_minus_single_loss": -0.005132734775543213,
+              "alternating_training_exposure_to_context": 208,
+              "single_context_training_exposure": 416
+            },
+            {
+              "step": 432,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 0.31318095326423645,
+              "single_context_loss": 0.3202224671840668,
+              "signed_alternating_minus_single_loss": -0.007041513919830322,
+              "alternating_training_exposure_to_context": 224,
+              "single_context_training_exposure": 432
+            },
+            {
+              "step": 448,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 0.30685850977897644,
+              "single_context_loss": 0.3094063103199005,
+              "signed_alternating_minus_single_loss": -0.0025478005409240723,
+              "alternating_training_exposure_to_context": 224,
+              "single_context_training_exposure": 448
+            },
+            {
+              "step": 464,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 0.29465049505233765,
+              "single_context_loss": 0.2992340922355652,
+              "signed_alternating_minus_single_loss": -0.004583597183227539,
+              "alternating_training_exposure_to_context": 240,
+              "single_context_training_exposure": 464
+            },
+            {
+              "step": 480,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 0.2893085479736328,
+              "single_context_loss": 0.2896098494529724,
+              "signed_alternating_minus_single_loss": -0.0003013014793395996,
+              "alternating_training_exposure_to_context": 240,
+              "single_context_training_exposure": 480
+            },
+            {
+              "step": 496,
+              "alternating_active_context": "A",
+              "alternating_context_loss": 0.27795809507369995,
+              "single_context_loss": 0.28045278787612915,
+              "signed_alternating_minus_single_loss": -0.0024946928024291992,
+              "alternating_training_exposure_to_context": 256,
+              "single_context_training_exposure": 496
+            },
+            {
+              "step": 512,
+              "alternating_active_context": "B",
+              "alternating_context_loss": 0.27337270975112915,
+              "single_context_loss": 0.2716960310935974,
+              "signed_alternating_minus_single_loss": 0.0016766786575317383,
+              "alternating_training_exposure_to_context": 256,
+              "single_context_training_exposure": 512
+            }
+          ]
+        }
+      ],
+      "page": {
+        "json_path": [],
+        "offset": 0,
+        "total_items": 72,
+        "returned_items": 1
+      },
+      "next_action": null
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 35,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "The run source writes three relevant root artifacts, and all three appear in the supplied host catalog: manifest.json (34,898 bytes), all_reports.json (2,189,534 bytes), and single_context_comparisons.json (853,089 bytes). Thus the previous retrieval errors do not establish that these files were absent; the current catalog exposes their names, but their contents were not supplied.\n\nmanifest.json is an array in planned execution order. Each entry contains trial_id ('trial_%03d'), config, schedule and status; successful trials additionally receive completed_optimizer_updates_this_run, and failed trials receive error. all_reports.json is an array of successful trial returns, each shaped {'trial_id': ..., 'report': ...}. Exact indexing paths include [i,'trial_id'], [i,'report','config'], [i,'report','schedule'], [i,'report','initial_losses'], [i,'report','final_losses'] and [i,'report','segments']. Its indices need not equal manifest indices if trials fail; join by trial_id.\n\nsingle_context_comparisons.json serializes paired_comparisons(reports). That helper's body was not supplied, so its internal keys and pairing rules cannot be established from this source excerpt. Root report.json contains the primary trial report plus aggregate counts and evidence filenames; it does not embed al",
+                "next_test": "Use parent open-581886944afd4deff97c0c66b978eefd to retrieve manifest.json at json_path=[] with offset=0, limit=8, then page through its entries to identify comparator trial IDs. Retrieve single_context_comparisons.json at json_path=[] with offset=0, limit=1 to establish its actual structure. If aggregate retrieval still fails, request the catalog-confirmed trial_001/config.json and trial_001/report.json as an access diagnostic, without assuming its schedule. Request source_symbols=['paired_comparisons'] to establish comparison keys and matching rules. Preserve any retrieval error verbatim; no training replay is warranted.",
+                "uncertainties": "Only run and the primary report were supplied in full. The aggregate files are cataloged, not inspected, so their lengths, individual trial outcomes and comparison structure remain unverified. The supplied catalog is only its initial page of 590 artifacts. The cause of earlier unavailable-artifact errors remains unresolved; catalog presence alone does not prove successful content retrieval."
+              },
+              "evidence_id": "0ab5e159334deb4971d32a8a717b9e51ad84a7e82849e37d05f144663e1459ca",
+              "evidence_sha256": "480182ba2719f117d2a6746cc221ea907e8c9ab1548dbf4caf2d02fb2bbe9fe0",
+              "evidence_complete": true,
+              "review_reused": false
+            },
+            {
+              "status": "invalid_plan",
+              "error": "Patch anchor must be unique in the exact current source"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 34,
+      "total_rounds": 35,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Retrieve the first actual comparison record and total collection length, plus the exact paired_comparisons helper. Establish pairing keys, initialization matching, schedule definitions, and equal-total-update versus equal-context-exposure comparisons. For any numerical contrast actually returned, report starting losses, signed loss differences and absolute magnitudes, preserving adverse outcomes. If indexing fails, return the exact error and any available root type/keys; do not substitute the primary report.",
+      "decision_it_informs": "Recover existing control evidence and its pairing semantics before further model development.",
+      "reanalysis_reason": "The preceding review supplied only catalog presence and run serialization behavior. The aggregate contents and helper body are new evidence needed to select and interpret matched controls.",
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-581886944afd4deff97c0c66b978eefd",
+        "program": "srn_matched_gradient_v2",
+        "mode": "full",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"full\", \"program\": \"srn_matched_gradient_v2\", \"parent\": null, \"cpu_seconds\": 240, \"wall_seconds\": 360, \"research_log\": {\"prior_observations\": [\"open-78336f4479d0e28d1b95d68412733140 completed 72 exploratory trials in approximately 34 CPU seconds before the assay revision.\", \"Evidence 7bed191ca5fb5f93e6cfe1035d0c2c1e3b970e6406909ebfb15495c73994449e establishes that original gradients and interventions were measured at different steps.\", \"Evidence 2d51b86a15ac8cdc6975ccf0c9d2868d372fb806110fc85f9964329669903d86 shows seed-1 learning with strong adverse transfer in single-context controls and residual trained-context errors.\"], \"changes\": \"Execute the repaired matched-gradient assay in an exploratory factorial run, retaining recurrent, readout and context-blind controls, two seeds, both starting orders and single-context schedules. Increase practice to 32 blocks to inspect later effects.\", \"rationale\": \"This is numerical development and replication, not confirmation. It tests whether same-weight gradients predict signed local update effects and whether finite-step discrepancies depend on context strength and learning rate. Longer practice tests persistence while recording actual remaining loss.\", \"predictions\": [{\"metric\": \"Observed loss gain minus first-order predicted gain\", \"effect\": \"Absolute residuals should generally decrease with smaller intervention displacement, subject to float32 resolution.\", \"basis\": \"The local prediction is minus the probe gradient dotted with the actual parameter displacement.\"}, {\"metric\": \"Active and inactive block loss gains\", \"effect\": \"Selectivity and negative transfer may depend jointly on context strength, learning rate, conditioning location and training stage; some settings may fail to learn.\", \"basis\": \"Existing recurrent controls show parameter-dependent transfer, but recurrent specificity remains unresolved.\"}, {\"metric\": \"Destination-matched switch-minus-repeat predictive loss at fixed weights\", \"effect\": \"Zero under the existing independent prefix reset policy.\", \"basis\": \"The destination input and initial hidden state are identical; auxiliary training-context interventions answer a different question.\"}], \"interpretation_criteria\": \"First verify effective grid coverage, incoming parameter identity, matched before losses, recorded actual displacements, and any available checks that assays preserve training parameters and optimizer state. Explicitly mark integrity checks unavailable if absent. Compare both intervention directions and all intervention sizes at early and later boundaries. Retain signed disagreements, negative active gains, negative transfer, incomplete training and failures. Small-step agreement supports only a local approximation. Compare recurrent and readout results without inferring separate representations or a history-dependent switching cost.\"}, \"reason\": \"The repaired assay needs execution, and additional practice can resolve persistence more directly than another source review.\", \"outcomes\": \"Pending numerical execution; exploratory results only.\", \"request\": {\"seed\": 0, \"hidden_size\": 4, \"context_mode\": \"recurrent\", \"context_scale\": 0.5, \"learning_rate\": 0.03, \"optimizer\": \"sgd\", \"momentum\": 0.0, \"weight_decay\": 0.0, \"starting_context\": \"A\", \"blocks\": 32, \"steps_per_block\": 16, \"diagnostic_every_blocks\": 4, \"sweep\": true, \"hidden_sizes\": [4], \"context_scales\": [0.5, 4.0], \"alternative_context_scales\": [0.5, 4.0], \"learning_rates\": [0.03, 0.3], \"seeds\": [0, 1], \"starting_orders\": [\"A\", \"B\"], \"budget\": {\"cpu_seconds\": 240, \"wall_seconds\": 360}}}",
+      "request_complete": true,
+      "artifact_count": 590,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "691d4f1a8ec23ed3b61273820cc97d11067be15ed1b38be27ad076fb305b5208",
+          "bytes": 3355
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "e2733bbfaaeb5e1724a735bebe3bfddf4730f5972760f385ed18f6aa58a4ccc9",
+          "bytes": 1448
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "all_reports.json",
+          "sha256": "9d9928aba8ff7ffe8acb3abeaff8c4140c762987131f0d69f10eb7e700058db0",
+          "bytes": 2189534
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "final.pt",
+          "sha256": "8774561ba16037c74db69fef6f5ed1a5c066505319bb7defd07e5030016292b6",
+          "bytes": 19030
+        },
+        {
+          "name": "manifest.json",
+          "sha256": "e7e4b63c0f57c0d7da646a30a9072f676e2e389a3953a36d14211ab80e28ccdb",
+          "bytes": 34898
+        },
+        {
+          "name": "predictions.json",
+          "sha256": "58d0e5df0003b6855500850bcb5ec78e0567eb545e250be2fbe4145febcd0864",
+          "bytes": 3521
+        },
+        {
+          "name": "provided_training_data.json",
+          "sha256": "fb5f40a78821c4629675c9789665e3dfe8f40efbf453c20c9ad020d9f9f7f5fb",
+          "bytes": 2030
+        },
+        {
+          "name": "report.json",
+          "sha256": "480182ba2719f117d2a6746cc221ea907e8c9ab1548dbf4caf2d02fb2bbe9fe0",
+          "bytes": 27275
+        },
+        {
+          "name": "research_log.json",
+          "sha256": "516786fdb8aaecb2c5d7fa6ca98ca15ebfc93d5ca7589d69d7a06924d06d65c6",
+          "bytes": 1978
+        },
+        {
+          "name": "single_context_comparisons.json",
+          "sha256": "75920a966570acfc7be3ee6c1fbed3c18e91e3db43b91ff548625477e7b719cb",
+          "bytes": 853089
+        },
+        {
+          "name": "trial_000/boundaries.json",
+          "sha256": "93bafd3d425b8fcfc14e8bb0b877107ee2138bbcfea78f191dc220a3d067719d",
+          "bytes": 80368
+        },
+        {
+          "name": "trial_000/config.json",
+          "sha256": "381408d7b28c12f89ad2ba63129da6cbd6e442a7e5f9ce7fb9837950a458a64d",
+          "bytes": 356
+        },
+        {
+          "name": "trial_000/diagnostics.json",
+          "sha256": "5c57534ed3f30a0df1d1aac003c507d01227e985cb922732814673ceb8e9312e",
+          "bytes": 43817
+        },
+        {
+          "name": "trial_000/final.pt",
+          "sha256": "8774561ba16037c74db69fef6f5ed1a5c066505319bb7defd07e5030016292b6",
+          "bytes": 19030
+        },
+        {
+          "name": "trial_000/history.json",
+          "sha256": "8b66d29b70a7c45c5a00c71fdf3657e287d28d314d585fc2d8c79e40ea0e3f6b",
+          "bytes": 52203
+        },
+        {
+          "name": "trial_000/initial.pt",
+          "sha256": "5e1c4c085a28a159219ad0af85c72c2bf580ca1cb5e77a7ebb7b1461b9643337",
+          "bytes": 3413
+        },
+        {
+          "name": "trial_000/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_000/report.json",
+          "sha256": "0f674eb570000e3b04decc7d2273350cf2baf41c90b4f322b11a65ddb2f4c462",
+          "bytes": 26287
+        },
+        {
+          "name": "trial_001/boundaries.json",
+          "sha256": "27ae597be43e6cd380f5a2b4b6375459bf7fb7533eab545165b8d604f2f82eee",
+          "bytes": 79084
+        },
+        {
+          "name": "trial_001/config.json",
+          "sha256": "c3568f6a707f832a78cb17e5a055d227996b9068caad4997674226a75e2e25d3",
+          "bytes": 346
+        },
+        {
+          "name": "trial_001/diagnostics.json",
+          "sha256": "979655007116bd631f1a87551bdf6d00c043661798e380186d4fd9d177974396",
+          "bytes": 43778
+        },
+        {
+          "name": "trial_001/final.pt",
+          "sha256": "517d2faa62facb68d8d5fd242907415bd063419a4a97a268f492e78fff889718",
+          "bytes": 19030
+        },
+        {
+          "name": "trial_001/history.json",
+          "sha256": "4e9bd034c8e7d972ce16bf798592ee9259eb51d43f156c9f4e9f6cbaeb41f169",
+          "bytes": 52168
+        },
+        {
+          "name": "trial_001/initial.pt",
+          "sha256": "5e1c4c085a28a159219ad0af85c72c2bf580ca1cb5e77a7ebb7b1461b9643337",
+          "bytes": 3413
+        },
+        {
+          "name": "trial_001/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_001/report.json",
+          "sha256": "8188111a1e6a98c3b247a445cd440df677a8278b66bff8ff097eab4b6a0526ca",
+          "bytes": 26243
+        },
+        {
+          "name": "trial_002/boundaries.json",
+          "sha256": "e2f070595fc70c697639a0d7f303c9a6665c28ae2a5239ffbc0b5b215d661c84",
+          "bytes": 79079
+        },
+        {
+          "name": "trial_002/config.json",
+          "sha256": "68baaad9cb20816dd54635663bf50e66546505d347a10022501a600f4b4f5fc4",
+          "bytes": 346
+        },
+        {
+          "name": "trial_002/diagnostics.json",
+          "sha256": "deba8465b398f4eb064edf5fbf5b4d423b1b97e6247e8f13ffbcc53260e71a79",
+          "bytes": 43718
+        },
+        {
+          "name": "trial_002/final.pt",
+          "sha256": "07fe40850848100faf9b03d0b3efe9be955a1e727fd44fb808b91a7537d23226",
+          "bytes": 19030
+        },
+        {
+          "name": "trial_002/history.json",
+          "sha256": "7868b61f1fb6ca8ffc2025f0204e684b38084733766d51b2812e98d68da1b53a",
+          "bytes": 52201
+        },
+        {
+          "name": "trial_002/initial.pt",
+          "sha256": "36b552889133634777b5c218ddbd2b806a8e671ac1ffe6bdd4f10393d9ea5608",
+          "bytes": 3413
+        },
+        {
+          "name": "trial_002/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_002/report.json",
+          "sha256": "8611f312a521b41811e625b47d628aee6485f1d9657c68dcd517668598651846",
+          "bytes": 26269
+        },
+        {
+          "name": "trial_003/boundaries.json",
+          "sha256": "421a6dfb5ec633b84739f72042765215db90ecbd524a7d0db025a4e9f1f30bd3",
+          "bytes": 80426
+        },
+        {
+          "name": "trial_003/config.json",
+          "sha256": "4a438e4f7f5929ef89f8b5dd1651fcda7031e10e7d0dc4bc19c73c01d57e78d5",
+          "bytes": 356
+        },
+        {
+          "name": "trial_003/diagnostics.json",
+          "sha256": "7b0ae7ca7b87f8b3cb4ae25d6e01cac06f58b05a9346191413bca7aeca8ae953",
+          "bytes": 43780
+        },
+        {
+          "name": "trial_003/final.pt",
+          "sha256": "0202715dfa5b6c4a1709e0fd29d91707769f32344e906f88f5147eb9a37218a9",
+          "bytes": 19030
+        },
+        {
+          "name": "trial_003/history.json",
+          "sha256": "6265042cd217449384bfd07ea3cd03e430e886db2c87210eb7fb2e18f4747e37",
+          "bytes": 52177
+        },
+        {
+          "name": "trial_003/initial.pt",
+          "sha256": "36b552889133634777b5c218ddbd2b806a8e671ac1ffe6bdd4f10393d9ea5608",
+          "bytes": 3413
+        },
+        {
+          "name": "trial_003/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_003/report.json",
+          "sha256": "39e4f7cff666dca6e191a23eb3eebb65aaef81bf65e82f10365c940a9f739078",
+          "bytes": 26293
+        },
+        {
+          "name": "trial_004/boundaries.json",
+          "sha256": "8ec0dfd131d753ca609de47112f5be5357b56c8a7e6b802db8016bb56d70d782",
+          "bytes": 80420
+        },
+        {
+          "name": "trial_004/config.json",
+          "sha256": "0bca0d811df8ad042def74deb1882cfa44865e2b15a67e7177630054c44c12df",
+          "bytes": 356
+        },
+        {
+          "name": "trial_004/diagnostics.json",
+          "sha256": "fe508f2b3aa9d7bfe8f1aa3452e7880317182d1ca43aafda7578c8eb285906f3",
+          "bytes": 43624
+        },
+        {
+          "name": "trial_004/final.pt",
+          "sha256": "e8c1557e15d005e15f89e616cf78b800c2d5d94e99c16acffc2c146fe737f52a",
+          "bytes": 19094
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}

@@ -1,0 +1,82 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-581886944afd4deff97c0c66b978eefd",
+      "comparison": "Matched active/inactive probes across 32 blocks and host-scored endpoint probabilities.",
+      "interpretation": "Both contexts learned. Every reported block favored the active context, including the final block: B loss decreased by 0.00906 and A by 0.00459. Their absolute changes were 0.00906 and 0.00459. This establishes persistence in the primary setting, but the supplied evidence does not establish robustness across the sweep or attenuation of relative selectivity.",
+      "implications": "Selective learning is partially reproduced. Matched single-context and readout-control outcomes must be inspected before attributing it specifically to recurrent context processing. Reset prediction cannot establish a history-dependent switching cost.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-ebd422a6575a970336d70c70955e8b2e",
+      "comparison": "Endpoint switched versus repeated carried-state interventions with destination-matched probes.",
+      "interpretation": "Switch-minus-repeat loss was \u22120.03349 for A and +0.00702 for B; absolute magnitudes were 0.03349 and 0.00702. Both carried-state branches performed worse than reset. Duplicate token histories provide no independent replication.",
+      "implications": "The imposed history intervention produces mixed effects. It does not establish consistent switching impairment, a trained carry policy, or separate representations.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_matched_gradient_v2",
+      "parent": "open-581886944afd4deff97c0c66b978eefd",
+      "cpu_seconds": 15,
+      "wall_seconds": 25,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 0ab5e159334deb4971d32a8a717b9e51ad84a7e82849e37d05f144663e1459ca confirms that manifest.json is cataloged and that its root is an array.",
+          "The completed job reports 72 successful trials, but individual comparator configurations and outcomes remain unavailable in the supplied evidence.",
+          "Earlier unavailable-artifact errors do not establish that the saved artifacts are absent."
+        ],
+        "changes": "Retrieve an explicit first page of the existing manifest using its established array structure.",
+        "rationale": "Identify actual trial IDs and matching configurations before requesting control reports. This resolves an access and indexing uncertainty without rerunning training.",
+        "predictions": [
+          {
+            "metric": "Manifest contents",
+            "effect": "The page should expose trial IDs, configurations, schedules and completion status; numerical control effects remain unspecified.",
+            "basis": "The inspected run source defines these fields and the catalog confirms the filename."
+          }
+        ],
+        "interpretation_criteria": "Return actual entries and total array length. Identify only matches supported by those entries. Preserve any retrieval error verbatim and distinguish access failure from a scientific result."
+      },
+      "reason": "Obtain the configuration map needed to select initialization-matched controls.",
+      "outcomes": "A verified page of trial identities and schedules, or a precise artifact-access failure.",
+      "request_json": "{\"artifact\":\"manifest.json\",\"json_path\":[],\"offset\":0,\"limit\":8,\"question\":\"Retrieve the first eight actual manifest entries and total array length. Report trial_id, full config, schedule, status and completed updates where present. Identify any initialization-matched alternating and single-context configurations exposed by this page; do not infer configurations for unseen entries.\",\"reanalysis_reason\":\"The previous review established the catalog and array structure but did not supply any manifest entries. This request retrieves contents with explicit root indexing and pagination.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_matched_gradient_v2",
+      "parent": "open-581886944afd4deff97c0c66b978eefd",
+      "cpu_seconds": 20,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 0ab5e159334deb4971d32a8a717b9e51ad84a7e82849e37d05f144663e1459ca catalogs single_context_comparisons.json but does not expose its contents.",
+          "The run serializes paired_comparisons(reports); that helper's matching rules have not been inspected in the supplied evidence.",
+          "Primary-run selectivity persists through step 512, while matched control effects remain unknown."
+        ],
+        "changes": "Retrieve the first comparison entry and the exact comparison helper instead of requesting an unbounded aggregate review.",
+        "rationale": "Establish whether saved comparisons match initialization and distinguish equal total updates from equal context exposure. This determines which existing evidence can test ordinary learning and the readout alternative.",
+        "predictions": [
+          {
+            "metric": "Comparison structure and matching rules",
+            "effect": "Explicit keys and pairing rules should become available; no direction of the control effects is assumed.",
+            "basis": "The aggregate is cataloged and its generating helper is named in the inspected run source."
+          },
+          {
+            "metric": "Signed control differences",
+            "effect": "May favor either schedule or be inconclusive; preserve negative transfer and learning failures.",
+            "basis": "The available primary trajectory does not constrain the unseen comparator outcomes."
+          }
+        ],
+        "interpretation_criteria": "Expose the returned record and helper, not merely a filename summary. Establish matching variables and exposure definitions before interpreting differences. If the root is not an array, report its actual type and keys. Missing or inaccessible values remain unknown."
+      },
+      "reason": "Recover existing control evidence and its pairing semantics before further model development.",
+      "outcomes": "Verified comparison structure, supported numerical contrasts if present, and exact paths for targeted follow-up.",
+      "request_json": "{\"artifact\":\"single_context_comparisons.json\",\"json_path\":[],\"offset\":0,\"limit\":1,\"source_symbols\":[\"paired_comparisons\"],\"include_helpers\":true,\"question\":\"Retrieve the first actual comparison record and total collection length, plus the exact paired_comparisons helper. Establish pairing keys, initialization matching, schedule definitions, and equal-total-update versus equal-context-exposure comparisons. For any numerical contrast actually returned, report starting losses, signed loss differences and absolute magnitudes, preserving adverse outcomes. If indexing fails, return the exact error and any available root type/keys; do not substitute the primary report.\",\"reanalysis_reason\":\"The preceding review supplied only catalog presence and run serialization behavior. The aggregate contents and helper body are new evidence needed to select and interpret matched controls.\"}"
+    }
+  ],
+  "reason": "Learning and persistent selectivity are supported in the primary setting; switching impairment and recurrent specificity remain unresolved. Two bounded content retrievals address the existing control-evidence gap without replaying training or repeating a source-only review. The rejected patch is an implementation failure with no scientific implication.",
+  "stop": false,
+  "addressed_message_ids": []
+}

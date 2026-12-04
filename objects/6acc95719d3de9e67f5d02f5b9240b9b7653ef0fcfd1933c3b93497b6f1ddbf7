@@ -1,0 +1,20 @@
+{
+  "at": 1796348855.129639,
+  "round": 36,
+  "role": "open_review_0",
+  "program": "srn_matched_gradient_v2",
+  "program_source_sha256": "6a598290d1f8ec82da5830ad0e17e40f8f2b7d0c7a4e304951c64f6359ba88a9",
+  "question": "Retrieve the first eight actual manifest entries and total array length. Report trial_id, full config, schedule, status and completed updates where present. Identify any initialization-matched alternating and single-context configurations exposed by this page; do not infer configurations for unseen entries.",
+  "evidence_sha256": "e7e4b63c0f57c0d7da646a30a9072f676e2e389a3953a36d14211ab80e28ccdb",
+  "evidence_complete": false,
+  "selection": {
+    "json_path": [],
+    "offset": 0,
+    "limit": 8
+  },
+  "review": {
+    "assessment": "The manifest contains 72 entries; the supplied page contains entries 0\u20137. All eight have status='completed' and completed_optimizer_updates_this_run=512.\n\nEvery entry has these configuration fields: hidden_size=4, context_scale=0.5, context_mode='recurrent', learning_rate=0.03, optimizer='sgd', momentum=0.0, weight_decay=0.0, blocks=32, steps_per_block=16, diagnostic_every_blocks=4. The remaining configuration fields and schedules are:\ntrial_000: seed=0, starting_context='A', schedule='alternating'.\ntrial_001: seed=0, starting_context='A', schedule='A'.\ntrial_002: seed=0, starting_context='B', schedule='B'.\ntrial_003: seed=0, starting_context='B', schedule='alternating'.\ntrial_004: seed=1, starting_context='A', schedule='alternating'.\ntrial_005: seed=1, starting_context='B', schedule='alternating'.\ntrial_006: seed=1, starting_context='A', schedule='A'.\ntrial_007: seed=1, starting_context='B', schedule='B'.\n\nThe exposed configuration-matched alternating/single-context pairs are 000/001, 003/002, 004/006 and 005/007. The supplied catalog additionally confirms identical initial.pt file hashes within pairs 000/001 (5e1c4c085a28a159219ad0af85c72c2bf580ca1cb5e77a7ebb7b1461b9643337) and 003/002 (36b552889133634777b5c218ddbd2b806a8e671ac1ffe6bdd4f10393d9ea5608). These two starting-order groups have different initial checkpoint hashes despite sharing seed=0; cross-order initialization identity is therefore not established.",
+    "next_test": "Retrieve reports for trial_000 through trial_007, focusing on initial_losses, final_losses and segments, to compare signed active/inactive gains, starting loss headroom and later training. Retrieve initial checkpoint identity diagnostics for pairs 004/006 and 005/007, and inspect initialization code or recorded parameter hashes before treating different starting orders as sharing initial weights. No training replay is needed.",
+    "uncertainties": "Only 8 of 72 manifest entries were supplied; configurations and statuses of the remaining 64 are uninspected. Seed-1 pairs match configuration, but their initialization identity is not verified by this catalog page. Identical checkpoint file hashes support within-pair identity for seed 0; differing hashes across starting orders do not by themselves establish differing parameter tensors. This page supplies no loss outcomes, gradient results or behavioral evidence."
+  }
+}
