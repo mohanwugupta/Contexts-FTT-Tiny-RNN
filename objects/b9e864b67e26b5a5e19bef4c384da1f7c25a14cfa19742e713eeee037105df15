@@ -1,0 +1,79 @@
+{
+  "context_sha256": "4b1e909c83089ecce7dd81b1648d9296fab009bfc1feb11bc142668147507bc0",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Early versus late matched active/inactive learning gains in trial_000.",
+        "interpretation": "Late selectivity persists: blocks 24\u201330 all improve the active context, while six worsen the inactive context. The first block instead favors the inactive context. Population robustness and attenuation remain unknown.",
+        "implications": "Supports persistent selective learning in this trial. It does not establish switching disruption, separate representations, or an advantage over readout conditioning.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 43e8c960ac5c supplies seven late blocks with persistent selectivity in trial_000.",
+            "Query fdfb255e0c8e exposes the phase-table schema but supplies no numerical rows.",
+            "Review ca588e12cfe584b22d61b69c0f1549151e7b284d0da50dc36da8cafb1dd950dc leaves population persistence unresolved."
+          ],
+          "changes": "Retrieve a small phase page using only verified scalar columns, without filters or aggregation.",
+          "rationale": "A numerical phase page is the smallest repair needed before broader arithmetic. It can reveal temporal effects and adverse outcomes without further training.",
+          "predictions": [
+            {
+              "metric": "active_gain_mean minus inactive_gain_mean",
+              "effect": "May remain positive in later phases; negative values must be retained.",
+              "basis": "Late trial_000 blocks favor the active context, whereas its first block does not."
+            }
+          ],
+          "interpretation_criteria": "Treat returned rows as trial-specific observations. Missing rows remain unknown; do not generalize across configurations before recovering their identities."
+        },
+        "reason": "Repair the missing numerical phase evidence through a bounded request with no filters.",
+        "outcomes": "Numerical phase records with signed gains and starting-loss headroom, or an explicit retrieval failure.",
+        "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"section\":\"learning_by_phase\",\"columns\":[\"trial_id\",\"phase\",\"active_gain_mean\",\"inactive_gain_mean\",\"selectivity_mean\",\"active_start_loss_mean\",\"active_negative\",\"inactive_negative\"],\"offset\":0,\"limit\":12}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 0176d7fba0d9 returns a same-weight context contrast of -0.017172; this is not switch-minus-repeat disruption.",
+            "Review 2efebe24989c933501a9a95e70621f4ed12490af52707e0ce790b37046dbbe9a reports both harmful and beneficial early history effects."
+          ],
+          "changes": "Retrieve a bounded switching page containing comparison kind, destination, step and signed directions.",
+          "rationale": "Identify the actual ordering and available comparison kinds before selecting destination-matched temporal records. This avoids conflating context contrasts with switching effects.",
+          "predictions": [
+            {
+              "metric": "signed switch-minus-repeat predictive loss",
+              "effect": "Direction may vary by destination and training stage.",
+              "basis": "Earlier finite-history probes worsened A prediction and improved B prediction."
+            }
+          ],
+          "interpretation_criteria": "Only destination-matched switch-minus-repeat rows address history-dependent disruption. Positive values indicate worsening and negative values improvement. Keep same-weight context contrasts separate; duplicate rows are not independent evidence."
+        },
+        "reason": "Recover comparison semantics and numerical directions before drawing a switching conclusion.",
+        "outcomes": "An indexed page identifying switching comparison kinds and their signed measurements.",
+        "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"section\":\"switching\",\"columns\":[\"trial_id\",\"kind\",\"step\",\"incoming_context\",\"signed_mean\",\"signed_positive\",\"signed_negative\",\"unique_rows\"],\"offset\":0,\"limit\":16}}"
+      }
+    ],
+    "reason": "Existing measurements support persistent selectivity in one trial but leave population and switching claims unresolved. Repair the specific saved-data gaps before commissioning more training.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-fa2187967bdf",
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-answer0-de6280f0fcde",
+      "evtbl-answer1-6f406ced1d03",
+      "evtbl-answer2-ed9369e6983a",
+      "evtbl-answer3-15d55ae675cc"
+    ]
+  }
+}
