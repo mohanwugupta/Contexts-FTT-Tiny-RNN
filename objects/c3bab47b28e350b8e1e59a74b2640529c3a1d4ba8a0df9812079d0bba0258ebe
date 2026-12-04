@@ -1,0 +1,113 @@
+{
+  "round": 115,
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Dashboard factorial means show selectivity in recurrent and readout conditions.",
+          "Query 5166fffbb7fd failed with Invalid bounded aggregation.",
+          "Query a03d5ad15bed exposed valid block field names but returned no numerical rows."
+        ],
+        "changes": "Use only documented mean aggregations and explicit known fields, grouped by configuration and phase.",
+        "rationale": "Recover temporal selectivity and loss headroom without retraining or another broad review.",
+        "predictions": [
+          {
+            "metric": "active_gain versus inactive_gain by phase",
+            "effect": "Strong context input may preserve selective gains into later phases, with parameter-dependent attenuation.",
+            "basis": "Pooled factorial means and late negative inactive gains in trial_000."
+          }
+        ],
+        "interpretation_criteria": "Compare both signed gains and starting losses within each configuration and phase. Pooled phase means cannot establish seed consistency or count negative effects."
+      },
+      "reason": "Repair the failed aggregation using documented operations.",
+      "outcomes": "Configuration-specific temporal means, including signed and absolute changes and starting losses.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\",\"phase\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"mean_active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"mean_inactive_gain\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_active_start_loss\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_inactive_start_loss\"},{\"field\":\"active_loss_change\",\"op\":\"mean\",\"as_name\":\"mean_active_loss_change\"},{\"field\":\"inactive_loss_change\",\"op\":\"mean\",\"as_name\":\"mean_inactive_loss_change\"},{\"field\":\"active_abs_change\",\"op\":\"mean\",\"as_name\":\"mean_active_abs_change\"},{\"field\":\"inactive_abs_change\",\"op\":\"mean\",\"as_name\":\"mean_inactive_abs_change\"}],\"limit\":100}}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 22f40f12f400f2a06575e46403a7d7210c8409fd0b45f25a99e5f539ff4bb296 contains initial signed history effects.",
+          "Evidence ab4eee51fab7a52604fc5f21de87f8cfa6bc03a3c6c525cb9523bac065fd92c contains late mixed-direction effects.",
+          "Earlier reviews were limited by paged artifact coverage."
+        ],
+        "changes": "Retrieve the complete 66-record list for the primary trial in one bounded page.",
+        "rationale": "Resolve its full trajectory and duplicate consistency before interpreting attenuation.",
+        "predictions": [
+          {
+            "metric": "destination-specific signed switch-minus-repeat",
+            "effect": "Effects will vary across practice rather than attenuate monotonically.",
+            "basis": "Initial B improvement changes to late B disruption; late A effects include both signs."
+          }
+        ],
+        "interpretation_criteria": "Count identical duplicate probes once, retain source indices and actual steps, and report both signs and absolute magnitudes. Restrict conclusions to this trial."
+      },
+      "reason": "Complete the outstanding primary-trial trajectory using saved measurements.",
+      "outcomes": "Initial, middle and final comparisons plus the trajectory of signed effects.",
+      "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"json_path\":[\"records\"],\"offset\":0,\"limit\":66,\"question\":\"Read all supplied records, deduplicate numerically identical measurements at each actual checkpoint while retaining source indices, and tabulate destination A/B repeat loss, switch loss, signed switch-minus-repeat and absolute difference at steps 0, 256 and 512. Summarize positive, negative and zero effects across unique checkpoints and whether attenuation is supported. Explicitly identify missing fields or truncation.\",\"reanalysis_reason\":\"Previous reviews received only records 0\u20133 and 58\u201365; the middle trajectory and full duplicate consistency remain unresolved.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Pooled equal-total-update controls confound destination exposure.",
+          "The exposed switches row measures a context contrast rather than matched predecessor histories."
+        ],
+        "changes": "Request actual control rows with their complete schema and no aggregation.",
+        "rationale": "Identify the saved exposure-matching field and numerical comparison before constructing a stratified control query.",
+        "predictions": [
+          {
+            "metric": "control matching metadata",
+            "effect": "Rows may distinguish equal-total-update from equal-destination-exposure comparisons.",
+            "basis": "The experimental reports describe both comparisons; current pooled evidence does not separate them."
+          }
+        ],
+        "interpretation_criteria": "Treat absent matching fields as unavailable. Do not infer a switching effect from unmatched exposure."
+      },
+      "reason": "Recover control matching identities with a small numerical retrieval.",
+      "outcomes": "Eight complete control rows and field names for a precise subsequent comparison.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":8}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Repair the failed aggregation using documented operations.",
+      "experiment_id": "exp-r000115-p00"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Coverage is truncated: only records 0\u20137 of 66 were supplied. At each visible checkpoint, both records are numerically identical after excluding probe_index: step 0 [0,1], 16 [2,3], 32 [4,5], 48 [6,7]. Count each pair once.\n\nRequested step-0 comparison (repeat, switch, signed switch\u2212repeat, absolute difference): A=(1.86091149, 1.92306709, +0.06215560, 0.06215560); B=(1.97975695, 1.84825766, \u22120.13149929, 0.13149929). Steps 256 and 512 are unavailable in this supplied page.\n\nAcross the four visible unique checkpoints, A has 4 positive effects, 0 negative, 0 zero; B has 0 positive, 4 negative, 0 zero. Signed effects at steps 0/16/32/48 are A: +0.06215560/+0.00306857/+0.00191140/+0.00068986; B: \u22120.13149929/\u22120.00244176/\u22120.00143087/\u22120.00013959. Absolute effects decrease monotonically over this early interval. Thus switching worsens A prediction and improves B prediction here; this supports early attenuation of magnitude only, not sustained attenuation across training or universal switching disruption.",
+        "next_test": "Retrieve saved records at offset 8 with limit 8, continuing bounded pages through record 65. Deduplicate only after checking equality at each actual step, retain all source indices, and calculate full-trajectory sign counts and the requested step-256/512 comparisons. No model rerun is needed.",
+        "uncertainties": "Records 8\u201365 were not supplied despite the requested limit of 66; middle and final values, their duplicate consistency, and full-trajectory sign counts remain unknown. No required comparison fields are missing within the eight visible records. These are fixed-weight, destination-matched finite-history probes; they do not establish continuous-state switching behavior, separate representations, or a unique causal mechanism."
+      },
+      "review_reused": false,
+      "evidence_id": "2efebe24989c933501a9a95e70621f4ed12490af52707e0ce790b37046dbbe9a",
+      "evidence_sha256": "5f0b3c94a9adf99251244c7e7af2fe81a5c55d1302342bc5c1462f8a64c9be94",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000115-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Recover control matching identities with a small numerical retrieval.",
+      "experiment_id": "exp-r000115-p02"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}

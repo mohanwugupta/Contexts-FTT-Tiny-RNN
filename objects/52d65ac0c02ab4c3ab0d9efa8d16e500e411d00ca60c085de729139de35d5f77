@@ -1,0 +1,107 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Context strength \u00d7 learning rate \u00d7 context location in alternating training.",
+      "interpretation": "The supplied factorial means show greater active than inactive gains in both recurrent and readout conditions. At scale 4 and learning rate 0.03, recurrent gains are 0.04473 versus 0.00456; readout gains are 0.13245 versus 0.04274. Context-disabled gains are identical. These pooled means do not establish persistence, matched starting headroom, or a unique recurrent mechanism.",
+      "implications": "Readout conditioning remains a viable explanation for learning selectivity. Temporal and destination-matched history measurements should distinguish which additional effects require recurrent context input.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b/trial_000",
+      "comparison": "Initial and late destination-matched finite-history probes.",
+      "interpretation": "Late disruption persists in this trial, but signed effects vary by destination and checkpoint. A has a beneficial effect at step 480; B has a positive effect of 0.13953 at step 512. Initial-to-final attenuation is therefore not uniformly supported.",
+      "implications": "Preserve beneficial effects and distinguish this detached finite-history assay from zero-reset host predictions. Population attenuation remains unresolved.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Dashboard factorial means show selectivity in recurrent and readout conditions.",
+          "Query 5166fffbb7fd failed with Invalid bounded aggregation.",
+          "Query a03d5ad15bed exposed valid block field names but returned no numerical rows."
+        ],
+        "changes": "Use only documented mean aggregations and explicit known fields, grouped by configuration and phase.",
+        "rationale": "Recover temporal selectivity and loss headroom without retraining or another broad review.",
+        "predictions": [
+          {
+            "metric": "active_gain versus inactive_gain by phase",
+            "effect": "Strong context input may preserve selective gains into later phases, with parameter-dependent attenuation.",
+            "basis": "Pooled factorial means and late negative inactive gains in trial_000."
+          }
+        ],
+        "interpretation_criteria": "Compare both signed gains and starting losses within each configuration and phase. Pooled phase means cannot establish seed consistency or count negative effects."
+      },
+      "reason": "Repair the failed aggregation using documented operations.",
+      "outcomes": "Configuration-specific temporal means, including signed and absolute changes and starting losses.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\",\"phase\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"mean_active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"mean_inactive_gain\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_active_start_loss\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_inactive_start_loss\"},{\"field\":\"active_loss_change\",\"op\":\"mean\",\"as_name\":\"mean_active_loss_change\"},{\"field\":\"inactive_loss_change\",\"op\":\"mean\",\"as_name\":\"mean_inactive_loss_change\"},{\"field\":\"active_abs_change\",\"op\":\"mean\",\"as_name\":\"mean_active_abs_change\"},{\"field\":\"inactive_abs_change\",\"op\":\"mean\",\"as_name\":\"mean_inactive_abs_change\"}],\"limit\":100}}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 22f40f12f400f2a06575e46403a7d7210c8409fd0b45f25a99e5f539ff4bb296 contains initial signed history effects.",
+          "Evidence ab4eee51fab7a52604fc5f21de87f8cfa6bc03a3c6c525cb9523bac065fd92c contains late mixed-direction effects.",
+          "Earlier reviews were limited by paged artifact coverage."
+        ],
+        "changes": "Retrieve the complete 66-record list for the primary trial in one bounded page.",
+        "rationale": "Resolve its full trajectory and duplicate consistency before interpreting attenuation.",
+        "predictions": [
+          {
+            "metric": "destination-specific signed switch-minus-repeat",
+            "effect": "Effects will vary across practice rather than attenuate monotonically.",
+            "basis": "Initial B improvement changes to late B disruption; late A effects include both signs."
+          }
+        ],
+        "interpretation_criteria": "Count identical duplicate probes once, retain source indices and actual steps, and report both signs and absolute magnitudes. Restrict conclusions to this trial."
+      },
+      "reason": "Complete the outstanding primary-trial trajectory using saved measurements.",
+      "outcomes": "Initial, middle and final comparisons plus the trajectory of signed effects.",
+      "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"json_path\":[\"records\"],\"offset\":0,\"limit\":66,\"question\":\"Read all supplied records, deduplicate numerically identical measurements at each actual checkpoint while retaining source indices, and tabulate destination A/B repeat loss, switch loss, signed switch-minus-repeat and absolute difference at steps 0, 256 and 512. Summarize positive, negative and zero effects across unique checkpoints and whether attenuation is supported. Explicitly identify missing fields or truncation.\",\"reanalysis_reason\":\"Previous reviews received only records 0\u20133 and 58\u201365; the middle trajectory and full duplicate consistency remain unresolved.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Pooled equal-total-update controls confound destination exposure.",
+          "The exposed switches row measures a context contrast rather than matched predecessor histories."
+        ],
+        "changes": "Request actual control rows with their complete schema and no aggregation.",
+        "rationale": "Identify the saved exposure-matching field and numerical comparison before constructing a stratified control query.",
+        "predictions": [
+          {
+            "metric": "control matching metadata",
+            "effect": "Rows may distinguish equal-total-update from equal-destination-exposure comparisons.",
+            "basis": "The experimental reports describe both comparisons; current pooled evidence does not separate them."
+          }
+        ],
+        "interpretation_criteria": "Treat absent matching fields as unavailable. Do not infer a switching effect from unmatched exposure."
+      },
+      "reason": "Recover control matching identities with a small numerical retrieval.",
+      "outcomes": "Eight complete control rows and field names for a precise subsequent comparison.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":8}}"
+    }
+  ],
+  "reason": "Existing training covers consequential parameter interactions and alternatives. The immediate bottleneck is saved temporal and exposure-matched evidence; these bounded requests address specific gaps without repeating training or unchanged broad reviews.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-806e6d652d4f",
+    "evtbl-answer0-6e7a8b48f32c",
+    "evtbl-answer1-2a6d0ffbfe72"
+  ]
+}
