@@ -1,0 +1,100 @@
+{
+  "round": 47,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_trained_history_v1",
+      "parent": "open-d028848af0707aac00cc6629364b02f0",
+      "cpu_seconds": 30,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "open-d028848af0707aac00cc6629364b02f0 completed finite-history training, with eight primary updates and mixed active-minus-inactive gains.",
+          "Review 822b32ccc16cb8bf75141b361ebda2e60cefbe2b5c8f29cadda3cb7696d39837 examined the earlier reset smoke, not the numerical finite-history matched-policy records."
+        ],
+        "changes": "Inspect the already saved finite-history smoke measurements without rerunning training.",
+        "rationale": "Destination-matched contrasts resolve whether the executed history policy produces impairments, benefits, or mixed effects before investing in longer training.",
+        "predictions": [
+          {
+            "metric": "signed switch-minus-repeat predictive loss",
+            "effect": "Either sign remains plausible; extract both destinations separately at every available measurement.",
+            "basis": "Earlier auxiliary history interventions showed mixed directions, and finite-history training has only just been exercised."
+          },
+          {
+            "metric": "measurement-policy consistency",
+            "effect": "Primary segment losses should correspond to destination-repeat probes; host-scored probabilities should correspond to zero-reset probes.",
+            "basis": "The visible trial and prediction implementations use these different state policies."
+          }
+        ],
+        "interpretation_criteria": "Report repeat, switch and zero-reset losses, signed switch-minus-repeat differences and absolute magnitudes by destination and step. Missing fields remain unavailable. Eight updates validate measurement plumbing, not persistence or a behavioral mechanism."
+      },
+      "reason": "Retrieve new numerical evidence rather than repeat a broad source review.",
+      "outcomes": "A compact numerical account of the finite-history smoke and any concrete inconsistencies requiring repair.",
+      "request_json": "{\"files\":[\"trial_000/matched_policy_probes.json\",\"trial_000/training_policy.json\",\"trial_000/report.json\",\"trial_000/boundaries.json\",\"RESEARCH_METADATA.json\"],\"question\":\"For this finite_history execution, extract every available primary-trial destination-matched repeat, switch and zero-reset loss at initialization and boundaries, with step, destination, signed switch-minus-repeat and absolute difference. Preserve beneficial and detrimental effects separately. Check segment before/after losses against the stated destination-repeat policy and identify contradictory saved policy labels. Do not infer persistence from eight updates or treat zero-reset host CE as the same estimand.\",\"reanalysis_reason\":\"These numerical finite-history artifacts were not supplied in the preceding review, which examined the earlier reset execution. No unchanged broad review is requested.\"}"
+    },
+    {
+      "action": "develop",
+      "program": "srn_history_reporting_v2",
+      "parent": null,
+      "cpu_seconds": 60,
+      "wall_seconds": 120,
+      "research_log": {
+        "prior_observations": [
+          "open-d028848af0707aac00cc6629364b02f0 successfully exercised finite_history training and stateless prediction.",
+          "Review 822b32ccc16cb8bf75141b361ebda2e60cefbe2b5c8f29cadda3cb7696d39837 identified legacy reset-only reporting despite policy-dependent segment probes.",
+          "Primary finite-history final losses and host zero-reset losses differ because they use different hidden-state initialization policies."
+        ],
+        "changes": "Repair policy-dependent report and metadata descriptions and expose explicitly labeled zero-reset initial/final losses alongside existing primary-policy losses. Preserve all training and prediction mathematics.",
+        "rationale": "Clear estimand labels are necessary before interpreting longer factorial training. This repair does not require changing the scientific model.",
+        "predictions": [
+          {
+            "metric": "training trajectories and saved probabilities",
+            "effect": "Remain numerically identical for identical requests.",
+            "basis": "Only reporting and additional no-gradient loss probes should change."
+          },
+          {
+            "metric": "policy provenance",
+            "effect": "Reports distinguish destination-repeat finite-history losses, zero-reset prediction losses, and reset-objective auxiliary gradient interventions.",
+            "basis": "These are distinct measurements in the existing implementation."
+          }
+        ],
+        "interpretation_criteria": "Accept only anchored, compilable reporting edits that preserve optimization, history selection and prediction. Declare any unresolved labeling or continuation issues explicitly; do not claim checkpoint continuation identity."
+      },
+      "reason": "Remove known reporting contradictions before meaningful finite-history experiments.",
+      "outcomes": "An executable reporting revision suitable for the next substantive crossed experiment; continuation validation remains a separate diagnostic.",
+      "request_json": "{\"source_program\":\"srn_trained_history_v1\",\"patch_task\":\"Make a narrow reporting-only revision using at most four anchored edits and 24000 total old/new characters. Preserve unchanged functions and provide exact base_source_sha256. Make boundary hidden_reset descriptions reflect reset versus detached finite-history probes. Explicitly label report initial_losses/final_losses as zero-reset or destination-repeat according to training_policy; add initial_zero_reset_losses and final_zero_reset_losses from no-gradient probes, and qualify existing accuracy as zero-reset accuracy. Harmonize report and RESEARCH_METADATA history-policy descriptions: selected history is independently recomputed at current weights and detached, without continuous state carry; ordinary predict remains zero-reset and performs no learning. Identify matched-gradient interventions as auxiliary reset-objective interventions even when primary training uses finite_history. Remove contradictory legacy claims that all training resets to zero or that no finite-history training occurs. Do not alter updates, model equations, schedule, selection, checkpoint loading or prediction mathematics. Validate anchor uniqueness and compilation where tools permit. Explicitly report deferred resume-compatibility and split-versus-uninterrupted validation work.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Coverage is incomplete: matched_policy_probes.json supplies an index for its 10 records, not their numerical contents. No destination-matched switch losses are visible, so signed switch-minus-repeat differences, absolute magnitudes, and beneficial/detrimental counts are unavailable.\n\nThe report identifies these matched destination-repeat losses (step: A, B): 0: 1.860911489, 1.979756951; 2: 1.730683684, 1.782305002; 4: 1.618520498, 1.612121582; 6: 1.570763230, 1.552358866; 8: 1.530324697, 1.503735423. Adjacent segment endpoints agree exactly, and reported gains equal before-minus-after losses. Independent verification against the indexed probe records remains unavailable.\n\nZero-reset losses are visible only initially (A=1.489060998, B=1.309849501) and finally (A=1.372254133, B=1.274514079). Both improve. These differ substantially from repeat-history losses; host-scored final CE agrees with the zero-reset values to rounding.\n\nAll four blocks improve both contexts. Active-minus-inactive gains are \u22120.067224145, +0.058020234, \u22120.012005448, +0.008184910. Thus preferential active-context improvement is mixed in this smoke test. The reported boundary summary counts two increases and one decrease, but these compare different destinations and do not establish switch-versus-repeat costs.\n\nA concrete label contradiction exists: boundary step 0 says hidden_reset='zero independently for every prefix' while its losses equal the report's destination-repeat losses. Report initial_losses/final_losses omit their policy qualification; final_accuracy is not identified there as zero-reset accuracy. The omission 'No persistent hidden state between examples' needs qualification because each destination receives an independently recomputed detached history state. Metadata's 'no numerical validation supplied by this patch' is stale or ambiguously scoped after this execution.",
+        "next_test": "Retrieve trial_000/matched_policy_probes.json at json_path=['records'], covering all 10 records. Extract record identity, step, destination, repeat/switch/zero-reset losses, signed switch-minus-repeat and its absolute magnitude; retain duplicate endpoints and check their agreement. Verify every segment endpoint against those records. Repair policy labels and expose both repeat-history and zero-reset initial/final losses before interpreting longer experiments. Eight primary updates establish neither persistence nor a mechanism.",
+        "uncertainties": "No numerical matched switch records, intermediate zero-reset probes, complete boundary records, or source were supplied. Consequently switch-effect direction and evolution cannot be assessed. The report's arithmetic is internally consistent, but its policy assignment is supported by saved declarations rather than independently inspected computation. The primary report records eight updates; the return preview reports 24 across the job, whose accounting scope is not fully supplied."
+      },
+      "review_reused": false,
+      "evidence_id": "7e837f280cbafe0589f2641e82416304222e9983cb2c1753926816822b7737d2",
+      "evidence_sha256": "db8b5caf9b0c6fffbdf1023eefb9c75126c7f0c9ad9097bbb7713b8e6a08a66e",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000047-p00"
+    },
+    {
+      "action": "develop",
+      "program": "srn_history_reporting_v2",
+      "source_sha256": "a3edb1c67760e1a498d64b4042e6ba14c162570e871496be3943b23f1955f6f8",
+      "audit": "Four reporting-only edits. Anchors were manually checked against the supplied source and each appears once. Training updates, equations, schedules, history selection, checkpoint handling and prediction mathematics are unchanged. Explicit zero-reset endpoint losses reuse existing no-gradient matched probes. Existing final_accuracy is retained and explicitly qualified, with a zero-reset alias. Serialized auxiliary history descriptions no longer assume reset training; matched-gradient interventions are labeled as reset-objective evidence. The supplied base hash is preserved, not independently recomputed. Tool execution was disabled, so compilation and executable anchor validation were unavailable. No new empirical outcomes are claimed.",
+      "deferred_work": [
+        "Compile and mechanically verify all anchor counts against the exact source in an enabled execution environment.",
+        "Audit continuation-critical configuration compatibility and saved previous-context boundary reporting; no resume logic is changed here.",
+        "Validate split-versus-uninterrupted training for reset and finite_history policies, including mid-block continuation, optimizer predecessor bookkeeping, RNG state and endpoint probabilities.",
+        "Execute finite-history experiments and inspect signed effects, persistence, controls and adverse outcomes; this patch supplies no new numerical evidence."
+      ],
+      "backlog_saved": true,
+      "experiment_id": "exp-r000047-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}

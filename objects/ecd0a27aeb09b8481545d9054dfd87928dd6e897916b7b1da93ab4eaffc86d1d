@@ -1,0 +1,38 @@
+{
+  "original_plan": {
+    "action": "develop",
+    "program": "srn_history_reporting_v2",
+    "parent": null,
+    "cpu_seconds": 60,
+    "wall_seconds": 120,
+    "research_log": {
+      "prior_observations": [
+        "open-d028848af0707aac00cc6629364b02f0 successfully exercised finite_history training and stateless prediction.",
+        "Review 822b32ccc16cb8bf75141b361ebda2e60cefbe2b5c8f29cadda3cb7696d39837 identified legacy reset-only reporting despite policy-dependent segment probes.",
+        "Primary finite-history final losses and host zero-reset losses differ because they use different hidden-state initialization policies."
+      ],
+      "changes": "Repair policy-dependent report and metadata descriptions and expose explicitly labeled zero-reset initial/final losses alongside existing primary-policy losses. Preserve all training and prediction mathematics.",
+      "rationale": "Clear estimand labels are necessary before interpreting longer factorial training. This repair does not require changing the scientific model.",
+      "predictions": [
+        {
+          "metric": "training trajectories and saved probabilities",
+          "effect": "Remain numerically identical for identical requests.",
+          "basis": "Only reporting and additional no-gradient loss probes should change."
+        },
+        {
+          "metric": "policy provenance",
+          "effect": "Reports distinguish destination-repeat finite-history losses, zero-reset prediction losses, and reset-objective auxiliary gradient interventions.",
+          "basis": "These are distinct measurements in the existing implementation."
+        }
+      ],
+      "interpretation_criteria": "Accept only anchored, compilable reporting edits that preserve optimization, history selection and prediction. Declare any unresolved labeling or continuation issues explicitly; do not claim checkpoint continuation identity."
+    },
+    "reason": "Remove known reporting contradictions before meaningful finite-history experiments.",
+    "outcomes": "An executable reporting revision suitable for the next substantive crossed experiment; continuation validation remains a separate diagnostic.",
+    "request": {
+      "source_program": "srn_trained_history_v1",
+      "patch_task": "Make a narrow reporting-only revision using at most four anchored edits and 24000 total old/new characters. Preserve unchanged functions and provide exact base_source_sha256. Make boundary hidden_reset descriptions reflect reset versus detached finite-history probes. Explicitly label report initial_losses/final_losses as zero-reset or destination-repeat according to training_policy; add initial_zero_reset_losses and final_zero_reset_losses from no-gradient probes, and qualify existing accuracy as zero-reset accuracy. Harmonize report and RESEARCH_METADATA history-policy descriptions: selected history is independently recomputed at current weights and detached, without continuous state carry; ordinary predict remains zero-reset and performs no learning. Identify matched-gradient interventions as auxiliary reset-objective interventions even when primary training uses finite_history. Remove contradictory legacy claims that all training resets to zero or that no finite-history training occurs. Do not alter updates, model equations, schedule, selection, checkpoint loading or prediction mathematics. Validate anchor uniqueness and compilation where tools permit. Explicitly report deferred resume-compatibility and split-versus-uninterrupted validation work."
+    }
+  },
+  "scope": "One coherent runnable requested change; unrelated requirements retained for later planning"
+}
