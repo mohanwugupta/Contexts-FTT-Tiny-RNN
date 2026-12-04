@@ -1,0 +1,654 @@
+{
+  "policy": {
+    "training_policy": "reset",
+    "default": "reset",
+    "initial_predecessor": "A",
+    "finite_history_definition": "Before each supplied destination prefix, independently process the selected complete longest supplied prefix from zero at current weights under the designated predecessor context. Detach its final hidden state and broadcast it to destination examples. Different examples do not carry states into one another.",
+    "predecessor_rule": "Active context within a block, except the first update after a context change uses the preceding block context. The first-ever update uses initial_predecessor.",
+    "resume_state": "Optimizer param_groups[0] saves finite_history_previous_context, finite_history_updates and finite_history_last_predecessor. Existing checkpoint cursor saves update/block position.",
+    "segment_probe_policy": "zero_reset",
+    "probe_definition": "Before and after each measured block, independently recompute destination-repeat, destination-opposite and zero-reset losses for both destinations at identical weights. Segment gains use the same named policy at both endpoints.",
+    "history_selection": {
+      "source_context": "A",
+      "source_index": 6,
+      "prefix": [
+        2,
+        3,
+        0,
+        2,
+        1,
+        3,
+        0
+      ],
+      "position": 6,
+      "length": 7,
+      "candidate_count": 2,
+      "candidate_identities": [
+        {
+          "source_context": "A",
+          "source_index": 6,
+          "prefix": [
+            2,
+            3,
+            0,
+            2,
+            1,
+            3,
+            0
+          ],
+          "position": 6
+        },
+        {
+          "source_context": "B",
+          "source_index": 6,
+          "prefix": [
+            2,
+            3,
+            0,
+            2,
+            1,
+            3,
+            0
+          ],
+          "position": 6
+        }
+      ],
+      "tie_policy": "Select first maximum-length record in A-then-B context order and supplied within-context row order. Retain all tied/duplicate identities here; use only selected record, without duplication weighting."
+    },
+    "prediction_policy": "predict remains stateless zero reset per supplied prefix, with no fitting; finite-history training and repeat-history segment losses differ from this scoring interface.",
+    "ordinary_losses": "Unadjusted zero-reset A/B losses are saved separately at every policy probe.",
+    "auxiliary_assays": "Existing diagnostics and one-update forks retain their original reset/finite-history auxiliary definitions; they do not replace the matched policy probes.",
+    "interpretation_limit": "Finite-history truncated training, not continuous hidden-state carry across weight updates."
+  },
+  "records": [
+    {
+      "step": 0,
+      "probe_index": 0,
+      "segment_probe_policy": "zero_reset",
+      "segment_probe_losses": {
+        "A": 1.432625412940979,
+        "B": 1.3939703702926636
+      },
+      "ordinary_zero_reset_losses": {
+        "A": 1.432625412940979,
+        "B": 1.3939703702926636
+      },
+      "matched_history_probe": {
+        "available": true,
+        "destinations": {
+          "A": {
+            "repeat_predecessor": "A",
+            "switch_predecessor": "B",
+            "losses": {
+              "repeat": 1.462617039680481,
+              "switch": 1.4773932695388794,
+              "zero_reset": 1.432625412940979
+            },
+            "signed_switch_minus_repeat_loss": 0.014776229858398438,
+            "absolute_switch_minus_repeat_loss": 0.014776229858398438,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.029991626739501953,
+              "switch": 0.04476785659790039
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.029991626739501953,
+              "switch": 0.04476785659790039
+            }
+          },
+          "B": {
+            "repeat_predecessor": "B",
+            "switch_predecessor": "A",
+            "losses": {
+              "repeat": 1.4551560878753662,
+              "switch": 1.435434341430664,
+              "zero_reset": 1.3939703702926636
+            },
+            "signed_switch_minus_repeat_loss": -0.01972174644470215,
+            "absolute_switch_minus_repeat_loss": 0.01972174644470215,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.06118571758270264,
+              "switch": 0.04146397113800049
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.06118571758270264,
+              "switch": 0.04146397113800049
+            }
+          }
+        },
+        "sign_convention": "Positive signed loss difference means worse prediction; negative means better. Absolute differences discard direction.",
+        "interpretation_limit": "Fixed-weight, destination-matched finite-history intervention; not continuous carry or evidence for separate representations."
+      }
+    },
+    {
+      "step": 0,
+      "probe_index": 1,
+      "segment_probe_policy": "zero_reset",
+      "segment_probe_losses": {
+        "A": 1.432625412940979,
+        "B": 1.3939703702926636
+      },
+      "ordinary_zero_reset_losses": {
+        "A": 1.432625412940979,
+        "B": 1.3939703702926636
+      },
+      "matched_history_probe": {
+        "available": true,
+        "destinations": {
+          "A": {
+            "repeat_predecessor": "A",
+            "switch_predecessor": "B",
+            "losses": {
+              "repeat": 1.462617039680481,
+              "switch": 1.4773932695388794,
+              "zero_reset": 1.432625412940979
+            },
+            "signed_switch_minus_repeat_loss": 0.014776229858398438,
+            "absolute_switch_minus_repeat_loss": 0.014776229858398438,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.029991626739501953,
+              "switch": 0.04476785659790039
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.029991626739501953,
+              "switch": 0.04476785659790039
+            }
+          },
+          "B": {
+            "repeat_predecessor": "B",
+            "switch_predecessor": "A",
+            "losses": {
+              "repeat": 1.4551560878753662,
+              "switch": 1.435434341430664,
+              "zero_reset": 1.3939703702926636
+            },
+            "signed_switch_minus_repeat_loss": -0.01972174644470215,
+            "absolute_switch_minus_repeat_loss": 0.01972174644470215,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.06118571758270264,
+              "switch": 0.04146397113800049
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.06118571758270264,
+              "switch": 0.04146397113800049
+            }
+          }
+        },
+        "sign_convention": "Positive signed loss difference means worse prediction; negative means better. Absolute differences discard direction.",
+        "interpretation_limit": "Fixed-weight, destination-matched finite-history intervention; not continuous carry or evidence for separate representations."
+      }
+    },
+    {
+      "step": 2,
+      "probe_index": 2,
+      "segment_probe_policy": "zero_reset",
+      "segment_probe_losses": {
+        "A": 1.4228285551071167,
+        "B": 1.3841497898101807
+      },
+      "ordinary_zero_reset_losses": {
+        "A": 1.4228285551071167,
+        "B": 1.3841497898101807
+      },
+      "matched_history_probe": {
+        "available": true,
+        "destinations": {
+          "A": {
+            "repeat_predecessor": "A",
+            "switch_predecessor": "B",
+            "losses": {
+              "repeat": 1.4525142908096313,
+              "switch": 1.467504858970642,
+              "zero_reset": 1.4228285551071167
+            },
+            "signed_switch_minus_repeat_loss": 0.014990568161010742,
+            "absolute_switch_minus_repeat_loss": 0.014990568161010742,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.02968573570251465,
+              "switch": 0.04467630386352539
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.02968573570251465,
+              "switch": 0.04467630386352539
+            }
+          },
+          "B": {
+            "repeat_predecessor": "B",
+            "switch_predecessor": "A",
+            "losses": {
+              "repeat": 1.444827675819397,
+              "switch": 1.424902081489563,
+              "zero_reset": 1.3841497898101807
+            },
+            "signed_switch_minus_repeat_loss": -0.019925594329833984,
+            "absolute_switch_minus_repeat_loss": 0.019925594329833984,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.06067788600921631,
+              "switch": 0.040752291679382324
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.06067788600921631,
+              "switch": 0.040752291679382324
+            }
+          }
+        },
+        "sign_convention": "Positive signed loss difference means worse prediction; negative means better. Absolute differences discard direction.",
+        "interpretation_limit": "Fixed-weight, destination-matched finite-history intervention; not continuous carry or evidence for separate representations."
+      }
+    },
+    {
+      "step": 2,
+      "probe_index": 3,
+      "segment_probe_policy": "zero_reset",
+      "segment_probe_losses": {
+        "A": 1.4228285551071167,
+        "B": 1.3841497898101807
+      },
+      "ordinary_zero_reset_losses": {
+        "A": 1.4228285551071167,
+        "B": 1.3841497898101807
+      },
+      "matched_history_probe": {
+        "available": true,
+        "destinations": {
+          "A": {
+            "repeat_predecessor": "A",
+            "switch_predecessor": "B",
+            "losses": {
+              "repeat": 1.4525142908096313,
+              "switch": 1.467504858970642,
+              "zero_reset": 1.4228285551071167
+            },
+            "signed_switch_minus_repeat_loss": 0.014990568161010742,
+            "absolute_switch_minus_repeat_loss": 0.014990568161010742,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.02968573570251465,
+              "switch": 0.04467630386352539
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.02968573570251465,
+              "switch": 0.04467630386352539
+            }
+          },
+          "B": {
+            "repeat_predecessor": "B",
+            "switch_predecessor": "A",
+            "losses": {
+              "repeat": 1.444827675819397,
+              "switch": 1.424902081489563,
+              "zero_reset": 1.3841497898101807
+            },
+            "signed_switch_minus_repeat_loss": -0.019925594329833984,
+            "absolute_switch_minus_repeat_loss": 0.019925594329833984,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.06067788600921631,
+              "switch": 0.040752291679382324
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.06067788600921631,
+              "switch": 0.040752291679382324
+            }
+          }
+        },
+        "sign_convention": "Positive signed loss difference means worse prediction; negative means better. Absolute differences discard direction.",
+        "interpretation_limit": "Fixed-weight, destination-matched finite-history intervention; not continuous carry or evidence for separate representations."
+      }
+    },
+    {
+      "step": 4,
+      "probe_index": 4,
+      "segment_probe_policy": "zero_reset",
+      "segment_probe_losses": {
+        "A": 1.4133422374725342,
+        "B": 1.371943473815918
+      },
+      "ordinary_zero_reset_losses": {
+        "A": 1.4133422374725342,
+        "B": 1.371943473815918
+      },
+      "matched_history_probe": {
+        "available": true,
+        "destinations": {
+          "A": {
+            "repeat_predecessor": "A",
+            "switch_predecessor": "B",
+            "losses": {
+              "repeat": 1.4416638612747192,
+              "switch": 1.4570562839508057,
+              "zero_reset": 1.4133422374725342
+            },
+            "signed_switch_minus_repeat_loss": 0.015392422676086426,
+            "absolute_switch_minus_repeat_loss": 0.015392422676086426,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.02832162380218506,
+              "switch": 0.043714046478271484
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.02832162380218506,
+              "switch": 0.043714046478271484
+            }
+          },
+          "B": {
+            "repeat_predecessor": "B",
+            "switch_predecessor": "A",
+            "losses": {
+              "repeat": 1.4323313236236572,
+              "switch": 1.411963701248169,
+              "zero_reset": 1.371943473815918
+            },
+            "signed_switch_minus_repeat_loss": -0.02036762237548828,
+            "absolute_switch_minus_repeat_loss": 0.02036762237548828,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.06038784980773926,
+              "switch": 0.04002022743225098
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.06038784980773926,
+              "switch": 0.04002022743225098
+            }
+          }
+        },
+        "sign_convention": "Positive signed loss difference means worse prediction; negative means better. Absolute differences discard direction.",
+        "interpretation_limit": "Fixed-weight, destination-matched finite-history intervention; not continuous carry or evidence for separate representations."
+      }
+    },
+    {
+      "step": 4,
+      "probe_index": 5,
+      "segment_probe_policy": "zero_reset",
+      "segment_probe_losses": {
+        "A": 1.4133422374725342,
+        "B": 1.371943473815918
+      },
+      "ordinary_zero_reset_losses": {
+        "A": 1.4133422374725342,
+        "B": 1.371943473815918
+      },
+      "matched_history_probe": {
+        "available": true,
+        "destinations": {
+          "A": {
+            "repeat_predecessor": "A",
+            "switch_predecessor": "B",
+            "losses": {
+              "repeat": 1.4416638612747192,
+              "switch": 1.4570562839508057,
+              "zero_reset": 1.4133422374725342
+            },
+            "signed_switch_minus_repeat_loss": 0.015392422676086426,
+            "absolute_switch_minus_repeat_loss": 0.015392422676086426,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.02832162380218506,
+              "switch": 0.043714046478271484
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.02832162380218506,
+              "switch": 0.043714046478271484
+            }
+          },
+          "B": {
+            "repeat_predecessor": "B",
+            "switch_predecessor": "A",
+            "losses": {
+              "repeat": 1.4323313236236572,
+              "switch": 1.411963701248169,
+              "zero_reset": 1.371943473815918
+            },
+            "signed_switch_minus_repeat_loss": -0.02036762237548828,
+            "absolute_switch_minus_repeat_loss": 0.02036762237548828,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.06038784980773926,
+              "switch": 0.04002022743225098
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.06038784980773926,
+              "switch": 0.04002022743225098
+            }
+          }
+        },
+        "sign_convention": "Positive signed loss difference means worse prediction; negative means better. Absolute differences discard direction.",
+        "interpretation_limit": "Fixed-weight, destination-matched finite-history intervention; not continuous carry or evidence for separate representations."
+      }
+    },
+    {
+      "step": 6,
+      "probe_index": 6,
+      "segment_probe_policy": "zero_reset",
+      "segment_probe_losses": {
+        "A": 1.4041820764541626,
+        "B": 1.3627700805664062
+      },
+      "ordinary_zero_reset_losses": {
+        "A": 1.4041820764541626,
+        "B": 1.3627700805664062
+      },
+      "matched_history_probe": {
+        "available": true,
+        "destinations": {
+          "A": {
+            "repeat_predecessor": "A",
+            "switch_predecessor": "B",
+            "losses": {
+              "repeat": 1.4323053359985352,
+              "switch": 1.4479398727416992,
+              "zero_reset": 1.4041820764541626
+            },
+            "signed_switch_minus_repeat_loss": 0.015634536743164062,
+            "absolute_switch_minus_repeat_loss": 0.015634536743164062,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.02812325954437256,
+              "switch": 0.04375779628753662
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.02812325954437256,
+              "switch": 0.04375779628753662
+            }
+          },
+          "B": {
+            "repeat_predecessor": "B",
+            "switch_predecessor": "A",
+            "losses": {
+              "repeat": 1.422723412513733,
+              "switch": 1.4021031856536865,
+              "zero_reset": 1.3627700805664062
+            },
+            "signed_switch_minus_repeat_loss": -0.020620226860046387,
+            "absolute_switch_minus_repeat_loss": 0.020620226860046387,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.05995333194732666,
+              "switch": 0.03933310508728027
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.05995333194732666,
+              "switch": 0.03933310508728027
+            }
+          }
+        },
+        "sign_convention": "Positive signed loss difference means worse prediction; negative means better. Absolute differences discard direction.",
+        "interpretation_limit": "Fixed-weight, destination-matched finite-history intervention; not continuous carry or evidence for separate representations."
+      }
+    },
+    {
+      "step": 6,
+      "probe_index": 7,
+      "segment_probe_policy": "zero_reset",
+      "segment_probe_losses": {
+        "A": 1.4041820764541626,
+        "B": 1.3627700805664062
+      },
+      "ordinary_zero_reset_losses": {
+        "A": 1.4041820764541626,
+        "B": 1.3627700805664062
+      },
+      "matched_history_probe": {
+        "available": true,
+        "destinations": {
+          "A": {
+            "repeat_predecessor": "A",
+            "switch_predecessor": "B",
+            "losses": {
+              "repeat": 1.4323053359985352,
+              "switch": 1.4479398727416992,
+              "zero_reset": 1.4041820764541626
+            },
+            "signed_switch_minus_repeat_loss": 0.015634536743164062,
+            "absolute_switch_minus_repeat_loss": 0.015634536743164062,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.02812325954437256,
+              "switch": 0.04375779628753662
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.02812325954437256,
+              "switch": 0.04375779628753662
+            }
+          },
+          "B": {
+            "repeat_predecessor": "B",
+            "switch_predecessor": "A",
+            "losses": {
+              "repeat": 1.422723412513733,
+              "switch": 1.4021031856536865,
+              "zero_reset": 1.3627700805664062
+            },
+            "signed_switch_minus_repeat_loss": -0.020620226860046387,
+            "absolute_switch_minus_repeat_loss": 0.020620226860046387,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.05995333194732666,
+              "switch": 0.03933310508728027
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.05995333194732666,
+              "switch": 0.03933310508728027
+            }
+          }
+        },
+        "sign_convention": "Positive signed loss difference means worse prediction; negative means better. Absolute differences discard direction.",
+        "interpretation_limit": "Fixed-weight, destination-matched finite-history intervention; not continuous carry or evidence for separate representations."
+      }
+    },
+    {
+      "step": 8,
+      "probe_index": 8,
+      "segment_probe_policy": "zero_reset",
+      "segment_probe_losses": {
+        "A": 1.395302653312683,
+        "B": 1.35122549533844
+      },
+      "ordinary_zero_reset_losses": {
+        "A": 1.395302653312683,
+        "B": 1.35122549533844
+      },
+      "matched_history_probe": {
+        "available": true,
+        "destinations": {
+          "A": {
+            "repeat_predecessor": "A",
+            "switch_predecessor": "B",
+            "losses": {
+              "repeat": 1.422239899635315,
+              "switch": 1.438303828239441,
+              "zero_reset": 1.395302653312683
+            },
+            "signed_switch_minus_repeat_loss": 0.016063928604125977,
+            "absolute_switch_minus_repeat_loss": 0.016063928604125977,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.026937246322631836,
+              "switch": 0.04300117492675781
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.026937246322631836,
+              "switch": 0.04300117492675781
+            }
+          },
+          "B": {
+            "repeat_predecessor": "B",
+            "switch_predecessor": "A",
+            "losses": {
+              "repeat": 1.4109909534454346,
+              "switch": 1.3898857831954956,
+              "zero_reset": 1.35122549533844
+            },
+            "signed_switch_minus_repeat_loss": -0.021105170249938965,
+            "absolute_switch_minus_repeat_loss": 0.021105170249938965,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.05976545810699463,
+              "switch": 0.038660287857055664
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.05976545810699463,
+              "switch": 0.038660287857055664
+            }
+          }
+        },
+        "sign_convention": "Positive signed loss difference means worse prediction; negative means better. Absolute differences discard direction.",
+        "interpretation_limit": "Fixed-weight, destination-matched finite-history intervention; not continuous carry or evidence for separate representations."
+      }
+    },
+    {
+      "step": 8,
+      "probe_index": 9,
+      "segment_probe_policy": "zero_reset",
+      "segment_probe_losses": {
+        "A": 1.395302653312683,
+        "B": 1.35122549533844
+      },
+      "ordinary_zero_reset_losses": {
+        "A": 1.395302653312683,
+        "B": 1.35122549533844
+      },
+      "matched_history_probe": {
+        "available": true,
+        "destinations": {
+          "A": {
+            "repeat_predecessor": "A",
+            "switch_predecessor": "B",
+            "losses": {
+              "repeat": 1.422239899635315,
+              "switch": 1.438303828239441,
+              "zero_reset": 1.395302653312683
+            },
+            "signed_switch_minus_repeat_loss": 0.016063928604125977,
+            "absolute_switch_minus_repeat_loss": 0.016063928604125977,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.026937246322631836,
+              "switch": 0.04300117492675781
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.026937246322631836,
+              "switch": 0.04300117492675781
+            }
+          },
+          "B": {
+            "repeat_predecessor": "B",
+            "switch_predecessor": "A",
+            "losses": {
+              "repeat": 1.4109909534454346,
+              "switch": 1.3898857831954956,
+              "zero_reset": 1.35122549533844
+            },
+            "signed_switch_minus_repeat_loss": -0.021105170249938965,
+            "absolute_switch_minus_repeat_loss": 0.021105170249938965,
+            "signed_branch_minus_zero_reset_losses": {
+              "repeat": 0.05976545810699463,
+              "switch": 0.038660287857055664
+            },
+            "absolute_branch_minus_zero_reset_losses": {
+              "repeat": 0.05976545810699463,
+              "switch": 0.038660287857055664
+            }
+          }
+        },
+        "sign_convention": "Positive signed loss difference means worse prediction; negative means better. Absolute differences discard direction.",
+        "interpretation_limit": "Fixed-weight, destination-matched finite-history intervention; not continuous carry or evidence for separate representations."
+      }
+    }
+  ],
+  "initial_zero_reset_losses": {
+    "A": 1.432625412940979,
+    "B": 1.3939703702926636
+  },
+  "latest_zero_reset_losses": {
+    "A": 1.395302653312683,
+    "B": 1.35122549533844
+  },
+  "record_order": "Initial, block-before, block-after, final; repeated endpoints retained. Each record is a complete fixed-weight matched probe."
+}

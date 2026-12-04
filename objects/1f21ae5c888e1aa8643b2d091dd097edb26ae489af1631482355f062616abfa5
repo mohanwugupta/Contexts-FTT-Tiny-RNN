@@ -1,0 +1,61 @@
+{
+  "training_policy": "reset",
+  "default": "reset",
+  "initial_predecessor": "A",
+  "finite_history_definition": "Before each supplied destination prefix, independently process the selected complete longest supplied prefix from zero at current weights under the designated predecessor context. Detach its final hidden state and broadcast it to destination examples. Different examples do not carry states into one another.",
+  "predecessor_rule": "Active context within a block, except the first update after a context change uses the preceding block context. The first-ever update uses initial_predecessor.",
+  "resume_state": "Optimizer param_groups[0] saves finite_history_previous_context, finite_history_updates and finite_history_last_predecessor. Existing checkpoint cursor saves update/block position.",
+  "segment_probe_policy": "zero_reset",
+  "probe_definition": "Before and after each measured block, independently recompute destination-repeat, destination-opposite and zero-reset losses for both destinations at identical weights. Segment gains use the same named policy at both endpoints.",
+  "history_selection": {
+    "source_context": "A",
+    "source_index": 6,
+    "prefix": [
+      2,
+      3,
+      0,
+      2,
+      1,
+      3,
+      0
+    ],
+    "position": 6,
+    "length": 7,
+    "candidate_count": 2,
+    "candidate_identities": [
+      {
+        "source_context": "A",
+        "source_index": 6,
+        "prefix": [
+          2,
+          3,
+          0,
+          2,
+          1,
+          3,
+          0
+        ],
+        "position": 6
+      },
+      {
+        "source_context": "B",
+        "source_index": 6,
+        "prefix": [
+          2,
+          3,
+          0,
+          2,
+          1,
+          3,
+          0
+        ],
+        "position": 6
+      }
+    ],
+    "tie_policy": "Select first maximum-length record in A-then-B context order and supplied within-context row order. Retain all tied/duplicate identities here; use only selected record, without duplication weighting."
+  },
+  "prediction_policy": "predict remains stateless zero reset per supplied prefix, with no fitting; finite-history training and repeat-history segment losses differ from this scoring interface.",
+  "ordinary_losses": "Unadjusted zero-reset A/B losses are saved separately at every policy probe.",
+  "auxiliary_assays": "Existing diagnostics and one-update forks retain their original reset/finite-history auxiliary definitions; they do not replace the matched policy probes.",
+  "interpretation_limit": "Finite-history truncated training, not continuous hidden-state carry across weight updates."
+}

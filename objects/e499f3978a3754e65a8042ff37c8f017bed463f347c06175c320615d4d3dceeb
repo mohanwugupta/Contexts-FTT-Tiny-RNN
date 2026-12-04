@@ -1,0 +1,700 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "srn_trained_history_v1",
+      "parent": "open-ebd422a6575a970336d70c70955e8b2e",
+      "cpu_seconds": 20,
+      "wall_seconds": 35,
+      "research_log": {
+        "prior_observations": [
+          "Round 44 explicitly deferred validation, finite-history smoke testing, resume identity and metadata harmonization.",
+          "The supplied source preview shows selected_history_state and contradictory reset-only metadata, but omits run configuration parsing."
+        ],
+        "changes": "Retrieve the current program's run, update, predict and write_json source, including the configuration and checkpoint helpers they use. Identify exact accepted history-policy settings and affected report fields.",
+        "rationale": "The next finite-history experiment must activate a verified configuration key rather than rely on an ignored guessed setting. This focused audit determines a concrete subsequent execution request and any necessary narrow repair.",
+        "predictions": [
+          {
+            "metric": "history-policy configuration coverage",
+            "effect": "Identify the exact request keys, accepted values, defaults and checkpoint restoration behavior.",
+            "basis": "The new implementation advertises opt-in finite-history training."
+          },
+          {
+            "metric": "report consistency",
+            "effect": "Locate legacy claims that disagree with finite-history training.",
+            "basis": "Contradictory wording is directly visible in write_json."
+          }
+        ],
+        "interpretation_criteria": "Return exact source-backed configuration keys and a runnable finite-history request, or name the missing implementation. Distinguish static findings from executed checks. Do not repeat scientific reviews of the predecessor's endpoint assay."
+      },
+      "reason": "Resolve the precise configuration and reporting gaps needed for the next trained-history execution.",
+      "outcomes": "A concrete finite-history smoke request and narrowly scoped repair requirements; no new scientific inference.",
+      "request": {
+        "source_program": "srn_trained_history_v1",
+        "source_symbols": [
+          "run",
+          "update",
+          "predict",
+          "write_json"
+        ],
+        "include_helpers": true,
+        "question": "Audit the current srn_trained_history_v1 source, not the parent job's predecessor source. Identify exact request keys and accepted values for reset versus finite-history training, history selection, boundary probes and checkpoint resume. Supply a concrete bounded finite-history smoke request. Identify contradictory metadata/report fields and whether predict mutates model, optimizer or RNG state. State explicitly which checks require execution.",
+        "reanalysis_reason": "Round 44 introduced a new unexecuted training policy; the prior endpoint reviews do not cover its configuration or implementation."
+      }
+    },
+    "program": {
+      "id": "srn_trained_history_v1",
+      "hypothesis": "Training with an explicitly defined detached finite history may change destination-matched switch-versus-repeat predictive losses across practice.",
+      "alternative": "History effects may remain mixed, disappear with training, or also arise with readout-only context. Finite-history training does not establish continuous state carry or separate representations.",
+      "source_sha256": "302d6f6d438bcdeb9f36558d137c3c3e26f5e7eb92ecdb1f76976c863e47d4b1",
+      "source_sections": {
+        "run": {
+          "source": "def run(request, output_dir):\n    start_wall, start_cpu = time.monotonic(), time.process_time()\n    os.makedirs(output_dir, exist_ok=True)\n    cpu_limit, wall_limit = resource_limits(request)\n    # Reserve serialization time and never alter host limits or thread settings.\n    cpu_allowance = max(0.0, cpu_limit * 0.85)\n    wall_allowance = max(0.0, wall_limit * 0.85)\n    def deadline():\n        return time.process_time() - start_cpu >= cpu_allowance or time.monotonic() - start_wall >= wall_allowance\n    groups = dataset(request)\n    parent = None\n    parent_dir = request.get('parent_checkpoint')\n    if parent_dir:\n        candidate = os.fspath(parent_dir)\n        if os.path.isdir(candidate):\n            candidate = os.path.join(candidate, 'final.pt')\n        # Fresh parent directories are normal and must not be loaded.\n        if os.path.isfile(candidate):\n            parent = load_checkpoint(candidate)\n    primary = config_from(request, parent.get('config') if parent else None)\n    if parent:\n        for key in ['hidden_size', 'context_mode', 'context_scale', 'seed', 'optimizer', 'learning_rate', 'momentum', 'weight_decay', 'starting_context', 'steps_per_block']:\n            if primary[key] != parent['config'][key]:\n                raise ValueError('Extension changes incompatible checkpoint setting: ' + key)\n        if parent.get('cursor', {}).get('schedule', 'alternating') != 'alternating':\n            raise ValueError('Primary extension expects an alternating parent')\n        if parent.get('training_data') != groups:\n            raise ValueError('Extension training data must match checkpoint data')\n    specifications = [(primary, 'alternating')] if parent else plans(request, primary)\n    prospective = {'prior_empirical_observations': [], 'status': 'Fresh baseline; no prior numerical results supplied or claimed', 'changes': 'Minimal tanh SRN, token one-hot plus repeated two-dimensional context input, reset per prefix', 'rationale': 'Repeated symbols require sequence memory; no position feature or context experts are needed', 'predictions': ['Some capacities and context magnitudes may produce unequal A/B trajectories and preferential active-context gains', 'If recurrent context alters local learning overlap, gradient alignment and active/inactive gains may covary across context-strength and learning-rate interactions', 'Context dependence may diminish as both losses decrease', 'Readout-only context can potentially explain the same observations and must be retained as an alternative'], 'interpretation_criteria': ['Report learning failures rather than treating them as separation', 'Inspect signed inactive changes and initial losses alongside active gains', 'Examine late blocks with remaining loss headroom; vanishing effects near zero loss are ambiguous', 'Immediate context changes at fixed weights are not switched-versus-repeated causal costs', 'Use matched single-context controls and one-update forks as complementary evidence', 'No quantitative acceptance threshold; no mechanism conclusion from endpoint loss or hidden geometry alone'], 'sweep_order': 'Primary alternating and single-context checks first; then prespecified factorial configurations with paired seeds and both starting orders', 'limitations': ['Sequential resource stopping can leave an unbalanced sweep; manifest records all omissions', 'Default full-batch deterministic updates; seeds vary initialization', 'Readout comparator has fewer context parameters; capacity difference is reported', 'No external empirical execution was available to the source-authoring turn; run performs numerical execution']}\n    write_json(os.path.join(output_dir, 'research_log.json'), prospective)\n    write_json(os.path.join(output_dir, 'provided_training_data.json'), groups)\n    manifest = [{'trial_id': 'trial_%03d' % i, 'config': cfg, 'schedule': schedule, 'status': 'pending'} for i, (cfg, schedule) in enumerate(specifications)]\n    write_json(os.path.join(output_dir, 'manifest.json'), manifest)\n    metadata = {'program_id': PROGRAM_ID, 'effective_primary_architecture': primary, 'model': 'One tanh recurrent hidden state, shared token input and shared linear four-class prediction head; context enters recurrence or the same head according to condition', 'input_representation': 'Four-dimensional token one-hot; two-dimensional A/B one-hot times context_scale. Full supplied prefix processed from zero hidden state. Position is validated for matching but unused as a model feature.', 'objective': 'Mean next-symbol cross entropy over all supplied examples in the active context', 'learning_procedure': 'One full-batch optimizer update per step; blocked alternating contexts or matched single-context controls; no dropout, fitted penalties or online prediction updates', 'hyperparameters': primary, 'seeds': sorted(set(int(cfg['seed']) for cfg, _ in specifications)), 'initialization_identity': 'Private fixed-draw-order generator preserves token/recurrent/head initialization across context strengths and modes at each seed/capacity; every trial saves initial.pt', 'versions': {'python': platform.python_version(), 'torch': torch.__version__, 'numpy': np.__version__}, 'device': 'cpu', 'budget_received': request.get('budget'), 'internal_resource_reserve_fraction': 0.15, 'request_settings': {k: v for k, v in request.items() if k not in ['provided_training_data', 'inputs']}, 'omissions': ['No held-out-item inference', 'No persistent between-prefix hidden state or environment transition variable', 'No plotting, subprocess, networking, installation or thread configuration', 'Source-authoring tools did not permit a local numerical smoke test; execution check is saved by run', 'No automatic refinement based on observed outcomes; coarse factorial sweep may motivate a later bounded refinement'], 'scientific_status': 'Exploratory; no confirmation claim'}\n    write_json(os.path.join(output_dir, 'RESEARCH_METADATA.json'), metadata)\n    reports = []\n    total_updates = 0\n    primary_model = None\n    primary_report = None\n    for i, (cfg, schedule) in enumerate(specifications):\n        if i > 0 and deadline():\n            break\n        trial_id = manifest[i]['trial_id']\n        path = os.path.join(output_dir, trial_id)\n        manifest[i]['status'] = 'running'\n        write_json(os.path.join(output_dir, 'manifest.json'), manifest)\n        try:\n            model, report = trial(cfg, schedule, groups, path, deadline, parent if i == 0 else None)\n            manifest[i]['status'] = 'completed' if report['completed_training'] else 'partial_resource_limit'\n            manifest[i]['completed_optimizer_updates_this_run'] = report['completed_optimizer_updates_this_run']\n            total_updates += report['completed_optimizer_updates_this_run']\n            reports.append({'trial_id': trial_id, 'report': report})\n            if i == 0:\n                primary_model, primary_report = model, report\n                saved = load_checkpoint(os.path.join(path, 'final.pt'))\n                torch.save(saved, os.path.join(output_dir, 'final.pt'))\n            write_json(os.path.join(output_dir, 'manifest.json'), manifest)\n        except Exception as exc:\n            manifest[i]['status'] = 'failed_not_replayed'\n            manifest[i]['error'] = type(exc).__name__ + ': ' + str(exc)\n            write_json(os.path.join(output_dir, 'manifest.json'), manifest)\n            if i == 0:\n                raise\n    for item in manifest:\n        if item['status'] == 'pending':\n            item['status'] = 'not_started_resource_limit'\n    write_json(os.path.join(output_dir, 'manifest.json'), manifest)\n    write_json(os.path.join(output_dir, 'all_reports.json'), reports)\n    comparisons = paired_comparisons(reports)\n    write_json(os.path.join(output_dir, 'single_context_comparisons.json'), comparisons)\n    inputs = request.get('inputs')\n    if inputs is None:\n        inputs = [dict(prefix=e['prefix'], position=e['position'], context=c) for c in ['A', 'B'] for e in groups[c]]\n    prediction_request = {'inputs': inputs}\n    probabilities = predict(prediction_request, output_dir)\n    write_json(os.path.join(output_dir, 'predictions.json'), dict(probabilities, inputs=inputs, checkpoint='final.pt', training=False))\n    root_report = dict(primary_report)\n    root_report.update({'program_id': PROGRAM_ID, 'primary_trial': 'trial_000', 'completed_optimizer_updates_this_run': total_updates, 'primary_completed_optimizer_updates_this_run': primary_report['completed_optimizer_updates_this_run'], 'completed_trials': sum(m['status'] == 'completed' for m in manifest), 'partial_trials': sum(m['status'] == 'partial_resource_limit' for m in manifest), 'failed_trials': sum(m['status'] == 'failed_not_replayed' for m in manifest), 'planned_trials': len(manifest), 'resource_truncated': any(m['status'] in ['not_started_resource_limit', 'partial_resource_limit'] for m in manifest), 'cpu_seconds_observed': time.process_time() - start_cpu, 'wall_seconds_observed': time.monotonic() - start_wall, 'evidence_files': ['all_reports.json', 'single_context_comparisons.json', 'manifest.json', 'trial_000/history.json', 'trial_000/boundaries.json', 'trial_000/diagnostics.json'], 'interpretation': 'Observations are saved without declaring a mechanism. Compare full signed trajectories, matched controls, gradient diagnostics and the readout/context-blind alternatives. Missing or truncated comparisons remain unknown.', 'update_accounting': 'Program-reported count for successful trial returns; failed trials may contain additional updates in their saved cursor. Not an independently enforced optimizer meter.'})\n    write_json(os.path.join(output_dir, 'report.json'), root_report)\n    return {'checkpoint': os.path.join(output_dir, 'final.pt'), 'checkpoint_dir': output_dir, 'prediction_artifacts': ['predictions.json'], 'probabilities': probabilities['probabilities'], 'completed_optimizer_updates_this_run': total_updates, 'report': 'report.json', 'research_metadata': 'RESEARCH_METADATA.json'}",
+          "complete": true,
+          "first_line": 696,
+          "last_line": 776
+        },
+        "update": {
+          "source": "def update(model, optimizer, batch):\n    x, y = batch\n    optimizer.zero_grad(set_to_none=True)\n    state = None\n    active = 'A' if int(x[2][0].argmax()) == 0 else 'B'\n    policy = model.cfg.get('training_policy', 'reset')\n    group = optimizer.param_groups[0]\n    previous = group.get('finite_history_previous_context')\n    predecessor = None\n    if policy == 'finite_history':\n        # Only the first update after a change uses the previous block context.\n        # Subsequent updates use active; the first-ever predecessor is explicit.\n        predecessor = (model.cfg['initial_predecessor'] if previous is None else\n                       previous if previous != active else active)\n        state = selected_history_state(model, predecessor, len(y))\n    loss = F.cross_entropy(model(x, initial_hidden=state), y)\n    if not torch.isfinite(loss):\n        raise FloatingPointError('Nonfinite training loss')\n    loss.backward()\n    optimizer.step()\n    group['finite_history_previous_context'] = active\n    group['finite_history_updates'] = int(group.get('finite_history_updates', 0)) + 1\n    group['finite_history_last_predecessor'] = predecessor\n    return float(loss.detach())",
+          "complete": true,
+          "first_line": 208,
+          "last_line": 231
+        },
+        "predict": {
+          "source": "def predict(request, checkpoint_dir):\n    path = os.fspath(checkpoint_dir)\n    if os.path.isdir(path):\n        path = os.path.join(path, 'final.pt')\n    if not os.path.isfile(path):\n        raise FileNotFoundError('A checkpoint FILE is required: ' + path)\n    saved = load_checkpoint(path)\n    model = SRN(saved['config'])\n    model.load_state_dict(saved['model_state'])\n    model.eval()\n    inputs = request.get('inputs', [])\n    if not inputs:\n        return {'probabilities': []}\n    with torch.no_grad():\n        probabilities = model(pack(inputs)).softmax(-1).tolist()\n    return {'probabilities': probabilities}",
+          "complete": true,
+          "first_line": 679,
+          "last_line": 694
+        },
+        "write_json": {
+          "source": "def write_json(path, value):\n    if os.path.basename(os.fspath(path)) == 'RESEARCH_METADATA.json':\n        value = dict(value)\n        value['history_reset_policy'] = {\n            'enable_history_assay': bool(value['effective_primary_architecture'].get('enable_history_assay', True)),\n            'training_and_ordinary_prediction': 'Hidden state resets independently to zero for every supplied prefix; prediction performs no learning.',\n            'auxiliary_assay': 'At fixed weights, retain every supplied maximum-length prefix record, including ties and duplicate records across contexts. Process each history independently from zero in preceding A and B. Detach its final state and broadcast it to each destination prefix. Compare destination-matched repeat and switch branches, plus separately evaluated zero-reset branches.',\n            'diagnostic_cadence': 'Included in existing initial, scheduled boundary-after and final diagnostics when those diagnostics are available.',\n            'interpretation_limit': 'Auxiliary finite-history intervention on zero-reset-trained models; not a trained carry policy or an established behavioral switch cost.'\n        }\n        value['omissions'] = list(value.get('omissions', [])) + [\n            'No training with carried states, continuous-stream adaptation or learned history/reset policy',\n            'History intervention uses supplied maximum-length histories only; ties are retained, not independent replications',\n            'No empirical history-assay result is supplied by this source patch'\n        ]\n    with open(path, 'w') as f:\n        json.dump(value, f, indent=2, allow_nan=False)",
+          "complete": true,
+          "first_line": 17,
+          "last_line": 33
+        },
+        "resource_limits": {
+          "source": "def resource_limits(request):\n    budget = request.get('budget', {})\n    if not isinstance(budget, dict):\n        budget = {}\n    def find(names, fallback):\n        for name in names:\n            if name in budget and budget[name] is not None:\n                return float(budget[name])\n        return fallback\n    cpu = find(['cpu_seconds', 'cpu', 'cpu_time_seconds'], 240.0)\n    wall = find(['wall_seconds', 'wall', 'wall_time_seconds'], max(cpu, 300.0))\n    return cpu, wall",
+          "complete": true,
+          "first_line": 606,
+          "last_line": 617
+        },
+        "dataset": {
+          "source": "def dataset(request):\n    data = request['provided_training_data']\n    if isinstance(data, dict):\n        data = data.get('examples', data.get('data'))\n    if not isinstance(data, list) or not data:\n        raise ValueError('provided_training_data must contain labeled examples')\n    groups = {'A': [], 'B': []}\n    for record in data:\n        x = unwrap(record)\n        prefix = [int(t) for t in x['prefix']]\n        context = str(x['context'])\n        label = int(record['label'])\n        if context not in groups or not prefix or any(t not in range(4) for t in prefix) or label not in range(4):\n            raise ValueError('Expected nonempty four-symbol prefixes and A/B labels')\n        groups[context].append({'prefix': prefix, 'position': x.get('position'), 'context': context, 'label': label})\n    if not all(groups.values()):\n        raise ValueError('Both contexts are required for matched probes')\n    signatures = []\n    for c in ['A', 'B']:\n        signatures.append(sorted((tuple(e['prefix']), e['position'], e['label']) for e in groups[c]))\n    if signatures[0] != signatures[1]:\n        raise ValueError('A/B prefixes, positions and next-symbol targets must match')\n    return groups",
+          "complete": true,
+          "first_line": 49,
+          "last_line": 71
+        },
+        "config_from": {
+          "source": "def config_from(request, base=None):\n    defaults = {'hidden_size': 8, 'context_scale': 1.0, 'context_mode': 'recurrent', 'learning_rate': 0.1, 'optimizer': 'sgd', 'momentum': 0.0, 'weight_decay': 0.0, 'blocks': 16, 'steps_per_block': 16, 'diagnostic_every_blocks': 4, 'seed': 0, 'starting_context': 'A', 'enable_history_assay': True, 'training_policy': 'reset', 'initial_predecessor': 'starting_context'}\n    if base:\n        defaults.update(base)\n    for key in list(defaults):\n        if key in request and request[key] is not None:\n            defaults[key] = request[key]\n    defaults['seed'] = int(defaults['seed'])\n    for key in ['hidden_size', 'blocks', 'steps_per_block', 'diagnostic_every_blocks']:\n        defaults[key] = int(defaults[key])\n        if defaults[key] < 1:\n            raise ValueError(key + ' must be positive')\n    for key in ['context_scale', 'learning_rate', 'momentum', 'weight_decay']:\n        defaults[key] = float(defaults[key])\n    if defaults['starting_context'] not in ['A', 'B']:\n        raise ValueError('starting_context must be A/B')\n    return defaults",
+          "complete": true,
+          "first_line": 588,
+          "last_line": 604
+        },
+        "paired_comparisons": {
+          "source": "def paired_comparisons(reports):\n    groups = {}\n    for entry in reports:\n        cfg = dict(entry['report']['config'])\n        cfg.pop('starting_context', None)\n        key = json.dumps(cfg, sort_keys=True)\n        groups.setdefault(key, []).append(entry)\n    result = []\n    for entries in groups.values():\n        singles = {e['report']['schedule']: e for e in entries if e['report']['schedule'] in ['A', 'B']}\n        for entry in entries:\n            r = entry['report']\n            if r['schedule'] != 'alternating':\n                continue\n            for context in ['A', 'B']:\n                if context not in singles:\n                    result.append({'alternating_trial': entry['trial_id'], 'context': context, 'available': False, 'reason': 'Matched single-context trial not completed'})\n                    continue\n                control = singles[context]\n                pairs = []\n                for sa, ss in zip(r['segments'], control['report']['segments']):\n                    if sa['end_step'] != ss['end_step']:\n                        continue\n                    pairs.append({'step': sa['end_step'], 'alternating_active_context': sa['active_context'], 'alternating_context_loss': sa['after_losses'][context], 'single_context_loss': ss['after_losses'][context], 'signed_alternating_minus_single_loss': sa['after_losses'][context] - ss['after_losses'][context], 'alternating_training_exposure_to_context': sum(s['end_step'] - s['start_step'] for s in r['segments'] if s['active_context'] == context and s['end_step'] <= sa['end_step']), 'single_context_training_exposure': ss['end_step']})\n                result.append({'alternating_trial': entry['trial_id'], 'single_context_trial': control['trial_id'], 'context': context, 'available': True, 'comparison': 'Matched initialization and total optimizer updates; context exposures differ and are reported', 'matched_boundaries': pairs})\n    return result",
+          "complete": true,
+          "first_line": 652,
+          "last_line": 677
+        },
+        "plans": {
+          "source": "def plans(request, primary):\n    specifications = []\n    configs = [dict(primary)]\n    if bool(request.get('sweep', True)):\n        for h, scale, lr in itertools.product(request.get('hidden_sizes', [4, 8]), request.get('context_scales', [0.5, 4.0]), request.get('learning_rates', [0.03, 0.3])):\n            c = dict(primary, hidden_size=int(h), context_scale=float(scale), learning_rate=float(lr), context_mode='recurrent')\n            configs.append(c)\n        # Context-blind ablation retains recurrent-model parameter shapes.\n        configs.append(dict(primary, context_mode='recurrent', context_scale=0.0))\n        for scale, lr in itertools.product(request.get('alternative_context_scales', [0.5, 4.0]), request.get('learning_rates', [0.03, 0.3])):\n            configs.append(dict(primary, context_mode='readout', context_scale=float(scale), learning_rate=float(lr)))\n    seeds = request.get('seeds', [int(primary['seed']), int(primary['seed']) + 1])\n    orders = request.get('starting_orders', [primary['starting_context'], 'B' if primary['starting_context'] == 'A' else 'A'])\n    seen = set()\n    def add(cfg, schedule):\n        key_cfg = dict(cfg)\n        if schedule != 'alternating':\n            key_cfg['starting_context'] = schedule\n        key = json.dumps({'cfg': key_cfg, 'schedule': schedule}, sort_keys=True)\n        if key not in seen:\n            seen.add(key)\n            specifications.append((key_cfg, schedule))\n    add(primary, 'alternating')\n    add(primary, 'A')\n    add(primary, 'B')\n    for cfg in configs:\n        for seed in seeds:\n            for order in orders:\n                add(dict(cfg, seed=int(seed), starting_context=str(order)), 'alternating')\n            add(dict(cfg, seed=int(seed)), 'A')\n            add(dict(cfg, seed=int(seed)), 'B')\n    return specifications",
+          "complete": true,
+          "first_line": 619,
+          "last_line": 650
+        },
+        "load_checkpoint": {
+          "source": "def load_checkpoint(path):\n    try:\n        return torch.load(path, map_location='cpu', weights_only=False)\n    except TypeError:\n        return torch.load(path, map_location='cpu')",
+          "complete": true,
+          "first_line": 40,
+          "last_line": 44
+        },
+        "selected_history_state": {
+          "source": "def selected_history_state(model, preceding_context, count):\n    selection = model.cfg['finite_history_selection']\n    history = pack([{'prefix': selection['prefix'], 'context': preceding_context}])\n    # Recompute at current weights; truncate gradients through the history.\n    with torch.no_grad():\n        _, state, _ = model(history, return_states=True)\n    return state.detach().expand(count, -1)",
+          "complete": true,
+          "first_line": 172,
+          "last_line": 178
+        },
+        "SRN": {
+          "source": "class SRN(nn.Module):\n    def __init__(self, cfg):\n        super().__init__()\n        self.cfg = dict(cfg)\n        h = int(cfg['hidden_size'])\n        self.token = nn.Linear(4, h, bias=False)\n        self.recurrent = nn.Linear(h, h, bias=True)\n        self.head = nn.Linear(h, 4, bias=True)\n        if cfg['context_mode'] == 'recurrent':\n            self.context = nn.Linear(2, h, bias=False)\n        elif cfg['context_mode'] == 'readout':\n            self.context = nn.Linear(2, 4, bias=False)\n        else:\n            raise ValueError('context_mode must be recurrent or readout')\n        # A private generator and fixed draw order preserve common weights\n        # across context strengths and modes for a given seed and capacity.\n        g = torch.Generator(device='cpu').manual_seed(int(cfg['seed']))\n        with torch.no_grad():\n            self.token.weight.copy_(torch.randn(h, 4, generator=g) / math.sqrt(4))\n            self.recurrent.weight.copy_(torch.randn(h, h, generator=g) / math.sqrt(h))\n            self.recurrent.bias.zero_()\n            self.head.weight.copy_(torch.randn(4, h, generator=g) / math.sqrt(h))\n            self.head.bias.zero_()\n            recurrent_context = torch.randn(h, 2, generator=g) / math.sqrt(2)\n            readout_context = torch.randn(4, 2, generator=g) / math.sqrt(2)\n            self.context.weight.copy_(recurrent_context if cfg['context_mode'] == 'recurrent' else readout_context)\n\n    def forward(self, batch, return_states=False, scale_override=None, initial_hidden=None):\n        tokens, lengths, context = batch\n        expected_shape = (tokens.shape[0], int(self.cfg['hidden_size']))\n        if initial_hidden is None:\n            h = torch.zeros(expected_shape, dtype=torch.float32)\n        else:\n            if not isinstance(initial_hidden, torch.Tensor):\n                raise TypeError('initial_hidden must be a Tensor or None')\n            if tuple(initial_hidden.shape) != expected_shape:\n                raise ValueError('initial_hidden shape must be ' + str(expected_shape))\n            if initial_hidden.dtype != self.token.weight.dtype or initial_hidden.device != self.token.weight.device:\n                raise ValueError('initial_hidden dtype and device must match model parameters')\n            # Preserve caller storage and gradient connectivity; no in-place updates.\n            h = initial_hidden.clone()\n        scale = float(self.cfg['context_scale'] if scale_override is None else scale_override)\n        states = []\n        for t in range(tokens.shape[1]):\n            z = self.token(F.one_hot(tokens[:, t], 4).float()) + self.recurrent(h)\n            if self.cfg['context_mode'] == 'recurrent':\n                z = z + scale * self.context(context)\n            proposed = torch.tanh(z)\n            h = torch.where((t < lengths).unsqueeze(1), proposed, h)\n            if return_states:\n                states.append(proposed[t < lengths])\n        logits = self.head(h)\n        if self.cfg['context_mode'] == 'readout':\n            logits = logits + scale * self.context(context)\n        if return_states:\n            return logits, h, torch.cat(states, dim=0)\n        return logits",
+          "complete": true,
+          "first_line": 93,
+          "last_line": 149
+        },
+        "pack": {
+          "source": "def pack(examples):\n    examples = [unwrap(e) for e in examples]\n    if not examples:\n        return None\n    lengths = torch.tensor([len(e['prefix']) for e in examples], dtype=torch.long)\n    if int(lengths.min()) < 1:\n        raise ValueError('Empty prefixes are unsupported')\n    tokens = torch.zeros((len(examples), int(lengths.max())), dtype=torch.long)\n    contexts = []\n    for i, e in enumerate(examples):\n        seq = [int(t) for t in e['prefix']]\n        if any(t not in range(4) for t in seq):\n            raise ValueError('Token outside 0..3')\n        tokens[i, :len(seq)] = torch.tensor(seq)\n        c = str(e['context'])\n        if c not in ['A', 'B']:\n            raise ValueError('Unknown context')\n        contexts.append(0 if c == 'A' else 1)\n    return tokens, lengths, F.one_hot(torch.tensor(contexts), 2).float()",
+          "complete": true,
+          "first_line": 73,
+          "last_line": 91
+        },
+        "unwrap": {
+          "source": "def unwrap(x):\n    return x.get('input', x)",
+          "complete": true,
+          "first_line": 46,
+          "last_line": 47
+        }
+      },
+      "source_bundle_complete": false,
+      "source_complete": false,
+      "omitted_symbols": [
+        "trial"
+      ],
+      "source_index": [
+        {
+          "name": "write_json",
+          "characters": 1652,
+          "first_line": 17,
+          "last_line": 33
+        },
+        {
+          "name": "seed_all",
+          "characters": 104,
+          "first_line": 35,
+          "last_line": 38
+        },
+        {
+          "name": "load_checkpoint",
+          "characters": 181,
+          "first_line": 40,
+          "last_line": 44
+        },
+        {
+          "name": "unwrap",
+          "characters": 43,
+          "first_line": 46,
+          "last_line": 47
+        },
+        {
+          "name": "dataset",
+          "characters": 1199,
+          "first_line": 49,
+          "last_line": 71
+        },
+        {
+          "name": "pack",
+          "characters": 834,
+          "first_line": 73,
+          "last_line": 91
+        },
+        {
+          "name": "SRN",
+          "characters": 3159,
+          "first_line": 93,
+          "last_line": 149
+        },
+        {
+          "name": "optimizer_for",
+          "characters": 400,
+          "first_line": 151,
+          "last_line": 156
+        },
+        {
+          "name": "make_batches",
+          "characters": 144,
+          "first_line": 158,
+          "last_line": 159
+        },
+        {
+          "name": "losses",
+          "characters": 241,
+          "first_line": 161,
+          "last_line": 166
+        },
+        {
+          "name": "accuracies",
+          "characters": 159,
+          "first_line": 168,
+          "last_line": 170
+        },
+        {
+          "name": "selected_history_state",
+          "characters": 401,
+          "first_line": 172,
+          "last_line": 178
+        },
+        {
+          "name": "matched_history_probe",
+          "characters": 1599,
+          "first_line": 181,
+          "last_line": 205
+        },
+        {
+          "name": "update",
+          "characters": 1182,
+          "first_line": 208,
+          "last_line": 231
+        },
+        {
+          "name": "parameter_sha256",
+          "characters": 463,
+          "first_line": 233,
+          "last_line": 241
+        },
+        {
+          "name": "history_state_assay",
+          "characters": 5695,
+          "first_line": 243,
+          "last_line": 326
+        },
+        {
+          "name": "diagnostics",
+          "characters": 1686,
+          "first_line": 328,
+          "last_line": 349
+        },
+        {
+          "name": "fork_assay",
+          "characters": 5066,
+          "first_line": 351,
+          "last_line": 410
+        },
+        {
+          "name": "rng_state",
+          "characters": 121,
+          "first_line": 412,
+          "last_line": 413
+        },
+        {
+          "name": "restore_rng",
+          "characters": 166,
+          "first_line": 415,
+          "last_line": 419
+        },
+        {
+          "name": "checkpoint",
+          "characters": 374,
+          "first_line": 421,
+          "last_line": 422
+        },
+        {
+          "name": "direction_summary",
+          "characters": 289,
+          "first_line": 424,
+          "last_line": 425
+        },
+        {
+          "name": "trial",
+          "characters": 13944,
+          "first_line": 427,
+          "last_line": 586
+        },
+        {
+          "name": "config_from",
+          "characters": 1094,
+          "first_line": 588,
+          "last_line": 604
+        },
+        {
+          "name": "resource_limits",
+          "characters": 477,
+          "first_line": 606,
+          "last_line": 617
+        },
+        {
+          "name": "plans",
+          "characters": 1808,
+          "first_line": 619,
+          "last_line": 650
+        },
+        {
+          "name": "paired_comparisons",
+          "characters": 1932,
+          "first_line": 652,
+          "last_line": 677
+        },
+        {
+          "name": "predict",
+          "characters": 617,
+          "first_line": 679,
+          "last_line": 694
+        },
+        {
+          "name": "run",
+          "characters": 10006,
+          "first_line": 696,
+          "last_line": 776
+        }
+      ],
+      "coverage": "Complete returned lexical bindings only. Latest top-level definitions and direct name aliases are followed; conditional assignments, dynamic rebinding and other globals remain unverified."
+    },
+    "saved_artifact_untrusted": {
+      "kind": "source_review",
+      "sha256": "302d6f6d438bcdeb9f36558d137c3c3e26f5e7eb92ecdb1f76976c863e47d4b1",
+      "complete": false
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 41,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Use existing numerical experiments to resolve persistence and alternatives with one computed query.', 'experiment_id': 'exp-r000041-p00'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Obtain the configuration and outcome map needed to interpret pooled phase results.', 'experiment_id': 'exp-r000041-p01'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Complete the saved control comparison without rerunning training.', 'experiment_id': 'exp-r000041-p02'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Resolve the precise schema gap needed for a headroom-aware selectivity analysis.', 'experiment_id': 'exp-r000041-p03'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 42,
+          "status": null,
+          "results": [
+            {
+              "status": "invalid_plan",
+              "error": "unindent does not match any outer indentation level (<unknown>, line 583)"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Repair the saved-data query with explicit valid fields and a nonzero page size.', 'experiment_id': 'exp-r000042-p01'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Resolve the single-context comparison using retained measurements.', 'experiment_id': 'exp-r000042-p02'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 43,
+          "status": null,
+          "results": [
+            {
+              "status": "invalid_plan",
+              "error": "Patch anchor must be unique in the exact current source"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Repair the saved-data query narrowly while implementation work proceeds.', 'experiment_id': 'exp-r000043-p01'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Complete an existing comparison cheaply using retained measurements.', 'experiment_id': 'exp-r000043-p02'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 44,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": "srn_trained_history_v1",
+              "source_sha256": "6195971dbafb9342be80cfdefeeb85c21c49ff9bdd0e224c996f8b21e20306c1",
+              "audit": "Inspected the complete supplied source. Four narrowly anchored edits preserve the shared SRN, reset prediction interface, existing alternatives and resource handling. Finite-history training is opt-in; segment probes use destination-repeat history consistently, while matched_policy_probes.json separately records ordinary zero-reset losses and signed/absolute matched contrasts. Effective selection and resume state are checkpointed through config and optimizer state. The execution tool returned 'code-mode host is disabled'; assembled-source syntax validation and numerical execution were unavailable. This patch is not claimed ready for scientific execution.",
+              "deferred_work": [
+                "Required before dispatch: apply anchors against the exact source, verify uniqueness and compile the assembled Python. Tool unavailability prevented this validation.",
+                "Run a bounded smoke test covering reset, finite-history, checkpoint resume and unchanged stateless prediction.",
+                "Check resumed-versus-uninterrupted training identity, including a checkpoint immediately before a context change.",
+                "Existing report omissions and auxiliary fork labels retain legacy reset-oriented wording; training_policy.json, effective metadata and matched_policy_probes.json explicitly define the new policy. Harmonize those report fields before scientific execution.",
+                "No new empirical findings are supplied. Compare seeds, starting orders, recurrent/readout/context-disabled alternatives and late-training signed effects after implementation validation."
+              ],
+              "backlog_saved": true
+            },
+            {
+              "status": "invalid_plan",
+              "error": "Extra data: line 1 column 647 (char 646)"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Complete the unresolved control comparison using retained measurements.', 'experiment_id': 'exp-r000044-p02'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 40,
+      "total_rounds": 44,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Audit the current srn_trained_history_v1 source, not the parent job's predecessor source. Identify exact request keys and accepted values for reset versus finite-history training, history selection, boundary probes and checkpoint resume. Supply a concrete bounded finite-history smoke request. Identify contradictory metadata/report fields and whether predict mutates model, optimizer or RNG state. State explicitly which checks require execution.",
+      "decision_it_informs": "Resolve the precise configuration and reporting gaps needed for the next trained-history execution.",
+      "reanalysis_reason": "Round 44 introduced a new unexecuted training policy; the prior endpoint reviews do not cover its configuration or implementation.",
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-ebd422a6575a970336d70c70955e8b2e",
+        "program": "srn_history_assay_v1",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"srn_history_assay_v1\", \"parent\": null, \"cpu_seconds\": 25, \"wall_seconds\": 40, \"research_log\": {\"prior_observations\": [\"open-581886944afd4deff97c0c66b978eefd: the primary recurrent trial learns through 512 updates and retains positive active-minus-inactive gains in its final block.\", \"Evidence 96ed448d8233671c0df8d2b80bb6f818794f596d9cc4e7337b590b6d949761f3: readout conditioning also shows late selective learning in the supplied trials.\", \"exp-r000029-p00: carried-history diagnostics have been implemented but have no automated validation or numerical results.\"], \"changes\": \"Execute the patched program in one bounded 512-update recurrent-conditioned trajectory, retaining initial and scheduled history diagnostics. This checks execution before dispatching a factorial batch; it is not a new robustness study.\", \"rationale\": \"The immediate uncertainty is whether the new assay executes and produces interpretable, matched measurements. One previously informative configuration provides initial and later probes cheaply, without another source-only review or premature broad dispatch.\", \"predictions\": [{\"metric\": \"Training loss and signed block gains\", \"effect\": \"With history diagnostics observational only, the ordinary training trajectory should reproduce the corresponding saved seed-0 configuration within numerical precision.\", \"basis\": \"The patch is intended to preserve training, initialization and optimizer behavior.\"}, {\"metric\": \"Destination-matched zero-reset switch-minus-repeat loss\", \"effect\": \"Separately evaluated branches should agree within numerical precision.\", \"basis\": \"Both branches have identical weights, destination inputs and zero initial hidden states.\"}, {\"metric\": \"Carried-history switched-minus-repeated loss\", \"effect\": \"Effects may be positive, negative or negligible and may vary with training boundary and destination.\", \"basis\": \"Recurrent context input can change preceding hidden states, but neither recurrence nor context sensitivity guarantees disruption.\"}], \"interpretation_criteria\": \"First establish successful execution, valid saved four-class probabilities, checkpoint creation, completed update count and available initial/later diagnostics. Check branch parameter hashes and destination/history matching before interpreting signed switch-minus-repeat differences. Preserve absolute magnitudes separately, beneficial effects, unavailable measurements and learning failures. Compare ordinary losses against the existing matching trajectory before attributing any difference to the history assay. A successful run enables a subsequent counterbalanced recurrent/readout/context-disabled batch; it does not establish a trained carry policy or behavioral switching cost.\"}, \"reason\": \"Resolve the unexecuted assay with a cheap numerical run before expanding it across conditions.\", \"outcomes\": \"Pending execution. Expected deliverables are a real checkpoint, saved probabilities, raw training history, signed block gains, and initial and later matched history diagnostics.\", \"request\": {\"seed\": 0, \"hidden_size\": 4, \"context_mode\": \"recurrent\", \"context_scale\": 0.5, \"learning_rate\": 0.03, \"optimizer\": \"sgd\", \"momentum\": 0.0, \"weight_decay\": 0.0, \"starting_context\": \"A\", \"blocks\": 32, \"steps_per_block\": 16, \"diagnostic_every_blocks\": 4, \"sweep\": false, \"enable_history_assay\": true, \"budget\": {\"cpu_seconds\": 25, \"wall_seconds\": 40}}}",
+      "request_complete": true,
+      "artifact_count": 78,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "7aa7ba6bc2127c0fe3c2984472aa902da2d1d2f2f574eae5d02c572abe4d54d6",
+          "bytes": 4359
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "6a6da694fd2c4be47c4cf425875f8a7e3d1d275e00c6d54bc2090d6bbf3a6cd4",
+          "bytes": 1447
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "all_reports.json",
+          "sha256": "966343c7c62d7ce1e44e7426bc6c6142470709e4e37c85377f00824ad4c9a633",
+          "bytes": 242547
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "final.pt",
+          "sha256": "13cd7dc7bdcf7a9747e3898ac8600241c49fd8160d13dec298ea998a3c2286d6",
+          "bytes": 19094
+        },
+        {
+          "name": "manifest.json",
+          "sha256": "1b42c004cd94c09c81a36ed059104bc899f87d11f7823a97ac9953ebe07b622e",
+          "bytes": 4178
+        },
+        {
+          "name": "predictions.json",
+          "sha256": "58d0e5df0003b6855500850bcb5ec78e0567eb545e250be2fbe4145febcd0864",
+          "bytes": 3521
+        },
+        {
+          "name": "provided_training_data.json",
+          "sha256": "fb5f40a78821c4629675c9789665e3dfe8f40efbf453c20c9ad020d9f9f7f5fb",
+          "bytes": 2030
+        },
+        {
+          "name": "report.json",
+          "sha256": "be7b4ec0be5339ad8ebaf56dc585993437446362ad87906e1d5ffa5544b91bc8",
+          "bytes": 27302
+        },
+        {
+          "name": "research_log.json",
+          "sha256": "516786fdb8aaecb2c5d7fa6ca98ca15ebfc93d5ca7589d69d7a06924d06d65c6",
+          "bytes": 1978
+        },
+        {
+          "name": "single_context_comparisons.json",
+          "sha256": "0688648816949dec8648b904b1993bc3bc671604cb5849f9218cfcc1243e66ef",
+          "bytes": 95011
+        },
+        {
+          "name": "trial_000/boundaries.json",
+          "sha256": "93bafd3d425b8fcfc14e8bb0b877107ee2138bbcfea78f191dc220a3d067719d",
+          "bytes": 80368
+        },
+        {
+          "name": "trial_000/config.json",
+          "sha256": "6d0ee795ebd95fdb1089adc1ca15ea10ea6df8d8f3884c7b710198f9924c0517",
+          "bytes": 390
+        },
+        {
+          "name": "trial_000/diagnostics.json",
+          "sha256": "384754808fb96df839af84674721843561d9d52ab564e3fe140e7d69165ac50a",
+          "bytes": 492517
+        },
+        {
+          "name": "trial_000/final.pt",
+          "sha256": "13cd7dc7bdcf7a9747e3898ac8600241c49fd8160d13dec298ea998a3c2286d6",
+          "bytes": 19094
+        },
+        {
+          "name": "trial_000/history.json",
+          "sha256": "8b66d29b70a7c45c5a00c71fdf3657e287d28d314d585fc2d8c79e40ea0e3f6b",
+          "bytes": 52203
+        },
+        {
+          "name": "trial_000/initial.pt",
+          "sha256": "fa3b3c02099e2d532253778f790a2b8a82d341940613bce0c855dd24c10db836",
+          "bytes": 3413
+        },
+        {
+          "name": "trial_000/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_000/report.json",
+          "sha256": "09509954d3718f29f63c7de864cbf81b5bb4d89f95c64211d7a47a3016805f59",
+          "bytes": 26321
+        },
+        {
+          "name": "trial_001/boundaries.json",
+          "sha256": "27ae597be43e6cd380f5a2b4b6375459bf7fb7533eab545165b8d604f2f82eee",
+          "bytes": 79084
+        },
+        {
+          "name": "trial_001/config.json",
+          "sha256": "eb098433165047d2f97c335fb25eb48b8cb4a38345b53ede702084d8c2655e99",
+          "bytes": 380
+        },
+        {
+          "name": "trial_001/diagnostics.json",
+          "sha256": "c575c3cd533c3f05a7504ff0f70323d99d5afbd53432a2808280c04027be0601",
+          "bytes": 492402
+        },
+        {
+          "name": "trial_001/final.pt",
+          "sha256": "b1570c16fef91cb0fb96fde4c2547bdc13e259380cc77bbeae03fd1c221e55ad",
+          "bytes": 19030
+        },
+        {
+          "name": "trial_001/history.json",
+          "sha256": "4e9bd034c8e7d972ce16bf798592ee9259eb51d43f156c9f4e9f6cbaeb41f169",
+          "bytes": 52168
+        },
+        {
+          "name": "trial_001/initial.pt",
+          "sha256": "fa3b3c02099e2d532253778f790a2b8a82d341940613bce0c855dd24c10db836",
+          "bytes": 3413
+        },
+        {
+          "name": "trial_001/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_001/report.json",
+          "sha256": "a12a84df026ae627cfd16871dcba63fa07506b6185b3c749172febfb2bda91d5",
+          "bytes": 26277
+        },
+        {
+          "name": "trial_002/boundaries.json",
+          "sha256": "e2f070595fc70c697639a0d7f303c9a6665c28ae2a5239ffbc0b5b215d661c84",
+          "bytes": 79079
+        },
+        {
+          "name": "trial_002/config.json",
+          "sha256": "e8137a72d15b231559f5cc213fbf9c4a1d781d69e0e422c858b8f18ecc53cd90",
+          "bytes": 380
+        },
+        {
+          "name": "trial_002/diagnostics.json",
+          "sha256": "43a249838aa27fb6d2352f0a1d2f7e463a4551780212d3957b5d7092994562dd",
+          "bytes": 492340
+        },
+        {
+          "name": "trial_002/final.pt",
+          "sha256": "87f5b755041b33017d1a890f4e8ac9157638d5a0cb57ead33b3bf5225092abf9",
+          "bytes": 19030
+        },
+        {
+          "name": "trial_002/history.json",
+          "sha256": "7868b61f1fb6ca8ffc2025f0204e684b38084733766d51b2812e98d68da1b53a",
+          "bytes": 52201
+        },
+        {
+          "name": "trial_002/initial.pt",
+          "sha256": "099dfeb10d3f962e199323035048ca608498183f3eb08cc79e7ab5ba10ea071a",
+          "bytes": 3413
+        },
+        {
+          "name": "trial_002/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_002/report.json",
+          "sha256": "7625bef43d4bc943379c198352a4913a021969257da502d4f641793bca4cc077",
+          "bytes": 26303
+        },
+        {
+          "name": "trial_003/boundaries.json",
+          "sha256": "421a6dfb5ec633b84739f72042765215db90ecbd524a7d0db025a4e9f1f30bd3",
+          "bytes": 80426
+        },
+        {
+          "name": "trial_003/config.json",
+          "sha256": "309b422ebfb71abc441a07f1fe4e441a5b242c985dc88fe6db1acd2604e1c0d6",
+          "bytes": 390
+        },
+        {
+          "name": "trial_003/diagnostics.json",
+          "sha256": "00a0ced7ead5c9add9fc681c46d076f5e5de4726154d7c43ba8fc393d7f8301d",
+          "bytes": 492270
+        },
+        {
+          "name": "trial_003/final.pt",
+          "sha256": "081c1d5505442ddd57335043a85f21c16afd5f679ab4e52d4a14e3a75e95d182",
+          "bytes": 19094
+        },
+        {
+          "name": "trial_003/history.json",
+          "sha256": "6265042cd217449384bfd07ea3cd03e430e886db2c87210eb7fb2e18f4747e37",
+          "bytes": 52177
+        },
+        {
+          "name": "trial_003/initial.pt",
+          "sha256": "099dfeb10d3f962e199323035048ca608498183f3eb08cc79e7ab5ba10ea071a",
+          "bytes": 3413
+        },
+        {
+          "name": "trial_003/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_003/report.json",
+          "sha256": "1c6a9eabee7fccda6ac6bc5202bda547327a23d523d10caac7163948b47048fa",
+          "bytes": 26327
+        },
+        {
+          "name": "trial_004/boundaries.json",
+          "sha256": "8ec0dfd131d753ca609de47112f5be5357b56c8a7e6b802db8016bb56d70d782",
+          "bytes": 80420
+        },
+        {
+          "name": "trial_004/config.json",
+          "sha256": "761de43ad728261a78902d9d4d358cd2cf33cc94d8f0a9a71a264dfdf5e7fe3f",
+          "bytes": 390
+        },
+        {
+          "name": "trial_004/diagnostics.json",
+          "sha256": "278d2342492a59c2b2685907601ec0f86d1fd20298665b7a0ba6fd3e2c40dcce",
+          "bytes": 492550
+        },
+        {
+          "name": "trial_004/final.pt",
+          "sha256": "ca8896f23f870d08158848ad07608fbb111335fbeedaa0d9656e6e004e831328",
+          "bytes": 19158
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}

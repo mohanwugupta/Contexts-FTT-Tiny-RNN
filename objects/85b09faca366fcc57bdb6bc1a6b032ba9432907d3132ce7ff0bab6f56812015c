@@ -1,0 +1,334 @@
+{
+  "round": 45,
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "srn_trained_history_v1",
+      "parent": null,
+      "cpu_seconds": 20,
+      "wall_seconds": 35,
+      "research_log": {
+        "prior_observations": [
+          "Round 44 produced srn_trained_history_v1, but supplied evidence contains no compilation or execution result.",
+          "open-ebd422a6575a970336d70c70955e8b2e successfully executed the predecessor's reset training and prediction paths."
+        ],
+        "changes": "Execute the newly assembled program with its default reset training policy, a small update count, and existing boundary diagnostics. This checks execution before selecting the finite-history branch.",
+        "rationale": "A bounded execution can expose syntax, checkpoint, reporting or prediction failures immediately. It is an interface test, not evidence for the history hypothesis.",
+        "predictions": [
+          {
+            "metric": "execution and saved prediction probabilities",
+            "effect": "Program completes and saves finite normalized four-class probabilities and a checkpoint.",
+            "basis": "The patch intends to preserve the predecessor's default reset path."
+          },
+          {
+            "metric": "effective training policy",
+            "effect": "Saved configuration identifies reset training; any contradictory metadata is retained as an implementation defect.",
+            "basis": "The source preview explicitly contains legacy metadata wording."
+          }
+        ],
+        "interpretation_criteria": "Inspect actual completed updates, effective configuration, report, checkpoint declaration and host-scored probabilities. Failure is an implementation outcome, not a scientific falsification. This short run cannot assess persistence or the finite-history branch."
+      },
+      "reason": "Move beyond static reviews with a small execution of the exact newly assembled source.",
+      "outcomes": "Execution receipt and reset-path artifacts; finite-history behavior and resume identity remain untested.",
+      "request_json": "{\"seed\":29,\"hidden_size\":4,\"context_mode\":\"recurrent\",\"context_scale\":0.5,\"learning_rate\":0.03,\"optimizer\":\"sgd\",\"momentum\":0.0,\"weight_decay\":0.0,\"starting_context\":\"B\",\"blocks\":4,\"steps_per_block\":2,\"diagnostic_every_blocks\":1,\"sweep\":false,\"enable_history_assay\":true,\"budget\":{\"cpu_seconds\":20,\"wall_seconds\":35}}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_trained_history_v1",
+      "parent": "open-ebd422a6575a970336d70c70955e8b2e",
+      "cpu_seconds": 20,
+      "wall_seconds": 35,
+      "research_log": {
+        "prior_observations": [
+          "Round 44 explicitly deferred validation, finite-history smoke testing, resume identity and metadata harmonization.",
+          "The supplied source preview shows selected_history_state and contradictory reset-only metadata, but omits run configuration parsing."
+        ],
+        "changes": "Retrieve the current program's run, update, predict and write_json source, including the configuration and checkpoint helpers they use. Identify exact accepted history-policy settings and affected report fields.",
+        "rationale": "The next finite-history experiment must activate a verified configuration key rather than rely on an ignored guessed setting. This focused audit determines a concrete subsequent execution request and any necessary narrow repair.",
+        "predictions": [
+          {
+            "metric": "history-policy configuration coverage",
+            "effect": "Identify the exact request keys, accepted values, defaults and checkpoint restoration behavior.",
+            "basis": "The new implementation advertises opt-in finite-history training."
+          },
+          {
+            "metric": "report consistency",
+            "effect": "Locate legacy claims that disagree with finite-history training.",
+            "basis": "Contradictory wording is directly visible in write_json."
+          }
+        ],
+        "interpretation_criteria": "Return exact source-backed configuration keys and a runnable finite-history request, or name the missing implementation. Distinguish static findings from executed checks. Do not repeat scientific reviews of the predecessor's endpoint assay."
+      },
+      "reason": "Resolve the precise configuration and reporting gaps needed for the next trained-history execution.",
+      "outcomes": "A concrete finite-history smoke request and narrowly scoped repair requirements; no new scientific inference.",
+      "request_json": "{\"source_program\":\"srn_trained_history_v1\",\"source_symbols\":[\"run\",\"update\",\"predict\",\"write_json\"],\"include_helpers\":true,\"question\":\"Audit the current srn_trained_history_v1 source, not the parent job's predecessor source. Identify exact request keys and accepted values for reset versus finite-history training, history selection, boundary probes and checkpoint resume. Supply a concrete bounded finite-history smoke request. Identify contradictory metadata/report fields and whether predict mutates model, optimizer or RNG state. State explicitly which checks require execution.\",\"reanalysis_reason\":\"Round 44 introduced a new unexecuted training policy; the prior endpoint reviews do not cover its configuration or implementation.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Static audit of srn_trained_history_v1, source SHA256 302d6f6d438bcdeb9f36558d137c3c3e26f5e7eb92ecdb1f76976c863e47d4b1: training_policy defaults to 'reset'; only the exact value 'finite_history' activates history in update. Other values silently take the reset branch because config_from does not validate this setting. initial_predecessor defaults to 'starting_context', but normalization to A/B is not visible. update uses the previous active context only for the first update after a switch; later updates use the current context. selected_history_state recomputes the selected prefix at current weights under no_grad, detaches its final hidden state and broadcasts it across the destination batch. This is finite-history initialization, not continuous hidden-state carry.\n\nHistory selection cannot be configured directly through the visible parser: selected_history_state requires config['finite_history_selection']['prefix'], but finite_history_selection is absent from config_from's accepted request keys. The omitted trial function may create it. enable_history_assay defaults to true; diagnostic_every_blocks defaults to 4. Boundary probe implementation and cadence cannot be verified from the supplied bindings.\n\nResume loads only an existing checkpoint FILE, resolving directories to final.pt. It inherits saved configuration and checks architecture, optimizer settings, seed, starting context, steps_per_block, alternating schedule and identical data. training_policy and initial_predecessor are absent from compatibility checks, so policy changes are not rejected by run. Previous-context bookkeeping is stored in optimizer parameter-group fields; whether optimizer/RNG/cursor restoration preserves it requires the omitted trial/checkpoint helpers.\n\nMetadata is contradictory: run describes every prefix as zero-reset, and write_json unconditionally claims zero-reset training, an assay on zero-reset-trained models and no training with carried states. These claims conflict with finite_history updates. research_log.json also describes reset-per-prefix training. Prediction intentionally remains zero-reset and therefore differs from finite-history training.\n\npredict performs no fitting, creates no optimizer and does not alter checkpoint parameters. It constructs a fresh model and sets that local model to eval mode. It DOES advance global Torch RNG state: nn.Linear constructors draw random parameters before the private-generator initialization overwrites them. This occurs even for empty inputs. The private generator preserves final parameter initialization identity but does not make prediction RNG-neutral.",
+        "next_test": "Retrieve trial, matched_history_probe, checkpoint, rng_state, restore_rng, diagnostics and optimizer_for from this exact source. Establish how finite_history_selection is chosen, how 'starting_context' is normalized, and which losses populate segments versus auxiliary probes. Then narrowly repair policy validation, resume compatibility and policy-dependent metadata; preserve or restore global RNG around prediction model construction if RNG-neutral prediction is intended.\n\nConcrete bounded smoke candidate, with host-supplied provided_training_data: {\"seed\":0,\"hidden_size\":4,\"context_mode\":\"recurrent\",\"context_scale\":0.5,\"learning_rate\":0.03,\"optimizer\":\"sgd\",\"momentum\":0.0,\"weight_decay\":0.0,\"starting_context\":\"A\",\"training_policy\":\"finite_history\",\"initial_predecessor\":\"A\",\"blocks\":4,\"steps_per_block\":2,\"diagnostic_every_blocks\":1,\"sweep\":false,\"seeds\":[0],\"starting_orders\":[\"A\"],\"enable_history_assay\":true,\"budget\":{\"cpu_seconds\":20,\"wall_seconds\":35}}. This plans three trials, including A/B single-context controls; sweep=false alone does not disable those controls. Dispatch this candidate only after verifying that trial constructs finite_history_selection; adding that key to the current request would be ignored by config_from.\n\nExecution must verify syntax, finite losses, normalized four-class probabilities, saved checkpoints and probe files, signed/absolute destination-matched contrasts, and consistent report labels. Compare reset and finite-history runs from identical initialization. Compare uninterrupted training against resume at a boundary immediately before switching, including parameters, optimizer history fields, cursor and RNG. Snapshot RNG around predict and verify repeated predictions leave checkpoint files and training state unchanged. These are implementation checks, not evidence for a scientific mechanism.",
+        "uncertainties": "The source bundle explicitly omits trial and does not include matched_history_probe, checkpoint, RNG helpers or diagnostic implementations. Consequently, exact history-selection rules, initial-predecessor resolution, boundary probe fields, restoration behavior and remaining report contradictions are unknown. No current-program execution results were supplied. The completed parent job ran srn_history_assay_v1, so its successful execution does not validate srn_trained_history_v1. The smoke request is concrete but cannot yet be certified runnable from this incomplete source."
+      },
+      "review_reused": false,
+      "evidence_id": "3e546c60f343b63b3199d0155c7871962ae9b014a48ea9704917cd8f74d64875",
+      "evidence_sha256": "302d6f6d438bcdeb9f36558d137c3c3e26f5e7eb92ecdb1f76976c863e47d4b1",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000045-p01"
+    },
+    {
+      "untrusted_claims": {
+        "checkpoint": "/output/final.pt",
+        "checkpoint_dir": "/output",
+        "prediction_artifacts": [
+          "predictions.json"
+        ],
+        "probabilities": [
+          [
+            0.3293911814689636,
+            0.1969803422689438,
+            0.1489768773317337,
+            0.3246515095233917
+          ],
+          [
+            0.20876310765743256,
+            0.3245093524456024,
+            0.18400117754936218,
+            0.28272637724876404
+          ],
+          [
+            0.14576180279254913,
+            0.39184853434562683,
+            0.2632729113101959,
+            0.1991167813539505
+          ],
+          [
+            0.2378282994031906,
+            0.291494756937027,
+            0.19344380497932434,
+            0.2772331237792969
+          ],
+          [
+            0.12071419507265091,
+            0.3726750910282135,
+            0.3706359267234802,
+            0.13597482442855835
+          ],
+          [
+            0.20968982577323914,
+            0.32585597038269043,
+            0.3078324496746063,
+            0.15662169456481934
+          ],
+          [
+            0.15522785484790802,
+            0.3863113820552826,
+            0.2795463502407074,
+            0.1789143681526184
+          ],
+          [
+            0.2944302558898926,
+            0.18310685455799103,
+            0.1069369688630104,
+            0.415525883436203
+          ],
+          [
+            0.1967957764863968,
+            0.339033842086792,
+            0.26011085510253906,
+            0.20405949652194977
+          ],
+          [
+            0.12921947240829468,
+            0.3939294219017029,
+            0.3215589225292206,
+            0.15529216825962067
+          ],
+          [
+            0.24309338629245758,
+            0.2698799967765808,
+            0.18149465322494507,
+            0.30553197860717773
+          ],
+          [
+            0.1245974749326706,
+            0.3490816056728363,
+            0.39855068922042847,
+            0.12777025997638702
+          ],
+          [
+            0.21752014756202698,
+            0.31683018803596497,
+            0.288949579000473,
+            0.17670004069805145
+          ],
+          [
+            0.13087277114391327,
+            0.3954562842845917,
+            0.32021430134773254,
+            0.15345653891563416
+          ]
+        ],
+        "completed_optimizer_updates_this_run": 64,
+        "report": "report.json",
+        "research_metadata": "RESEARCH_METADATA.json"
+      },
+      "untrusted_log_tails": {
+        "STDOUT.log": "",
+        "STDERR.log": ""
+      },
+      "artifact_files": [
+        "ISOLATION.json",
+        "RESEARCH_METADATA.json",
+        "single_context_comparisons.json",
+        "all_reports.json",
+        "manifest.json",
+        "RETURN.json",
+        "STDERR.log",
+        "provided_training_data.json",
+        "report.json",
+        "allowed.txt",
+        "STDOUT.log",
+        "final.pt",
+        "predictions.json",
+        "research_log.json",
+        "trial_007/matched_policy_probes.json",
+        "trial_007/config.json",
+        "trial_007/training_policy.json",
+        "trial_007/report.json",
+        "trial_007/interface_check.json",
+        "trial_007/initial.pt",
+        "trial_007/final.pt",
+        "trial_007/history.json",
+        "trial_007/boundaries.json",
+        "trial_007/diagnostics.json",
+        "trial_006/matched_policy_probes.json",
+        "trial_006/config.json",
+        "trial_006/training_policy.json",
+        "trial_006/report.json",
+        "trial_006/interface_check.json",
+        "trial_006/initial.pt",
+        "trial_006/final.pt",
+        "trial_006/history.json",
+        "trial_006/boundaries.json",
+        "trial_006/diagnostics.json",
+        "trial_005/matched_policy_probes.json",
+        "trial_005/config.json",
+        "trial_005/training_policy.json",
+        "trial_005/report.json",
+        "trial_005/interface_check.json",
+        "trial_005/initial.pt",
+        "trial_005/final.pt",
+        "trial_005/history.json",
+        "trial_005/boundaries.json",
+        "trial_005/diagnostics.json",
+        "trial_000/matched_policy_probes.json",
+        "trial_000/config.json",
+        "trial_000/training_policy.json",
+        "trial_000/report.json",
+        "trial_000/interface_check.json",
+        "trial_000/initial.pt",
+        "trial_000/final.pt",
+        "trial_000/history.json",
+        "trial_000/boundaries.json",
+        "trial_000/diagnostics.json",
+        "trial_001/matched_policy_probes.json",
+        "trial_001/config.json",
+        "trial_001/training_policy.json",
+        "trial_001/report.json",
+        "trial_001/interface_check.json",
+        "trial_001/initial.pt",
+        "trial_001/final.pt",
+        "trial_001/history.json",
+        "trial_001/boundaries.json",
+        "trial_001/diagnostics.json",
+        "trial_002/matched_policy_probes.json",
+        "trial_002/config.json",
+        "trial_002/training_policy.json",
+        "trial_002/report.json",
+        "trial_002/interface_check.json",
+        "trial_002/initial.pt",
+        "trial_002/final.pt",
+        "trial_002/history.json",
+        "trial_002/boundaries.json",
+        "trial_002/diagnostics.json",
+        "trial_003/matched_policy_probes.json",
+        "trial_003/config.json",
+        "trial_003/training_policy.json",
+        "trial_003/report.json",
+        "trial_003/interface_check.json",
+        "trial_003/initial.pt",
+        "trial_003/final.pt",
+        "trial_003/history.json",
+        "trial_003/boundaries.json",
+        "trial_003/diagnostics.json",
+        "trial_004/matched_policy_probes.json",
+        "trial_004/config.json",
+        "trial_004/training_policy.json",
+        "trial_004/report.json",
+        "trial_004/interface_check.json",
+        "trial_004/initial.pt",
+        "trial_004/final.pt",
+        "trial_004/history.json",
+        "trial_004/boundaries.json",
+        "trial_004/diagnostics.json"
+      ],
+      "job_id": "open-686fdb1cedb862bff7c0e1f022958b0a",
+      "program": "srn_trained_history_v1",
+      "mode": "pilot",
+      "passed": true,
+      "CPU_seconds": 5.228181434000001,
+      "optimizer_updates": null,
+      "artifact_manifest_sha256": "8cccd5ce280808962289370fbd094df57d24f5783160092946d248d7085bf086",
+      "status": "development_only",
+      "source_sha256": "302d6f6d438bcdeb9f36558d137c3c3e26f5e7eb92ecdb1f76976c863e47d4b1",
+      "program_manifest_sha256": "6195971dbafb9342be80cfdefeeb85c21c49ff9bdd0e224c996f8b21e20306c1",
+      "evaluation": {
+        "status": "development_only",
+        "evaluation_job": "open-39593be043814398b4ea44359321a390",
+        "evaluation_version": "behavior-only-ab-baseline-v1",
+        "evaluation_sha256": "0814027c8e2a05f201771283e90b7bda8ae566c6d063438955f0898c464c4c3f",
+        "scores": {
+          "ce": 1.3733021535442218,
+          "accuracy": 0.2857142857142857,
+          "n": 14
+        },
+        "legacy_four_context_scores": {
+          "ce": 1.3733021535442218,
+          "accuracy": 0.2857142857142857,
+          "n": 14
+        },
+        "by_context": {
+          "A": {
+            "ce": 1.3953397665815876,
+            "accuracy": 0.2857142857142857,
+            "n": 7
+          },
+          "B": {
+            "ce": 1.3512645405068562,
+            "accuracy": 0.2857142857142857,
+            "n": 7
+          }
+        },
+        "prediction_readiness": {
+          "ready": true,
+          "files": [
+            "predictions.json"
+          ],
+          "identity": "7ab0b53ae6e38bc7f8100c5be9e412faf99cd2cef3bda58827ae31bdb644c0e9",
+          "provenance": "program declaration checked against saved files; semantics remain unverified"
+        },
+        "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+        "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+        "optimizer_updates": "unverified",
+        "confirmation": false
+      },
+      "experiment_id": "exp-r000045-p00"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
