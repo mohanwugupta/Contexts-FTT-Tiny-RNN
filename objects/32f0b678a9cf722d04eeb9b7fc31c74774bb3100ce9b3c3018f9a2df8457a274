@@ -1,0 +1,105 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Recurrent conditioning versus readout-only and context-disabled controls.",
+      "interpretation": "Pooled active-context gains exceed inactive-context gains in both conditioned architectures. Context-disabled gains are equal. Selected late recurrent blocks show active improvement with inactive deterioration, but population-wide temporal persistence remains unresolved.",
+      "implications": "The results partially reproduce selective learning in a shared SRN. Readout conditioning remains a plausible alternative; recurrent conditioning and separate representations are not established as necessary.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b:trial_000",
+      "comparison": "Destination-matched switched versus repeated finite-history probes.",
+      "interpretation": "Late signed effects include disruption and improvement. At step 512, switch-minus-repeat loss is +0.002291 for A and +0.139533 for B; at step 480, A improves by 0.005495. These measurements establish neither uniform disruption nor uniform attenuation.",
+      "implications": "History dependence extends beyond the first switch in this trial. Generality across seeds and orders remains unknown, and ordinary zero-reset prediction measures a different policy.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 lacked complete temporal records.",
+          "Query ca050f97a8d7 returned no rows and supplies no numerical evidence."
+        ],
+        "changes": "Retrieve one complete block row without speculative columns or filters.",
+        "rationale": "The exact block schema is needed to compute temporal summaries without further training or broad reviews.",
+        "predictions": [
+          {
+            "metric": "Block measurement availability",
+            "effect": "Expose the actual temporal, gain and starting-loss fields, or explicitly reveal their absence.",
+            "basis": "The host advertises a saved blocks table."
+          }
+        ],
+        "interpretation_criteria": "Treat this as schema retrieval only. Do not interpret missing fields or rows as zero effects."
+      },
+      "reason": "Obtain an executable query basis for temporal persistence.",
+      "outcomes": "Pending saved-data retrieval.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"offset\":0,\"limit\":1}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Saved trial_000 history probes show positive and negative signed effects late in training.",
+          "Reviews 109 and 115 establish duplicate records within their inspected pages."
+        ],
+        "changes": "Retrieve one complete saved switching row without assumed measurement names.",
+        "rationale": "A valid population summary requires the actual destination, history policy, step and signed-effect fields.",
+        "predictions": [
+          {
+            "metric": "Switching measurement schema",
+            "effect": "Identify whether destination-matched finite-history effects are represented in this table.",
+            "basis": "The host advertises a switches table; its contents have not been supplied here."
+          }
+        ],
+        "interpretation_criteria": "Verify comparison and reset policy before aggregation. An absolute change or successive-context difference cannot substitute for switch-minus-repeat loss."
+      },
+      "reason": "Resolve the switching schema with a bounded numerical retrieval.",
+      "outcomes": "Pending saved-data retrieval.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":1}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 3ca5d081e42e exposed verified control fields but only an identical step-16 comparison.",
+          "Later single-context schedule effects remain unavailable."
+        ],
+        "changes": "Retrieve eight final-boundary control comparisons using verified fields.",
+        "rationale": "Final signed schedule differences provide informative control evidence while preserving individual trial identities and exposure counts.",
+        "predictions": [
+          {
+            "metric": "Alternating loss minus control loss at step 512",
+            "effect": "Direction remains uncertain; retain positive, negative and zero differences.",
+            "basis": "Early identical controls do not predict later schedule effects."
+          }
+        ],
+        "interpretation_criteria": "Interpret signed differences alongside comparison labels and both exposure counts. Keep equal-total-update comparisons separate from equal-destination-exposure comparisons."
+      },
+      "reason": "Retrieve informative single-context controls without rerunning models.",
+      "outcomes": "Pending saved-data retrieval.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"columns\":[\"trial_id\",\"control_trial\",\"step\",\"comparison\",\"context\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\"],\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"offset\":0,\"limit\":8}}"
+    }
+  ],
+  "reason": "Existing executions support partial reproduction. Resolve the specific saved-measurement gaps before choosing additional training; another unchanged broad review would not resolve them.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-806e6d652d4f",
+    "evtbl-answer0-1235dd58d62a",
+    "evtbl-answer1-cc0a77b114a5"
+  ]
+}
