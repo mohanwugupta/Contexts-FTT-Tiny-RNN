@@ -1,0 +1,112 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Primary trial learning across 512 updates and matched late block gains.",
+        "interpretation": "Both context losses decrease substantially. During updates 496\u2013512, B loss decreases by 0.024405 while A loss increases by 0.012136. The first block instead improves the inactive context more. This establishes persistent but direction-dependent selectivity in this trial.",
+        "implications": "The complete sweep, late loss headroom and signed destination-matched switching results remain unresolved. Readout conditioning remains a plausible alternative; separate representations are not established.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": null,
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 2b45810cf244 successfully returned block_index, trial_id, active_gain and inactive_gain.",
+            "open-2148e4294117c60ebe291f934347377b has late selective gains in its primary trial, but complete late blocks remain unavailable."
+          ],
+          "changes": "Retrieve eight saved block records starting at offset 24 using only verified fields.",
+          "rationale": "Recover numerical late-block evidence before commissioning training or repeating a broad review.",
+          "predictions": [
+            {
+              "metric": "Signed active and inactive loss gains",
+              "effect": "Late primary-trial records may retain positive selectivity, including negative inactive gains.",
+              "basis": "Previously supplied blocks ending at updates 416 and 512 show active improvement and inactive deterioration."
+            }
+          ],
+          "interpretation_criteria": "Inspect returned trial identities and block indices before treating rows as a late window. Preserve both gain signs. These fields alone cannot establish starting headroom or population persistence."
+        },
+        "reason": "Obtain a bounded numerical page through the retrieval path that has actually returned usable records.",
+        "outcomes": "Eight identified block records, or an explicit retrieval limitation.",
+        "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"section\":\"learning_by_block\",\"columns\":[\"trial_id\",\"block_index\",\"active_gain\",\"inactive_gain\"],\"offset\":24,\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": null,
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query ba69ec327b67 returned only trial_id and phase because those were the requested columns.",
+            "Review ca588e12cfe584b22d61b69c0f1549151e7b284d0da50dc36da8cafb1dd950dc could not compute configuration-stratified persistence."
+          ],
+          "changes": "Request one complete phase diagnostic row without restricting columns.",
+          "rationale": "Discover the actual available numerical and configuration fields rather than guessing field names or repeating incomplete reviews.",
+          "predictions": [
+            {
+              "metric": "Phase diagnostic field availability",
+              "effect": "A complete row should identify which saved summaries can support stratified temporal comparisons.",
+              "basis": "The diagnostic section contains 324 rows, but its full schema has not been supplied."
+            }
+          ],
+          "interpretation_criteria": "Treat this as schema recovery. Missing configuration, starting losses or signed measurements remain unavailable and require a specifically identified follow-up."
+        },
+        "reason": "Repair the precise phase-schema gap with one complete record.",
+        "outcomes": "Verified phase fields and one source-identified numerical record.",
+        "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"section\":\"learning_by_phase\",\"offset\":0,\"limit\":1}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": null,
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review 2efebe24989c933501a9a95e70621f4ed12490af52707e0ce790b37046dbbe9a found early switching disruption for destination A and facilitation for B.",
+            "Those effects were fixed-weight finite-history comparisons; duplicate histories were numerically identical."
+          ],
+          "changes": "Retrieve one complete switching diagnostic record without guessed columns or filters.",
+          "rationale": "Establish the saved diagnostic schema needed to distinguish signed switch-minus-repeat effects from absolute changes and context gaps.",
+          "predictions": [
+            {
+              "metric": "Signed destination-matched switch-minus-repeat loss",
+              "effect": "Available measurements may include either disruption or facilitation.",
+              "basis": "Visible early measurements have opposite signs across destinations."
+            }
+          ],
+          "interpretation_criteria": "Identify destination, step, history identity and comparison policy before aggregation. An absolute effect or same-weight A/B gap cannot establish disruption."
+        },
+        "reason": "Recover switching measurement semantics before choosing a causal intervention.",
+        "outcomes": "One complete switching record with its available fields and provenance.",
+        "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"section\":\"switching\",\"offset\":0,\"limit\":1}}"
+      }
+    ],
+    "reason": "Saved evidence supports partial reproduction in individual trials. The cheapest useful next step is bounded recovery of existing numerical records and their actual schemas; additional training would not resolve the current access gap.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-fa2187967bdf",
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-answer0-e266c3d41f3c",
+      "evtbl-answer1-f8f8df11bfba",
+      "evtbl-answer2-8bd1b61ed1c4",
+      "evtbl-answer3-de6280f0fcde"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36688,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1702,
+    "reasoning_output_tokens": 304
+  },
+  "weekly_percent": 19,
+  "receipt": "calls/round-0168-open_pi-exec/RECEIPT.json"
+}
