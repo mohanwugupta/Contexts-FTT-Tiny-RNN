@@ -1,0 +1,139 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Finite-history training across context strengths, learning rates, starting orders and controls.",
+        "interpretation": "The saved factorial means show preferential active-context improvement under both recurrent and readout conditioning. Context-disabled active and inactive gains coincide. Selected late blocks retain selectivity, including negative transfer. Full-run signed switching effects and their persistence remain unavailable in the supplied numerical evidence.",
+        "implications": "Selective learning is partially supported; recurrent context processing is not yet distinguished from readout conditioning. Retrieve existing signed switching, practice-phase and control measurements before further training.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b completed 72 trials with 512 updates each.",
+            "The eight-update predecessor showed detrimental switching for A and beneficial switching for B; this does not establish full-run persistence."
+          ],
+          "changes": "Retrieve numerical switch rows and their available field names from the completed full experiment.",
+          "rationale": "Destination-matched signed switch-minus-repeat loss is the missing primary contrast. Same-weight A/B gaps cannot substitute for it.",
+          "predictions": [
+            {
+              "metric": "Signed destination-matched switch-minus-repeat loss",
+              "effect": "Direction may vary by destination and practice; a uniformly detrimental effect is not assumed.",
+              "basis": "The predecessor smoke test contained both beneficial and detrimental effects."
+            }
+          ],
+          "interpretation_criteria": "Identify destination, step, history policy and contrast definition. Preserve signed effects and absolute magnitudes; distinguish unavailable measurements from zero."
+        },
+        "reason": "Resolve switching-table coverage using saved data.",
+        "outcomes": "Pending numerical retrieval; no new training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"limit\":12}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b supplies selected late selective-learning blocks but no visible full numerical phase summaries."
+          ],
+          "changes": "Retrieve saved phase rows and their field names.",
+          "rationale": "Determine which existing summaries measure persistence and attenuation before specifying further aggregation.",
+          "predictions": [
+            {
+              "metric": "Practice-phase learning and context effects",
+              "effect": "Effects may attenuate, persist or reverse as losses decline.",
+              "basis": "Selected late blocks retain selective gains, while short-run switching effects shrink."
+            }
+          ],
+          "interpretation_criteria": "Check phase definitions, trial identities and loss headroom. Do not infer attenuation from pooled endpoints or absolute differences alone."
+        },
+        "reason": "Inspect existing practice-phase evidence without rerunning models.",
+        "outcomes": "Pending numerical retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"limit\":12}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Computed block query d701bd2ddcd2 exposed the schema and 2304 available rows but returned no numerical rows.",
+            "Full-run factorial averages show selectivity in recurrent and readout conditions; context-disabled gains coincide."
+          ],
+          "changes": "Retrieve phase-specific signed gains, starting losses and selectivity ranges grouped by conditioning, scale, learning rate and active context.",
+          "rationale": "Separate late learning selectivity from early transients and preserve adverse effects within each factorial cell.",
+          "predictions": [
+            {
+              "metric": "Active-minus-inactive gain by phase",
+              "effect": "Some conditioned cells should retain positive mean selectivity, with negative minima possible.",
+              "basis": "Displayed full-run blocks include both preferential inactive improvement and late negative transfer."
+            },
+            {
+              "metric": "Context-disabled selectivity",
+              "effect": "Approximately zero throughout practice.",
+              "basis": "Identical targets and disabled context give identical context probes."
+            }
+          ],
+          "interpretation_criteria": "Interpret mean gains alongside minima and starting losses. Aggregates describe cells, not seed-level consistency; retain trial-level follow-up if heterogeneity matters."
+        },
+        "reason": "Obtain compact numerical persistence evidence from existing blocks.",
+        "outcomes": "Pending grouped arithmetic.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\",\"phase\",\"active_context\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"mean_active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"mean_inactive_gain\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_active_start_loss\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_inactive_start_loss\"},{\"field\":\"selectivity\",\"op\":\"mean\",\"as_name\":\"mean_selectivity\"},{\"field\":\"selectivity\",\"op\":\"min\",\"as_name\":\"minimum_selectivity\"},{\"field\":\"inactive_gain\",\"op\":\"min\",\"as_name\":\"minimum_inactive_gain\"}],\"limit\":120}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Computed control query 9ffa6ab9eb5c exposed 1152 rows and one equal-total-update comparison with zero difference at step 16.",
+            "Equal total updates can imply unequal context exposures."
+          ],
+          "changes": "Retrieve complete control rows for the primary alternating trial across saved boundaries.",
+          "rationale": "An initialization-matched trajectory provides an ordinary-learning comparison without pooling different settings or exposure definitions.",
+          "predictions": [
+            {
+              "metric": "Alternating-minus-single-context loss",
+              "effect": "The sign may change across context and practice.",
+              "basis": "Alternation changes both context exposure and subsequent updates; selective learning alone does not determine this contrast."
+            }
+          ],
+          "interpretation_criteria": "Read the declared comparison and both exposure counts for each row. Analyze equal-update and equal-exposure comparisons separately; preserve positive, negative and zero differences."
+        },
+        "reason": "Retrieve a complete matched control trajectory before broader aggregation.",
+        "outcomes": "Pending numerical retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"columns\":[\"trial_id\",\"control_trial\",\"step\",\"context\",\"comparison\",\"available\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\"],\"limit\":100}}"
+      }
+    ],
+    "reason": "Use retained numerical records to resolve switching, persistence and ordinary-learning controls before choosing a further experiment. Current evidence supports selective learning but leaves full behavioral reproduction and its explanation unresolved.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-25d456391728",
+      "evtbl-answer1-513d9b12cf5f"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36559,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2152,
+    "reasoning_output_tokens": 280
+  },
+  "weekly_percent": 13,
+  "receipt": "calls/round-0050-open_pi-exec/RECEIPT.json"
+}
