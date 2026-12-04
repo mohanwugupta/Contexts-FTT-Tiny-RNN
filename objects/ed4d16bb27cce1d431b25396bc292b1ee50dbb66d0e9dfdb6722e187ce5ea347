@@ -1,0 +1,22 @@
+{
+  "at": 1796343909.6365354,
+  "round": 23,
+  "role": "open_review_0",
+  "program": "srn_matched_gradient_v2",
+  "program_source_sha256": "6a598290d1f8ec82da5830ad0e17e40f8f2b7d0c7a4e304951c64f6359ba88a9",
+  "question": "Retrieve segment entries themselves, not a report-level preview. For blocks 1\u201310 verify start/end steps, active context and matched before/after losses. Summarize mean starting losses, signed active/inactive gains, their difference, absolute changes and counts of loss increases/decreases. If fields are unavailable, identify them without substituting zeros. This is a new direct nested-array retrieval following omitted report-level previews.",
+  "evidence_sha256": "0f674eb570000e3b04decc7d2273350cf2baf41c90b4f322b11a65ddb2f4c462",
+  "evidence_complete": false,
+  "selection": {
+    "json_path": [
+      "segments"
+    ],
+    "offset": 0,
+    "limit": 10
+  },
+  "review": {
+    "assessment": "Direct retrieval succeeded: ten complete segment records cover blocks 1\u201310 of 32 (31.25%), steps 0\u2013160. Each block spans 16 steps; contexts alternate A/B, starting with A. Every before-loss pair equals the preceding block\u2019s after-loss pair, and reported gains equal before minus after. This verifies numerical matching, although probe implementation and parameter identity are not independently established here.\n\nMean starting losses: A=1.090158, B=1.004615; active=1.055766, inactive=1.039008. Mean signed gains: active=+0.079837, inactive=+0.057642; active-minus-inactive=+0.022195. Summed gains are +0.798371 and +0.576421, respectively. Mean signed loss changes (after minus before) are \u22120.079837 active and \u22120.057642 inactive; mean absolute changes are 0.079837 and 0.057642.\n\nBoth active and inactive losses decrease in all ten blocks: each has 10 decreases, 0 increases and 0 unchanged measurements. Active gain exceeds inactive gain in every block. Inactive improvement totals approximately 72.2% of active improvement, so this page shows preferential learning alongside substantial transfer. Losses reach A=0.745057 and B=0.679061 at step 160; these observations extend beyond the first switch.",
+    "next_test": "Retrieve trial_000 segments with offset=10, limit=11 and offset=21, limit=11 to assess persistence and attenuation alongside remaining loss. Then retrieve corresponding segments from single-context and counterbalanced trials before attributing differences to switching. No additional training is needed for this retrieval repair.",
+    "uncertainties": "Coverage is limited to trial_000 blocks 1\u201310. Later blocks, matched controls, source, hidden-state/reset implementation and gradient interventions were not supplied for this review. Positive residual losses alone do not quantify reducible headroom. These records establish neither a switched-versus-repeated cost nor a causal mechanism or separate representations."
+  }
+}
