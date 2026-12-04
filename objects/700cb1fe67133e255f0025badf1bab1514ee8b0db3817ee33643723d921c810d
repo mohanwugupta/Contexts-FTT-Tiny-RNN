@@ -1,0 +1,153 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-581886944afd4deff97c0c66b978eefd",
+        "comparison": "Trial_000 early A-active blocks: mean active gain 0.0885703 and inactive gain 0.0569300.",
+        "interpretation": "Both contexts improve; active-context improvement is larger. This is evidence of preferential learning with substantial transfer in this condition.",
+        "implications": "Persistence and robustness require the saved late-phase and alternative-condition results. Inactive starting loss remains unavailable in the supplied phase row.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-581886944afd4deff97c0c66b978eefd",
+        "comparison": "Four supplied alternating-minus-single-context endpoint differences range from -0.00190127 to +0.00167668.",
+        "interpretation": "The signed differences favor each schedule in two comparisons. They do not demonstrate a consistent alternation disadvantage.",
+        "implications": "These comparisons match total updates rather than destination-context exposure. Endpoint differences cannot isolate switching.",
+        "verdict": "inconclusive"
+      },
+      {
+        "experiment_id": "open-ebd422a6575a970336d70c70955e8b2e",
+        "comparison": "Initial versus final imposed-history assays for trial_000.",
+        "interpretation": "Both destination-specific signs reverse. Final switch-minus-repeat loss is -0.0334911 for A and +0.00701928 for B; absolute differences diminish. Reset controls have zero differences.",
+        "implications": "History sensitivity is supported, but consistent switching impairment is not. This auxiliary assay on reset-trained models does not establish a trained carry-state account.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query f42c328675c8 supplied one of 324 phase rows, showing early preferential learning in trial_000.",
+            "The completed job retained 72 trials; numerical recurrent/readout comparisons remain unavailable in the supplied evidence."
+          ],
+          "changes": "Compute saved phase summaries across seeds and starting orders, retaining context mode, scale, learning rate, phase and active context.",
+          "rationale": "This directly tests persistence, parameter interactions and the readout alternative before allocating further training.",
+          "predictions": [
+            {
+              "metric": "Mean active minus inactive loss gain",
+              "effect": "May remain positive beyond early training but decrease in magnitude.",
+              "basis": "Trial_000 retains positive selectivity in supplied late blocks; generality is unmeasured."
+            },
+            {
+              "metric": "Negative active and inactive gain counts",
+              "effect": "May differ across context strengths and learning rates.",
+              "basis": "Strong context input and finite learning steps can change transfer; adverse effects must remain visible."
+            }
+          ],
+          "interpretation_criteria": "Compare signed gains and starting losses within each setting and phase. Positive pooled selectivity alone does not establish seed robustness, substantial selective transfer, or a recurrent-specific explanation."
+        },
+        "reason": "Use existing numerical experiments to resolve persistence and alternatives with one computed query.",
+        "outcomes": "Pending saved-data aggregation.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-581886944afd4deff97c0c66b978eefd\",\"table\":\"phases\",\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\",\"phase\",\"active_context\"],\"aggregates\":[{\"field\":\"active_gain_mean\",\"op\":\"mean\",\"as_name\":\"mean_active_gain\"},{\"field\":\"inactive_gain_mean\",\"op\":\"mean\",\"as_name\":\"mean_inactive_gain\"},{\"field\":\"selectivity_mean\",\"op\":\"mean\",\"as_name\":\"mean_selectivity\"},{\"field\":\"active_start_loss_mean\",\"op\":\"mean\",\"as_name\":\"mean_active_start_loss\"},{\"field\":\"active_negative\",\"op\":\"sum\",\"as_name\":\"negative_active_blocks\"},{\"field\":\"inactive_negative\",\"op\":\"sum\",\"as_name\":\"negative_inactive_blocks\"},{\"field\":\"active_positive\",\"op\":\"sum\",\"as_name\":\"positive_active_blocks\"},{\"field\":\"inactive_positive\",\"op\":\"sum\",\"as_name\":\"positive_inactive_blocks\"},{\"field\":\"n_blocks\",\"op\":\"sum\",\"as_name\":\"summed_phase_blocks\"}],\"limit\":100}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Completed job open-581886944afd4deff97c0c66b978eefd reports 72 completed trials without resource truncation.",
+            "Earlier manifest retrievals did not yield a complete comparator configuration map."
+          ],
+          "changes": "Retrieve the saved trial table directly, including its actual configuration and outcome fields.",
+          "rationale": "A complete map identifies initialization-matched controls, seed/order coverage and learning failures without additional model reviews.",
+          "predictions": [
+            {
+              "metric": "Final A/B losses by configuration",
+              "effect": "Expect heterogeneous learning across context modes, strengths and learning rates.",
+              "basis": "Only the primary configuration has supplied numerical endpoint evidence."
+            }
+          ],
+          "interpretation_criteria": "Retain every returned trial, including poor learning. Treat initialization identity as unknown unless an explicit saved identity field supports it; seed equality alone is insufficient."
+        },
+        "reason": "Obtain the configuration and outcome map needed to interpret pooled phase results.",
+        "outcomes": "Pending saved trial records.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-581886944afd4deff97c0c66b978eefd\",\"table\":\"trials\",\"limit\":80}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query c5dfbfd3cc89 supplied four of 72 control rows.",
+            "Those four endpoint differences have mixed signs and unequal context-specific exposure despite equal total updates."
+          ],
+          "changes": "Retrieve all saved single-context comparisons, preserving signed differences and exposure counts.",
+          "rationale": "The full records can reveal whether the primary trial's small mixed endpoint differences generalize or conceal parameter-dependent failures.",
+          "predictions": [
+            {
+              "metric": "Alternating minus single-context loss",
+              "effect": "No consistent positive sign is established prospectively; effects may depend on configuration.",
+              "basis": "The four supplied differences split evenly in direction."
+            }
+          ],
+          "interpretation_criteria": "Join comparisons to verified trial configurations. Report signed and absolute differences, both destinations and exposure mismatch. Do not label endpoint schedule differences as switch costs."
+        },
+        "reason": "Complete the saved control comparison without rerunning training.",
+        "outcomes": "Pending complete control table.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-581886944afd4deff97c0c66b978eefd\",\"table\":\"controls\",\"limit\":80}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The supplied phase schema includes active starting loss but does not include inactive starting loss.",
+            "Preferential absolute gains can reflect unequal starting losses."
+          ],
+          "changes": "Retrieve one saved block record and the block-table schema.",
+          "rationale": "Locate matched before/after losses so the next aggregate can compare active and inactive headroom without guessing field names.",
+          "predictions": [
+            {
+              "metric": "Availability of matched starting losses",
+              "effect": "Expected in raw block measurements; table availability is unknown.",
+              "basis": "The operational contract requires matched before/after probes, but the supplied phase table omits one starting-loss field."
+            }
+          ],
+          "interpretation_criteria": "If the table lacks inactive starting losses, request the specific saved raw segment artifact instead. Missing measurements remain unknown."
+        },
+        "reason": "Resolve the precise schema gap needed for a headroom-aware selectivity analysis.",
+        "outcomes": "Pending block schema and example.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-581886944afd4deff97c0c66b978eefd\",\"table\":\"blocks\",\"limit\":1}}"
+      }
+    ],
+    "reason": "The supplied evidence supports partial reproduction but leaves the completed factorial sweep largely unread. Four bounded computed queries will resolve persistence, alternatives, controls and the starting-loss schema before selecting a consequential new execution.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-0127d7f8ce10",
+      "evtbl-answer1-5d6ffddb3f6f"
+    ]
+  },
+  "usage": {
+    "input_tokens": 37414,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2553,
+    "reasoning_output_tokens": 441
+  },
+  "weekly_percent": 12,
+  "receipt": "calls/round-0041-open_pi-exec/RECEIPT.json"
+}
