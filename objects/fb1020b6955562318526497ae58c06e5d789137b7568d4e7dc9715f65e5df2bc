@@ -1,0 +1,124 @@
+{
+  "context_sha256": "558e2740fc3037ed5f8d679bd1f4e58b1df1cf3fcc79ad03ddb5500dd60181f8",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Finite-history alternating training, late selectivity and single-context controls.",
+        "interpretation": "Trial_000 learned substantially and retained selective gains and destination-dependent signed history effects late in training. The two supplied control comparisons have opposite signs and unequal destination exposure. Cross-condition robustness remains unknown.",
+        "implications": "Preserve the mixed findings. Recover existing cross-condition measurements before selecting another training experiment or claiming a recurrent mechanism.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review 93afb5eb5f6bdec932c6925b288c6b944237027f0134573d80a60b490e9f3241 verifies trial_000 but leaves executed alternative-condition identities unknown."
+          ],
+          "changes": "Retrieve a compact executed trial map with an explicit positive limit.",
+          "rationale": "Condition identities are needed to interpret the completed factorial experiment.",
+          "predictions": [
+            {
+              "metric": "Executed configurations and final losses",
+              "effect": "No directional prediction; this retrieves existing observations.",
+              "basis": "The completed job reports 72 trials."
+            }
+          ],
+          "interpretation_criteria": "Use returned configurations rather than inferring trial identities from requested settings. Missing fields remain unavailable."
+        },
+        "reason": "Resolve the executed comparison map without additional training.",
+        "outcomes": "Pending retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"seed\",\"starting_context\",\"context_mode\",\"context_scale\",\"learning_rate\",\"training_policy\",\"final_A\",\"final_B\"],\"offset\":0,\"limit\":72}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 16e562d7ed4a returned no measured rows despite indexing 2304 blocks.",
+            "Trial_000's final block improved active B loss by 0.024405 and increased inactive A loss by 0.012136."
+          ],
+          "changes": "Compute condition-by-phase summaries directly from indexed blocks.",
+          "rationale": "Joint summaries test persistence and parameter interactions while retaining signed inactive changes and starting-loss headroom.",
+          "predictions": [
+            {
+              "metric": "Active versus inactive gains by phase and condition",
+              "effect": "Recurrent context may yield larger active gains, with variation across context strength and learning rate.",
+              "basis": "Trial_000 supports late selectivity but does not establish generality."
+            }
+          ],
+          "interpretation_criteria": "Compare active and inactive gains jointly with starting losses. Negative gains indicate worsening. Phase means alone do not establish uniform blockwise effects or a unique mechanism."
+        },
+        "reason": "Recover cross-condition persistence evidence using arithmetic over saved measurements.",
+        "outcomes": "Pending retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\",\"phase\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"mean_active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"mean_inactive_gain\"},{\"field\":\"selectivity\",\"op\":\"mean\",\"as_name\":\"mean_selectivity\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_active_start_loss\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_inactive_start_loss\"},{\"field\":\"inactive_gain\",\"op\":\"min\",\"as_name\":\"minimum_inactive_gain\"}],\"offset\":0,\"limit\":100}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review 06eea5d1d8030e5ac9ac516e6fc8dc94f3ccfdda2eeafad9aaf40da121d73353 reports final signed switch-minus-repeat effects of +0.002291 for A and +0.139533 for B in trial_000."
+          ],
+          "changes": "Retrieve two complete switching-table rows to establish exact available column names.",
+          "rationale": "A bounded schema inspection enables a valid subsequent cross-condition calculation instead of guessing field names.",
+          "predictions": [
+            {
+              "metric": "Switching measurement schema",
+              "effect": "No scientific directional prediction.",
+              "basis": "This is an evidence-access repair."
+            }
+          ],
+          "interpretation_criteria": "Require underlying destination-matched repeat and switch losses and signed contrasts. Do not substitute absolute changes or same-weight A/B gaps."
+        },
+        "reason": "Resolve the remaining switching schema gap with a small positive-length query.",
+        "outcomes": "Pending retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":2}}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 20,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "Query 228a4c6ad022 reports trial_000 A alternating-minus-control loss +0.022763 at equal total updates, with 256 versus 512 destination updates.",
+            "The supplied trial_003 B control difference is -0.001324."
+          ],
+          "changes": "Inspect the saved control artifact specifically for equal-destination-exposure comparisons and their availability.",
+          "rationale": "Equal exposure complements equal total updates and identifies whether existing records can distinguish reduced practice from schedule-associated effects.",
+          "predictions": [
+            {
+              "metric": "Alternating-minus-control loss at matched destination exposure",
+              "effect": "Direction is uncertain; retain improvements and impairments.",
+              "basis": "Available equal-total-update comparisons have mixed signs."
+            }
+          ],
+          "interpretation_criteria": "For alternating step 512 compare destination exposure 256 with control step 256 when saved. Report underlying losses, signed difference and absolute magnitude. If absent, identify the missing boundary explicitly; do not interpolate or rerun."
+        },
+        "reason": "Determine whether saved controls support exposure-aware interpretation before designing further experiments.",
+        "outcomes": "Pending analysis.",
+        "request_json": "{\"artifact\":\"single_context_comparisons.json\",\"question\":\"Does this saved artifact contain equal-destination-exposure comparisons? Specifically retrieve trial_000 alternating A at step 512 versus its matched single-context A control at step 256, and analogous available comparisons. Preserve exact trial IDs, configuration or initialization matching evidence, underlying losses, destination exposures, total updates, signed alternating-minus-control differences and absolute magnitudes. If the control step-256 measurements are absent, state that precisely and identify any explicit saved-file reference containing them.\",\"reanalysis_reason\":\"The newly supplied control rows establish unequal destination exposure; previous reviews did not resolve whether equal-exposure measurements are saved.\"}"
+      }
+    ],
+    "reason": "The completed 72-trial experiment remains underassessed. Focused retrieval and exposure-aware analysis can resolve consequential uncertainties without repeating training.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-33274474907b",
+      "evtbl-answer1-e77c5a8d588e"
+    ]
+  }
+}
