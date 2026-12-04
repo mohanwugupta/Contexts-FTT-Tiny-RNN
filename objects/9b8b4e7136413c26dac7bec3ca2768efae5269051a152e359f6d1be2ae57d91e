@@ -1,0 +1,134 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-e32266364525e5624b5c502a3ddce190",
+        "comparison": "Presentation strengths 0.25 and 0.5, seed 7, alternating_A.",
+        "interpretation": "First-block active/inactive gains were 0.25069/0.20621 and 0.25256/0.12568, respectively. Stronger presentation encoding increased early selectivity. Boundaries entering block 2 decreased loss; entering block 3 increased loss. Later persistence and controlled boundary differences remain unknown.",
+        "implications": "Inspect complete blockwise measurements and matched controls before selecting another training intervention. These excerpts establish neither full behavioral reproduction nor separate representations.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-e32266364525e5624b5c502a3ddce190",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-e32266364525e5624b5c502a3ddce190: setting_004 seed-7 first-block active/inactive gains were 0.25256/0.12568; later blocks remain unavailable."
+          ],
+          "changes": "Retrieve ten consecutive learning rows for one identified trial using the verified table columns and offset.",
+          "rationale": "A complete ten-block trajectory is the smallest measurement that can distinguish persistent selectivity from an initial transient.",
+          "predictions": [
+            {
+              "metric": "Late-block active and inactive loss gains",
+              "effect": "Persistent contextual learning predicts preferential active improvement beyond block 1 while starting losses retain headroom.",
+              "basis": "Context-dependent sensory encoding changes shared-network update sensitivity."
+            }
+          ],
+          "interpretation_criteria": "Compare blocks 2\u20135 with 6\u201310. Retain inactive improvement, deterioration, negative selectivity and starting-loss differences. Early-only selectivity weakens persistence; floor-limited gains remain inconclusive."
+        },
+        "reason": "Recover one complete trajectory with a small bounded page before requesting broader summaries.",
+        "outcomes": "Ten matched before/after block probes for setting_004, seed 7, alternating_A; no training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-e32266364525e5624b5c502a3ddce190\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":400,\"limit\":10}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-e32266364525e5624b5c502a3ddce190",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-e32266364525e5624b5c502a3ddce190: setting_004 seed-7 alternating_A boundaries entering blocks 2/3 were \u22120.13833/+0.12926."
+          ],
+          "changes": "Retrieve all nine boundaries for the same trial.",
+          "rationale": "Signed late boundaries distinguish recurrent deterioration from early cue sensitivity and improvements that merely have large absolute magnitude.",
+          "predictions": [
+            {
+              "metric": "Signed and absolute boundaries across blocks 2\u201310",
+              "effect": "Persistent context-linked trajectories predict recurrent discontinuities, potentially with different signs in the two directions.",
+              "basis": "The observed early boundaries already differ in sign."
+            }
+          ],
+          "interpretation_criteria": "Report both signs and magnitudes by incoming context. Recurrent absolute changes alone do not establish impairment or a causal switching cost; interpretation requires the paired control page."
+        },
+        "reason": "Resolve late boundary behavior from saved probabilities.",
+        "outcomes": "Nine primary boundaries for the trial examined in the learning query.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-e32266364525e5624b5c502a3ddce190\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"schedule_complete\"],\"offset\":360,\"limit\":9}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-e32266364525e5624b5c502a3ddce190",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-e32266364525e5624b5c502a3ddce190: primary boundary comparisons against single-context controls remain unresolved."
+          ],
+          "changes": "Retrieve the adjacent A_only control's complete boundary trajectory for setting_004 and seed 7; verify returned trial identity.",
+          "rationale": "Ordinary learning produces boundary changes even without context switches.",
+          "predictions": [
+            {
+              "metric": "Alternating_A versus A_only paired boundary magnitudes and signs",
+              "effect": "A persistent contextual account predicts boundary differences beyond ordinary control learning changes.",
+              "basis": "Matched architecture, initialization, optimizer and block timing hold ordinary learning factors consistent."
+            }
+          ],
+          "interpretation_criteria": "Pair by block and seed after verifying identities. Control-equivalent changes weaken the contextual boundary account. This single control cannot establish robustness across both starting orders or all controls."
+        },
+        "reason": "Obtain a directly usable control rather than infer switching effects from absolute jumps.",
+        "outcomes": "Nine control boundaries without new exposure.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-e32266364525e5624b5c502a3ddce190\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"schedule_complete\"],\"offset\":378,\"limit\":9}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-e32266364525e5624b5c502a3ddce190",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-e32266364525e5624b5c502a3ddce190: setting_002 first-block active/inactive gains were 0.25069/0.20621, less selective than setting_004."
+          ],
+          "changes": "Retrieve all ten learning blocks for the weaker presentation setting with the same seed and starting order.",
+          "rationale": "The existing parameter contrast can distinguish a sustained encoding effect from an early sensitivity difference without another cohort.",
+          "predictions": [
+            {
+              "metric": "Blockwise active-minus-inactive gains at presentation strengths 0.25 and 0.5",
+              "effect": "Stronger encoding may sustain greater selectivity, with smaller positive inactive transfer or deterioration.",
+              "basis": "The first-block contrast points in this direction but does not establish persistence."
+            }
+          ],
+          "interpretation_criteria": "Compare matched blocks with their starting losses. Preserve reversals and failures. A persistent contrast motivates counterbalanced analysis and an auxiliary same-checkpoint update intervention; an early-only contrast favors transient sensitivity."
+        },
+        "reason": "Complete the consequential parameter comparison using retained measurements.",
+        "outcomes": "Ten learning rows for setting_002, seed 7, alternating_A.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-e32266364525e5624b5c502a3ddce190\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":200,\"limit\":10}}"
+      }
+    ],
+    "reason": "Available excerpts support early contextual selectivity only. Four small, identity-preserving pages will resolve one complete parameter contrast and its first controlled boundary comparison without additional training. Broader replication and mechanism remain open.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-dashboard-722ea8e14223",
+      "evtbl-answer0-54ab84076cbd",
+      "evtbl-answer1-dd423da23466",
+      "evtbl-answer2-e6bf8c57fb88",
+      "evtbl-answer3-8f047c51d39b"
+    ]
+  },
+  "usage": {
+    "input_tokens": 75551,
+    "cached_input_tokens": 46208,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2537,
+    "reasoning_output_tokens": 544
+  },
+  "weekly_percent": 20,
+  "receipt": "calls/round-0034-open_pi-exec/RECEIPT.json"
+}
