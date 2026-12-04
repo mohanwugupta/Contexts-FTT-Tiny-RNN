@@ -1,0 +1,134 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Finite-history learning and destination-matched switching probes versus ordinary zero-reset prediction.",
+        "interpretation": "The primary trial learned substantially. Late matched history probes contain both signed disruptions and improvements, while some late training blocks improve the active context and worsen the inactive context. These findings extend beyond the first switch. Population consistency, attenuation and discrimination against readout conditioning remain unresolved.",
+        "implications": "Use the saved sweep to resolve these questions. Keep zero-reset host scores separate from finite-history measurements; neither endpoint losses nor history effects establish separate representations.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 3bd0b6dbe6b5 exposed eight of 72 trials and verified the endpoint configuration field names.",
+            "The supplied recurrent scale-0.5, learning-rate-0.03 trials learned under both starting orders."
+          ],
+          "changes": "Compute endpoint summaries over the complete saved trial table, stratified by architecture, context strength, learning rate and schedule.",
+          "rationale": "Establish the learning range and retain poor-learning settings before interpreting temporal selectivity.",
+          "predictions": [
+            {
+              "metric": "Mean final A/B predictive loss by configuration and schedule",
+              "effect": "Context strength and learning rate may interact; readout conditioning may also produce context-specific endpoints.",
+              "basis": "Both recurrent conditioning and context-dependent output biases can change predictive losses."
+            }
+          ],
+          "interpretation_criteria": "Treat endpoints as learning and context-sensitivity evidence only. Aggregation across seeds does not establish seed consistency or switching disruption."
+        },
+        "reason": "Replace repeated trial previews with a complete configuration-level calculation.",
+        "outcomes": "Endpoint summaries covering all saved configurations.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\",\"schedule\"],\"aggregates\":[{\"field\":\"final_A\",\"op\":\"mean\",\"as_name\":\"mean_final_A\"},{\"field\":\"final_B\",\"op\":\"mean\",\"as_name\":\"mean_final_B\"}],\"limit\":100}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Trial_000 includes late active improvements with negative inactive gains.",
+            "Earlier temporal retrievals have not exposed a usable complete table schema."
+          ],
+          "changes": "Retrieve one block row with every available column.",
+          "rationale": "Obtain exact temporal, starting-loss, signed-gain and configuration field names before issuing population aggregates.",
+          "predictions": [
+            {
+              "metric": "Block-table measurement availability",
+              "effect": "A complete row should identify whether matched starting losses and configuration strata are directly queryable.",
+              "basis": "The table is derived from saved segment records; exact column names remain unavailable."
+            }
+          ],
+          "interpretation_criteria": "This is a schema diagnostic. Missing columns remain unavailable and must not be interpreted as zero effects. Next use the verified names for early/middle/late summaries."
+        },
+        "reason": "Repair the specific schema gap preventing temporal analysis.",
+        "outcomes": "Verified block column names and one numerical example.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"offset\":0,\"limit\":1}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Reviews 22f40f12f400 and ab4eee51fab7 verified duplicate initial and late history probes in trial_000.",
+            "Late signed switch-minus-repeat effects vary by destination and include improvement."
+          ],
+          "changes": "Retrieve one switching-table row with every available column.",
+          "rationale": "Identify the exact signed-effect, destination, checkpoint and duplicate-identity fields needed for stratified population calculations.",
+          "predictions": [
+            {
+              "metric": "Switch-table measurement and identity fields",
+              "effect": "The row should expose whether destination-matched effects and duplicate histories can be distinguished directly.",
+              "basis": "Saved raw probes contain both destinations and repeated history records."
+            }
+          ],
+          "interpretation_criteria": "Do not count duplicate histories as independent replications. If identity fields are absent, retrieve the relevant raw artifact rather than assume deduplication."
+        },
+        "reason": "Resolve switching schema before calculating persistence or attenuation.",
+        "outcomes": "Verified switching column names and one numerical example.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":1}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query dee51b8f9615 exposed equal-update controls with unequal destination exposure.",
+            "Those four trial_000 differences were positive, but cannot isolate switching from exposure allocation."
+          ],
+          "changes": "Compute complete available control-table means separately by comparison type and destination.",
+          "rationale": "Determine whether equal-destination-exposure comparisons exist and whether their aggregate direction differs from equal-update comparisons.",
+          "predictions": [
+            {
+              "metric": "Signed alternating-minus-control loss",
+              "effect": "The direction may change with exposure matching; an equal-update disadvantage need not survive equal-exposure comparison.",
+              "basis": "Alternating schedules allocate fewer updates to each destination at equal total updates."
+            }
+          ],
+          "interpretation_criteria": "These pooled means are descriptive screening only. Retain both comparison types and follow with configuration-specific comparisons; neither estimates a fixed-weight switch cost."
+        },
+        "reason": "Calculate the full saved control comparison without paging 1152 rows.",
+        "outcomes": "Control means separated by matching policy and destination.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"available\",\"op\":\"eq\",\"value\":true}],\"group_by\":[\"comparison\",\"context\"],\"aggregates\":[{\"field\":\"signed_difference\",\"op\":\"mean\",\"as_name\":\"mean_signed_difference\"},{\"field\":\"alternating_loss\",\"op\":\"mean\",\"as_name\":\"mean_alternating_loss\"},{\"field\":\"control_loss\",\"op\":\"mean\",\"as_name\":\"mean_control_loss\"},{\"field\":\"alternating_exposure\",\"op\":\"mean\",\"as_name\":\"mean_alternating_exposure\"},{\"field\":\"control_exposure\",\"op\":\"mean\",\"as_name\":\"mean_control_exposure\"}],\"limit\":20}}"
+      }
+    ],
+    "reason": "Existing training already supplies a counterbalanced parameter sweep. Complete its computed summaries and repair two precise schema gaps before deciding whether further training is informative.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-89e101558a8d",
+      "evtbl-answer1-f388feae908f"
+    ]
+  },
+  "usage": {
+    "input_tokens": 37114,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2093,
+    "reasoning_output_tokens": 284
+  },
+  "weekly_percent": 16,
+  "receipt": "calls/round-0113-open_pi-exec/RECEIPT.json"
+}
