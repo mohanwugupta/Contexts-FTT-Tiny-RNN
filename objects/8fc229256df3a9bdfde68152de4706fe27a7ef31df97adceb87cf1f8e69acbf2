@@ -1,0 +1,123 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Matched block probes throughout the primary 512-update trial.",
+      "interpretation": "Learning selectivity persists beyond the first switch. In the final block, active loss decreases by 0.024405 while inactive loss increases by 0.012136. The first block instead improves the inactive context more. These are learning effects, not demonstrated switch costs.",
+      "implications": "Supports sustained, parameter-dependent selectivity in this trial. Matched switching effects, attenuation and robustness against readout conditioning remain unresolved.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Owner query 4cf526cfd36a exposed a same-weight context contrast of -0.017172 at step 16; this is not a matched switch-versus-repeat effect.",
+          "Review 664e4516811b729bb593f8b9bd44997517507c6e0f0761be37893e47950e6082 lacked individual matched-history records."
+        ],
+        "changes": "Retrieve a substantive page of primary-trial switching records with all available fields.",
+        "rationale": "Identify actual matched-history measurements, checkpoint steps and duplicate provenance before interpreting disruption or attenuation.",
+        "predictions": [
+          {
+            "metric": "Signed switch-minus-repeat loss",
+            "effect": "May be positive, negative or destination-dependent; no established direction.",
+            "basis": "The exposed context contrast measures a different comparison."
+          }
+        ],
+        "interpretation_criteria": "Separate measurement kinds; retain signed and absolute effects. Verify duplicate agreement before counting a checkpoint once. Missing repeat/switch losses remain unavailable."
+      },
+      "reason": "Resolve the primary switching question using saved measurements.",
+      "outcomes": "Pending saved-data retrieval; no training requested.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"offset\":0,\"limit\":256}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review 120442b1a18b9c2642684168ce6a5f22ae458de6930246d8d2792f6072d29209 found primary-trial middle-phase active/inactive mean gains of 0.049596/0.019304.",
+          "Pooled factorial results show selectivity under both recurrent and readout conditioning."
+        ],
+        "changes": "Retrieve phase records across the saved factorial experiment.",
+        "rationale": "Determine whether selectivity persists across practice within configurations rather than relying on pooled means.",
+        "predictions": [
+          {
+            "metric": "Phase-specific active-minus-inactive gain",
+            "effect": "Expected to vary with context strength, learning rate and practice phase.",
+            "basis": "Existing primary-trial phases differ, and both context placements show pooled selectivity."
+          }
+        ],
+        "interpretation_criteria": "Retain phase-start losses, signed gains, worsening counts and configuration identities where available. Do not interpret small gains without remaining loss headroom."
+      },
+      "reason": "Retrieve temporal evidence across configurations in one bounded page.",
+      "outcomes": "Pending numerical records and completeness indicator.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"offset\":0,\"limit\":256}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Job open-2148e4294117c60ebe291f934347377b reports 72 completed trials.",
+          "Configuration identities and initialization matching are not fully exposed in the current evidence."
+        ],
+        "changes": "Retrieve all trial rows and their available configuration and initialization fields.",
+        "rationale": "Supply the join needed to compare recurrent, readout and context-disabled conditions within seed, order and schedule.",
+        "predictions": [
+          {
+            "metric": "Trial coverage",
+            "effect": "Expected to expose the reported 72 completed trial identities; missing identities will be recorded.",
+            "basis": "Program-reported completed-trial count."
+          }
+        ],
+        "interpretation_criteria": "Check returned coverage against total_rows. Treat initialization identity as verified only when saved hashes or equivalent explicit records support it."
+      },
+      "reason": "Complete the configuration join without rerunning models.",
+      "outcomes": "Pending trial identities, settings and available matching evidence.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"offset\":0,\"limit\":100}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Owner query 891127f77a41 exposed primary-trial A loss 0.378900 versus single-context loss 0.381561 at 272 total updates.",
+          "Their destination exposures differ: 144 versus 272. This row alone cannot distinguish switching from exposure effects."
+        ],
+        "changes": "Retrieve the primary trial's complete available single-context comparison series.",
+        "rationale": "Compare equal-update and equal-destination-exposure controls throughout training while retaining their distinct estimands.",
+        "predictions": [
+          {
+            "metric": "Alternating-minus-single-context loss",
+            "effect": "May change sign across practice and matching policies.",
+            "basis": "The exposed equal-update difference is small and confounded with destination exposure."
+          }
+        ],
+        "interpretation_criteria": "Report signed differences by context and actual step, retain both exposure counts, and distinguish equal-update from equal-exposure comparisons. Do not infer a switching mechanism from either comparison alone."
+      },
+      "reason": "Recover the saved control trajectory beyond isolated boundaries.",
+      "outcomes": "Pending matched control records.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"offset\":0,\"limit\":256}}"
+    }
+  ],
+  "reason": "Existing executions demonstrate learning and some sustained selectivity. Saved switching, phase and control records can resolve the remaining comparisons more cheaply than retraining; substantive pages replace isolated-row retrievals.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-answer0-4a629dc038fa",
+    "evtbl-answer1-a1a50a38ce55"
+  ]
+}
