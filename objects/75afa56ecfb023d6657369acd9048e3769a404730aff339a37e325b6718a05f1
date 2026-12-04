@@ -1,0 +1,119 @@
+{
+  "round": 96,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Review 101aea73185f5f14b0bb53a450a1ad2123d92c6e5706a774e6fc29e866fd5d68 exposed aggregate gains but lacked complete phase measurements.",
+          "Trial_000 contains sampled late negative transfer and initial reversed selectivity."
+        ],
+        "changes": "Retrieve only the complete primary-trial segment array, avoiding broad artifact catalogs.",
+        "rationale": "Thirty-two matched blocks can resolve persistence and the temporal direction of selectivity without retraining.",
+        "predictions": [
+          {
+            "metric": "Late active minus inactive signed loss gain",
+            "effect": "Positive in at least the already exposed final block; phase-wide direction remains open.",
+            "basis": "Saved final-block gains are +0.024405 and -0.012136."
+          }
+        ],
+        "interpretation_criteria": "For blocks 1\u20138, 9\u201324 and 25\u201332, retain starting losses, signed gains, absolute changes, worsening counts and individual block values. Smaller absolute late effects alone do not demonstrate attenuation independent of remaining loss headroom."
+      },
+      "reason": "Resolve the primary persistence question using a narrowly bounded saved array.",
+      "outcomes": "Pending retrieval; no new training requested.",
+      "request_json": "{\"artifact\":\"trial_000/report.json\",\"json_path\":[\"segments\"],\"offset\":0,\"limit\":32,\"question\":\"Expose all 32 segment records, including matched before/after A/B losses and active/inactive signed gains. Compute early blocks 1\u20138, middle 9\u201324 and late 25\u201332 summaries with starting losses, signed and absolute gains, worsening counts and active-minus-inactive gains. Preserve reversed selectivity. If before/after fields are absent, identify that precise omission rather than reconstructing unsupported values.\",\"reanalysis_reason\":\"The previous broad review supplied aggregates and sampled blocks, leaving temporal persistence and attenuation unresolved.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Review 101aea73185f5f14b0bb53a450a1ad2123d92c6e5706a774e6fc29e866fd5d68 did not expose destination-matched history effects.",
+          "Training independently recomputes detached finite histories; ordinary prediction resets each prefix."
+        ],
+        "changes": "Inspect only trial_000's saved matched-policy probes.",
+        "rationale": "Same-weight destination-matched switch and repeat losses identify history effects separately from chronological context differences.",
+        "predictions": [
+          {
+            "metric": "Switch loss minus repeat loss by destination and training step",
+            "effect": "Direction and attenuation remain unknown.",
+            "basis": "No complete matched numerical comparison is currently exposed."
+          }
+        ],
+        "interpretation_criteria": "Report actual step fields and both loss values at steps 0, 256 and 512. Verify duplicate agreement before counting unique checkpoints. Preserve beneficial and detrimental history effects separately; these effects concern the specified finite-history assay."
+      },
+      "reason": "Resolve the switching estimand without manufacturing a penalty or rerunning training.",
+      "outcomes": "Pending saved-probe inspection.",
+      "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"offset\":0,\"limit\":66,\"question\":\"Inspect the complete saved probe records and policy metadata. Extract destination A and B repeat loss, switch loss, signed switch-minus-repeat and absolute magnitude at actual steps 0, 256 and 512. Identify duplicate records and verify agreement before counting each checkpoint once. State unavailable fields explicitly. Return a compact numerical table with source indices, not a filename inventory.\",\"reanalysis_reason\":\"Earlier reviews exposed incomplete pages and could not establish the signed intermediate and final history effects.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Computed query 0fbcea344491 exposed 14 endpoint rows without configuration identities.",
+          "The completed job reports 72 trials spanning alternative conditions, but their identities remain unavailable in the supplied evidence."
+        ],
+        "changes": "Request complete unprojected trial rows rather than another endpoint-only projection.",
+        "rationale": "Configuration identities are required to select matched recurrent, readout and context-disabled comparisons.",
+        "predictions": [
+          {
+            "metric": "Trial configuration coverage",
+            "effect": "Recover configuration fields and reveal which comparisons the indexed table supports.",
+            "basis": "The documented trials table retains saved trial records."
+          }
+        ],
+        "interpretation_criteria": "Treat returned rows as a page, preserve the continuation offset, and do not infer omitted configuration fields or population results."
+      },
+      "reason": "Repair the configuration join using host arithmetic without another reviewer or training call.",
+      "outcomes": "Pending table response.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"offset\":0,\"limit\":14}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "All 32 requested segments are supplied, including matched before/after A/B losses, signed gains and absolute changes. Coverage is complete for trial_000's block analysis only. Gain means before loss minus after loss; positive gains indicate improvement.\n\nEarly, blocks 1\u20138 (steps 0\u2013128): phase-start losses A/B=1.860911/1.979757; phase-end=0.801209/0.786893. Active/inactive gains sum to +1.097128/+1.155438 (means +0.137141/+0.144430). Absolute changes sum to 1.097128/1.155438. Neither context worsens in any block. Mean active-minus-inactive gain is \u22120.007289. Selectivity reverses in block 1: active gain +0.430839, inactive +0.566856. All seven subsequent blocks favor the active context.\n\nMiddle, blocks 9\u201324 (steps 128\u2013384): phase-start A/B=0.801209/0.786893; phase-end=0.254350/0.231359. Active/inactive gains sum to +0.793528/+0.308865 (means +0.049596/+0.019304). Absolute changes sum to 0.793528/0.373278. Active loss improves in all 16 blocks; inactive loss improves in 13 and worsens in three (20,22,24). Mean active-minus-inactive gain is +0.030291; all 16 blocks favor the active context.\n\nLate, blocks 25\u201332 (steps 384\u2013512): phase-start A/B=0.254350/0.231359; phase-end=0.160712/0.152207. Active/inactive gains sum to +0.255354/\u22120.082564 (means +0.031919/\u22120.010321). Absolute changes sum to 0.255354/0.088228. Active loss improves in all eight blocks; inactive loss improves once and worsens seven times. Mean active-minus-inactive gain is +0.042240; all eight blocks favor the active context. Thus late inactive signed loss change totals +0.082564, a loss increase, despite continued active improvement.\n\nIndividual block gains, listed as block:(active,inactive), rounded to six decimals:\n1:(0.430839,0.566856); 2:(0.137651,0.131909); 3:(0.108861,0.096116); 4:(0.086761,0.081676); 5:(0.090748,0.077693); 6:(0.081003,0.072951); 7:(0.084610,0.070128); 8:(0.076656,0.058109);\n9:(0.075790,0.056344); 10:(0.066622,0.037118); 11:(0.072059,0.044563); 12:(0.055213,0.024771); 13:(0.066316,0.038452); 14:(0.044144,0.017690); 15:(0.060889,0.034464); 16:(0.034906,0.010119); 17:(0.057555,0.028685); 18:(0.029299,0.002321); 19:(0.054115,0.021958); 20:(0.026535,\u22120.005222); 21:(0.051424,0.015438); 22:(0.025160,\u22120.011440); 23:(0.048897,0.009148); 24:(0.024602,\u22120.015545);\n25:(0.045761,0.002832); 26:(0.024825,\u22120.017378); 27:(0.041725,\u22120.003405); 28:(0.025490,\u22120.016977); 29:(0.036644,\u22120.008720); 30:(0.025627,\u22120.014877); 31:(0.030876,\u22120.011903); 32:(0.024405,\u22120.012136).\n\nObservation: preferential active-context learning persists through meaningful training in this trial, with positive remaining loss and continued improvement. It is not confined to the first switch. Attenuation is not demonstrated: average active gains decline, but average active-minus-inactive gains increase across these phases. Late training includes interference with the inactive context. These observations do not establish separate representations or a causal mechanism.",
+        "next_test": "Use saved matched_policy_probes.json to assess destination-specific signed switch-minus-repeat effects across practice, checking duplicate measurements before aggregation. Then compare phase selectivity across counterbalanced seeds/orders and recurrent, readout-only and context-disabled settings, together with single-context controls at equal updates and equal destination exposure. No retraining is needed to resolve these outstanding comparisons.",
+        "uncertainties": "This analysis covers one trial's complete segment array; it does not establish population robustness or superiority over the alternative. Segment probes quantify learning selectivity, not matched switching costs. The supplied array does not independently specify probe/reset semantics; the prior review describes destination-repeat probes under recomputed detached finite-history training, while ordinary prediction uses zero reset. Matched switching measurements, alternative-model phase records and complete exposure-matched controls are not supplied here. Smaller gains with practice remain confounded with reduced loss headroom. Arithmetic is rounded; the attempted computation tool was unavailable."
+      },
+      "review_reused": false,
+      "evidence_id": "120442b1a18b9c2642684168ce6a5f22ae458de6930246d8d2792f6072d29209",
+      "evidence_sha256": "2f2f9b05f5aa7a71155ced2b09f4de2e6ef42ce46f9a9b12742e9b13311ae366",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000096-p00"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "The requested comparison cannot be computed from the supplied evidence. matched_policy_probes.json is exposed only as an index describing 66 records; no individual probe records or policy fields are supplied. For steps 0, 256 and 512, both destinations\u2019 repeat losses, switch losses, signed switch-minus-repeat differences, absolute magnitudes and source indices are unavailable. Duplicate agreement therefore remains unverified. The exposed zero-reset endpoint losses are a different estimand and cannot substitute for matched history comparisons. No conclusion about disruption, beneficial history effects or attenuation follows.",
+        "next_test": "Retrieve json_path=['policy'] and json_path=['records'] from trial_000/matched_policy_probes.json, paging all 66 records. Select records by their actual step fields, retain source indices, and verify duplicate numerical agreement before counting each checkpoint once. For A and B at steps 0, 256 and 512, report repeat loss, switch loss, switch\u2212repeat and |switch\u2212repeat|. This requires saved-artifact retrieval, not retraining.",
+        "uncertainties": "The record schema, actual checkpoint steps, reset/history policy details, destination-specific measurements and duplicate consistency are not exposed. The record-order description alone cannot establish indices or values. Artifact retrieval was unavailable in this review because the tool host was disabled."
+      },
+      "review_reused": false,
+      "evidence_id": "664e4516811b729bb593f8b9bd44997517507c6e0f0761be37893e47950e6082",
+      "evidence_sha256": "5f0b3c94a9adf99251244c7e7af2fe81a5c55d1302342bc5c1462f8a64c9be94",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000096-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Repair the configuration join using host arithmetic without another reviewer or training call.",
+      "experiment_id": "exp-r000096-p02"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
