@@ -1,0 +1,91 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Factorial mean active and inactive gains during alternating practice.",
+        "interpretation": "Context-disabled gains are identical (0.048184 each). Recurrent context at scale 4 gives active/inactive gains of 0.044732/0.004556 at learning rate 0.03 and 0.065362/0.014448 at 0.3. Readout-only conditioning also produces selective gains.",
+        "implications": "Supports parameter-dependent selective learning in a shared SRN. Recurrent context processing is not uniquely implicated. These pooled averages do not establish temporal persistence or consistent learning across individual trials.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Pooled destination-matched history interventions versus same-weight context contrasts.",
+        "interpretation": "Destination-matched interventions have signed mean 0.018240 and absolute mean 0.031668, with effects ranging from -1.358416 to +1.690375. Same-weight context contrasts are a distinct measurement. Pooling conditions and boundaries obscures persistence and adverse outcomes.",
+        "implications": "History interventions sometimes increase and sometimes decrease loss. The positive pooled mean cannot establish a robust switching cost or its cause; condition-specific temporal comparisons remain necessary.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Computed query caefe7230362 identifies destination_matched_history_intervention as the relevant switches.kind.",
+            "Its pooled signed effects include both loss increases and decreases; temporal and condition coverage remains unresolved."
+          ],
+          "changes": "Retrieve actual destination-matched switching rows with their complete field names before specifying temporal arithmetic.",
+          "rationale": "The known kind permits an exact filter, avoiding another ambiguous same-weight contrast query. Complete rows establish the available boundary, destination, underlying-loss and condition fields.",
+          "predictions": [
+            {
+              "metric": "Destination-matched signed switch-minus-repeat loss",
+              "effect": "Both positive and negative effects are expected across the saved conditions.",
+              "basis": "Saved aggregate minimum -1.358416 and maximum +1.690375."
+            }
+          ],
+          "interpretation_criteria": "Use the returned schema to compare initial, middle and final effects within condition, seed, starting order and destination. Preserve underlying losses and absolute magnitudes; do not infer a mechanism from the pooled mean."
+        },
+        "reason": "Resolve the precise switching-table schema using the now-identified matched contrast.",
+        "outcomes": "Pending saved-data retrieval; no training requested.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"kind\",\"op\":\"eq\",\"value\":\"destination_matched_history_intervention\"}],\"offset\":0,\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The critique identifies 324 saved phase rows but has numerical coverage of only four.",
+            "Trial_000 shows middle-phase selectivity with remaining loss headroom, alongside adverse early A selectivity and inactive loss increases.",
+            "The factorial overview shows selective gains under both recurrent and readout-only conditioning."
+          ],
+          "changes": "Request the complete saved phase table in one bounded page rather than repeatedly inspecting its first rows.",
+          "rationale": "The existing phase summaries can resolve late persistence, attenuation and the alternative-account comparison without another training sweep. Full condition coverage is necessary to retain failures and counterbalanced outcomes.",
+          "predictions": [
+            {
+              "metric": "Phase-specific active-minus-inactive loss gain",
+              "effect": "Selectivity should vary with context strength, learning rate and phase; uniform positive selectivity is not assumed.",
+              "basis": "Factorial mean differences vary substantially, and early trial_000 A selectivity is negative."
+            }
+          ],
+          "interpretation_criteria": "Compare phases within matched conditions and counterbalanced trials. Inspect active and inactive gains separately, signed counts and starting losses. Treat unavailable fields as missing. A declining absolute effect near negligible loss alone does not establish reduced context dependence."
+        },
+        "reason": "Recover complete temporal summaries from existing evidence before choosing a discriminating execution.",
+        "outcomes": "Pending saved-data retrieval; the investigation remains exploratory.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"offset\":0,\"limit\":400}}"
+      }
+    ],
+    "reason": "Existing numerical evidence supports learning selectivity but leaves temporal robustness and matched history effects unresolved. These two targeted saved-data requests address those gaps without repeating training or an unchanged broad review.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-a7adcf9a534f",
+      "evtbl-answer1-568575b9a997"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36412,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1450,
+    "reasoning_output_tokens": 188
+  },
+  "weekly_percent": 14,
+  "receipt": "calls/round-0069-open_pi-exec/RECEIPT.json"
+}
