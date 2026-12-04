@@ -1,0 +1,134 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Meaningful alternating practice in trial_000, including late blocks and destination-matched history probes.",
+        "interpretation": "Both contexts learn substantially. The final block improves active B loss by 0.024405 while increasing inactive A loss by 0.012136. At completion, signed switch-minus-repeat loss is +0.002291 for A and +0.139533 for B; earlier A effects include benefits. These observations support persistent but asymmetric context dependence.",
+        "implications": "Uniform switching disruption and sustained attenuation remain unestablished. Finite-history probes and ordinary zero-reset prediction measure different policies; neither establishes separate representations or a unique recurrent mechanism.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 4458386fe6e7 supplies eight of 72 executed trial identities.",
+            "Review 93afb5eb5f6bdec932c6925b288c6b944237027f0134573d80a60b490e9f3241 lacks the cross-condition comparison map."
+          ],
+          "changes": "Retrieve the complete compact executed trial map in one query.",
+          "rationale": "Identify recurrent, readout and context-disabled comparisons before selecting or aggregating their measurements.",
+          "predictions": [
+            {
+              "metric": "Executed configuration coverage",
+              "effect": "Recover identities and endpoint losses across all 72 trials.",
+              "basis": "The saved trials table reports 72 rows; only its first eight are currently supplied."
+            }
+          ],
+          "interpretation_criteria": "Use executed rows to identify matched conditions. Preserve high losses and adverse endpoints; endpoint differences alone cannot establish selective learning or mechanism."
+        },
+        "reason": "Complete the comparison map from existing evidence without more training.",
+        "outcomes": "Pending saved-table retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"context_mode\",\"context_scale\",\"learning_rate\",\"schedule\",\"seed\",\"starting_context\",\"final_A\",\"final_B\"],\"offset\":0,\"limit\":72}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Evidence 06eea5d1d8030e5ac9ac516e6fc8dc94f3ccfdda2eeafad9aaf40da121d73353 establishes persistent B disruption and mixed A effects in trial_000.",
+            "Cross-condition switching results remain unavailable in the supplied evidence."
+          ],
+          "changes": "Retrieve two complete switch-table rows to establish exact field names and measurement policy.",
+          "rationale": "A valid schema enables a subsequent grouped comparison across practice, destinations and executed conditions without speculative field names.",
+          "predictions": [
+            {
+              "metric": "Switch measurement availability",
+              "effect": "Expose the saved signed contrasts and their indexing fields, if present.",
+              "basis": "A switches table is explicitly available, but its schema is not supplied."
+            }
+          ],
+          "interpretation_criteria": "Require destination-matched repeat and switch losses at identical weights. Keep signed benefits and costs distinct from absolute magnitudes; mark absent fields unknown."
+        },
+        "reason": "Resolve the switching schema before cross-condition arithmetic.",
+        "outcomes": "Pending schema retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":2}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Trial_000 has 32 improving active-context blocks, with inactive improvement in 22 and worsening in 10.",
+            "The first block favors inactive improvement, whereas late blocks show active improvement and negative transfer."
+          ],
+          "changes": "Retrieve two complete block-table rows to identify available starting losses, signed gains and condition identifiers.",
+          "rationale": "The next summary must distinguish learning selectivity from unequal starting loss and inspect persistence across the executed sweep.",
+          "predictions": [
+            {
+              "metric": "Matched block measurement coverage",
+              "effect": "Recover exact fields needed to summarize active and inactive gains with remaining headroom.",
+              "basis": "The saved blocks table exists; supplied summaries currently cover only the primary trial."
+            }
+          ],
+          "interpretation_criteria": "Retain both signs of active and inactive changes. Missing starting losses prevent headroom-adjusted interpretation and must be reported explicitly."
+        },
+        "reason": "Prepare a valid cross-condition learning-selectivity summary from saved measurements.",
+        "outcomes": "Pending schema retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"offset\":0,\"limit\":2}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 5504d5a9b40c shows four late equal-total-update comparisons with unequal context exposure.",
+            "Those alternating-minus-control loss differences are positive but cannot isolate switching from practice allocation."
+          ],
+          "changes": "Group existing controls by their recorded comparison type.",
+          "rationale": "Determine whether exposure-matched controls already exist before requesting more pages or designing additional experiments.",
+          "predictions": [
+            {
+              "metric": "Available control comparison types",
+              "effect": "Identify whether saved controls include exposure-matched comparisons.",
+              "basis": "Every supplied control row contains an explicit comparison label."
+            }
+          ],
+          "interpretation_criteria": "The aggregate signed difference is descriptive only. Equal-total-update comparisons cannot isolate switching when context exposures differ; absent exposure-matched rows remain unavailable evidence."
+        },
+        "reason": "Resolve the control-design gap with one grouped query.",
+        "outcomes": "Pending control inventory.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"group_by\":[\"comparison\"],\"aggregates\":[{\"field\":\"signed_difference\",\"op\":\"mean\",\"as_name\":\"mean_signed_difference\"}],\"limit\":8}}"
+      }
+    ],
+    "reason": "The completed 72-trial sweep already contains the relevant comparisons. Recover its compact condition map and exact measurement schemas, then aggregate signed effects across conditions; another training run would not repair the present evidence-access gap.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-089431c96222",
+      "evtbl-answer1-169d2be64f2f"
+    ]
+  },
+  "usage": {
+    "input_tokens": 35969,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1887,
+    "reasoning_output_tokens": 161
+  },
+  "weekly_percent": 13,
+  "receipt": "calls/round-0060-open_pi-exec/RECEIPT.json"
+}
