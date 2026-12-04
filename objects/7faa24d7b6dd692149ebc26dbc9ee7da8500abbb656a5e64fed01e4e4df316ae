@@ -1,0 +1,103 @@
+{
+  "round": 158,
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 7046595ae5fb exposes signed_effect, absolute_effect, kind, step and configuration fields in the saved switches table.",
+          "Its visible row is a same-weight context contrast; it cannot establish switch-versus-repeat disruption."
+        ],
+        "changes": "Compute a compact inventory of switching measurement kinds before selecting a destination-matched temporal comparison.",
+        "rationale": "Separating measurement semantics prevents pooling context contrasts with history effects. Existing saved measurements suffice.",
+        "predictions": [
+          {
+            "metric": "Mean signed_effect versus mean absolute_effect by kind",
+            "effect": "Signed and absolute means may differ because beneficial and disruptive effects coexist.",
+            "basis": "Saved trial_000 history probes contain effects of both signs."
+          }
+        ],
+        "interpretation_criteria": "Use kind to identify eligible destination-matched measurements. Pooled means are an inventory, not evidence of temporal persistence or attenuation."
+      },
+      "reason": "Identify the exact saved comparison types with one bounded arithmetic query.",
+      "outcomes": "Measurement-kind inventory with signed and absolute summaries; no training.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"kind\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"offset\":0,\"limit\":20}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 lacked complete temporal block evidence.",
+          "The primary trial contains both reversed selectivity and late inactive-context deterioration."
+        ],
+        "changes": "Retrieve two complete block rows without assuming unverified field names.",
+        "rationale": "A concrete schema is required to request correct temporal summaries, starting losses and adverse-effect counts. Repeating broad reviews would leave this extraction problem unresolved.",
+        "predictions": [
+          {
+            "metric": "Block measurement availability",
+            "effect": "Rows should expose matched gains and either before losses or their source locations.",
+            "basis": "The completed program reports segment gains computed from matched probes."
+          }
+        ],
+        "interpretation_criteria": "Treat absent starting-loss or configuration fields as unavailable. Use returned field names for subsequent window calculations; two rows cannot establish population behavior."
+      },
+      "reason": "Repair the specific block-table access gap with a minimal explicit numerical page.",
+      "outcomes": "Two complete saved block records and verified field names.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"offset\":0,\"limit\":2}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 1f494db5ff92 verifies control fields comparison, context, step, alternating_loss, control_loss and signed_difference.",
+          "Its sole visible step-16 row has identical losses and exposures, leaving later schedule effects unknown."
+        ],
+        "changes": "Retrieve endpoint control arithmetic separately by comparison definition and destination context.",
+        "rationale": "Endpoint schedule comparisons provide a concrete control result while preserving the distinction between equal updates and equal destination exposure.",
+        "predictions": [
+          {
+            "metric": "Endpoint alternating_loss minus control_loss",
+            "effect": "Direction remains uncertain and may differ across comparison definitions.",
+            "basis": "Equal updates and equal context exposure constrain different aspects of practice."
+          }
+        ],
+        "interpretation_criteria": "Retain signed differences. These pooled endpoint summaries cannot establish configuration-specific effects, initialization identity or a switching mechanism. An empty result indicates unavailable endpoint matches."
+      },
+      "reason": "Obtain later single-context control evidence using verified numerical fields.",
+      "outcomes": "Endpoint control means separated by matching definition and context.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512},{\"field\":\"available\",\"op\":\"eq\",\"value\":true}],\"group_by\":[\"comparison\",\"context\"],\"aggregates\":[{\"field\":\"signed_difference\",\"op\":\"mean\",\"as_name\":\"mean_signed_difference\"},{\"field\":\"alternating_loss\",\"op\":\"mean\",\"as_name\":\"mean_alternating_loss\"},{\"field\":\"control_loss\",\"op\":\"mean\",\"as_name\":\"mean_control_loss\"}],\"offset\":0,\"limit\":20}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Identify the exact saved comparison types with one bounded arithmetic query.",
+      "experiment_id": "exp-r000158-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Repair the specific block-table access gap with a minimal explicit numerical page.",
+      "experiment_id": "exp-r000158-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Obtain later single-context control evidence using verified numerical fields.",
+      "experiment_id": "exp-r000158-p02"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
