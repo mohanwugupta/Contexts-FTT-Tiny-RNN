@@ -1,0 +1,131 @@
+{
+  "context_sha256": "b3f349d0446aa4792b2fa0d5bee06674a4b23749796d3fa9c5ddd1161728283c",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-edc09ec8e6b985f5f022b0dc27ba06c9",
+        "comparison": "Presentation strength crossed with learning rate, seeds 9/10, both alternating orders and three controls.",
+        "interpretation": "All 60 schedules completed, but pooled gains do not establish persistent selectivity. The host-scored endpoint belongs to a zero-presentation trial. The empty diagnostic queries supply no evidence about switching or controls.",
+        "implications": "Retrieve actual blockwise learning and boundary rows before selecting another intervention or claiming behavioral reproduction.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-edc09ec8e6b985f5f022b0dc27ba06c9",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review f2be3bc6e4779bf06b71086d0953b24d81ade791f04020a437942d8c620ecf23 verifies setting_000/001 as zero presentation at learning rates 0.015/0.15.",
+            "Previous diagnostic queries returned no usable phase or control rows."
+          ],
+          "changes": "Retrieve the first 100 host human_learning rows without a column filter; retain trial identities and inspect actual schema.",
+          "rationale": "Establish ordinary-learning and absent-context baselines from saved probabilities without additional exposure.",
+          "predictions": [
+            {
+              "metric": "Matched A/B probe gains with zero presentation",
+              "effect": "Equal gains are expected because A/B inputs coincide.",
+              "basis": "The declared encoding has presentation_strength=cue_strength=0."
+            }
+          ],
+          "interpretation_criteria": "Verify returned trial identities and coverage before grouping. Unequal zero-presentation A/B gains require an implementation or measurement audit; missing fields remain unknown."
+        },
+        "reason": "Recover usable baseline learning measurements rather than repeat empty diagnostic queries.",
+        "outcomes": "Pending host-recomputed blockwise rows.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-edc09ec8e6b985f5f022b0dc27ba06c9\",\"table\":\"human_learning\",\"offset\":0,\"limit\":100}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-edc09ec8e6b985f5f022b0dc27ba06c9",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The latest cohort contains 60 complete schedules, ten measured blocks each.",
+            "Settings 004/005 use presentation strength 0.5 at learning rates 0.015/0.15.",
+            "Pooled summaries include many nonpositive selectivity blocks and cannot identify their settings."
+          ],
+          "changes": "Retrieve human_learning rows 400\u2013499, checking returned identities rather than assuming the table ordering.",
+          "rationale": "Resolve whether stronger contextual presentation produces preferential active improvement through later blocks, with remaining starting-loss headroom.",
+          "predictions": [
+            {
+              "metric": "Late active minus inactive loss gain",
+              "effect": "The presentation account predicts positive selectivity across alternating orders; transient optimization predicts attenuation or reversals.",
+              "basis": "These competing accounts differ in persistence, not merely endpoint performance."
+            }
+          ],
+          "interpretation_criteria": "Inspect signed active/inactive gains, starting losses, seed, condition and block. Preserve deterioration and negative selectivity. Floor-limited effects are inconclusive; absent coverage requires targeted retrieval."
+        },
+        "reason": "Resolve persistence from the completed factorial before running another sweep.",
+        "outcomes": "Pending learning rows with source identities.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-edc09ec8e6b985f5f022b0dc27ba06c9\",\"table\":\"human_learning\",\"offset\":400,\"limit\":100}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-edc09ec8e6b985f5f022b0dc27ba06c9",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "A previous human_boundaries query successfully returned signed and absolute measurements.",
+            "The available earlier boundary example was a decrease, which does not demonstrate disruption."
+          ],
+          "changes": "Retrieve 90 boundary rows from the beginning of the latest cohort, including signed direction and condition.",
+          "rationale": "Quantify boundary changes caused by ordinary ongoing learning in matched controls.",
+          "predictions": [
+            {
+              "metric": "Zero-presentation boundaries across conditions",
+              "effect": "Matched conditions should coincide within seed and setting, although absolute boundaries can remain nonzero.",
+              "basis": "Identical contextual inputs and schedules of 100 updates imply identical weight trajectories."
+            }
+          ],
+          "interpretation_criteria": "Verify identities before pairing by seed, setting and block. Compare signed changes as well as magnitudes; discrepancies in the zero-presentation control require diagnosis."
+        },
+        "reason": "Establish the primary boundary baseline without retraining.",
+        "outcomes": "Pending baseline boundary panel.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-edc09ec8e6b985f5f022b0dc27ba06c9\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"schedule_complete\"],\"offset\":0,\"limit\":90}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-edc09ec8e6b985f5f022b0dc27ba06c9",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review f2be3bc6e4779bf06b71086d0953b24d81ade791f04020a437942d8c620ecf23 identifies setting_004 as presentation strength 0.5 and learning rate 0.015.",
+            "Late signed boundaries and matched controls remain unavailable in supplied numerical evidence."
+          ],
+          "changes": "Retrieve boundary rows 360\u2013449 and verify their setting, seed and condition identities.",
+          "rationale": "Test whether recurrent context-linked discontinuities exceed ordinary control changes beyond the first switch.",
+          "predictions": [
+            {
+              "metric": "Alternating versus matched-control absolute boundaries and signed increases",
+              "effect": "Persistent contextual dependence predicts recurrent excess magnitudes; disruption additionally requires positive signed changes.",
+              "basis": "Absolute discontinuities alone combine improvements and impairments."
+            }
+          ],
+          "interpretation_criteria": "Compare both alternating orders with A_only, B_only and NoContext by seed and block. Early-only or control-equivalent effects weaken reproduction; inconsistent directions must be retained. These published boundaries do not establish causal switching costs."
+        },
+        "reason": "Recover the controlled persistence comparison from retained measurements.",
+        "outcomes": "Pending contextual boundary panel.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-edc09ec8e6b985f5f022b0dc27ba06c9\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"schedule_complete\"],\"offset\":360,\"limit\":90}}"
+      }
+    ],
+    "reason": "Saved probabilities can resolve the immediate uncertainty more cheaply than new training. Retrieve bounded pages with actual rows, verify identities, then compare persistence and controls.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-dashboard-9daf7fa24695",
+      "evtbl-answer0-cf9d0dbb2af0",
+      "evtbl-answer1-327a36520d14",
+      "evtbl-answer2-5f4fe0d3e3d0",
+      "evtbl-answer3-4354cd45f78a"
+    ]
+  }
+}
