@@ -1,0 +1,103 @@
+{
+  "round": 145,
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "evtbl-answer0-363a97ee5082 identifies destination_matched_history_intervention as the relevant history comparison.",
+          "Saved trial_000 late probes include both disruptive and beneficial switching effects."
+        ],
+        "changes": "Query saved destination-matched history effects by actual step, trial and incoming context; retain configuration fields.",
+        "rationale": "A compact stratified table can resolve persistence and attenuation without rerunning models or pooling opposite signs.",
+        "predictions": [
+          {
+            "metric": "Mean signed versus mean absolute history effect across steps",
+            "effect": "Signed effects may vary by destination and training stage even when absolute effects remain positive.",
+            "basis": "Trial_000 has mixed signs and late positive effects; the pooled absolute effect exceeds the pooled signed effect."
+          }
+        ],
+        "interpretation_criteria": "Compare initial, middle and final checkpoints within each trial and destination. Report adverse signs and distinguish attenuation of magnitude from a reduction in signed disruption. Missing rows remain unavailable."
+      },
+      "reason": "Resolve temporal switching evidence using verified table fields.",
+      "outcomes": "Pending computed saved-data table; no training requested.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"kind\",\"op\":\"eq\",\"value\":\"destination_matched_history_intervention\"}],\"group_by\":[\"trial_id\",\"step\",\"incoming_context\",\"context_mode\",\"context_scale\",\"learning_rate\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute\"}],\"offset\":0,\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The round-124 review could not access complete block trajectories.",
+          "Trial_000 updates 496\u2013512 improve active B loss by 0.02441 while increasing inactive A loss by 0.01214."
+        ],
+        "changes": "Retrieve two complete unprojected block rows to establish the available fields for starting losses, signed gains and temporal indexing.",
+        "rationale": "The block schema is absent from the supplied evidence. A minimal numerical retrieval is needed before specifying valid temporal aggregates.",
+        "predictions": [
+          {
+            "metric": "Block-row measurement availability",
+            "effect": "Rows should expose matched before/after gains and a temporal index; starting-loss availability remains unknown.",
+            "basis": "The operational report requires segment gains, but the computed-table schema has not been supplied."
+          }
+        ],
+        "interpretation_criteria": "Use returned field names exactly in subsequent queries. Do not infer missing starting losses or treat a schema preview as population evidence."
+      },
+      "reason": "Obtain the missing block schema with a bounded saved-data query.",
+      "outcomes": "Pending two numerical rows and their provenance.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"offset\":0,\"limit\":2}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "evtbl-answer1-7d9202a5ee6d exposes valid control fields, but its single step-16 row has identical alternating and control losses.",
+          "Equal-total-update controls can have unequal destination-context exposure."
+        ],
+        "changes": "Retrieve final-step control rows with losses, exposure counts and comparison semantics.",
+        "rationale": "Final controls provide an informative schedule comparison beyond the identical initial block, while explicit exposures prevent conflating practice amount with switching.",
+        "predictions": [
+          {
+            "metric": "Final alternating-minus-control loss",
+            "effect": "Differences may vary by context and exposure matching; no uniform direction is assumed.",
+            "basis": "Both contexts share targets, but conditioning changes transfer and alternating practice changes destination exposure."
+          }
+        ],
+        "interpretation_criteria": "Interpret signed_difference alongside both losses and exposures. Keep equal-update and equal-exposure comparisons separate; a schedule difference alone is not a switching cost."
+      },
+      "reason": "Recover informative single-context comparisons using the verified control schema.",
+      "outcomes": "Pending final control measurements; no model execution.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"columns\":[\"trial_id\",\"control_trial\",\"comparison\",\"context\",\"step\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\",\"available\"],\"offset\":0,\"limit\":8}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Resolve temporal switching evidence using verified table fields.",
+      "experiment_id": "exp-r000145-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Obtain the missing block schema with a bounded saved-data query.",
+      "experiment_id": "exp-r000145-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Recover informative single-context comparisons using the verified control schema.",
+      "experiment_id": "exp-r000145-p02"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
