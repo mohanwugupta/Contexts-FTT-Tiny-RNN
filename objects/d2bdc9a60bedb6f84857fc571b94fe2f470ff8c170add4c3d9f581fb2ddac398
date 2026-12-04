@@ -1,0 +1,131 @@
+{
+  "context_sha256": "26e862c84f6c01e5e8f23836b0dab36b552b693849afe7bf78cdb2778a3c1bb0",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-7ea30d517ee603906cc4821031989631",
+        "comparison": "Context-free encoding versus cue-only, presentation-only and combined encoding.",
+        "interpretation": "The displayed context-free gains are identical across A/B. Its signed boundaries are negative, so their absolute magnitudes reflect improvement rather than disruption. Configuration-specific contextual outcomes remain unavailable.",
+        "implications": "Learning is demonstrated, but persistent selectivity and control-relative disruption remain unresolved. Endpoint accuracy does not establish behavioral reproduction.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_presentation_oneupdate_v3",
+        "parent": "open-7ea30d517ee603906cc4821031989631",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-7ea30d517ee603906cc4821031989631 contains 40 complete schedules.",
+            "Setting 0 has identical A/B gains; pooled contextual gains do not resolve the factorial contrast.",
+            "The round-102 trace review received an index rather than probability rows."
+          ],
+          "changes": "Retrieve a compact, explicitly filtered numerical slice covering all four settings for seed 18 and alternating_A.",
+          "rationale": "Direct block-level gains can distinguish cue conditioning from presentation modulation without additional training or another indexed-artifact review.",
+          "predictions": [
+            {
+              "metric": "A_gain and B_gain by block and setting",
+              "effect": "Presentation modulation may produce a larger active-minus-inactive gain than cue-only encoding through late blocks.",
+              "basis": "Context-dependent sensory features can change shared parameter gradients; this remains a hypothesis."
+            }
+          ],
+          "interpretation_criteria": "Compare settings 1, 2 and 3 against setting 0 separately in early and late blocks. Retain negative gains and reversed selectivity. Gains alone cannot establish sufficient loss headroom or boundary reproduction."
+        },
+        "reason": "Obtain an inspectable numerical slice instead of repeating broad requests whose displayed previews covered only setting 0.",
+        "outcomes": "Forty block-level rows resolving one seed and starting order.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-7ea30d517ee603906cc4821031989631\",\"table\":\"human_learning\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"A_gain\",\"B_gain\"],\"where\":{\"seed\":18,\"condition\":\"alternating_A\"},\"offset\":0,\"limit\":null}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_presentation_oneupdate_v3",
+        "parent": "open-7ea30d517ee603906cc4821031989631",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Context-free boundaries in open-7ea30d517ee603906cc4821031989631 are signed decreases.",
+            "Setting-specific contextual boundary directions have not been supplied."
+          ],
+          "changes": "Retrieve all four settings' boundaries for seed 18, including both alternating orders and all controls.",
+          "rationale": "Matched seed, setting and block comparisons distinguish ordinary improvement from contextual boundary disruption.",
+          "predictions": [
+            {
+              "metric": "Signed and absolute boundary changes",
+              "effect": "If contextual presentation reproduces disruption, some positive alternating boundaries should persist beyond early switches and differ from matched single-context boundaries.",
+              "basis": "The behavioral target requires returning-context disruption; absolute magnitude alone is insufficient."
+            }
+          ],
+          "interpretation_criteria": "Pair each alternating boundary with A_only, B_only and NoContext at the same setting and block. Preserve incoming context and both signs. Selective gains without disruption imply partial reproduction."
+        },
+        "reason": "Resolve the primary behavioral comparison using existing host-recomputed probabilities.",
+        "outcomes": "Within-seed boundary comparisons across settings, orders and controls.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-7ea30d517ee603906cc4821031989631\",\"table\":\"human_boundaries\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\"],\"where\":{\"seed\":18},\"offset\":0,\"limit\":null}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_presentation_oneupdate_v3",
+        "parent": "open-7ea30d517ee603906cc4821031989631",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Seeds 18 and 19 and both alternating starting orders were executed.",
+            "Pooled segment summaries cannot establish persistence across initialization and history."
+          ],
+          "changes": "Retrieve the complementary seed-19 alternating_B learning slice across all settings.",
+          "rationale": "Check whether the factorial learning contrast survives a different initialization and opposite starting history.",
+          "predictions": [
+            {
+              "metric": "Late-block active-minus-inactive probe gains",
+              "effect": "A robust presentation account predicts preferential active gains in the complementary seed and order, allowing positive inactive transfer.",
+              "basis": "Persistence across initialization and starting history is stronger evidence than a single trajectory."
+            }
+          ],
+          "interpretation_criteria": "Assess each block and setting separately; do not average away deterioration or reversals. Disagreement with seed 18 makes robustness inconclusive and identifies a targeted replication question."
+        },
+        "reason": "Countercheck the learning diagnosis without new optimizer exposure.",
+        "outcomes": "Forty complementary block-level learning rows.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-7ea30d517ee603906cc4821031989631\",\"table\":\"human_learning\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"A_gain\",\"B_gain\"],\"where\":{\"seed\":19,\"condition\":\"alternating_B\"},\"offset\":0,\"limit\":null}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_presentation_oneupdate_v3",
+        "parent": "open-7ea30d517ee603906cc4821031989631",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The declared endpoint CE of 0.55893 concerns the selected context-free artifact.",
+            "That endpoint does not establish meaningful learning in the other three settings."
+          ],
+          "changes": "Retrieve block trajectory losses for seed 18 across all settings and conditions.",
+          "rationale": "Determine whether apparent selectivity accompanies continuing learning and compare alternating trajectories with ordinary and exposure-matched controls.",
+          "predictions": [
+            {
+              "metric": "Sequence-2\u201310 block loss",
+              "effect": "A useful contextual account should retain substantial trajectory improvement while displaying context-linked departures from the shared control trajectory.",
+              "basis": "Failure to learn cannot count as context-dependent skill acquisition."
+            }
+          ],
+          "interpretation_criteria": "Compare early and late losses within each setting and condition. Match cumulative context exposure where possible. Missing before-block probe losses remain an explicit limitation when interpreting headroom."
+        },
+        "reason": "Check meaningful learning alongside selectivity before choosing another parameter intervention.",
+        "outcomes": "Setting-specific trajectories and control losses from retained data.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-7ea30d517ee603906cc4821031989631\",\"table\":\"human_sequences\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"context\",\"loss\"],\"where\":{\"seed\":18},\"offset\":0,\"limit\":null}}"
+      }
+    ],
+    "reason": "The implementation has executed successfully. The immediate uncertainty is the numerical factorial outcome, not code readiness. Focused saved-data slices can resolve whether presentation modulation adds persistent behavioral effects beyond cue conditioning before spending resources on another sweep.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-dashboard-8fd031ae954c",
+      "evtbl-answer0-e1df354f7669",
+      "evtbl-answer1-6548ebf94df6",
+      "evtbl-answer2-34146a57a845",
+      "evtbl-answer3-3d2705863470"
+    ]
+  }
+}
