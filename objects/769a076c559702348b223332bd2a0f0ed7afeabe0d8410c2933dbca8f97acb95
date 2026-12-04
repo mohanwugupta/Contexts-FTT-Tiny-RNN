@@ -1,0 +1,122 @@
+{
+  "context_sha256": "97aaa3b222cfd645269d097a8c63745c00ed0c660e61c1e4e866b9c15ff3fc25",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Late active/inactive gains and destination-matched history probes versus readout conditioning.",
+        "interpretation": "Trial_000 shows learning and late selective gains, including negative transfer. Late history effects include disruption and improvement. Readout conditioning also produces selectivity. Population persistence and attenuation remain unresolved.",
+        "implications": "The account is partially supported; neither separate representations nor a unique recurrent mechanism follows. Saved measurements should resolve the remaining temporal comparisons before more training.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b: selected late blocks show active gains and inactive losses; complete temporal coverage is unavailable."
+          ],
+          "changes": "Retrieve one block row with its complete column schema.",
+          "rationale": "Use exact saved fields to resolve temporal selectivity without another training run or truncated review.",
+          "predictions": [
+            {
+              "metric": "block measurement coverage",
+              "effect": "Expose available temporal, starting-loss and signed-gain fields.",
+              "basis": "The completed job saved matched block probes."
+            }
+          ],
+          "interpretation_criteria": "Treat absent fields as unavailable. Use the returned schema for bounded temporal aggregation."
+        },
+        "reason": "Resolve the block schema once before computing persistence.",
+        "outcomes": "Pending saved-table retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"offset\":0,\"limit\":1}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "0945399ac32d exposes same_weight_context_contrast, which cannot measure destination-matched switching."
+          ],
+          "changes": "Enumerate switching measurement kinds through grouped arithmetic.",
+          "rationale": "Separate context contrasts from destination-matched history comparisons before temporal analysis.",
+          "predictions": [
+            {
+              "metric": "signed_effect by kind",
+              "effect": "Different measurement kinds may have different signs and meanings.",
+              "basis": "Saved trial_000 history effects include both beneficial and adverse switching."
+            }
+          ],
+          "interpretation_criteria": "Use kind labels to select matched switching measurements; pooled means here serve schema discovery only."
+        },
+        "reason": "Identify the valid switching comparison without retrieving thousands of rows.",
+        "outcomes": "Pending measurement-kind enumeration.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"kind\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "7d68ab58f4d6 pools control configurations and practice stages; mean exposure differs between schedules."
+          ],
+          "changes": "Retrieve one complete control row and available columns.",
+          "rationale": "Identify exact temporal, configuration and matching fields before comparing final or exposure-matched controls.",
+          "predictions": [
+            {
+              "metric": "control schema coverage",
+              "effect": "Expose which matching criteria and exposure counts are actually available.",
+              "basis": "The saved controls table already contains equal-total-update comparisons."
+            }
+          ],
+          "interpretation_criteria": "Keep equal-update and equal-exposure comparisons separate; do not infer seed coverage from n_seeds=0."
+        },
+        "reason": "Make the existing single-context controls interpretable.",
+        "outcomes": "Pending control schema retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":1}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The full job reports 72 completed trials, but supplied excerpts do not establish the complete seed/order/configuration coverage."
+          ],
+          "changes": "Retrieve one trial row with its complete schema.",
+          "rationale": "Establish valid identifiers and configuration fields for per-trial summaries before pooling.",
+          "predictions": [
+            {
+              "metric": "trial metadata coverage",
+              "effect": "Reveal available seed, order, architecture and endpoint fields.",
+              "basis": "Each saved trial has a configuration and report."
+            }
+          ],
+          "interpretation_criteria": "Do not equate trial count with independent seeds or successful learning; retain all configurations and failures in subsequent summaries."
+        },
+        "reason": "Prepare auditable counterbalanced summaries using saved records.",
+        "outcomes": "Pending trial schema retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"offset\":0,\"limit\":1}}"
+      }
+    ],
+    "reason": "The outstanding uncertainty concerns saved-data coverage. Four compact schema queries enable exact temporal and control comparisons without retraining or repeating broad reviews.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-269f4ce19c91",
+      "evtbl-answer1-1d99785506ce"
+    ]
+  }
+}
