@@ -1,0 +1,156 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-c6b1253cc5f4d4865759e2b8784dc2f9",
+      "comparison": "Presentation encoding across two seeds, both starting orders and matched controls.",
+      "interpretation": "Reported blocks show preferential active-context improvement with substantial positive transfer. Visible boundaries include both signed deterioration and improvement. Complete late-block and control comparisons remain unavailable.",
+      "implications": "Preferential learning is partially supported; full behavioral reproduction and persistent return disruption remain unresolved.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-68df03386de87d3a67708ffa07b421d6",
+      "comparison": "Presentation strength \u00d7 cue strength \u00d7 learning rate.",
+      "interpretation": "Pooled outcomes mix configurations and include reversed selectivity. The visible zero-information control has equal context gains and improving signed boundaries.",
+      "implications": "Neither presentation encoding nor additive cue conditioning can yet be selected. Absolute discontinuities alone are insufficient.",
+      "verdict": "inconclusive"
+    },
+    {
+      "experiment_id": "open-eb26b3c730f6ad40e2a3655e43ef5e16",
+      "comparison": "Assays enabled versus disabled baseline open-fecb7607d138eb4d7c403fb4d362a003.",
+      "interpretation": "Reported endpoints and segment summaries match. Exact trajectory isolation and actual intervention outcomes remain unverified; an empty intervention table does not establish null effects.",
+      "implications": "Retrieve the assay artifact before interpreting reciprocal local learning effects.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": "open-c6b1253cc5f4d4865759e2b8784dc2f9",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-c6b1253cc5f4d4865759e2b8784dc2f9: pooled active gains exceed inactive gains, but condition-specific persistence is unresolved.",
+          "Query 55ed6deac803 displayed only four of 100 learning rows."
+        ],
+        "changes": "Retrieve all learning rows instead of another preview or training run.",
+        "rationale": "Separate late preferential learning from early transients and unequal starting losses.",
+        "predictions": [
+          {
+            "metric": "Active minus inactive probe gain",
+            "effect": "Presentation conditioning predicts positive differences in later alternating blocks, with positive transfer allowed.",
+            "basis": "Shared parameters can receive context-dependent gradients."
+          }
+        ],
+        "interpretation_criteria": "Inspect each seed and starting order separately across blocks 1\u20133, 4\u20137 and 8\u201310. Preserve negative gains and starting losses. Late reversals restrict persistence; absent rows remain unknown."
+      },
+      "reason": "Resolve the completed cohort with complete host-recomputed learning measurements.",
+      "outcomes": "All 100 block records, permitting directional transfer and persistence assessment.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-c6b1253cc5f4d4865759e2b8784dc2f9\",\"table\":\"human_learning\",\"columns\":[\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_gain\",\"B_before\",\"B_gain\"],\"offset\":0,\"limit\":null}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": "open-c6b1253cc5f4d4865759e2b8784dc2f9",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-c6b1253cc5f4d4865759e2b8784dc2f9: seed-14 A returns worsen at blocks 3 and 5 but improve at block 7.",
+          "Query 630be162a7a7 displayed seven of 90 boundary records."
+        ],
+        "changes": "Retrieve every signed and absolute primary boundary, including controls.",
+        "rationale": "Ordinary learning also produces absolute discontinuities; matched controls and direction are essential.",
+        "predictions": [
+          {
+            "metric": "Absolute boundary relative to same-seed, same-block controls",
+            "effect": "Behavioral reproduction predicts excess alternating discontinuities across meaningful practice.",
+            "basis": "Human boundary measure compares sequence 2 with preceding sequence 10."
+          },
+          {
+            "metric": "Signed boundary",
+            "effect": "A return-disruption account predicts positive changes on at least some later returns across counterbalanced histories.",
+            "basis": "Positive CE changes indicate deterioration; negative changes indicate improvement."
+          }
+        ],
+        "interpretation_criteria": "Pair each alternating boundary with A_only, B_only and NoContext at the same seed and block. Report both directions and late reversals. These comparisons remain published boundary measures, not causal switching costs."
+      },
+      "reason": "Determine whether selective learning coexists with control-relative human boundary behavior.",
+      "outcomes": "Complete 90-row boundary evidence without optimizer updates.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-c6b1253cc5f4d4865759e2b8784dc2f9\",\"table\":\"human_boundaries\",\"columns\":[\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\"],\"offset\":0,\"limit\":null}}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": "open-c6b1253cc5f4d4865759e2b8784dc2f9",
+      "cpu_seconds": 20,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "open-c6b1253cc5f4d4865759e2b8784dc2f9 reports 40 auxiliary updates.",
+          "The saved diagnostic intervention table is empty; branch measurements have not been supplied."
+        ],
+        "changes": "Read the actual one-update assay artifact directly.",
+        "rationale": "Missing table records require artifact retrieval, not a null scientific conclusion.",
+        "predictions": [
+          {
+            "metric": "No-update branch probability changes",
+            "effect": "Exactly zero.",
+            "basis": "Readout branches should preserve cloned parameters and optimizer state."
+          },
+          {
+            "metric": "Reciprocal one-update A/B loss changes before blocks 2 and 8",
+            "effect": "Each practiced context should improve preferentially if local contextual conditioning persists.",
+            "basis": "Matched starting weights remove between-history differences within each assay."
+          }
+        ],
+        "interpretation_criteria": "Return numerical starting losses, signed changes, gains, update counts and state checks for every branch, separated by seed and condition. Failed invariance invalidates assay interpretation. Reciprocal preference supports local learning selectivity only, not separate representations or a causal account of primary boundaries."
+      },
+      "reason": "Resolve intervention predictions from the declared artifact rather than repeatedly querying an empty index.",
+      "outcomes": "Actual branch outcomes or a precise artifact-availability diagnosis.",
+      "request_json": "{\"artifact\":\"one_update_assays.json\",\"question\":\"Retrieve and inspect the complete numerical assay records. For every seed, condition, assay block and branch, report starting A/B losses, signed after-minus-before changes, gains, update counts, no-update probability invariance and available state-restoration checks. Preserve adverse outcomes. If indexed, retrieve actual records rather than treating the index as contents.\",\"reanalysis_reason\":\"Previous intervention table queries returned no records; actual artifact contents remain unavailable and have not been scientifically assessed.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_presentation_overlap_v2",
+      "parent": "open-68df03386de87d3a67708ffa07b421d6",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-68df03386de87d3a67708ffa07b421d6 completed 120 human schedules across eight factorial settings.",
+          "Pooled selectivity includes reversals and cannot distinguish presentation encoding from cue conditioning."
+        ],
+        "changes": "Retrieve complete learning measurements with explicit setting identity.",
+        "rationale": "The completed factorial experiment already tests the competing accounts and their interaction.",
+        "predictions": [
+          {
+            "metric": "Late active-minus-inactive gain by setting",
+            "effect": "Presentation encoding predicts selective gains when presentation strength is nonzero; equivalent cue-only results weaken its necessity.",
+            "basis": "Presentation modulation and additive cues offer competing routes to context-dependent gradients."
+          },
+          {
+            "metric": "Zero-information A/B gain difference",
+            "effect": "Zero within numerical precision.",
+            "basis": "Identical encoded inputs and targets imply identical matched probes."
+          }
+        ],
+        "interpretation_criteria": "Compare configurations separately by seed, starting order, learning rate and phase. Retain deterioration and reversed selectivity; inspect starting-loss headroom. Do not select a mechanism from pooled gains or endpoints. Boundary and exposure-matched trajectory evidence remain separately required."
+      },
+      "reason": "Use the existing interaction experiment before commissioning another parameter sweep.",
+      "outcomes": "Complete setting-specific learning evidence for the presentation-versus-cue comparison.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-68df03386de87d3a67708ffa07b421d6\",\"table\":\"human_learning\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_gain\",\"B_before\",\"B_gain\"],\"offset\":0,\"limit\":null}}"
+    }
+  ],
+  "reason": "Existing experiments support preferential learning provisionally, but complete persistence, control-relative boundaries and intervention outcomes remain unresolved. Direct tool access was disabled this turn. Retrieve complete saved measurements and the missing assay artifact before adding training or claiming a mechanism.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-8fd031ae954c",
+    "evtbl-answer0-74abddaa3b46",
+    "evtbl-answer1-624f2538c015",
+    "evtbl-answer2-cbd02fdb24ae",
+    "evtbl-answer3-37af8e1672e2"
+  ]
+}
