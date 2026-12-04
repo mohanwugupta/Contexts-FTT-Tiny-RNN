@@ -1,0 +1,128 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Primary trial active versus inactive matched loss gains throughout 512 updates.",
+      "interpretation": "Learning selectivity persists beyond the first switch: the final block improves active loss by 0.024405 and increases inactive loss by 0.012136. The first block instead favors inactive improvement. Population robustness and matched switching effects remain unresolved.",
+      "implications": "Supports selective learning in this trial, without establishing separate representations, attenuation, or a uniquely recurrent explanation.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "cf1f8af16255",
+      "comparison": "Alternating versus single-context A loss at 32 total updates.",
+      "interpretation": "Alternating loss exceeds control loss by 0.008912, but A exposures differ, 16 versus 32.",
+      "implications": "Retrieve equal-exposure comparisons before attributing this difference to switching.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 3b756a2e8caf supplies five configuration rows; the table contains 72 trials."
+        ],
+        "changes": "Retrieve the complete compact configuration and endpoint table using the documented numerical interface.",
+        "rationale": "Configuration identities are needed to compare recurrent conditioning with readout conditioning and disabled context without conflating seeds or schedules.",
+        "predictions": [
+          {
+            "metric": "Final A/B cross-entropy",
+            "effect": "May vary jointly with context scale, learning rate and schedule.",
+            "basis": "Existing rows show differing single-context and alternating endpoints; robustness is unknown."
+          }
+        ],
+        "interpretation_criteria": "Retain every returned setting and learning failure. Endpoints establish learning outcomes only, not switching costs or mechanisms."
+      },
+      "reason": "Complete the configuration mapping before stratified comparisons.",
+      "outcomes": "Pending saved-data retrieval.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"context_mode\",\"context_scale\",\"learning_rate\",\"schedule\",\"seed\",\"starting_context\",\"initial_A\",\"initial_B\",\"final_A\",\"final_B\"],\"offset\":0,\"limit\":72}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review 664e4516811b729bb593f8b9bd44997517507c6e0f0761be37893e47950e6082 lacked numerical matched-history records.",
+          "The documented switches table is available for computed queries."
+        ],
+        "changes": "Retrieve eight actual switch-table rows with all available columns, avoiding guessed measurement names.",
+        "rationale": "Establish the numerical schema and provenance before aggregating destination-specific signed switch-minus-repeat effects.",
+        "predictions": [
+          {
+            "metric": "Destination-matched switch minus repeat loss",
+            "effect": "Could be positive, negative or absent; no directional result is established.",
+            "basis": "Finite-history dependence permits signed effects but does not guarantee disruption."
+          }
+        ],
+        "interpretation_criteria": "Identify destination, actual step, reset policy and duplicate provenance. Positive differences indicate disruption; negative differences indicate benefit. Missing fields remain unavailable."
+      },
+      "reason": "Resolve the switching-table schema with actual measurements.",
+      "outcomes": "Pending saved-data retrieval; subsequent aggregation will use verified field names.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"offset\":0,\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 120442b1a18b9c2642684168ce6a5f22ae458de6930246d8d2792f6072d29209 establishes primary-trial temporal selectivity, including an adverse first block.",
+          "Population phase measurements remain unexposed."
+        ],
+        "changes": "Retrieve eight phase-table rows with their complete available schema.",
+        "rationale": "Verified phase fields will permit compact population summaries that retain starting loss, signed gains, absolute changes and adverse counts.",
+        "predictions": [
+          {
+            "metric": "Early, middle and late active-minus-inactive gains",
+            "effect": "May depend on scale, learning rate and context mode; persistence need not be universal.",
+            "basis": "The primary trial shows later selectivity despite reversed first-block selectivity."
+          }
+        ],
+        "interpretation_criteria": "Inspect remaining loss headroom and both gain directions. Do not treat small late changes near zero loss as evidence that context dependence disappeared."
+      },
+      "reason": "Obtain verified temporal field names before population aggregation.",
+      "outcomes": "Pending saved-data retrieval.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"offset\":0,\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query cf1f8af16255 exposes only one control boundary with unequal destination exposures."
+        ],
+        "changes": "Retrieve all available primary-trial control boundaries with both exposure counts and signed differences.",
+        "rationale": "Equal-update and equal-exposure comparisons distinguish ordinary practice differences from schedule-associated outcomes.",
+        "predictions": [
+          {
+            "metric": "Alternating minus single-context loss",
+            "effect": "May differ between equal-total-update and equal-destination-exposure comparisons.",
+            "basis": "The observed step-32 comparison matches updates but doubles control destination exposure."
+          }
+        ],
+        "interpretation_criteria": "Keep comparison types separate and retain signed advantages and disadvantages across practice. Initialization identity remains unverified unless explicitly supplied."
+      },
+      "reason": "Recover the primary control trajectory without retraining.",
+      "outcomes": "Pending saved-data retrieval.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"columns\":[\"trial_id\",\"control_trial\",\"step\",\"comparison\",\"context\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\",\"available\",\"source\"],\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"offset\":0,\"limit\":64}}"
+    }
+  ],
+  "reason": "Saved numerical evidence can resolve the outstanding comparisons cheaply. Complete the configuration mapping and obtain actual temporal schemas before issuing population aggregates; another unchanged review or training rerun would not repair missing retrieval.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-answer0-c4d1743dd561",
+    "evtbl-answer1-9c299f671ba5"
+  ]
+}
