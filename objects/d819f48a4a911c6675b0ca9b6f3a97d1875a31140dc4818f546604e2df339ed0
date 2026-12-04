@@ -1,0 +1,118 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-baeefe6c46f932c9a922478a18bbfe4b",
+        "comparison": "Zero-cue learning versus strong-cue settings 4 and 5 in the available early alternating_A blocks.",
+        "interpretation": "Zero cue gives identical A/B gains. Config4 block 1 gives active/inactive gains of 0.033039/0.026471 CE; config5 gives 0.120664/0.109075, followed by 0.208197/0.115006 in block 2. Thus transfer is substantial and active preference varies with training. Config4 signed boundaries entering blocks 2\u20136 are +0.041743, \u22120.030023, +0.019038, \u22120.012672 and +0.003111: both disruption and improvement occur.",
+        "implications": "These observations partially support cue-sensitive shared learning. Sustained selectivity, control-relative boundary effects and independent-seed reliability remain unknown. Neither these boundaries nor endpoint improvement establish separate representations or a causal mechanism.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "open_capacity",
+        "parent": "open-baeefe6c46f932c9a922478a18bbfe4b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 58aaecde4e40 exposes only config4 block 1, with substantial inactive transfer.",
+            "Query ba9a9df44b9a exposes config5 blocks 1\u20132, with greater active preference in block 2."
+          ],
+          "changes": "Retrieve all 100 saved learning rows for configurations 4 and 5, including both starting orders and all controls.",
+          "rationale": "Resolve persistence and remaining loss headroom using existing predictions before selecting a mechanism revision.",
+          "predictions": [
+            {
+              "metric": "Active minus inactive probe gain across blocks 3\u201310",
+              "effect": "Persistent contextual conditioning predicts continued active preference; ordinary shared learning predicts broadly similar gains.",
+              "basis": "Early strong-cue gains differ, but both contexts improve substantially."
+            }
+          ],
+          "interpretation_criteria": "Evaluate each setting and condition separately using starting losses and signed gains. Retain inactive deterioration and negative selectivity. Effects confined to early blocks or negligible remaining gains are insufficient evidence of sustained selective learning."
+        },
+        "reason": "Recover the existing later-block evidence without additional training.",
+        "outcomes": "Pending host-recomputed learning rows.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-baeefe6c46f932c9a922478a18bbfe4b\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"condition\",\"seed\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\",\"schedule_complete\"],\"offset\":200,\"limit\":100}}"
+      },
+      {
+        "action": "defer",
+        "program": "open_capacity",
+        "parent": "open-baeefe6c46f932c9a922478a18bbfe4b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 91d3ee13fdc2 shows alternating positive and negative config4 boundaries, with declining early magnitudes.",
+            "Matched single-context boundary measurements have not yet been exposed."
+          ],
+          "changes": "Retrieve all 90 saved boundary rows for configurations 4 and 5.",
+          "rationale": "Distinguish context-linked discontinuities from ordinary changes during single-context learning and initial cue asymmetry.",
+          "predictions": [
+            {
+              "metric": "Signed and absolute boundaries paired by setting, seed and block",
+              "effect": "A sustained contextual candidate should retain boundary deviations from single-context controls beyond the first switch and across starting orders.",
+              "basis": "Absolute changes alone combine improvements and disruptions and include intervening learning."
+            }
+          ],
+          "interpretation_criteria": "Compare alternating_A and alternating_B with A_only, B_only and NoContext. Report positive and negative signed changes separately. These published boundary measures remain descriptive, not causal switching costs."
+        },
+        "reason": "The required control comparison can be computed from retained probabilities.",
+        "outcomes": "Pending complete strong-cue boundary measurements.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-baeefe6c46f932c9a922478a18bbfe4b\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"condition\",\"seed\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"schedule_complete\"],\"offset\":180,\"limit\":90}}"
+      },
+      {
+        "action": "pilot",
+        "program": "open_capacity",
+        "parent": null,
+        "cpu_seconds": 90,
+        "wall_seconds": 120,
+        "research_log": {
+          "prior_observations": [
+            "Job open-baeefe6c46f932c9a922478a18bbfe4b completed 30 schedules and reported 3000 optimizer updates in approximately 10 CPU seconds.",
+            "Its seed-0 strong-cue observations show modest early selectivity, substantial transfer and signed boundaries in both directions.",
+            "Independent-seed reliability and later persistence remain unresolved."
+          ],
+          "changes": "Run seeds 1 and 2 with cue scales 0 and 3 crossed with learning rates 0.03 and 0.15, retaining both alternating orders and all three controls.",
+          "rationale": "This bounded independent-seed pilot tests whether early context sensitivity generalizes and whether cue strength interacts with update magnitude. It advances empirical testing while saved seed-0 evidence is retrieved; it does not promote a winning setting.",
+          "predictions": [
+            {
+              "metric": "Matched active and inactive block gains",
+              "effect": "Zero cue should yield identical A/B probes. Strong cue may increase active preference, with learning-rate and seed dependence.",
+              "basis": "The architecture shares all parameters and targets; the cue changes recurrent activation and gradients."
+            },
+            {
+              "metric": "Full loss trajectories and signed/absolute boundaries relative to controls",
+              "effect": "A useful contextual account predicts later context-linked deviations during continuing learning across starting orders; transient initial asymmetry predicts early, direction-dependent effects that fade.",
+              "basis": "Seed-0 early boundaries alternate in sign and shrink."
+            }
+          ],
+          "interpretation_criteria": "Use all 100 presentations per trial, excluding sequence 1 from primary block curves. Compare both starting orders, equal-total-exposure controls and equal-context-exposure trajectories. Preserve failures, deterioration and incomplete schedules. Persistent effects would justify a targeted same-weight learning intervention; broadly shared transfer with headroom would motivate presentation-overlap manipulation. Floor-limited or inconsistent effects remain inconclusive."
+        },
+        "reason": "The implementation already runs cheaply; independent seeds provide more information than another unchanged source review.",
+        "outcomes": "Pending 40 exploratory trials with raw traces, probes and checkpoints.",
+        "request_json": "{\"seed\":1,\"seeds\":[1,2],\"hidden_size\":12,\"cue_scales\":[0.0,3.0],\"learning_rates\":[0.03,0.15],\"optimizer\":\"sgd\",\"momentum\":0.0,\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"budget\":{\"cpu_seconds\":90,\"wall_seconds\":120},\"research_design\":{\"stage\":\"pilot\",\"question\":\"Do cue-dependent learning selectivity and control-relative boundary trajectories persist across independent seeds and meaningful primary practice?\"},\"decision_question\":{\"uncertainty\":\"Persistent cue-conditioned learning versus transient cue asymmetry and ordinary shared learning\",\"alternatives\":[\"Shared nonlinear cue conditioning produces sustained preferential active improvement\",\"Initial cue sensitivity and learning curvature produce transient trajectory differences\"],\"diagnosis\":\"Seed 0 shows substantial transfer, variable early selectivity and signed boundaries in both directions; later blocks and controls are unresolved.\",\"intervention\":\"Independent seeds crossed with zero/strong cue and low/high learning rate, both starting orders and all controls\",\"predictions\":\"Zero cue gives identical probes; a persistent contextual account gives later active preference and control-relative trajectory differences during continued learning.\",\"if_supported\":\"Plan a matched-weight learning intervention to test the local update account.\",\"if_contradicted\":\"Test presentation overlap jointly with cue strength rather than declaring representational separation.\",\"inconclusive\":\"Retain seed dependence, failed learning, incomplete schedules and loss-floor limitations explicitly.\"}}"
+      }
+    ],
+    "reason": "Available results establish early cue sensitivity, with substantial shared improvement. Retrieve the existing persistence/control evidence and run a small independent-seed test before choosing a presentation-encoding revision.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-dashboard-b44f69d4ff78",
+      "evtbl-answer0-f1161bca1ae4",
+      "evtbl-answer1-247e7ec250de",
+      "evtbl-answer2-05bee478ff9d",
+      "evtbl-answer3-07c6f2bef4c3"
+    ]
+  },
+  "usage": {
+    "input_tokens": 35932,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2297,
+    "reasoning_output_tokens": 262
+  },
+  "weekly_percent": 19,
+  "receipt": "calls/round-0005-open_pi-exec/RECEIPT.json"
+}
