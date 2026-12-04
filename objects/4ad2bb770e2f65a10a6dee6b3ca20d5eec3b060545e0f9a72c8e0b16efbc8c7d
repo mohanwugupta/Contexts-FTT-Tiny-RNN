@@ -1,0 +1,113 @@
+{
+  "context_sha256": "155bbf9c95e9863b76f4eed613fe3d7d79a51ee0480f77dcbd809c26623536ed",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-581886944afd4deff97c0c66b978eefd",
+        "comparison": "Matched active/inactive gains through 512 updates, with recurrent, readout and context-disabled alternatives.",
+        "interpretation": "The primary trial learns both contexts and retains selective gains in its final block: 0.00906 active versus 0.00459 inactive. Readout conditioning also produces selectivity; context-disabled pooled gains are equal.",
+        "implications": "Persistent selective learning is partially reproduced. Recurrent context conditioning is not uniquely supported, and pooled summaries do not establish seed robustness or a causal gradient explanation.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-ebd422a6575a970336d70c70955e8b2e",
+        "comparison": "Destination-matched imposed-history switching at initialization and completion.",
+        "interpretation": "Final signed switch-minus-repeat losses are -0.03349 for A and +0.00702 for B; absolute differences are 0.03349 and 0.00702. Both signs reverse from initialization. Reset controls have zero differences.",
+        "implications": "The assay demonstrates mixed history sensitivity, including beneficial switching. It does not reproduce a consistent switching cost under a trained history policy.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "develop",
+        "program": "srn_trained_history_v1",
+        "parent": null,
+        "cpu_seconds": 120,
+        "wall_seconds": 180,
+        "research_log": {
+          "prior_observations": [
+            "open-ebd422a6575a970336d70c70955e8b2e: imposed histories on reset-trained models yield destination-dependent effects whose signs reverse.",
+            "Rounds 42 and 43 rejected proposed changes for indentation and nonunique patch anchors; neither rejection tests the scientific hypothesis."
+          ],
+          "changes": "Implement an explicit finite-history training policy and matched switch/repeat measurements as a narrow, syntax-validated revision of srn_history_assay_v1.",
+          "rationale": "Training under the tested history policy addresses the principal gap left by imposing unfamiliar carried states only at evaluation.",
+          "predictions": [
+            {
+              "metric": "History-conditioned predictive loss",
+              "effect": "Training with finite histories may reduce their large disadvantage relative to reset; the direction of switch-minus-repeat remains uncertain.",
+              "basis": "Both imposed-history branches substantially worsen loss relative to reset in the existing reset-trained trial."
+            },
+            {
+              "metric": "Destination-matched switch-minus-repeat loss",
+              "effect": "Context-disabled and readout-only conditions should supply strong controls for effects requiring context-dependent recurrent states.",
+              "basis": "These alternatives do not encode preceding context in the recurrent history state."
+            }
+          ],
+          "interpretation_criteria": "Accept only executable, validated source as implementation progress. Subsequent numerical execution must establish learning, signed switching effects, persistence and controls; code development supplies no scientific outcome."
+        },
+        "reason": "Replace repeated endpoint reviews with a concrete implementation addressing the training-policy gap.",
+        "outcomes": "A reviewable revision ready for a bounded interface pilot, with deferred work stated explicitly.",
+        "request_json": "{\"source_program\":\"srn_history_assay_v1\",\"patch_task\":\"Inspect the exact complete current source before authoring patches. Implement an opt-in finite-history training policy, retaining reset as default. Define the policy explicitly: before each supplied destination prefix, process a supplied complete longest prefix under a specified preceding context at current weights; detach its final hidden state, then process the destination prefix. This is finite-history truncated training, not continuous state carry across weight updates. During a block use the active context as predecessor except on the first update after a context change, where use the previous block context; explicitly define the initial predecessor. Select the history deterministically and record its identity, including duplicate/tie handling. Keep probes matched: at each measured boundary evaluate both destinations under repeat predecessor, opposite predecessor and zero reset at identical weights, saving signed and absolute switch-minus-repeat losses and both differences from reset. Report ordinary zero-reset A/B losses separately, and compute segment active/inactive gains from a fixed, explicitly named probe policy before and after each block. Preserve the existing stateless reset predict contract and disclose its distinction from finite-history training. Save effective policy and any cursor required for resume. Preserve shared SRN architecture, existing alternatives, budgets, checkpoints and artifacts. Use at most four uniquely anchored edits within the patch size limit, exact base_source_sha256 f1b68b849b19b72cb6dcbfb2953efaf6804fb7ea76c75649222c9b5c04ead872, and validate the assembled source syntax before returning. Avoid generic repeated anchors. If this exceeds the patch limit, implement only the coherent training-policy core and metadata, identify remaining diagnostic work explicitly, and do not claim readiness for scientific execution.\"}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Computed query 66cd4fac9725 supplies the phase-table schema but only one early row.",
+            "The primary 512-update trajectory retains late selectivity; factorial persistence remains unresolved."
+          ],
+          "changes": "Aggregate saved phases while retaining seed, starting order and active-context strata.",
+          "rationale": "Existing traces can resolve late selectivity and adverse effects without additional training.",
+          "predictions": [
+            {
+              "metric": "Late active-minus-inactive gain",
+              "effect": "May remain positive in some context-conditioned cells and vanish or reverse in others.",
+              "basis": "The primary trial retains late selectivity, while aggregate effects depend on context strength and placement."
+            }
+          ],
+          "interpretation_criteria": "Compare early and late gains alongside starting loss; retain negative-gain counts. Starting orders are counterbalances, not independent seeds. Missing strata remain unknown."
+        },
+        "reason": "Resolve persistence using saved arithmetic with valid schema fields and a substantial page size.",
+        "outcomes": "Seed-resolved early/late selectivity, headroom and negative-transfer summaries.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-581886944afd4deff97c0c66b978eefd\",\"table\":\"phases\",\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\",\"seed\",\"starting_context\",\"active_context\",\"phase\"],\"aggregates\":[{\"field\":\"active_gain_mean\",\"op\":\"mean\",\"as_name\":\"active_gain\"},{\"field\":\"inactive_gain_mean\",\"op\":\"mean\",\"as_name\":\"inactive_gain\"},{\"field\":\"selectivity_mean\",\"op\":\"mean\",\"as_name\":\"selectivity\"},{\"field\":\"active_start_loss_mean\",\"op\":\"mean\",\"as_name\":\"active_start_loss\"},{\"field\":\"active_negative\",\"op\":\"sum\",\"as_name\":\"active_negative\"},{\"field\":\"inactive_negative\",\"op\":\"sum\",\"as_name\":\"inactive_negative\"}],\"offset\":0,\"limit\":216}}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Computed query 2be6bf993484 returned step 16, before the matched schedules diverged, with signed difference zero.",
+            "No supplied late control row resolves the single-context comparison."
+          ],
+          "changes": "Retrieve final saved control comparisons with exposure counts and provenance.",
+          "rationale": "Late comparisons distinguish schedule-associated learning differences from trivial initial equality.",
+          "predictions": [
+            {
+              "metric": "Alternating-minus-single-context loss",
+              "effect": "Direction may vary by destination and exposure matching.",
+              "basis": "Equal total updates and equal context exposures answer different questions."
+            }
+          ],
+          "interpretation_criteria": "Interpret signed differences only with comparison type, exposure counts and verified initialization pairing. These controls estimate training-schedule effects, not a fixed-weight behavioral switching cost."
+        },
+        "reason": "Complete the unresolved control comparison using retained measurements.",
+        "outcomes": "Final control rows suitable for tracing verified configuration pairs.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-581886944afd4deff97c0c66b978eefd\",\"table\":\"controls\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"columns\":[\"trial_id\",\"control_trial\",\"step\",\"context\",\"comparison\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\",\"available\",\"source\"],\"offset\":0,\"limit\":48}}"
+      }
+    ],
+    "reason": "Existing evidence supports selective learning but leaves trained switching and late matched controls unresolved. Develop the missing training policy while extracting decisive summaries from saved data.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-2e34b1957919",
+      "evtbl-answer0-b41dc01a6003",
+      "evtbl-answer1-a20a7d2daad3"
+    ]
+  }
+}
