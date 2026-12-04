@@ -1,0 +1,20 @@
+{
+  "at": 1796347680.7852414,
+  "round": 34,
+  "role": "open_review_2",
+  "program": "srn_history_assay_v1",
+  "program_source_sha256": "f1b68b849b19b72cb6dcbfb2953efaf6804fb7ea76c75649222c9b5c04ead872",
+  "question": "Inspect the initial diagnostic record, including its complete measurements subtree. Extract destination-matched repeat/switch losses for every history and A/B destination, signed switch-minus-repeat effects, absolute magnitudes, separately evaluated zero-reset branches, parameter hashes and state-preservation checks. If nested output is truncated, identify exact paths for focused retrieval.",
+  "evidence_sha256": "384754808fb96df839af84674721843561d9d52ab564e3fe140e7d69165ac50a",
+  "evidence_complete": false,
+  "selection": {
+    "json_path": [],
+    "offset": 0,
+    "limit": 1
+  },
+  "review": {
+    "assessment": "The supplied step-0 record contains the complete initial history-assay subtree. Both retained histories\u2014history_index 0 (source A, row 6) and 1 (source B, row 6)\u2014have prefix [2,3,0,2,1,3,0] and identical results; they are duplicate controls, not independent replications.\n\nFor EACH history, destination A: repeat loss 1.860911489, switch loss 1.923067093; signed switch-minus-repeat +0.062155604, absolute magnitude 0.062155604. Separately evaluated zero_repeat and zero_switch both equal 1.489060998, giving signed and absolute reset differences 0. Repeat-minus-reset is +0.371850491; switch-minus-reset is +0.434006095, with equal absolute magnitudes.\n\nFor EACH history, destination B: repeat loss 1.979756951, switch loss 1.848257661; signed switch-minus-repeat \u22120.131499290, absolute magnitude 0.131499290. Separately evaluated zero_repeat and zero_switch both equal 1.309849501, giving signed and absolute reset differences 0. Repeat-minus-reset is +0.669907451; switch-minus-reset is +0.538408160, with equal absolute magnitudes. Thus switching worsens A prediction but improves B prediction; all carried branches worsen prediction relative to their destination-matched reset controls. Per-prefix probabilities are supplied for every branch and reset control.\n\nThe assay records optimizer_updates=0. Parameter hashes before and after both equal 201c5ee1916c6fa12e9ef700f72bc8df34037591bad4c3705bff0ea7c28c19b8, and parameters_unchanged=true. These observations establish signed history sensitivity before learning in this initialization, not a learned switching cost or separate representations.",
+    "next_test": "Retrieve existing later diagnostics before running more training. Request json_path=[9,\"measurements\",\"history_state_assay\"] from trial_000/diagnostics.json, plus [9,\"step\"] to identify its training time; compare each destination's signed effects and reset-relative losses with this initial baseline. For focused initial retrieval, exact paths are [0,\"measurements\",\"history_state_assay\",\"preceding_histories\",0,\"destinations\"] and the corresponding path with history index 1. Retrieve configuration and corresponding diagnostics for alternative conditions before comparing mechanisms.",
+    "uncertainties": "Coverage is one initial diagnostic out of ten, not the full artifact or training trajectory; the displayed initial measurements subtree has no apparent internal truncation. Equal parameter hashes support parameter preservation, but optimizer-state, RNG-state, gradient-buffer and persistent hidden-state preservation checks are not supplied. The stated policy independently constructs detached preceding states from zero and broadcasts them to destination prefixes; it does not test continuous-stream training or a learned carry/reset policy. Only maximum-length histories are tested, and position is unused. Readout/context-disabled history-assay outcomes and later persistence remain unavailable in this evidence; the context-zero inference losses alone do not supply those comparisons."
+  }
+}
