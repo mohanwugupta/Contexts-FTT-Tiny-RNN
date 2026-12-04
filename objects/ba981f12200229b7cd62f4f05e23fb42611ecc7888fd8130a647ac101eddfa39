@@ -1,0 +1,30 @@
+{
+  "at": 1796410435.0027218,
+  "round": 56,
+  "role": "open_review_0",
+  "program": "srn_presentation_oneupdate_v3",
+  "program_source_sha256": "918d7de25cb8fb0d3ebba3537946850c2c9f55a8d80c8bfb717ed6472a2bc2fd",
+  "question": "Audit the previously omitted one_update_assay and all invoked helpers for branch isolation, optimizer/RNG restoration, clipping and primary-state preservation. Retrieve baseline initial/final parameter hashes and reset policy. Clearly distinguish observed implementation from unverified runtime claims.",
+  "evidence_sha256": "270f1cd28d9d5127acf4a56860411a84053d3574f1e18ffac60282863c882514",
+  "evidence_complete": false,
+  "selection": {
+    "json_path": [
+      "trials",
+      0
+    ],
+    "include_source": true,
+    "source_symbols": [
+      "one_update_assay",
+      "parameter_hash",
+      "make_optimizer",
+      "probes",
+      "losses_from"
+    ],
+    "include_helpers": true
+  },
+  "review": {
+    "assessment": "The supplied one_update_assay supports proceeding to an enabled isolation pilot. Each branch deep-copies the model, constructs SGD on the copied parameters, loads a deep copy of the primary optimizer state, and verifies initial parameter hash and optimizer-state equality. A_update and B_update each compute mean cross entropy, clear branch gradients, backpropagate, apply the configured gradient clipping and take one update. no_update skips fitting. All branches receive matched before/after A/B probability probes; records distinguish signed changes, gains, absolute changes, increases and decreases.\n\nThe finally block restores Python, NumPy and Torch CPU RNG states and checks primary parameter hash, optimizer state, cursor and restored RNG. These are meaningful implementation safeguards, but the disabled baseline did not execute them. Baseline trial setting_000_seed_9_alternating_A reports initial parameter SHA256 eec8e15f41b94af0417bca1719e53f59d47ca3e0412f33a8c355bf056561bca3 and final SHA256 22bfd3698dc251d34b31bcc270685e56b3f910fcf7c6a93e8d234662bc20e1c9. Its declared policy is zero hidden state before every sequence and independent probe, with no state or weight changes during modeled 10-second breaks.",
+    "next_test": "Run a fresh enabled pilot matching open-fecb7607d138eb4d7c403fb4d362a003: seed/seeds 9/[9], hidden_size 12, recurrent_gain 0.8, presentation_strength 0.5, cue_strength 0, learning_rate 0.015, momentum/weight_decay 0, gradient_clip 5, conditions [alternating_A], auxiliary_one_update true and assay_before_blocks [2,8], with a 30-second CPU/45-second wall budget. Retain the supplied protocol and training data. Compare initial/final hashes, all 100 sequence probability arrays, 20 block probes, initial/final probes, primary history, segments, boundaries, predictions and saved numerical weights against the disabled baseline. Expect six assay records, four auxiliary updates, unchanged no_update probabilities and exactly matching primary trajectories. Any mismatch requires diagnosis before scientific interpretation; matching results validate isolation for this configuration only.",
+    "uncertainties": "The enabled assay has not been executed in the supplied evidence. SRN.forward is omitted, so the stated reset policy, absence of stochastic forward operations and lack of mutable forward-side state cannot be independently verified here. RNG is restored after the entire assay, rather than reset before each branch; stochastic forwards would therefore lack matched branch randomness. probes uses no_grad but does not set evaluation mode. Parameter hashing covers state_dict values converted to float32, not gradients, training mode or unregistered attributes; the preservation checks are consequently narrower than complete model-state equality. Primary gradients are not explicitly checked, although updates operate on copied models. Sequence and block-probe arrays are indexed but not supplied in full. No empirical selectivity, switching mechanism or representational splitting follows from this source audit or the disabled baseline."
+  }
+}

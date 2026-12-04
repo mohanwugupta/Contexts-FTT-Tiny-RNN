@@ -1,0 +1,706 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": "open-fecb7607d138eb4d7c403fb4d362a003",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Review 37ad92f28f01abdfa89b92e7a06de91f50aa0d5e549ccf870e0a8a8b2f1b16d1 inspected the caller but lacked one_update_assay and its helpers.",
+          "The disabled baseline completed its primary schedule; this does not validate enabled branches."
+        ],
+        "changes": "Retrieve the previously omitted assay implementation and the baseline parameter identities.",
+        "rationale": "Determine whether cloned branches preserve primary model, optimizer, RNG and data cursor before making scientific use of their measurements.",
+        "predictions": [
+          {
+            "metric": "Assay state isolation",
+            "effect": "Each branch starts from identical parameters and optimizer state; auxiliary updates cannot mutate primary state.",
+            "basis": "Required interpretation of the proposed same-weight intervention."
+          }
+        ],
+        "interpretation_criteria": "Audit actual code, including clipping, gradient clearing, optimizer cloning and RNG handling. Missing helpers remain unknown. Any state-sharing defect requires repair; an audit alone does not establish empirical isolation."
+      },
+      "reason": "Resolve the specific source omission identified by the previous review.",
+      "outcomes": "A focused implementation assessment and baseline identities for comparison with the enabled pilot.",
+      "request": {
+        "artifact": "human_sequence_trace.json",
+        "json_path": [
+          "trials",
+          0
+        ],
+        "include_source": true,
+        "source_symbols": [
+          "one_update_assay",
+          "parameter_hash",
+          "make_optimizer",
+          "probes",
+          "losses_from"
+        ],
+        "include_helpers": true,
+        "question": "Audit the previously omitted one_update_assay and all invoked helpers for branch isolation, optimizer/RNG restoration, clipping and primary-state preservation. Retrieve baseline initial/final parameter hashes and reset policy. Clearly distinguish observed implementation from unverified runtime claims.",
+        "reanalysis_reason": "The prior review omitted the assay body; this request targets that missing evidence rather than repeating the caller audit."
+      }
+    },
+    "program": {
+      "id": "srn_presentation_oneupdate_v3",
+      "hypothesis": "A same-weight, same-optimizer one-update intervention can measure immediate context-specific learning and transfer without changing the primary training trajectory.",
+      "alternative": "Apparent selectivity may reflect starting-loss headroom or optimizer history; the no-update branch and matched A/B probes help distinguish these possibilities without establishing representational splitting.",
+      "source_sha256": "918d7de25cb8fb0d3ebba3537946850c2c9f55a8d80c8bfb717ed6472a2bc2fd",
+      "source_sections": {
+        "one_update_assay": {
+          "source": "def one_update_assay(model, optimizer, tokens, targets, identity, cursor):\n    # Independent branches retain the exact current SGD state, including momentum.\n    # Save RNG even though deepcopy does not normally consume random numbers.\n    python_rng = random.getstate()\n    numpy_rng = copy.deepcopy(np.random.get_state())\n    torch_rng = torch.get_rng_state().clone()\n    primary_hash = parameter_hash(model)\n    primary_optimizer = copy.deepcopy(optimizer.state_dict())\n    primary_cursor = copy.deepcopy(cursor)\n\n    def equal_state(a, b):\n        if isinstance(a, torch.Tensor):\n            return isinstance(b, torch.Tensor) and torch.equal(a, b)\n        if isinstance(a, np.ndarray):\n            return isinstance(b, np.ndarray) and np.array_equal(a, b)\n        if isinstance(a, dict):\n            return isinstance(b, dict) and a.keys() == b.keys() and all(equal_state(a[k], b[k]) for k in a)\n        if isinstance(a, (list, tuple)):\n            return type(a) is type(b) and len(a) == len(b) and all(equal_state(x, y) for x, y in zip(a, b))\n        return a == b\n\n    records = []\n    try:\n        before = probes(model, tokens)\n        before_losses = losses_from(before, targets)\n        target = torch.tensor(targets, dtype=torch.long)\n        for branch_name, update_context in [('A_update', 'A'), ('B_update', 'B'), ('no_update', None)]:\n            branch_model = copy.deepcopy(model)\n            branch_optimizer = make_optimizer(branch_model, model.spec)\n            branch_optimizer.load_state_dict(copy.deepcopy(primary_optimizer))\n            branch_initial_hash = parameter_hash(branch_model)\n            if branch_initial_hash != primary_hash or not equal_state(branch_optimizer.state_dict(), primary_optimizer):\n                raise RuntimeError('Auxiliary branch did not preserve initial model/optimizer state')\n            if update_context is not None:\n                logits = branch_model(tokens, update_context)\n                loss = torch.nn.functional.cross_entropy(logits, target)\n                if not bool(torch.isfinite(loss).item()):\n                    raise RuntimeError('Nonfinite auxiliary loss before the requested update')\n                branch_optimizer.zero_grad(set_to_none=True)\n                loss.backward()\n                if model.spec['gradient_clip'] > 0:\n                    nn.utils.clip_grad_norm_(branch_model.parameters(), model.spec['gradient_clip'])\n                branch_optimizer.step()\n            after = probes(branch_model, tokens)\n            after_losses = losses_from(after, targets)\n            signed = {c: after_losses[c]-before_losses[c] for c in ['A', 'B']}\n            records.append(dict(identity, **{\n                'branch': branch_name, 'update_context': update_context,\n                'optimizer_updates': int(update_context is not None),\n                'effective_configuration': copy.deepcopy(model.spec),\n                'primary_cursor': copy.deepcopy(primary_cursor),\n                'common_before_probabilities': before, 'starting_losses': before_losses,\n                'before_losses': before_losses,\n                'after_probabilities': after, 'after_losses': after_losses,\n                'signed_loss_changes': signed,\n                'loss_gains': {c: -signed[c] for c in signed},\n                'absolute_loss_changes': {c: abs(signed[c]) for c in signed},\n                'loss_increases': {c: max(signed[c], 0.0) for c in signed},\n                'loss_decreases': {c: max(-signed[c], 0.0) for c in signed},\n                'branch_initial_parameter_sha256': branch_initial_hash,\n                'branch_final_parameter_sha256': parameter_hash(branch_model),\n                'branch_initial_optimizer_state_verified': True,\n                'gain_convention': 'positive = improvement; negative = deterioration',\n                'scope': 'Auxiliary one-presentation intervention, outside the primary schedule'\n            }))\n    finally:\n        random.setstate(python_rng)\n        np.random.set_state(numpy_rng)\n        torch.set_rng_state(torch_rng)\n        final_hash = parameter_hash(model)\n        optimizer_unchanged = equal_state(optimizer.state_dict(), primary_optimizer)\n        cursor_unchanged = equal_state(cursor, primary_cursor)\n        rng_restored = (equal_state(random.getstate(), python_rng)\n                        and equal_state(np.random.get_state(), numpy_rng)\n                        and torch.equal(torch.get_rng_state(), torch_rng))\n        if final_hash != primary_hash or not optimizer_unchanged or not cursor_unchanged or not rng_restored:\n            raise RuntimeError('Auxiliary assay changed primary model, optimizer, cursor, or RNG')\n    for record in records:\n        record.update({\n            'primary_parameter_sha256_before': primary_hash,\n            'primary_parameter_sha256_after': final_hash,\n            'primary_parameters_unchanged': True,\n            'primary_optimizer_state_unchanged': optimizer_unchanged,\n            'primary_cursor_unchanged': cursor_unchanged,\n            'primary_rng_restored': rng_restored\n        })\n    return records",
+          "complete": true,
+          "first_line": 256,
+          "last_line": 342
+        },
+        "parameter_hash": {
+          "source": "def parameter_hash(model):\n    digest = hashlib.sha256()\n    for name, value in model.state_dict().items():\n        array = value.detach().cpu().numpy().astype('<f4', copy=False)\n        digest.update(name.encode('utf-8'))\n        digest.update(str(array.shape).encode('ascii'))\n        digest.update(array.tobytes())\n    return digest.hexdigest()",
+          "complete": true,
+          "first_line": 127,
+          "last_line": 134
+        },
+        "make_optimizer": {
+          "source": "def make_optimizer(model, spec):\n    return torch.optim.SGD(model.parameters(), lr=float(spec['learning_rate']),\n                           momentum=float(spec['momentum']), weight_decay=float(spec['weight_decay']))",
+          "complete": true,
+          "first_line": 177,
+          "last_line": 179
+        },
+        "probes": {
+          "source": "def probes(model, tokens):\n    return {c: probabilities(model, tokens, c) for c in ['A', 'B']}",
+          "complete": true,
+          "first_line": 147,
+          "last_line": 148
+        },
+        "losses_from": {
+          "source": "def losses_from(probe, targets):\n    return {c: cross_entropy(probe[c], targets) for c in ['A', 'B']}",
+          "complete": true,
+          "first_line": 151,
+          "last_line": 152
+        },
+        "probabilities": {
+          "source": "def probabilities(model, tokens, context):\n    with torch.no_grad():\n        return torch.softmax(model(tokens, context), dim=-1).cpu().numpy().tolist()",
+          "complete": true,
+          "first_line": 137,
+          "last_line": 139
+        },
+        "cross_entropy": {
+          "source": "def cross_entropy(rows, targets):\n    arr = np.asarray(rows, dtype=np.float64)\n    return float(-np.log(np.maximum(arr[np.arange(len(targets)), targets], 1e-30)).mean())",
+          "complete": true,
+          "first_line": 142,
+          "last_line": 144
+        }
+      },
+      "source_bundle_complete": true,
+      "source_complete": true,
+      "omitted_symbols": [],
+      "source_index": [
+        {
+          "name": "clean",
+          "characters": 390,
+          "first_line": 19,
+          "last_line": 30
+        },
+        {
+          "name": "write_json",
+          "characters": 148,
+          "first_line": 33,
+          "last_line": 35
+        },
+        {
+          "name": "seed_all",
+          "characters": 104,
+          "first_line": 38,
+          "last_line": 41
+        },
+        {
+          "name": "examples_from",
+          "characters": 1960,
+          "first_line": 44,
+          "last_line": 79
+        },
+        {
+          "name": "SRN",
+          "characters": 2030,
+          "first_line": 82,
+          "last_line": 124
+        },
+        {
+          "name": "parameter_hash",
+          "characters": 347,
+          "first_line": 127,
+          "last_line": 134
+        },
+        {
+          "name": "probabilities",
+          "characters": 152,
+          "first_line": 137,
+          "last_line": 139
+        },
+        {
+          "name": "cross_entropy",
+          "characters": 169,
+          "first_line": 142,
+          "last_line": 144
+        },
+        {
+          "name": "probes",
+          "characters": 94,
+          "first_line": 147,
+          "last_line": 148
+        },
+        {
+          "name": "losses_from",
+          "characters": 101,
+          "first_line": 151,
+          "last_line": 152
+        },
+        {
+          "name": "gradient_diagnostic",
+          "characters": 1343,
+          "first_line": 155,
+          "last_line": 174
+        },
+        {
+          "name": "make_optimizer",
+          "characters": 215,
+          "first_line": 177,
+          "last_line": 179
+        },
+        {
+          "name": "save_checkpoint",
+          "characters": 761,
+          "first_line": 182,
+          "last_line": 190
+        },
+        {
+          "name": "load_weights",
+          "characters": 225,
+          "first_line": 193,
+          "last_line": 196
+        },
+        {
+          "name": "predict",
+          "characters": 1029,
+          "first_line": 199,
+          "last_line": 217
+        },
+        {
+          "name": "context_for",
+          "characters": 409,
+          "first_line": 220,
+          "last_line": 231
+        },
+        {
+          "name": "effective_spec",
+          "characters": 1060,
+          "first_line": 234,
+          "last_line": 253
+        },
+        {
+          "name": "one_update_assay",
+          "characters": 5100,
+          "first_line": 256,
+          "last_line": 342
+        },
+        {
+          "name": "run",
+          "characters": 26809,
+          "first_line": 345,
+          "last_line": 680
+        }
+      ],
+      "coverage": "Complete returned lexical bindings only. Latest top-level definitions and direct name aliases are followed; conditional assignments, dynamic rebinding and other globals remain unverified."
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "270f1cd28d9d5127acf4a56860411a84053d3574f1e18ffac60282863c882514",
+      "artifact": "human_sequence_trace.json",
+      "bytes": 88258,
+      "complete": false,
+      "content": {
+        "trial_id": "setting_000_seed_9_alternating_A",
+        "seed": 9,
+        "condition": "alternating_A",
+        "setting_index": 0,
+        "model_spec": {
+          "hidden_size": 12,
+          "presentation_strength": 0.5,
+          "cue_strength": 0.0,
+          "recurrent_gain": 0.8,
+          "learning_rate": 0.015,
+          "momentum": 0.0,
+          "weight_decay": 0.0,
+          "gradient_clip": 5.0
+        },
+        "initial_parameter_sha256": "eec8e15f41b94af0417bca1719e53f59d47ca3e0412f33a8c355bf056561bca3",
+        "reset_policy": "zero hidden state before each sequence and each independent probe; no state or weight change during modeled 10-second breaks",
+        "primary_human_matched": true,
+        "initial_probes": {
+          "A": [
+            [
+              0.20100148022174835,
+              0.2731541693210602,
+              0.31227216124534607,
+              0.21357223391532898
+            ],
+            [
+              0.24256126582622528,
+              0.1898549646139145,
+              0.2506643235683441,
+              0.3169195055961609
+            ],
+            [
+              0.3076305687427521,
+              0.3444395363330841,
+              0.13520769774913788,
+              0.21272216737270355
+            ],
+            [
+              0.3705247640609741,
+              0.1848977655172348,
+              0.23301324248313904,
+              0.21156424283981323
+            ],
+            [
+              0.13440613448619843,
+              0.1527744084596634,
+              0.356201708316803,
+              0.3566177189350128
+            ],
+            [
+              0.25435587763786316,
+              0.28837305307388306,
+              0.1893225461244583,
+              0.26794856786727905
+            ],
+            [
+              0.3614978492259979,
+              0.2521996796131134,
+              0.15597468614578247,
+              0.2303278148174286
+            ]
+          ],
+          "B": [
+            [
+              0.3950187861919403,
+              0.289357453584671,
+              0.14044412970542908,
+              0.1751796454191208
+            ],
+            [
+              0.49622005224227905,
+              0.09486187994480133,
+              0.18705680966377258,
+              0.22186127305030823
+            ],
+            [
+              0.4755100607872009,
+              0.2760539948940277,
+              0.09015178680419922,
+              0.15828411281108856
+            ],
+            [
+              0.5942056775093079,
+              0.19285954535007477,
+              0.07771099358797073,
+              0.13522380590438843
+            ],
+            [
+              0.3076121211051941,
+              0.12353070080280304,
+              0.2976267337799072,
+              0.27123045921325684
+            ],
+            [
+              0.3911983072757721,
+              0.1872110515832901,
+              0.2179788053035736,
+              0.203611820936203
+            ],
+            [
+              0.38441044092178345,
+              0.21736972033977509,
+              0.1498889923095703,
+              0.24833083152770996
+            ]
+          ]
+        },
+        "sequences": {
+          "type": "list",
+          "items": 100,
+          "characters": 65325,
+          "fetch_json_path": [
+            "trials",
+            0,
+            "sequences"
+          ]
+        },
+        "block_probes": {
+          "type": "list",
+          "items": 20,
+          "characters": 24501,
+          "fetch_json_path": [
+            "trials",
+            0,
+            "block_probes"
+          ]
+        },
+        "status": "complete",
+        "completed_optimizer_updates": 100,
+        "final_probes": {
+          "A": [
+            [
+              0.12886126339435577,
+              0.29548540711402893,
+              0.21713140606880188,
+              0.3585219085216522
+            ],
+            [
+              0.4531847834587097,
+              0.16011230647563934,
+              0.1530507206916809,
+              0.2336522340774536
+            ],
+            [
+              0.1634344607591629,
+              0.3930671513080597,
+              0.3119063973426819,
+              0.13159199059009552
+            ],
+            [
+              0.10084415972232819,
+              0.4546799659729004,
+              0.13883867859840393,
+              0.3056371808052063
+            ],
+            [
+              0.1562236249446869,
+              0.10390668362379074,
+              0.10248944908380508,
+              0.6373801827430725
+            ],
+            [
+              0.6099848747253418,
+              0.13160966336727142,
+              0.13796080648899078,
+              0.1204446479678154
+            ],
+            [
+              0.12192671746015549,
+              0.4313730001449585,
+              0.3156758248806,
+              0.1310245394706726
+            ]
+          ],
+          "B": [
+            [
+              0.2449745386838913,
+              0.3456175625324249,
+              0.10941091179847717,
+              0.2999970316886902
+            ],
+            [
+              0.6578583717346191,
+              0.07838736474514008,
+              0.09929758310317993,
+              0.16445666551589966
+            ],
+            [
+              0.30117860436439514,
+              0.3570859134197235,
+              0.22749508917331696,
+              0.11424035578966141
+            ],
+            [
+              0.19070395827293396,
+              0.5164739489555359,
+              0.06749357283115387,
+              0.2253284901380539
+            ],
+            [
+              0.2566656470298767,
+              0.10145148634910583,
+              0.11303239315748215,
+              0.5288504362106323
+            ],
+            [
+              0.6639993786811829,
+              0.08089625090360641,
+              0.13256722688674927,
+              0.12253719568252563
+            ],
+            [
+              0.18109355866909027,
+              0.38721415400505066,
+              0.2927734851837158,
+              0.13891886174678802
+            ]
+          ]
+        },
+        "final_losses": {
+          "A": 0.7937038112179388,
+          "B": 0.8227723453430648
+        },
+        "final_parameter_sha256": "22bfd3698dc251d34b31bcc270685e56b3f910fcf7c6a93e8d234662bc20e1c9"
+      },
+      "page": {
+        "json_path": [
+          "trials",
+          0
+        ],
+        "offset": 0,
+        "total_items": null,
+        "returned_items": null
+      },
+      "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 54,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Complete a small identified learning comparison without additional training.', 'experiment_id': 'exp-r000054-p01'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Recover the missing controlled trajectory evidence alongside implementation validation.', 'experiment_id': 'exp-r000054-p02'}"
+            },
+            {
+              "job_id": "open-fecb7607d138eb4d7c403fb4d362a003",
+              "program": "srn_presentation_oneupdate_v3",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 4.395285259,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-79861b2f5a18c74625afcb01fcdb1fb2",
+                "evaluation_version": "human-task-endpoint-development-v1",
+                "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+                "scores": {
+                  "ce": 0.7900158580120024,
+                  "accuracy": 0.8095238095238095,
+                  "n": 21
+                },
+                "legacy_four_context_scores": {
+                  "ce": 0.7900158580120024,
+                  "accuracy": 0.8095238095238095,
+                  "n": 21
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 0.7937038112179388,
+                    "accuracy": 0.8571428571428571,
+                    "n": 7
+                  },
+                  "B": {
+                    "ce": 0.8227723453430646,
+                    "accuracy": 0.7142857142857143,
+                    "n": 7
+                  },
+                  "NoContext": {
+                    "ce": 0.7535714174750037,
+                    "accuracy": 0.8571428571428571,
+                    "n": 7
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "predictions.json",
+                    "prediction_inputs.json"
+                  ],
+                  "identity": "0f3fea6678b7edf2f09092fd28aa5a663dd386606ce69c06161b1186029c6df0",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "d22e8dd01f6af626ae582951a5c753b8da53673770cd15d091a4f39c65f88110",
+              "human_protocol_audit": {
+                "status": "coverage_audit",
+                "source": "human_protocol_audits/open-fecb7607d138eb4d7c403fb4d362a003.json",
+                "sha256": "afd24371c658a4bbffc72f18adee6c7d7c50b647743abda472f6ba520d6cbb5d",
+                "trials": 1,
+                "complete_schedules": 1,
+                "full_behavioral_target_verified": false,
+                "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+              },
+              "untrusted_claims_preview": "{\"auxiliary_optimizer_updates\": 0, \"checkpoint\": \".\", \"completed_optimizer_updates_this_run\": 100, \"final_losses\": {\"A\": 0.7937038112179388, \"B\": 0.822772345343",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 55,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "The executed baseline completed 100 primary updates with assays disabled, zero auxiliary updates and an empty assay record list. Loss fell from A=1.489546/B=1.466316 to A=0.793704/B=0.822772. In run (lines 345\u2013680), auxiliary_one_update defaults to false; assay_before_blocks defaults to [2,8] when enabled and accepts distinct integer blocks 1\u201310. Assays are invoked before the selected block's probes and primary updates, at completed-presentation cursors 10 and 70 for blocks 2 and 8. The caller passes the current model, optimizer and cursor to one_update_assay. Primary updates use mean seven-target cross entropy and clip gradients when gradient_clip>0. The supplied source does not include one_update_assay, so branch cloning, auxiliary clipping, optimizer handling, RNG restoration and primary-state preservation remain unverified. Metadata describing these safeguards is an implementation claim, not evidence that they execute correctly.",
+                "next_test": "First retrieve one_update_assay (lines 256\u2013342), including any helpers it invokes, to audit branch isolation. If supported, run a fresh pilot with no parent checkpoint using {\"seed\":9,\"seeds\":[9],\"hidden_size\":12,\"recurrent_gain\":0.8,\"experiment_grid\":[{\"presentation_strength\":0.5,\"cue_strength\":0.0,\"learning_rate\":0.015}],\"momentum\":0.0,\"weight_decay\":0.0,\"gradient_clip\":5.0,\"conditions\":[\"alternating_A\"],\"auxiliary_one_update\":true,\"assay_before_blocks\":[2,8],\"budget\":{\"cpu_seconds\":30,\"wall_seconds\":45}}; retain the host-supplied training data and protocol. Compare against open-fecb7607d138eb4d7c403fb4d362a003: human_sequence_trace.json trials[0].initial_parameter_sha256, final_parameter_sha256, sequences, block_probes, initial_probes and final_probes; raw_training_history.json; segments.json; boundaries.json; predictions.json; and numerical arrays in trials/setting_000_seed_9_alterna",
+                "uncertainties": "The trace containing initialization/final parameter hashes was catalogued but not supplied, so their values and baseline identity comparisons are unavailable. The exact reset policy, model forward implementation and checkpoint helpers are also omitted. Successful disabled execution does not validate the enabled branch. report.json and RESEARCH_METADATA.json were partially indexed; their unavailable sections were not inspected. Even a successful isolation comparison would validate the assay imple"
+              },
+              "evidence_id": "37ad92f28f01abdfa89b92e7a06de91f50aa0d5e549ccf870e0a8a8b2f1b16d1",
+              "evidence_sha256": "075f17b78af85a5974f2cfef7d3981531daec103892b895a14710dae332d19f3",
+              "evidence_complete": false,
+              "review_reused": false
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Check an adverse result against the retained second seed without additional exposure.', 'experiment_id': 'exp-r000055-p01'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 53,
+      "total_rounds": 55,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Audit the previously omitted one_update_assay and all invoked helpers for branch isolation, optimizer/RNG restoration, clipping and primary-state preservation. Retrieve baseline initial/final parameter hashes and reset policy. Clearly distinguish observed implementation from unverified runtime claims.",
+      "decision_it_informs": "Resolve the specific source omission identified by the previous review.",
+      "reanalysis_reason": "The prior review omitted the assay body; this request targets that missing evidence rather than repeating the caller audit.",
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-fecb7607d138eb4d7c403fb4d362a003",
+        "program": "srn_presentation_oneupdate_v3",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"srn_presentation_oneupdate_v3\", \"parent\": null, \"cpu_seconds\": 30, \"wall_seconds\": 45, \"research_log\": {\"prior_observations\": [\"Round 53 produced srn_presentation_oneupdate_v3 but did not compile or execute it.\", \"open-edc09ec8e6b985f5f022b0dc27ba06c9 contains a completed matched v2 schedule for seed 9, presentation_strength 0.5, learning_rate 0.015.\"], \"changes\": \"Run one complete 100-presentation alternating_A schedule with the optional assay at its documented disabled default. Use the existing matched v2 configuration as the reference. Host static validation precedes execution.\", \"rationale\": \"Establish an executable baseline for the patched program before enabling its intervention. This tests integration and artifact delivery; it does not add evidence for the scientific mechanism.\", \"predictions\": [{\"metric\": \"Primary sequence probabilities and final parameter hash\", \"effect\": \"Should match the corresponding v2 trial exactly.\", \"basis\": \"The patch declares that disabling the assay preserves primary training.\"}, {\"metric\": \"Reported optimizer updates and trace coverage\", \"effect\": \"100 primary updates, zero auxiliary updates, 100 sequence records and 20 block probes.\", \"basis\": \"One update per presentation under the immutable 10-by-10 schedule.\"}], \"interpretation_criteria\": \"Compilation or runtime failure is an implementation failure, not scientific evidence, and must not trigger automatic replay. Successful execution establishes a baseline only. Before the enabled comparison, inspect the saved source for exact assay request keys and compare this trial against the retained v2 trace.\"}, \"reason\": \"Move the unverified patch into a bounded execution while avoiding guessed assay configuration keys. Local compilation is unavailable because the tool host reports code-mode disabled.\", \"outcomes\": \"Pending; retain source, receipts, all probabilities, checkpoints and failures. No assay or replication success is presumed.\", \"request\": {\"seed\": 9, \"seeds\": [9], \"hidden_size\": 12, \"recurrent_gain\": 0.8, \"experiment_grid\": [{\"presentation_strength\": 0.5, \"cue_strength\": 0.0, \"learning_rate\": 0.015}], \"momentum\": 0.0, \"weight_decay\": 0.0, \"gradient_clip\": 5.0, \"conditions\": [\"alternating_A\"], \"budget\": {\"cpu_seconds\": 30, \"wall_seconds\": 45}}}",
+      "request_complete": true,
+      "artifact_count": 22,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "e2ff60865bf3d3f9580a88cdb7d8cb7df7fab92e47924204523b98f75d964ebf",
+          "bytes": 6260
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "7f5d5af6b447766bfc15022e6772cf3a827e6c7056c92f232bf6d6ee0d959df6",
+          "bytes": 507
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "boundaries.json",
+          "sha256": "0129e951487832f6c64d36aa7e8cabb2bf5b582cbf4f0598d969892c2c6193a7",
+          "bytes": 4039
+        },
+        {
+          "name": "boundary_diagnostics.json",
+          "sha256": "2a2b3ce7874ee4d6812f8220f6dcc482612ea9e748e3f2f2ffc3758b0556d49b",
+          "bytes": 7573
+        },
+        {
+          "name": "config.json",
+          "sha256": "ddcb57d8edfcaea48677000443323731ba8f3873ae91b2e11e1899786ed14a83",
+          "bytes": 420
+        },
+        {
+          "name": "human_sequence_trace.json",
+          "sha256": "270f1cd28d9d5127acf4a56860411a84053d3574f1e18ffac60282863c882514",
+          "bytes": 88258
+        },
+        {
+          "name": "one_update_assays.json",
+          "sha256": "deb220cddf21b419c21ca551d9fcba33dabc97fca1e2512f4bbfed1fe5680f2c",
+          "bytes": 258
+        },
+        {
+          "name": "prediction_inputs.json",
+          "sha256": "90873568a61241036822a883c8a640c8b2f2432a4f943da9dae6d879048372a6",
+          "bytes": 1065
+        },
+        {
+          "name": "predictions.json",
+          "sha256": "fdab41788096648f260f8f0515aec44e1599c2c4bb04cddf68363b8eae1a31ec",
+          "bytes": 1698
+        },
+        {
+          "name": "raw_training_history.json",
+          "sha256": "f8bca584ba094b016d72635feae435ecba7b02e9e365b5762bc7ab142ead4da1",
+          "bytes": 18401
+        },
+        {
+          "name": "report.json",
+          "sha256": "310b5736f5004b4a1682c198984fb69c10e432a01fb07d3786f91a5eb9baa1eb",
+          "bytes": 8572
+        },
+        {
+          "name": "segments.json",
+          "sha256": "38dafd6e0c75f1f0088dfadfc384b0c99e44cc8a79c1870b43223cb0c909f397",
+          "bytes": 6268
+        },
+        {
+          "name": "training_state.pt",
+          "sha256": "eaf661df17a535356fd19f955c06ef03f8ae6652cd9e0175584e78786a9de756",
+          "bytes": 17641
+        },
+        {
+          "name": "trials/setting_000_seed_9_alternating_A/config.json",
+          "sha256": "aa17b8780d0d5e20bab935f838a5e9452aee590016bcf08af60f30ec154ff9bb",
+          "bytes": 415
+        },
+        {
+          "name": "trials/setting_000_seed_9_alternating_A/initial_weights.npz",
+          "sha256": "3087016e9bc3086794a851945a704d4a0b887766e27e39ba9c5ae38bb87254a8",
+          "bytes": 2562
+        },
+        {
+          "name": "trials/setting_000_seed_9_alternating_A/training_state.pt",
+          "sha256": "eaf661df17a535356fd19f955c06ef03f8ae6652cd9e0175584e78786a9de756",
+          "bytes": 17641
+        },
+        {
+          "name": "trials/setting_000_seed_9_alternating_A/weights.npz",
+          "sha256": "e68793e5a4e1d449bb1377051eb906b9236e905295675dd8f67f760ba5d8103b",
+          "bytes": 2562
+        },
+        {
+          "name": "weights.npz",
+          "sha256": "e68793e5a4e1d449bb1377051eb906b9236e905295675dd8f67f760ba5d8103b",
+          "bytes": 2562
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}

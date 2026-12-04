@@ -1,0 +1,267 @@
+{
+  "round": 56,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": "open-fecb7607d138eb4d7c403fb4d362a003",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Review 37ad92f28f01abdfa89b92e7a06de91f50aa0d5e549ccf870e0a8a8b2f1b16d1 inspected the caller but lacked one_update_assay and its helpers.",
+          "The disabled baseline completed its primary schedule; this does not validate enabled branches."
+        ],
+        "changes": "Retrieve the previously omitted assay implementation and the baseline parameter identities.",
+        "rationale": "Determine whether cloned branches preserve primary model, optimizer, RNG and data cursor before making scientific use of their measurements.",
+        "predictions": [
+          {
+            "metric": "Assay state isolation",
+            "effect": "Each branch starts from identical parameters and optimizer state; auxiliary updates cannot mutate primary state.",
+            "basis": "Required interpretation of the proposed same-weight intervention."
+          }
+        ],
+        "interpretation_criteria": "Audit actual code, including clipping, gradient clearing, optimizer cloning and RNG handling. Missing helpers remain unknown. Any state-sharing defect requires repair; an audit alone does not establish empirical isolation."
+      },
+      "reason": "Resolve the specific source omission identified by the previous review.",
+      "outcomes": "A focused implementation assessment and baseline identities for comparison with the enabled pilot.",
+      "request_json": "{\"artifact\":\"human_sequence_trace.json\",\"json_path\":[\"trials\",0],\"include_source\":true,\"source_symbols\":[\"one_update_assay\",\"parameter_hash\",\"make_optimizer\",\"probes\",\"losses_from\"],\"include_helpers\":true,\"question\":\"Audit the previously omitted one_update_assay and all invoked helpers for branch isolation, optimizer/RNG restoration, clipping and primary-state preservation. Retrieve baseline initial/final parameter hashes and reset policy. Clearly distinguish observed implementation from unverified runtime claims.\",\"reanalysis_reason\":\"The prior review omitted the assay body; this request targets that missing evidence rather than repeating the caller audit.\"}"
+    },
+    {
+      "action": "pilot",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": null,
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "open-fecb7607d138eb4d7c403fb4d362a003 completed the identical seed-9 primary configuration with assays disabled.",
+          "Its reported final CE was A=0.7937038112 and B=0.8227723453.",
+          "Enabled assay execution and primary-trajectory preservation remain unverified."
+        ],
+        "changes": "Enable auxiliary cloned one-update assays before blocks 2 and 8 while retaining the completed baseline's primary settings.",
+        "rationale": "A single small run can validate execution and provide early/late interventions without commissioning a broader unvalidated cohort.",
+        "predictions": [
+          {
+            "metric": "Primary probabilities and parameter hashes",
+            "effect": "Identical to the disabled baseline throughout the primary schedule.",
+            "basis": "Auxiliary branches are intended to be isolated from primary training."
+          },
+          {
+            "metric": "Update and assay records",
+            "effect": "100 primary updates, four auxiliary updates, six branch records; no-update branches preserve both probe losses.",
+            "basis": "Two assays, each containing A-update, B-update and no-update branches."
+          },
+          {
+            "metric": "Signed branch probe changes",
+            "effect": "Each practiced context may improve preferentially, with positive cross-context transfer retained rather than treated as failure.",
+            "basis": "The baseline's measured block gains favor the active context, but local intervention effects are still unknown."
+          }
+        ],
+        "interpretation_criteria": "First compare every primary sequence probability, block probe, initial/final probe, parameter hash and checkpoint array with open-fecb7607d138eb4d7c403fb4d362a003. Any mismatch or no-update drift blocks scientific interpretation pending diagnosis. After isolation is established, compare both update directions at each identical checkpoint, retaining starting losses and signed changes. This single-condition validation is not full human replication."
+      },
+      "reason": "Progress from disabled execution to the smallest empirical assay-validation experiment.",
+      "outcomes": "Saved enabled-assay trace and checkpoint for an exact baseline comparison, plus provisional early/late branch measurements.",
+      "request_json": "{\"seed\":9,\"seeds\":[9],\"hidden_size\":12,\"recurrent_gain\":0.8,\"experiment_grid\":[{\"presentation_strength\":0.5,\"cue_strength\":0.0,\"learning_rate\":0.015}],\"momentum\":0.0,\"weight_decay\":0.0,\"gradient_clip\":5.0,\"conditions\":[\"alternating_A\"],\"auxiliary_one_update\":true,\"assay_before_blocks\":[2,8],\"budget\":{\"cpu_seconds\":30,\"wall_seconds\":45},\"decision_question\":{\"uncertainty\":\"Does enabling the cloned intervention leave primary learning unchanged?\",\"alternatives\":[\"Correctly isolated auxiliary branches\",\"Auxiliary state or RNG contamination\"],\"diagnosis\":\"Only disabled execution is currently available.\",\"intervention\":\"Enable assays at blocks 2 and 8 with otherwise identical seed-9 settings.\",\"predictions\":\"Identical primary probabilities and final parameters; unchanged no-update probes; four auxiliary updates.\",\"if_supported\":\"Compare local signed A/B update effects, then consider a counterbalanced cohort.\",\"if_contradicted\":\"Diagnose and repair isolation before interpreting branch effects.\",\"inconclusive\":\"Missing comparison artifacts or incomplete execution leaves isolation unresolved.\"}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_presentation_overlap_v2",
+      "parent": "open-edc09ec8e6b985f5f022b0dc27ba06c9",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Setting 4, seed 9, alternating_A has positive signed boundaries entering B and negative boundaries returning to A.",
+          "Matched control boundaries and the second starting order were absent from the supplied comparison."
+        ],
+        "changes": "Retrieve all setting-4 host-recomputed boundaries across conditions and seeds.",
+        "rationale": "Distinguish recurrent boundary excess from ordinary learning and direction-dependent context difficulty using existing data.",
+        "predictions": [
+          {
+            "metric": "Signed and absolute boundaries relative to controls",
+            "effect": "A context-linked account predicts alternating-condition differences beyond matched single-context boundary changes; signed effects may remain asymmetric.",
+            "basis": "Existing alternating_A boundaries differ by destination context."
+          }
+        ],
+        "interpretation_criteria": "Pair setting, seed and block across both alternating orders and A_only/B_only/NoContext. Preserve positive and negative changes separately and inspect late blocks. Control-equivalent differences weaken the behavioral account; absolute excess alone does not identify a causal switching cost."
+      },
+      "reason": "Recover the missing matched boundary comparison without additional exposure.",
+      "outcomes": "Complete setting-4 signed/absolute boundary evidence across both seeds and all five conditions.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-edc09ec8e6b985f5f022b0dc27ba06c9\",\"table\":\"human_boundaries\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"signed\",\"absolute\"],\"where\":{\"setting_index\":4},\"limit\":null}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_presentation_overlap_v2",
+      "parent": "open-edc09ec8e6b985f5f022b0dc27ba06c9",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Setting 5 retains small preferential active gains in block 10 for both alternating orders and seeds.",
+          "Setting-5 B_only instead improves inactive A more than practiced B in both seeds.",
+          "An isolated late block cannot establish the trajectory of selectivity."
+        ],
+        "changes": "Retrieve the complete setting-5 blockwise A/B gains across seeds and conditions.",
+        "rationale": "Determine whether late selectivity follows a sustained trajectory and whether the adverse single-context result is persistent.",
+        "predictions": [
+          {
+            "metric": "Blockwise active-minus-inactive gain",
+            "effect": "A general preferential-practice account predicts active gains exceeding inactive gains across meaningful training and both practiced contexts.",
+            "basis": "This is the behavioral claim challenged by the observed B_only reversals."
+          }
+        ],
+        "interpretation_criteria": "Map A/B gains to active/inactive context for each schedule. Retain negative gains and reversals, compare early and late blocks, and avoid attributing small gains to loss floors without starting-loss evidence. Persistent B_only reversal weakens generality even if alternating schedules remain selective."
+      },
+      "reason": "Test the scope of an observed adverse result using the retained cohort.",
+      "outcomes": "A complete blockwise gain comparison rather than selection of favorable endpoint rows.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-edc09ec8e6b985f5f022b0dc27ba06c9\",\"table\":\"human_learning\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"A_gain\",\"B_gain\"],\"where\":{\"setting_index\":5},\"limit\":null}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "The supplied one_update_assay supports proceeding to an enabled isolation pilot. Each branch deep-copies the model, constructs SGD on the copied parameters, loads a deep copy of the primary optimizer state, and verifies initial parameter hash and optimizer-state equality. A_update and B_update each compute mean cross entropy, clear branch gradients, backpropagate, apply the configured gradient clipping and take one update. no_update skips fitting. All branches receive matched before/after A/B probability probes; records distinguish signed changes, gains, absolute changes, increases and decreases.\n\nThe finally block restores Python, NumPy and Torch CPU RNG states and checks primary parameter hash, optimizer state, cursor and restored RNG. These are meaningful implementation safeguards, but the disabled baseline did not execute them. Baseline trial setting_000_seed_9_alternating_A reports initial parameter SHA256 eec8e15f41b94af0417bca1719e53f59d47ca3e0412f33a8c355bf056561bca3 and final SHA256 22bfd3698dc251d34b31bcc270685e56b3f910fcf7c6a93e8d234662bc20e1c9. Its declared policy is zero hidden state before every sequence and independent probe, with no state or weight changes during modeled 10-second breaks.",
+        "next_test": "Run a fresh enabled pilot matching open-fecb7607d138eb4d7c403fb4d362a003: seed/seeds 9/[9], hidden_size 12, recurrent_gain 0.8, presentation_strength 0.5, cue_strength 0, learning_rate 0.015, momentum/weight_decay 0, gradient_clip 5, conditions [alternating_A], auxiliary_one_update true and assay_before_blocks [2,8], with a 30-second CPU/45-second wall budget. Retain the supplied protocol and training data. Compare initial/final hashes, all 100 sequence probability arrays, 20 block probes, initial/final probes, primary history, segments, boundaries, predictions and saved numerical weights against the disabled baseline. Expect six assay records, four auxiliary updates, unchanged no_update probabilities and exactly matching primary trajectories. Any mismatch requires diagnosis before scientific interpretation; matching results validate isolation for this configuration only.",
+        "uncertainties": "The enabled assay has not been executed in the supplied evidence. SRN.forward is omitted, so the stated reset policy, absence of stochastic forward operations and lack of mutable forward-side state cannot be independently verified here. RNG is restored after the entire assay, rather than reset before each branch; stochastic forwards would therefore lack matched branch randomness. probes uses no_grad but does not set evaluation mode. Parameter hashing covers state_dict values converted to float32, not gradients, training mode or unregistered attributes; the preservation checks are consequently narrower than complete model-state equality. Primary gradients are not explicitly checked, although updates operate on copied models. Sequence and block-probe arrays are indexed but not supplied in full. No empirical selectivity, switching mechanism or representational splitting follows from this source audit or the disabled baseline."
+      },
+      "review_reused": false,
+      "evidence_id": "8b01fa65ea3a56179c7e005d5642e8ea6f8bce256c662e59b94213ca9909fc18",
+      "evidence_sha256": "270f1cd28d9d5127acf4a56860411a84053d3574f1e18ffac60282863c882514",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000056-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Recover the missing matched boundary comparison without additional exposure.",
+      "experiment_id": "exp-r000056-p02"
+    },
+    {
+      "action": "defer",
+      "reason": "Test the scope of an observed adverse result using the retained cohort.",
+      "experiment_id": "exp-r000056-p03"
+    },
+    {
+      "untrusted_claims": {
+        "report": "report.json",
+        "checkpoint": ".",
+        "prediction_artifacts": [
+          "predictions.json",
+          "prediction_inputs.json"
+        ],
+        "human_sequence_trace": "human_sequence_trace.json",
+        "one_update_assays": "one_update_assays.json",
+        "completed_optimizer_updates_this_run": 100,
+        "auxiliary_optimizer_updates": 4,
+        "total_optimizer_updates_including_auxiliary": 104,
+        "initial_losses": {
+          "A": 1.4895460639069493,
+          "B": 1.4663164815647067
+        },
+        "final_losses": {
+          "A": 0.7937038112179388,
+          "B": 0.8227723453430648
+        },
+        "status": "complete"
+      },
+      "untrusted_log_tails": {
+        "STDOUT.log": "",
+        "STDERR.log": ""
+      },
+      "artifact_files": [
+        "ISOLATION.json",
+        "segments.json",
+        "RESEARCH_METADATA.json",
+        "RETURN.json",
+        "STDERR.log",
+        "config.json",
+        "training_state.pt",
+        "report.json",
+        "allowed.txt",
+        "human_sequence_trace.json",
+        "STDOUT.log",
+        "prediction_inputs.json",
+        "boundaries.json",
+        "weights.npz",
+        "one_update_assays.json",
+        "raw_training_history.json",
+        "boundary_diagnostics.json",
+        "predictions.json",
+        "trials/setting_000_seed_9_alternating_A/config.json",
+        "trials/setting_000_seed_9_alternating_A/training_state.pt",
+        "trials/setting_000_seed_9_alternating_A/initial_weights.npz",
+        "trials/setting_000_seed_9_alternating_A/weights.npz"
+      ],
+      "job_id": "open-eb26b3c730f6ad40e2a3655e43ef5e16",
+      "program": "srn_presentation_oneupdate_v3",
+      "mode": "pilot",
+      "passed": true,
+      "CPU_seconds": 3.984113426,
+      "optimizer_updates": null,
+      "artifact_manifest_sha256": "a07cad7c40b9065bca15014960100e74301af40d5ad54a6b2c823d7485135950",
+      "status": "development_only",
+      "source_sha256": "918d7de25cb8fb0d3ebba3537946850c2c9f55a8d80c8bfb717ed6472a2bc2fd",
+      "program_manifest_sha256": "aa6049e828e5563803b4efa1122c45973ac88c9a9605f55ef92669dfe1cb06b9",
+      "human_protocol_audit": {
+        "status": "coverage_audit",
+        "source": "human_protocol_audits/open-eb26b3c730f6ad40e2a3655e43ef5e16.json",
+        "sha256": "afd24371c658a4bbffc72f18adee6c7d7c50b647743abda472f6ba520d6cbb5d",
+        "trials": 1,
+        "complete_schedules": 1,
+        "full_behavioral_target_verified": false,
+        "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+      },
+      "evaluation": {
+        "status": "development_only",
+        "evaluation_job": "open-2504bc141d4d6a89b1b5e6158a1f5ab8",
+        "evaluation_version": "human-task-endpoint-development-v1",
+        "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+        "scores": {
+          "ce": 0.7900158580120024,
+          "accuracy": 0.8095238095238095,
+          "n": 21
+        },
+        "legacy_four_context_scores": {
+          "ce": 0.7900158580120024,
+          "accuracy": 0.8095238095238095,
+          "n": 21
+        },
+        "by_context": {
+          "A": {
+            "ce": 0.7937038112179388,
+            "accuracy": 0.8571428571428571,
+            "n": 7
+          },
+          "B": {
+            "ce": 0.8227723453430646,
+            "accuracy": 0.7142857142857143,
+            "n": 7
+          },
+          "NoContext": {
+            "ce": 0.7535714174750037,
+            "accuracy": 0.8571428571428571,
+            "n": 7
+          }
+        },
+        "prediction_readiness": {
+          "ready": true,
+          "files": [
+            "predictions.json",
+            "prediction_inputs.json"
+          ],
+          "identity": "0f3fea6678b7edf2f09092fd28aa5a663dd386606ce69c06161b1186029c6df0",
+          "provenance": "program declaration checked against saved files; semantics remain unverified"
+        },
+        "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+        "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+        "optimizer_updates": "unverified",
+        "confirmation": false
+      },
+      "experiment_id": "exp-r000056-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
