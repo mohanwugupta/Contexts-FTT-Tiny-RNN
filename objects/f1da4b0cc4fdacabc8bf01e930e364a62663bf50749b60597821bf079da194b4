@@ -1,0 +1,142 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Recurrent-context versus readout-context and context-disabled conditions.",
+        "interpretation": "Both recurrent and readout conditioning produce greater average active than inactive loss gains. Context-disabled gains are identical. These averages conceal starting-loss, seed, order and training-phase differences.",
+        "implications": "Selective learning does not uniquely identify recurrent context modulation. Compare learning success and phase-specific signed effects before favoring an account.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Primary trial's destination-matched history contrasts through 512 updates.",
+        "interpretation": "History effects persist into meaningful training, but their signs vary by destination and checkpoint. At step 512, switch-minus-repeat loss is +0.00229 for A and +0.13953 for B. Duplicate endpoint records provide one numerical observation per destination.",
+        "implications": "Persistence is supported within this trial; uniform disruption and attenuation remain unresolved. These finite-history probes do not establish continuous-carry switching costs or separate representations.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The factorial overview for open-2148e4294117c60ebe291f934347377b shows selectivity in both context implementations.",
+            "The completed job contains 72 trials, including single-context controls."
+          ],
+          "changes": "Retrieve the complete trial table rather than another model review.",
+          "rationale": "Trial identities, effective configurations and learning endpoints are needed to interpret selectivity and join controls without pooling failures into successful learning.",
+          "predictions": [
+            {
+              "metric": "Final predictive losses by configuration, seed and starting order",
+              "effect": "Learning success may vary across the factorial conditions.",
+              "basis": "Large context inputs can change optimization as well as selectivity; the available overview reports gains without endpoint headroom."
+            }
+          ],
+          "interpretation_criteria": "Retain every trial, including learning failures. Compare starting and final losses where available, and mark absent fields unavailable. Do not rank mechanisms using selective gains alone."
+        },
+        "reason": "Recover population learning outcomes and identities from existing measurements.",
+        "outcomes": "A complete trial-level table for joins and configuration-specific interpretation.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"offset\":0,\"limit\":72}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b contains 5112 switch-table rows.",
+            "The supplied first row is a same_weight_context_contrast, which cannot substitute for a destination-matched switch-versus-repeat comparison."
+          ],
+          "changes": "Inventory switch measurement kinds using grouped saved-data arithmetic.",
+          "rationale": "Identify the actual history-contrast category before requesting population summaries; avoid combining distinct estimands.",
+          "predictions": [
+            {
+              "metric": "Signed and absolute effects grouped by measurement kind",
+              "effect": "Different kinds may have different signs and magnitudes.",
+              "basis": "Same-weight context contrasts change destination context, whereas matched history contrasts hold destination fixed."
+            }
+          ],
+          "interpretation_criteria": "Treat this as an inventory, not a population effect estimate. Subsequent history summaries must preserve destination, seed, order and step and count duplicate endpoints once."
+        },
+        "reason": "Identify the correct saved switching estimand without another source review or training run.",
+        "outcomes": "Measurement-kind inventory enabling an exact filtered population query.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"kind\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":32}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "In the primary trial of open-2148e4294117c60ebe291f934347377b, several late B blocks improve B while increasing A loss.",
+            "The factorial overview averages over training phases and starting losses."
+          ],
+          "changes": "Retrieve saved phase records with their full field names and provenance.",
+          "rationale": "Phase-specific signed gains and remaining headroom are the cheapest evidence for whether selectivity survives substantial learning across conditions.",
+          "predictions": [
+            {
+              "metric": "Phase-specific active and inactive loss gains",
+              "effect": "Late selectivity may coexist with smaller gains and negative inactive gains.",
+              "basis": "The primary trial already exhibits this combination, but its population robustness is unknown."
+            }
+          ],
+          "interpretation_criteria": "Verify each row's aggregation unit and phase boundaries before combining rows. Preserve negative gains and starting losses. Missing headroom or counts require a focused block-table query, not an inferred zero."
+        },
+        "reason": "Recover phase evidence needed to distinguish persistent selectivity from early transient differences.",
+        "outcomes": "Phase schema and numerical records for a precise subsequent population comparison.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"offset\":0,\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The supplied control row for open-2148e4294117c60ebe291f934347377b has identical losses at step 16, when exposures match.",
+            "Later single-context comparisons are saved but not numerically supplied here."
+          ],
+          "changes": "Retrieve all endpoint control comparisons at step 512.",
+          "rationale": "Later matched controls can distinguish ordinary learning from schedule-associated differences and can be joined to the trial table by explicit identities.",
+          "predictions": [
+            {
+              "metric": "Alternating-minus-control predictive loss at 512 total updates",
+              "effect": "Differences may vary by destination and configuration; no universal direction is assumed.",
+              "basis": "Alternating and single-context schedules distribute context exposure differently despite identical targets."
+            }
+          ],
+          "interpretation_criteria": "Preserve signed differences, both exposure counts and pair identities. Equal total updates do not equal destination exposure. Use these records to construct exposure-matched comparisons only when matching saved boundaries are available."
+        },
+        "reason": "Obtain informative late controls instead of repeatedly inspecting the identical first block.",
+        "outcomes": "Endpoint schedule comparisons across the saved factorial conditions.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"offset\":0,\"limit\":96}}"
+      }
+    ],
+    "reason": "Saved population measurements can resolve the remaining comparison questions before another training execution. These four targeted queries recover learning outcomes, identify the correct switching estimand, expose phase measurements and obtain late single-context controls.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-f67b30fe54f1",
+      "evtbl-answer1-a894407eaa5b"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36411,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2274,
+    "reasoning_output_tokens": 354
+  },
+  "weekly_percent": 14,
+  "receipt": "calls/round-0080-open_pi-exec/RECEIPT.json"
+}
