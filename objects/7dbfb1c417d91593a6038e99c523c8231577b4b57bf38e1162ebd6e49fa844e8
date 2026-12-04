@@ -1,0 +1,124 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-c6b1253cc5f4d4865759e2b8784dc2f9",
+      "comparison": "Host-recomputed blocks 1\u20138 for seed 14, alternating_A, and two reciprocal early one-update branches.",
+      "interpretation": "Practiced-context gains exceed transfer gains throughout the inspected blocks while both contexts continue improving. Reciprocal updates favor their respective practiced contexts from identical starting weights, weakening a fixed starting-loss explanation. Transfer remains substantial.",
+      "implications": "Persistent preferential learning is partially reproduced. Return disruption relative to controls, late reciprocal selectivity, and generality across starting orders remain unresolved. Separate representations are not established.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-68df03386de87d3a67708ffa07b421d6",
+      "comparison": "Pooled crossed presentation-strength, cue-strength and learning-rate experiment.",
+      "interpretation": "The summary includes reversed selectivity, but combines different settings, conditions and phases.",
+      "implications": "Retain adverse outcomes. Setting-specific evidence is required before selecting a parameter region or claiming robustness.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": "open-c6b1253cc5f4d4865759e2b8784dc2f9",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 094862118f41 identified human_boundaries columns but returned no numerical rows.",
+          "Review 0d8099367c2ec20e4dbdd02e277141ea794f0865ffdf86f2713bb9c1488d0b25 supports early local selectivity, not boundary reproduction."
+        ],
+        "changes": "Retrieve every boundary using an explicit compact projection and limit=null.",
+        "rationale": "The decisive missing behavioral component is return disruption relative to ordinary learning in matched controls.",
+        "predictions": [
+          {
+            "metric": "Signed sequence-2 minus preceding sequence-10 CE",
+            "effect": "The proposed behavioral account predicts positive return changes on at least some later alternating boundaries.",
+            "basis": "Returning to a context should sometimes disrupt predictive performance if the missing human pattern is reproduced."
+          },
+          {
+            "metric": "Absolute boundary change relative to matched controls",
+            "effect": "Alternating boundaries should exceed corresponding single-context changes consistently enough to distinguish contextual discontinuity from ordinary learning.",
+            "basis": "Absolute changes alone also capture improvement and learning curvature."
+          }
+        ],
+        "interpretation_criteria": "Pair by seed, setting and block. Retain each signed direction and absolute magnitude. Comparable control boundaries restrict reproduction to preferential learning; positive alternating changes with larger magnitudes support the missing component. Mixed directions or seed dependence remain qualified evidence, not a causal switch cost."
+      },
+      "reason": "Resolve the primary boundary uncertainty from saved host-recomputed probabilities.",
+      "outcomes": "A complete paired boundary comparison without additional exposure.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-c6b1253cc5f4d4865759e2b8784dc2f9\",\"table\":\"human_boundaries\",\"columns\":[\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"setting_index\"],\"offset\":0,\"limit\":null}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": "open-c6b1253cc5f4d4865759e2b8784dc2f9",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 1fadefbfd01a showed active-context preference in seed 14 alternating_A through block 8.",
+          "Block-8 active/inactive gains were approximately 0.04125/0.02923, with starting losses above 1.12."
+        ],
+        "changes": "Retrieve all 100 block-level learning rows across both seeds and all five conditions.",
+        "rationale": "Determine whether persistence generalizes across starting orders and whether single-context exposure produces preferential improvement.",
+        "predictions": [
+          {
+            "metric": "Active minus inactive block CE gain",
+            "effect": "Positive preferences should persist in later alternating blocks across both starting orders, with positive transfer allowed.",
+            "basis": "Context-dependent sensory encoding changes gradients within the shared SRN."
+          },
+          {
+            "metric": "A_only and B_only practiced versus unpracticed gain",
+            "effect": "Practice should preferentially improve the practiced context; reversals or deterioration must remain explicit.",
+            "basis": "Single-context controls distinguish contextual learning preference from switching-related changes."
+          }
+        ],
+        "interpretation_criteria": "Inspect individual seed/order/block rows and starting losses before aggregation. Preserve negative gains and reversed preferences. Compare cumulative gains at matched exposure using block probes. Persistence only near initialization, inconsistent reciprocal preferences, or substantial equal transfer limits the account."
+      },
+      "reason": "Resolve persistence and control specificity using already completed measurements.",
+      "outcomes": "Complete signed learning and transfer evidence with loss headroom retained.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-c6b1253cc5f4d4865759e2b8784dc2f9\",\"table\":\"human_learning\",\"columns\":[\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_gain\",\"B_before\",\"B_gain\",\"setting_index\"],\"offset\":0,\"limit\":null}}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": "open-c6b1253cc5f4d4865759e2b8784dc2f9",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Review 0d8099367c2ec20e4dbdd02e277141ea794f0865ffdf86f2713bb9c1488d0b25 inspected records 0\u20131 of 60.",
+          "Early reciprocal practiced-context advantages were 0.00191679 and 0.00124660; both branches improved both contexts.",
+          "No-update and late assay records have not yet been inspected."
+        ],
+        "changes": "Inspect the remaining saved assay records, rather than rerunning training or repeating the first page.",
+        "rationale": "Reciprocal late updates discriminate persistent local learning preference from a fixed headroom advantage; no-update branches diagnose readout drift.",
+        "predictions": [
+          {
+            "metric": "Reciprocal one-update practiced-minus-other CE gain before block 8",
+            "effect": "Both practice directions should retain positive preferences if local selectivity persists.",
+            "basis": "The two branches start from identical weights and optimizer state."
+          },
+          {
+            "metric": "No-update CE changes and primary-state isolation checks",
+            "effect": "No-update changes should be zero and recorded primary parameters, optimizer, cursor and RNG should remain unchanged.",
+            "basis": "An isolated auxiliary assay must not alter primary learning."
+          }
+        ],
+        "interpretation_criteria": "Report results separately by seed, condition and assay block. Preserve positive transfer, deterioration and reversals. Reciprocal late preferences weaken a fixed starting-loss account but do not establish independent representations or explain boundary disruption. Failed isolation makes the assay inconclusive and calls for a targeted repair."
+      },
+      "reason": "Finish inspecting the already executed discriminating intervention.",
+      "outcomes": "Early-versus-late reciprocal selectivity and no-update stability, with explicit evidence coverage.",
+      "request_json": "{\"artifact\":\"one_update_assays.json\",\"json_path\":[\"records\"],\"offset\":2,\"limit\":58,\"question\":\"Inspect the remaining 58 actual records. Extract trial identity, seed, condition, assay block, starting A/B CE, branch context, signed A/B gains, reciprocal practiced-context preferences and no-update changes. Summarize separately by seed, condition and blocks 2/8; retain deterioration and reversals. Report all available parameter/optimizer/cursor/RNG isolation checks and mark missing checks unavailable.\",\"reanalysis_reason\":\"The prior review covered only records 0 and 1; these remaining records contain the uninspected no-update branches and late reciprocal interventions.\"}"
+    }
+  ],
+  "reason": "Existing execution already supplies the smallest discriminating tests. Complete compact numerical retrieval before choosing another parameter intervention; current evidence supports preferential learning but leaves the primary boundary claim unresolved.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-8fd031ae954c",
+    "evtbl-answer0-221c4cf1ac9f",
+    "evtbl-answer1-c8f220e2fe91",
+    "evtbl-answer2-1c61d0f73e21",
+    "evtbl-answer3-c65364e0e4a8"
+  ]
+}
