@@ -1,0 +1,72 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Finite-history recurrent SRN versus readout conditioning and context-disabled controls.",
+      "interpretation": "Learning and late selective interference are observed in the primary trial. The pooled factorial means also show selectivity with readout conditioning: at scale 4 and learning rate 0.03, active/inactive gains are 0.132451/0.042736, versus 0.044732/0.004556 for recurrent conditioning. Context-disabled gains are equal at 0.048184. These pooled results do not establish destination-matched switching effects or their persistence.",
+      "implications": "Readout conditioning remains a viable alternative to a uniquely recurrent explanation. Missing switching measurements remain unknown. Empty retrieval responses cannot count as absent effects.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Review 01444bd027c773e87d8cc1da194ab1295e467936056035be1441ccbbbb15e6de established that the artifact contains 66 records, but supplied no numerical record contents.",
+          "Repeated table retrievals returned empty pages despite nonzero total_rows."
+        ],
+        "changes": "Retrieve the complete bounded records array directly from the saved primary-trial artifact.",
+        "rationale": "Numerical switch-versus-repeat measurements are the immediate missing evidence; training again would not repair their retrieval.",
+        "predictions": [
+          {
+            "metric": "Destination-specific switch loss minus repeat loss",
+            "effect": "Direction and persistence remain open; retain positive, negative and zero contrasts.",
+            "basis": "Learning selectivity does not determine the sign of a fixed-weight history effect."
+          }
+        ],
+        "interpretation_criteria": "Verify record steps and duplicate agreement before deduplication. Report underlying destination-specific losses, signed differences and absolute magnitudes at steps 0, 256 and 512. Distinguish the finite-history intervention from ordinary zero-reset prediction. If contents remain unavailable, report the retrieval failure explicitly."
+      },
+      "reason": "Resolve the missing switching contrast through a complete explicit array retrieval.",
+      "outcomes": "A numerical primary-trial switching trajectory, or a precise account of the remaining retrieval failure.",
+      "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"json_path\":[\"records\"],\"offset\":0,\"limit\":66,\"question\":\"Read all 66 numerical records with original indices. Identify step and endpoint roles, check duplicate endpoints for agreement, then report destination A and B repeat_loss, switch_loss, signed switch-minus-repeat and absolute magnitude at steps 0, 256 and 512. Preserve adverse effects. Do not substitute zero-reset losses or infer a behavioral switching cost from the assay alone.\",\"reanalysis_reason\":\"Earlier review received the catalog and no record contents; this request explicitly retrieves the entire bounded records array.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The full job reports 32 primary training blocks.",
+          "The prior phase response exposed six aggregate rows but returned none; a previous count of 32 per early context remains unresolved."
+        ],
+        "changes": "Request six phase rows with explicit known columns and a positive limit, without filtering or aggregation.",
+        "rationale": "Inspect actual numerical rows and their aggregation identities before interpreting temporal persistence.",
+        "predictions": [
+          {
+            "metric": "Returned phase rows and block counts",
+            "effect": "A nonempty page should expose whether counts pool trials.",
+            "basis": "The saved query reports six existing rows, but their numerical contents were omitted."
+          }
+        ],
+        "interpretation_criteria": "Interpret counts only with trial/source identities. Preserve signed active and inactive gains and starting losses; do not label pooled counts as primary-trial blocks."
+      },
+      "reason": "Repair the empty phase retrieval using the smallest explicit positive-limit query.",
+      "outcomes": "Visible temporal measurements with their units and provenance.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"columns\":[\"trial_id\",\"source\",\"phase\",\"active_context\",\"blocks\",\"active_start_loss_mean\",\"active_gain_mean\",\"inactive_gain_mean\",\"active_negative\",\"inactive_negative\",\"selectivity_mean\"],\"offset\":0,\"limit\":6}}"
+    }
+  ],
+  "reason": "The existing execution supports learning and parameter-dependent selectivity, including a plausible readout alternative. Resolve the specific saved-data gaps before selecting another experiment; no complete behavioral or causal account is established.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-806e6d652d4f",
+    "evtbl-answer0-edcc9d5a6952",
+    "evtbl-answer1-c1cfd217619d"
+  ]
+}
