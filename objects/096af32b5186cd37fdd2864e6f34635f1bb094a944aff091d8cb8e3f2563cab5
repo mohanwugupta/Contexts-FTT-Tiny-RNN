@@ -1,0 +1,97 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Matched finite-history switching probes and single-context controls.",
+      "interpretation": "Trial_000 shows substantial learning and destination-dependent disruption late in practice, including beneficial switching effects at some checkpoints. Pooled equal-update controls have alternating-minus-control losses of +0.010738 for A and +0.019441 for B, but destination exposure differs. These pooled differences cannot isolate switching.",
+      "implications": "The account is partially supported in one setting. Population persistence, attenuation and discrimination against readout-only conditioning remain unresolved. Zero-reset prediction scores and finite-history probe losses remain distinct estimands.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review ab4eee51fab7a52604fc5f21de87f8c5fa6bc03a3c6c525cb9523bac065fd92c reports mixed late destination-matched effects in trial_000.",
+          "Query 081ba3ec826e exposes the switches table fields; different effect kinds must remain separate."
+        ],
+        "changes": "Compute final-checkpoint effects across saved configurations, retaining destination, seed and starting order.",
+        "rationale": "This directly tests whether late history dependence generalizes and whether readout-only conditioning provides an alternative account.",
+        "predictions": [
+          {
+            "metric": "Final signed and absolute effects by effect kind and architecture",
+            "effect": "Recurrent conditioning may retain destination-matched history effects; readout-only conditioning may have negligible history effects.",
+            "basis": "Readout-only context does not directly change predecessor hidden-state computation. This prediction concerns matched history effects, not same-weight context contrasts."
+          }
+        ],
+        "interpretation_criteria": "Interpret each saved kind separately. Positive signed switch-minus-repeat effects indicate disruption; negative effects indicate benefit. Preserve seed/order disagreements. Aggregated row counts are not independent replications, and duplicate agreement is not established by averaging."
+      },
+      "reason": "Resolve the alternative-model comparison using existing numerical evidence.",
+      "outcomes": "Configuration-specific final effects with signed direction, magnitude and replication identities.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"group_by\":[\"kind\",\"context_mode\",\"context_scale\",\"learning_rate\",\"seed\",\"starting_context\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"},{\"field\":\"signed_effect\",\"op\":\"min\",\"as_name\":\"minimum_signed_effect\"},{\"field\":\"signed_effect\",\"op\":\"max\",\"as_name\":\"maximum_signed_effect\"}],\"limit\":256}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review 22f40f12f400f2a06575e46403a7d7210c8409fd0b45f25a99e5f539ff4bb296 reports initial trial_000 effects of +0.062156 for A and -0.131499 for B.",
+          "Late trial_000 effects do not uniformly shrink relative to initialization."
+        ],
+        "changes": "Compute the same configuration-stratified summaries at initialization.",
+        "rationale": "Matched initial and final summaries distinguish learned changes from initialization asymmetry without rerunning training.",
+        "predictions": [
+          {
+            "metric": "Initial versus final absolute destination-matched history effect",
+            "effect": "Attenuation may vary with destination, seed and context strength rather than occurring uniformly.",
+            "basis": "The available trial_000 records already contain both shrinking and persistent effects."
+          }
+        ],
+        "interpretation_criteria": "Compare only identical configuration, seed, order, destination and effect-kind strata across checkpoints. An initial-to-final reduction alone does not establish monotonic attenuation; missing strata remain unavailable."
+      },
+      "reason": "Provide the matched baseline required to interpret final history effects.",
+      "outcomes": "Initial signed effects and magnitudes suitable for joining to the final-checkpoint query.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":0}],\"group_by\":[\"kind\",\"context_mode\",\"context_scale\",\"learning_rate\",\"seed\",\"starting_context\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"},{\"field\":\"signed_effect\",\"op\":\"min\",\"as_name\":\"minimum_signed_effect\"},{\"field\":\"signed_effect\",\"op\":\"max\",\"as_name\":\"maximum_signed_effect\"}],\"limit\":256}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Full-run trial_000 contains late active improvement with inactive deterioration, but its first A block favors inactive-context improvement.",
+          "Existing reviews have not established configuration-wide temporal learning selectivity."
+        ],
+        "changes": "Retrieve the blocks table's actual columns and one complete row without specifying speculative field names.",
+        "rationale": "A single schema retrieval enables valid aggregation of matched before/after losses and prevents further empty temporal queries.",
+        "predictions": [
+          {
+            "metric": "Availability of matched block losses, gains and configuration fields",
+            "effect": "Saved block records should expose the fields needed for early/middle/late selectivity calculations.",
+            "basis": "The completed run reports measured segments throughout 32 training blocks."
+          }
+        ],
+        "interpretation_criteria": "Treat this as output discovery only. If starting losses or matched probe identities are absent, retrieve the explicit source artifact identified by the row once; do not substitute endpoint losses or interpret absent fields as zero."
+      },
+      "reason": "Repair the remaining temporal-analysis field gap with one bounded retrieval.",
+      "outcomes": "Exact block schema and source provenance for a valid subsequent selectivity calculation.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"limit\":1}}"
+    }
+  ],
+  "reason": "Use saved measurements to resolve architecture and temporal comparisons before choosing further training. Current evidence supports only a qualified finite-history account.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-answer0-91ec7280d4fa",
+    "evtbl-answer1-6c1e52e1f705"
+  ]
+}
