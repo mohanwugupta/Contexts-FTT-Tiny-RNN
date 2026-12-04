@@ -1,0 +1,128 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Matched active/inactive gains and destination-matched history probes across practice in trial_000.",
+      "interpretation": "Both losses improve substantially. Active gains exceed inactive gains in 31 of 32 blocks, including late negative transfer. Late switch-minus-repeat effects include both disruption and improvement. Early attenuation does not establish sustained attenuation.",
+      "implications": "The primary setting partially reproduces the behavior. Population consistency, parameter dependence and the readout-only alternative remain unresolved. Reset prediction and finite-history training measure different policies.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 2efebe24989c933501a9a95e70621f4ed12490af52707e0ce790b37046dbbe9a shows opposite signed initial history effects for A and B in trial_000.",
+          "Query b876cacfd6cf supplied a same-weight context contrast, which cannot establish switching disruption."
+        ],
+        "changes": "Aggregate saved initial effects separately by measurement kind, architecture and destination.",
+        "rationale": "Establish comparable population baselines without conflating different switching measurements or rerunning models.",
+        "predictions": [
+          {
+            "metric": "Initial signed and absolute effects",
+            "effect": "Signs may differ by destination; context-disabled history effects should vanish.",
+            "basis": "Observed initial asymmetry and the absence of context-dependent state computation when context scale is zero."
+          }
+        ],
+        "interpretation_criteria": "Interpret each kind separately. Preserve negative effects and distinguish mean signed effects from mean absolute magnitude. Aggregates do not establish seed-level consistency."
+      },
+      "reason": "Obtain compact initial comparators from existing numerical evidence.",
+      "outcomes": "Pending saved-data calculation.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":0}],\"group_by\":[\"kind\",\"context_mode\",\"context_scale\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"},{\"field\":\"signed_effect\",\"op\":\"min\",\"as_name\":\"minimum_signed_effect\"},{\"field\":\"signed_effect\",\"op\":\"max\",\"as_name\":\"maximum_signed_effect\"}],\"limit\":64}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Evidence ab4eee51fab7a52604fc5f21de87f8cfa6bc03a3c6c525cb9523bac065fd92c reports late destination-matched effects of +0.002291 for A and +0.139533 for B at step 512 in trial_000.",
+          "Other late checkpoints include beneficial switching effects."
+        ],
+        "changes": "Calculate final saved effects using the same grouping and metrics as the initial query.",
+        "rationale": "Test whether late disruption generalizes and whether recurrent context differs from readout-only context.",
+        "predictions": [
+          {
+            "metric": "Step-512 signed switch-minus-repeat effects",
+            "effect": "Recurrent conditioning may retain nonzero history effects; readout-only conditioning should have zero predecessor-context effects.",
+            "basis": "In the readout alternative, predecessor context does not enter the recurrent state."
+          },
+          {
+            "metric": "Step-512 absolute effects relative to initial effects",
+            "effect": "Attenuation may vary by destination and setting.",
+            "basis": "Trial_000 shows strong early attenuation followed by substantial late B disruption."
+          }
+        ],
+        "interpretation_criteria": "Compare only matched measurement kinds and configuration groups. A positive mean with negative minima indicates mixed outcomes. Do not infer a unique mechanism from the architecture comparison."
+      },
+      "reason": "Resolve the principal late-persistence and alternative-model comparison without further training.",
+      "outcomes": "Pending saved-data calculation.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"group_by\":[\"kind\",\"context_mode\",\"context_scale\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"},{\"field\":\"signed_effect\",\"op\":\"min\",\"as_name\":\"minimum_signed_effect\"},{\"field\":\"signed_effect\",\"op\":\"max\",\"as_name\":\"maximum_signed_effect\"}],\"limit\":64}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 63c0aede673a supplied six of 32 control rows.",
+          "The visible equal-update comparisons have unequal destination exposure after step 16."
+        ],
+        "changes": "Retrieve the remaining 26 control rows, including their exposure and update counts.",
+        "rationale": "Complete the small existing control table before attributing ordinary learning differences to switching.",
+        "predictions": [
+          {
+            "metric": "Alternating-minus-control loss",
+            "effect": "Its sign or magnitude may differ between equal-update and equal-exposure comparisons.",
+            "basis": "The two matching procedures control different amounts of destination practice."
+          }
+        ],
+        "interpretation_criteria": "Retain both matching schemes and signed differences. Neither scheme alone isolates a causal switching effect."
+      },
+      "reason": "Finish the known control table rather than repeatedly retrieving its first rows.",
+      "outcomes": "Pending remaining saved control records.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"columns\":[\"alternating_exposure\",\"alternating_loss\",\"comparison\",\"context\",\"control_exposure\",\"control_loss\",\"signed_difference\",\"step\"],\"offset\":6,\"limit\":26}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Primary-trial late active gains remain positive while inactive gains can become negative.",
+          "Population temporal selectivity and its starting-loss dependence remain unavailable in the supplied evidence."
+        ],
+        "changes": "Retrieve one complete block-table row to identify exact available before/after loss and configuration fields.",
+        "rationale": "A precise schema is necessary for a subsequent compact temporal calculation; guessed fields have not resolved this gap.",
+        "predictions": [
+          {
+            "metric": "Available block fields",
+            "effect": "The row should expose signed gains and, if indexed, matched starting losses.",
+            "basis": "The execution saved segment records, but their table schema has not been supplied."
+          }
+        ],
+        "interpretation_criteria": "Treat absent fields as unavailable. Use the returned schema to request temporal aggregates; this retrieval itself provides no population finding."
+      },
+      "reason": "Repair the specific schema gap blocking population selectivity analysis.",
+      "outcomes": "Pending exact block schema.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"limit\":1}}"
+    }
+  ],
+  "reason": "Existing training is informative but incompletely summarized. These bounded saved-data calculations address the outstanding population, alternative-model and control comparisons without duplicating training or treating missing evidence as failure.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-answer0-d4094cfe507e",
+    "evtbl-answer1-fbeb153ecf0a"
+  ]
+}
