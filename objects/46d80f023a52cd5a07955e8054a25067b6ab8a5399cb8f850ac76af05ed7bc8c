@@ -1,0 +1,143 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-581886944afd4deff97c0c66b978eefd",
+        "comparison": "Recurrent, readout and context-disabled conditioning across context strength and learning rate.",
+        "interpretation": "Both recurrent and readout conditioning produce selective learning in the pooled results. The primary recurrent trajectory retains positive active and inactive gains through steps 496\u2013512, with larger active gains. Context-disabled gains coincide.",
+        "implications": "Supports persistent context-selective learning in a shared SRN, but does not establish that recurrent context processing is necessary. Phase, starting loss and headroom comparisons remain necessary.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-ebd422a6575a970336d70c70955e8b2e",
+        "comparison": "Initial imposed-history switch versus repeat at fixed weights and matched destination.",
+        "interpretation": "Switch history increases A loss by 0.06216 and decreases B loss by 0.13150; absolute changes are 0.06216 and 0.13150. These are mixed effects from an auxiliary assay on zero-reset-trained models.",
+        "implications": "A general switching impairment and its persistence remain unestablished. Retrieve the final saved assay before designing training with carried state.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Dashboard factorial averages show selectivity in recurrent and readout conditions.",
+            "Query 8bba32a6d83d supplied only nine of 72 trial rows."
+          ],
+          "changes": "Retrieve the complete compact trial map and endpoint losses in one query.",
+          "rationale": "Establish seed, order and configuration coverage without additional model reviews or training.",
+          "predictions": [
+            {
+              "metric": "Final A/B predictive losses",
+              "effect": "Expect configuration and seed variation; learning failures remain possible.",
+              "basis": "The observed pooled gains depend on context scale and learning rate."
+            }
+          ],
+          "interpretation_criteria": "Describe all settings and retain high-loss outcomes. Endpoint differences alone cannot establish selective learning or a mechanism."
+        },
+        "reason": "Complete the configuration map using saved arithmetic.",
+        "outcomes": "A bounded complete trial table for subsequent paired comparisons.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-581886944afd4deff97c0c66b978eefd\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"seed\",\"starting_context\",\"context_mode\",\"context_scale\",\"learning_rate\",\"schedule\",\"final_A\",\"final_B\"],\"limit\":100}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The primary 512-update trajectory retains selectivity late in training.",
+            "Pooled factorial gains omit phase-specific starting losses and headroom."
+          ],
+          "changes": "Retrieve the saved phase table with its actual field names.",
+          "rationale": "Locate phase-specific measurements before issuing explicit grouped arithmetic; do not invent table fields.",
+          "predictions": [
+            {
+              "metric": "Phase-specific active and inactive gains",
+              "effect": "Absolute gains may shrink with practice while selectivity remains positive in some conditions.",
+              "basis": "The primary trajectory has smaller late gains with substantial remaining loss."
+            }
+          ],
+          "interpretation_criteria": "Treat absent fields as unavailable. Compare signed gains with starting losses; smaller absolute selectivity alone does not establish attenuation independent of headroom."
+        },
+        "reason": "Resolve the phase-table schema cheaply before a targeted aggregate query.",
+        "outcomes": "Actual saved phase fields and initial numerical records.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-581886944afd4deff97c0c66b978eefd\",\"table\":\"phases\",\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query c96f0cdf1e88 found equality at step 16, before alternating and single-context schedules diverged.",
+            "Numerical control comparisons after divergence remain unavailable in the supplied evidence."
+          ],
+          "changes": "Retrieve matched control records at step 512, including exposure counts and signed differences.",
+          "rationale": "Compare schedules after meaningful training while keeping unequal exposure explicit.",
+          "predictions": [
+            {
+              "metric": "Alternating minus single-context loss",
+              "effect": "May differ by destination and exposure matching; no universal sign is assumed.",
+              "basis": "Practice allocation differs after the first block, and both contexts share parameters."
+            }
+          ],
+          "interpretation_criteria": "Interpret signs separately for each destination and comparison definition. Equal total updates do not imply equal context exposure or isolate a causal switching effect."
+        },
+        "reason": "Replace an uninformative pre-divergence equality with saved late comparisons.",
+        "outcomes": "Late control differences with their matching definitions and exposure counts.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-581886944afd4deff97c0c66b978eefd\",\"table\":\"controls\",\"columns\":[\"trial_id\",\"control_trial\",\"step\",\"context\",\"comparison\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\",\"available\"],\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"limit\":200}}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_history_assay_v1",
+        "parent": "open-ebd422a6575a970336d70c70955e8b2e",
+        "cpu_seconds": 20,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "Evidence 31f775008f06d42fc5f245233ccaa09e885913a529fa49beb935ce7493bc2a57 supplied diagnostic index 0 of ten.",
+            "Initially the imposed-history switch worsens A and improves B.",
+            "Ordinary prediction resets every prefix; the auxiliary assay does not measure a trained carry policy."
+          ],
+          "changes": "Retrieve diagnostic index 9 directly instead of reviewing the initial record again.",
+          "rationale": "The latest saved destination-matched effects determine whether the initial mixed result persists and inform the next carried-state experiment.",
+          "predictions": [
+            {
+              "metric": "Latest signed switch-minus-repeat destination loss",
+              "effect": "May attenuate, reverse or remain mixed; no general impairment is presumed.",
+              "basis": "Training changes recurrent dynamics, and the initial effect differs in direction between destinations."
+            }
+          ],
+          "interpretation_criteria": "Report actual step, destination-specific repeat/switch/reset losses, signed and absolute differences, and saved integrity checks. Missing optimizer or RNG checks remain unavailable. Do not call this a behavioral switching cost."
+        },
+        "reason": "Close the specific late-assay evidence gap using the retained record.",
+        "outcomes": "Latest fixed-weight history effects and explicit assay limitations, enabling a concrete next execution decision.",
+        "request_json": "{\"artifact\":\"trial_000/diagnostics.json\",\"json_path\":[9],\"question\":\"At the actual step recorded at index 9, what are the destination-matched history_state_assay repeat, switch and zero-reset losses for A and B? Report signed switch-minus-repeat and absolute differences, changes relative to the initial mixed directions, history definitions, duplicate histories, and available parameter/optimizer/RNG integrity checks. Restrict interpretation to this imposed-history assay.\",\"reanalysis_reason\":\"The preceding review supplied only index 0; this request targets the previously unavailable final record.\"}"
+      }
+    ],
+    "reason": "The evidence supports partial reproduction and a viable readout alternative. Four bounded saved-data retrievals address specific remaining gaps without repeating broad reviews or rerunning existing trials; their results will guide the next discriminating experiment.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-2e34b1957919",
+      "evtbl-answer0-974d135f055a",
+      "evtbl-answer1-f82fb2990b4b"
+    ]
+  },
+  "usage": {
+    "input_tokens": 37828,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2233,
+    "reasoning_output_tokens": 260
+  },
+  "weekly_percent": 11,
+  "receipt": "calls/round-0040-open_pi-exec/RECEIPT.json"
+}
