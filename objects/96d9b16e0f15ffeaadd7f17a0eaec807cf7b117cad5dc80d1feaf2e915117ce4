@@ -1,0 +1,134 @@
+{
+  "round": 121,
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-2148e4294117c60ebe291f934347377b: trial_000 step-512 switch-minus-repeat effects were A=+0.002291 and B=+0.139533.",
+          "Query 27a6c2b5ef01 exposed the switches schema, including kind, signed_effect and absolute_effect."
+        ],
+        "changes": "Calculate late recurrent-context effects across saved seeds and orders, separating every recorded comparison kind and destination.",
+        "rationale": "This tests whether the known late result generalizes within its configuration without conflating context contrasts with switching controls.",
+        "predictions": [
+          {
+            "metric": "Mean signed_effect at step 512",
+            "effect": "May differ by destination and comparison kind; universal disruption is not assumed.",
+            "basis": "Saved trial_000 effects vary in sign across practice."
+          }
+        ],
+        "interpretation_criteria": "Interpret each kind separately. Positive signed switch-minus-repeat effects indicate disruption only when kind identifies that matched comparison. Absolute means quantify magnitude, not direction; population means alone do not establish sign consistency."
+      },
+      "reason": "Resolve late population switching effects using saved arithmetic.",
+      "outcomes": "Pending computed results.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"context_mode\",\"op\":\"eq\",\"value\":\"recurrent\"},{\"field\":\"context_scale\",\"op\":\"eq\",\"value\":0.5},{\"field\":\"learning_rate\",\"op\":\"eq\",\"value\":0.03},{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"group_by\":[\"kind\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-2148e4294117c60ebe291f934347377b: readout-only context produces selective aggregate gains.",
+          "Recurrent trial_000 has late destination-matched history effects; the matched readout comparison remains unavailable."
+        ],
+        "changes": "Apply the identical late switching query to readout-only conditioning.",
+        "rationale": "Context affects only the output head in this alternative; its hidden-state history should be context invariant.",
+        "predictions": [
+          {
+            "metric": "Destination-matched switch-minus-repeat effect",
+            "effect": "Expected to be zero for readout-only conditioning, while same-weight A/B contrasts may remain nonzero.",
+            "basis": "Changing predecessor context cannot change recurrent computation when context enters only the prediction head."
+          }
+        ],
+        "interpretation_criteria": "Check kind before interpreting numerical effects. Nonzero history effects would prompt a source or measurement audit; a zero effect would distinguish history sensitivity without proving a unique causal account of learning."
+      },
+      "reason": "Test a specific architectural prediction against the plausible alternative.",
+      "outcomes": "Pending computed results.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"context_mode\",\"op\":\"eq\",\"value\":\"readout\"},{\"field\":\"context_scale\",\"op\":\"eq\",\"value\":0.5},{\"field\":\"learning_rate\",\"op\":\"eq\",\"value\":0.03},{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"group_by\":[\"kind\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-2148e4294117c60ebe291f934347377b: final B-block gain is +0.024405 for B and -0.012136 for A.",
+          "Earlier block-table requests have not supplied a usable schema in the available evidence."
+        ],
+        "changes": "Retrieve two complete raw block rows without specifying unverified field names.",
+        "rationale": "A bounded schema-bearing retrieval enables valid temporal queries of starting losses and signed gains.",
+        "predictions": [
+          {
+            "metric": "Availability of block measurement fields",
+            "effect": "Expected to expose temporal identifiers and matched gain fields; starting-loss availability remains unknown.",
+            "basis": "The program saves segment measurements, but the indexed table schema has not been inspected."
+          }
+        ],
+        "interpretation_criteria": "Treat absent fields as unavailable. Use returned field names for subsequent targeted retrieval; do not infer starting losses from aggregate gains."
+      },
+      "reason": "Repair the exact schema gap blocking temporal learning analysis.",
+      "outcomes": "Pending raw rows.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"limit\":2}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 884bb537deef exposed control losses, comparison labels, update steps and context-exposure counts.",
+          "Its first row shows identical alternating and single-context A losses after the initial 16 updates."
+        ],
+        "changes": "Retrieve final control records for trial_000, retaining both matching criteria and exposure counts.",
+        "rationale": "These saved controls distinguish ordinary learning and exposure differences from schedule-associated outcomes.",
+        "predictions": [
+          {
+            "metric": "Alternating-minus-control loss",
+            "effect": "May differ between equal-update and equal-exposure comparisons; no direction is assumed.",
+            "basis": "The schedules allocate context exposures differently."
+          }
+        ],
+        "interpretation_criteria": "Interpret signed_difference using its recorded losses and comparison label. Verify update and exposure counts. Missing equal-exposure records remain unknown, and a final comparison alone cannot establish trajectory-wide switching effects."
+      },
+      "reason": "Obtain the bounded final single-context comparison with documented fields.",
+      "outcomes": "Pending control rows.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"columns\":[\"trial_id\",\"control_trial\",\"comparison\",\"context\",\"step\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\",\"available\"],\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"},{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"limit\":8}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Resolve late population switching effects using saved arithmetic.",
+      "experiment_id": "exp-r000121-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Test a specific architectural prediction against the plausible alternative.",
+      "experiment_id": "exp-r000121-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Repair the exact schema gap blocking temporal learning analysis.",
+      "experiment_id": "exp-r000121-p02"
+    },
+    {
+      "action": "defer",
+      "reason": "Obtain the bounded final single-context comparison with documented fields.",
+      "experiment_id": "exp-r000121-p03"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
