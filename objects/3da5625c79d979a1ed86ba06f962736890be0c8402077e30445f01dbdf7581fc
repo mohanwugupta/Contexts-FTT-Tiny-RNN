@@ -1,0 +1,132 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Recurrent context, readout-only context and context-disabled controls.",
+        "interpretation": "Pooled active/inactive gains support context-selective learning in both recurrent and readout-only models. Trial_000 retains selectivity in middle and late training, including inactive-context worsening, but its first block reverses selectivity. Matched switching effects and population-level attenuation remain unavailable.",
+        "implications": "Recurrent context processing is not established as necessary. Keep finite-history probe losses separate from host-scored zero-reset losses. Recover existing temporal and control measurements before additional training.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review 664e4516811b729bb593f8b9bd44997517507c6e0f0761be37893e47950e6082 lacked numerical matched-history records."
+          ],
+          "changes": "Request actual switch-table rows without projecting unknown field names.",
+          "rationale": "Destination-matched signed switch-minus-repeat measurements distinguish disruption from beneficial history effects.",
+          "predictions": [
+            {
+              "metric": "Signed switch-minus-repeat loss",
+              "effect": "Direction remains uncertain and may vary by destination and training stage.",
+              "basis": "No matched numerical switching evidence is currently exposed."
+            }
+          ],
+          "interpretation_criteria": "Inspect actual steps, policies and source identities; verify duplicates before aggregation. Positive differences indicate disruption; negative differences indicate improvement. Absolute differences alone establish neither."
+        },
+        "reason": "Recover saved switching measurements and their schema in a substantive page.",
+        "outcomes": "Pending saved-data extraction; no training requested.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"limit\":128,\"offset\":0}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review 120442b1a18b9c2642684168ce6a5f22ae458de6930246d8d2792f6072d29209 establishes middle and late selectivity for trial_000 only."
+          ],
+          "changes": "Retrieve phase rows without restricting columns.",
+          "rationale": "Population persistence requires temporal measurements joined to configurations, rather than pooled block means.",
+          "predictions": [
+            {
+              "metric": "Early, middle and late active-minus-inactive gains",
+              "effect": "Context-conditioned settings may retain selectivity, with exceptions and negative gains.",
+              "basis": "The pooled factorial overview and trial_000 show selectivity but also early reversal."
+            }
+          ],
+          "interpretation_criteria": "Retain starting losses, signed gains, absolute changes and worsening counts where available. Missing fields remain unavailable. Compare seeds and orders separately before pooling."
+        },
+        "reason": "Recover temporal evidence across the saved factorial experiment.",
+        "outcomes": "Pending extraction and configuration join.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"limit\":256,\"offset\":0}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 652770936ee3 exposed one of 32 control rows: identical losses at the first boundary."
+          ],
+          "changes": "Retrieve all 32 existing control rows in one request.",
+          "rationale": "Later controls distinguish ordinary practice from schedule-associated differences.",
+          "predictions": [
+            {
+              "metric": "Alternating-minus-single-context loss",
+              "effect": "Later differences may be positive or negative; the initial equality is uninformative about later training.",
+              "basis": "Only the first matched boundary has been exposed."
+            }
+          ],
+          "interpretation_criteria": "Separate equal-total-update from equal-destination-exposure comparisons. Preserve destination, both exposure counts, trial identities and signed differences."
+        },
+        "reason": "Complete the saved control comparison without repeatedly inspecting its first row.",
+        "outcomes": "Pending complete control-table retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"limit\":32,\"offset\":0}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query e8a6a6ac9b5b exposes five trial rows out of 72.",
+            "The factorial overview shows selectivity in readout-only as well as recurrent models."
+          ],
+          "changes": "Retrieve the complete 72-row configuration and endpoint join.",
+          "rationale": "Temporal comparisons require reliable trial identities, configuration, seed and starting order.",
+          "predictions": [
+            {
+              "metric": "Initial-to-final A/B loss decrease",
+              "effect": "Learning magnitude will vary across configurations; failures must remain included.",
+              "basis": "Exposed endpoints differ substantially across learning rates and schedules."
+            }
+          ],
+          "interpretation_criteria": "Use endpoints to document learning and remaining headroom, not to infer switching costs or a causal mechanism. Join temporal records by trial identity."
+        },
+        "reason": "Finish the configuration join using a single complete saved-data page.",
+        "outcomes": "Pending complete trial-table retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"seed\",\"starting_context\",\"context_mode\",\"context_scale\",\"learning_rate\",\"schedule\",\"initial_A\",\"initial_B\",\"final_A\",\"final_B\"],\"limit\":72,\"offset\":0}}"
+      }
+    ],
+    "reason": "Existing training supports partial reproduction, while decisive switching and population temporal measurements remain unexposed. Retrieve substantive saved numerical pages before spending on further models or reviews.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-f59d842e531a",
+      "evtbl-answer1-24f3993822ea"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36523,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1768,
+    "reasoning_output_tokens": 147
+  },
+  "weekly_percent": 16,
+  "receipt": "calls/round-0106-open_pi-exec/RECEIPT.json"
+}
