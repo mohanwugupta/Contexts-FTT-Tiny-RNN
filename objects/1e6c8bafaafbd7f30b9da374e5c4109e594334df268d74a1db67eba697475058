@@ -1,0 +1,134 @@
+{
+  "round": 129,
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Job open-2148e4294117c60ebe291f934347377b contains 2304 saved block rows; the supplied schema identifies signed gains and starting losses.",
+          "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 lacked complete temporal trajectories."
+        ],
+        "changes": "Retrieve the first bounded page of trial_000 block measurements using known columns.",
+        "rationale": "Complete the trajectory from saved numerical evidence rather than repeat training or narrative reviews.",
+        "predictions": [
+          {
+            "metric": "active_gain minus inactive_gain",
+            "effect": "May change sign across practice; the first A block is already adverse.",
+            "basis": "Saved first-block selectivity is -0.13602, whereas supplied late blocks favor the active context."
+          }
+        ],
+        "interpretation_criteria": "Verify block coverage and actual start_step values before temporal aggregation. Positive gain means loss reduction; negative gain means deterioration."
+      },
+      "reason": "Recover the first half of a complete, auditable trajectory.",
+      "outcomes": "Pending saved-table retrieval.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"columns\":[\"block_index\",\"start_step\",\"end_step\",\"active_context\",\"active_start_loss\",\"inactive_start_loss\",\"active_gain\",\"inactive_gain\",\"selectivity\"],\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"offset\":0,\"limit\":16}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Job open-2148e4294117c60ebe291f934347377b trial_000 has 32 measured blocks.",
+          "Its final B block has active/inactive gains +0.024405/-0.012136."
+        ],
+        "changes": "Retrieve the remaining 16 block rows for trial_000.",
+        "rationale": "Late selectivity must be assessed with starting losses and adverse blocks retained.",
+        "predictions": [
+          {
+            "metric": "late active and inactive gains",
+            "effect": "Selective improvement may coexist with inactive-context deterioration.",
+            "basis": "Several supplied late B blocks exhibit this signed pattern."
+          }
+        ],
+        "interpretation_criteria": "Combine the two pages only after checking 32 distinct block indices and contiguous step intervals. Summarize blocks 1\u20138, 9\u201324 and 25\u201332 separately; retain both gain directions."
+      },
+      "reason": "Resolve persistence with complete saved measurements.",
+      "outcomes": "Pending saved-table retrieval.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"columns\":[\"block_index\",\"start_step\",\"end_step\",\"active_context\",\"active_start_loss\",\"inactive_start_loss\",\"active_gain\",\"inactive_gain\",\"selectivity\"],\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"offset\":16,\"limit\":16}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 reports pooled active-context preferences in recurrent and readout models.",
+          "Those pooled values do not establish temporal persistence."
+        ],
+        "changes": "Compute configuration-stratified early-block means from saved rows.",
+        "rationale": "Provide an early reference for the matching late query while preserving context-strength and learning-rate interactions.",
+        "predictions": [
+          {
+            "metric": "mean selectivity by architecture, context scale and learning rate",
+            "effect": "Expected to vary across configurations; readout models may also show selectivity.",
+            "basis": "Both architectures previously showed pooled preferential active gains."
+          }
+        ],
+        "interpretation_criteria": "These are pooled descriptive means, not independent replications or evidence of seed/order consistency. Compare only identical configuration groups across temporal windows."
+      },
+      "reason": "Obtain a compact temporal baseline without new execution.",
+      "outcomes": "Pending computed arithmetic.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"where\":[{\"field\":\"start_step\",\"op\":\"lt\",\"value\":128}],\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"mean_active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"mean_inactive_gain\"},{\"field\":\"selectivity\",\"op\":\"mean\",\"as_name\":\"mean_selectivity\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_active_start_loss\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_inactive_start_loss\"}],\"offset\":0,\"limit\":18}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Trial_000 in open-2148e4294117c60ebe291f934347377b retains late selectivity with nonzero remaining loss.",
+          "Population-level late effects remain unknown."
+        ],
+        "changes": "Compute the matching configuration-stratified means for the final eight blocks.",
+        "rationale": "Distinguish early-only effects from late selectivity and identify informative configurations for subsequent per-trial and control retrieval.",
+        "predictions": [
+          {
+            "metric": "late mean selectivity and starting loss",
+            "effect": "Some configurations may retain selectivity; others may attenuate or fail to learn.",
+            "basis": "Observed late persistence in one trial and parameter-dependent pooled effects."
+          }
+        ],
+        "interpretation_criteria": "Compare with early means while inspecting remaining loss. Smaller absolute gains near the loss floor do not alone demonstrate reduced context dependence. Preserve negative means and learning failures; population consistency requires subsequent per-trial inspection."
+      },
+      "reason": "Resolve the main temporal uncertainty with saved arithmetic.",
+      "outcomes": "Pending computed arithmetic.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"where\":[{\"field\":\"start_step\",\"op\":\"gte\",\"value\":384}],\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"mean_active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"mean_inactive_gain\"},{\"field\":\"selectivity\",\"op\":\"mean\",\"as_name\":\"mean_selectivity\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_active_start_loss\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_inactive_start_loss\"}],\"offset\":0,\"limit\":18}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Recover the first half of a complete, auditable trajectory.",
+      "experiment_id": "exp-r000129-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Resolve persistence with complete saved measurements.",
+      "experiment_id": "exp-r000129-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Obtain a compact temporal baseline without new execution.",
+      "experiment_id": "exp-r000129-p02"
+    },
+    {
+      "action": "defer",
+      "reason": "Resolve the main temporal uncertainty with saved arithmetic.",
+      "experiment_id": "exp-r000129-p03"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
