@@ -1,0 +1,105 @@
+{
+  "context_sha256": "674b814528209962f62af0b18ca336e04bf3d0216ba9f5ba68786ce6d30752c6",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-68df03386de87d3a67708ffa07b421d6",
+        "comparison": "Crossed presentation strength, additive cue strength and learning rate across three seeds and five conditions.",
+        "interpretation": "All 120 schedules completed. Available pooled summaries mix configurations and controls, include selective-learning reversals, and cannot resolve the primary behavioral comparison. Displayed context-free boundaries are signed improvements despite nonzero absolute discontinuities.",
+        "implications": "Retrieve complete setting-specific measurements before selecting a configuration or adding training. Absolute boundaries and endpoint performance alone do not establish reproduction.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-68df03386de87d3a67708ffa07b421d6",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-68df03386de87d3a67708ffa07b421d6 completed 120 schedules.",
+            "Query f1bf5b0f6dff retained 1200 learning rows but supplied only one displayed row.",
+            "The pooled cohort summaries contain negative active-minus-inactive gains."
+          ],
+          "changes": "Request every learning row explicitly with limit=null, retaining configuration, seed, condition, block and both starting losses.",
+          "rationale": "Distinguish persistent preferential learning from early transients, unequal headroom and substantial shared learning without further optimizer updates.",
+          "predictions": [
+            {
+              "metric": "Active versus inactive block gains",
+              "effect": "Presentation modulation may preserve preferential active improvement into blocks 8\u201310; zero-information encoding should produce equal A/B gains.",
+              "basis": "The seed-9 presentation-only pilot showed persistent selectivity, whereas the displayed zero-information cohort row had equal gains."
+            }
+          ],
+          "interpretation_criteria": "Compare configurations within seed and starting order across blocks 1\u20133, 4\u20137 and 8\u201310. Retain negative gains and starting losses. Late preferential gains with remaining headroom support persistence; reversals or early-only effects restrict it. Equivalent cue-only results weaken presentation-specific necessity."
+        },
+        "reason": "Resolve learning persistence from existing host-recomputed measurements; previous previews were incomplete.",
+        "outcomes": "Complete learning measurements for configuration-specific assessment; no additional training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-68df03386de87d3a67708ffa07b421d6\",\"table\":\"human_learning\",\"columns\":[\"setting_index\",\"config_presentation_strength\",\"config_cue_strength\",\"config_learning_rate\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":0,\"limit\":null}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-68df03386de87d3a67708ffa07b421d6",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 95a77e7880fd retained 1080 boundaries but displayed only three.",
+            "Those three zero-information boundaries were signed decreases: -0.01538928, -0.01334102 and -0.01174779."
+          ],
+          "changes": "Retrieve all signed and absolute boundaries for alternating and control conditions with complete pairing identifiers.",
+          "rationale": "Determine whether returning to a context produces deterioration and excess discontinuities beyond ordinary learning in matched controls.",
+          "predictions": [
+            {
+              "metric": "Signed sequence-2 minus preceding sequence-10 loss",
+              "effect": "A successful behavioral account should show recurring positive changes in alternating conditions beyond the corresponding control behavior, potentially diminishing with practice.",
+              "basis": "The human target includes disruption on return; negative control boundaries demonstrate that absolute changes also reflect improvement."
+            }
+          ],
+          "interpretation_criteria": "Pair boundaries by setting, seed and block with A_only, B_only and NoContext; inspect both starting orders and incoming contexts. Report positive and negative directions separately, early and late. Excess absolute changes without signed deterioration provide limited support. These remain published boundary comparisons, not causal switching costs."
+        },
+        "reason": "Resolve the primary boundary comparison without new optimizer updates.",
+        "outcomes": "Complete paired boundary evidence, including adverse directions and late-block persistence.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-68df03386de87d3a67708ffa07b421d6\",\"table\":\"human_boundaries\",\"columns\":[\"setting_index\",\"config_presentation_strength\",\"config_cue_strength\",\"config_learning_rate\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\"],\"offset\":0,\"limit\":null}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_presentation_overlap_v2",
+        "parent": "open-68df03386de87d3a67708ffa07b421d6",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 5e3dd790b77f indexed 10800 primary sequence rows but displayed none.",
+            "The coverage audit establishes complete schedules, not matched learning trajectories or initialization identity."
+          ],
+          "changes": "Retrieve all primary sequence losses and initialization identifiers, explicitly requesting unlimited rows.",
+          "rationale": "Assess full trajectories and exposure-matched controls while verifying within-seed initialization pairing.",
+          "predictions": [
+            {
+              "metric": "Primary loss trajectories and exposure-matched control differences",
+              "effect": "Contextual encoding may yield distinct interleaved trajectories that converge with practice; zero-information conditions should follow shared learning trajectories.",
+              "basis": "This distinguishes the contextual-learning account from ordinary learning curvature and insufficient context-specific exposure."
+            }
+          ],
+          "interpretation_criteria": "Use sequences 2\u201310 only. Verify initial hashes across conditions within each setting and seed. Compare chronological trajectories and single-context controls aligned by cumulative presentations in the incoming context. Preserve seed/order disagreement and failures. Trajectory differences alone do not establish separate representations."
+        },
+        "reason": "Recover the missing primary trajectories before choosing a targeted empirical revision.",
+        "outcomes": "Complete primary curves for evaluating behavioral reproduction and selecting the next intervention.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-68df03386de87d3a67708ffa07b421d6\",\"table\":\"human_sequences\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"sequence\",\"context\",\"loss\",\"initial_parameter_sha256\"],\"where\":{\"primary\":true},\"offset\":0,\"limit\":null}}"
+      }
+    ],
+    "reason": "Persistent selectivity has partial support in one seed/order, but the completed factorial cohort remains unresolved. Complete saved measurements are the cheapest discriminating next step; earlier previews did not provide them.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-dashboard-8fd031ae954c",
+      "evtbl-answer0-29b157b18f41",
+      "evtbl-answer1-cfbb01c7d3b9",
+      "evtbl-answer2-ede15e3fab84",
+      "evtbl-answer3-437be6044fe6"
+    ]
+  }
+}
