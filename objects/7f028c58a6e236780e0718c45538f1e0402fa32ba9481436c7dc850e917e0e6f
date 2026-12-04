@@ -1,0 +1,134 @@
+{
+  "round": 156,
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Computed query b7a857a56fbd verifies switches fields and identifies same_weight_context_contrast as one measurement kind.",
+          "Review ab4eee51fab7a52604fc5f21de87f8c5fa6bc03a3c6c525cb9523bac065fd92c reports mixed late destination-matched effects."
+        ],
+        "changes": "Aggregate the primary trial's initial switching measurements by measurement kind and destination.",
+        "rationale": "Obtain a compact initial reference while keeping context contrasts separate from matched switching effects. Means prevent duplicate records from inflating effect magnitudes.",
+        "predictions": [
+          {
+            "metric": "Initial signed and absolute switching effects",
+            "effect": "Destination asymmetry may include both disruption and improvement.",
+            "basis": "Previously retrieved initial matched-history effects had opposite signs for A and B."
+          }
+        ],
+        "interpretation_criteria": "Positive signed effects indicate increased loss only for comparisons whose kind defines switch minus repeat. Absolute effects measure magnitude. Aggregation does not verify duplicate equality."
+      },
+      "reason": "Recover the initial reference through saved arithmetic without retraining or another broad review.",
+      "outcomes": "Pending computed table result.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"},{\"field\":\"step\",\"op\":\"eq\",\"value\":0}],\"group_by\":[\"kind\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review 2efebe24989c933501a9a95e70621f4ed12490af52707e0ce790b37046dbbe9a lacks middle-training measurements.",
+          "Computed query b7a857a56fbd verifies the switches schema."
+        ],
+        "changes": "Retrieve compact middle-training switching summaries for trial_000 using the same grouping as the initial reference.",
+        "rationale": "A middle checkpoint distinguishes early attenuation from a sustained temporal trend.",
+        "predictions": [
+          {
+            "metric": "Step-256 signed and absolute effects",
+            "effect": "Effects may differ by destination and comparison kind; monotonic attenuation remains uncertain.",
+            "basis": "Early attenuation and mixed late effects are both present in saved excerpts."
+          }
+        ],
+        "interpretation_criteria": "Compare only matching kinds and destinations across checkpoints. Missing rows remain unavailable measurements."
+      },
+      "reason": "Fill the specific middle-checkpoint gap using existing numerical evidence.",
+      "outcomes": "Pending computed table result.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"},{\"field\":\"step\",\"op\":\"eq\",\"value\":256}],\"group_by\":[\"kind\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review ab4eee51fab7a52604fc5f21de87f8cfa03a3c6c525cb9523bac065fd92c reports step-512 matched effects of approximately +0.00229 for A and +0.13953 for B.",
+          "The primary report and host predictions use different hidden-state policies."
+        ],
+        "changes": "Retrieve final switching summaries with explicit measurement kinds.",
+        "rationale": "Complete a comparable initial/middle/final series and check agreement with the saved late excerpt.",
+        "predictions": [
+          {
+            "metric": "Final matched switch-minus-repeat loss",
+            "effect": "Positive for both destinations in this primary trial, with a larger B effect.",
+            "basis": "Previously retrieved step-512 destination-matched records."
+          }
+        ],
+        "interpretation_criteria": "Agreement validates this table extraction, not population replication or a causal mechanism. Keep same-weight context contrasts separate."
+      },
+      "reason": "Complete one concrete temporal comparison before expanding population summaries.",
+      "outcomes": "Pending computed table result.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"},{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"group_by\":[\"kind\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 could not establish population temporal selectivity.",
+          "Repeated phases retrievals returned no numerical rows."
+        ],
+        "changes": "Request one unprojected block row to establish the actual block schema.",
+        "rationale": "Verified field names are needed for compact temporal aggregation of signed gains and starting losses; repeating the empty phases query cannot supply them.",
+        "predictions": [
+          {
+            "metric": "Block measurement availability",
+            "effect": "A row should expose the available gain, timing and configuration fields; absent fields will remain unknown.",
+            "basis": "The host advertises a blocks table derived from retained segment measurements."
+          }
+        ],
+        "interpretation_criteria": "Use the returned schema for subsequent arithmetic. One row cannot establish persistence or population effects."
+      },
+      "reason": "Repair the specific temporal-evidence access gap with a bounded schema inspection.",
+      "outcomes": "Pending schema and numerical row.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"limit\":1}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Recover the initial reference through saved arithmetic without retraining or another broad review.",
+      "experiment_id": "exp-r000156-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Fill the specific middle-checkpoint gap using existing numerical evidence.",
+      "experiment_id": "exp-r000156-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Complete one concrete temporal comparison before expanding population summaries.",
+      "experiment_id": "exp-r000156-p02"
+    },
+    {
+      "action": "defer",
+      "reason": "Repair the specific temporal-evidence access gap with a bounded schema inspection.",
+      "experiment_id": "exp-r000156-p03"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
