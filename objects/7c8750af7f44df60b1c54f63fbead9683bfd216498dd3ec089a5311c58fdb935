@@ -1,0 +1,105 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-e32266364525e5624b5c502a3ddce190",
+      "comparison": "Presentation strength 0.25 versus 0.5, zero additive cue, seed 7, alternating_A.",
+      "interpretation": "First-block active/inactive gains were 0.25069/0.20621 and 0.25256/0.12568, respectively. Stronger presentation modulation reduced transfer. Signed boundaries entering blocks 2/3 were \u22120.11708/+0.04993 and \u22120.13833/+0.12926. These excerpts support early context dependence, including improvement at the first switch.",
+      "implications": "Persistent selectivity, counterbalanced boundary effects and differences from controls remain unresolved. Endpoint scoring and pooled segment summaries cannot resolve these questions or establish separate representations.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_presentation_overlap_v2",
+      "parent": "open-e32266364525e5624b5c502a3ddce190",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Job open-e32266364525e5624b5c502a3ddce190 contains host-recomputed learning measurements.",
+          "Verified row 400 identifies setting_004_seed_7_alternating_A, block 1.",
+          "Earlier excerpts establish early selectivity but leave persistence unresolved.",
+          "Direct tool access returned 'code-mode host is disabled' in this turn."
+        ],
+        "changes": "Retrieve 20 contiguous learning rows covering both starting orders for setting_004, seed 7; perform no training.",
+        "rationale": "Complete within-trial trajectories distinguish persistent selective learning from an initial transient and expose starting-loss differences.",
+        "predictions": [
+          {
+            "metric": "Late-block active versus inactive probe gains",
+            "effect": "The presentation account predicts preferential active improvement beyond block 2 while losses retain headroom; inactive gains may be positive or negative.",
+            "basis": "Early active improvement was similar across strengths while inactive improvement decreased at strength 0.5."
+          }
+        ],
+        "interpretation_criteria": "Verify trial identities and complete block coverage. Preserve reversed selectivity and deterioration. Persistent differences support descriptive context dependence; early-only differences weaken it. Missing measurements remain unknown."
+      },
+      "reason": "Resolve persistence and starting-order dependence using saved probabilities before another parameter intervention.",
+      "outcomes": "Pending host-recomputed blockwise losses and signed gains.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-e32266364525e5624b5c502a3ddce190\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":400,\"limit\":20}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_presentation_overlap_v2",
+      "parent": "open-e32266364525e5624b5c502a3ddce190",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Verified human_learning row 200 belongs to setting_002_seed_7_alternating_A.",
+          "Setting_002 uses presentation_strength=0.25; setting_004 uses 0.5, with cue_strength=0 and learning_rate=0.05.",
+          "The weaker setting showed substantial early inactive transfer."
+        ],
+        "changes": "Retrieve the corresponding 20-row weaker-presentation comparison without optimizer updates.",
+        "rationale": "A consequential parameter contrast can distinguish graded transfer from a result specific to one encoding strength.",
+        "predictions": [
+          {
+            "metric": "Active-minus-inactive gain across blocks and orders",
+            "effect": "The weaker presentation setting is expected to share more learning, although late effects may converge or reverse.",
+            "basis": "The observed first-block inactive gains were 0.20621 at strength 0.25 and 0.12568 at strength 0.5."
+          }
+        ],
+        "interpretation_criteria": "Compare matched blocks, contexts and starting losses against the stronger setting. Retain inconsistent orders and floor-limited comparisons; neither counts as confirmed persistence."
+      },
+      "reason": "Complete the existing parameter comparison before refining the encoding.",
+      "outcomes": "Pending complete weaker-presentation learning trajectories.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-e32266364525e5624b5c502a3ddce190\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":200,\"limit\":20}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_presentation_overlap_v2",
+      "parent": "open-e32266364525e5624b5c502a3ddce190",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Verified boundary rows 360/361 belong to setting_004_seed_7_alternating_A, blocks 2/3.",
+          "Verified rows beginning at 378 belong to its A_only control.",
+          "The early alternating boundaries include both a decrease and an increase."
+        ],
+        "changes": "Retrieve a contiguous boundary page spanning both alternating orders and all three seed-7 controls for setting_004.",
+        "rationale": "Ordinary learning also creates absolute boundary changes. Matched controls and signed directions are necessary to interpret recurrent discontinuities.",
+        "predictions": [
+          {
+            "metric": "Sequence-2 minus preceding sequence-10 boundary changes",
+            "effect": "A persistent contextual trajectory predicts recurrent alternating discontinuities beyond corresponding control changes; positive disruption need not occur at every boundary.",
+            "basis": "The supplied return boundary was positive, whereas the first switch boundary was negative."
+          }
+        ],
+        "interpretation_criteria": "Verify the returned identities before pairing by block. Inspect all nine signed and absolute boundaries separately for both orders against A_only, B_only and NoContext. Control-equivalent changes weaken reproduction. These published boundaries do not identify a causal switch cost."
+      },
+      "reason": "Recover the controlled primary boundary comparison without new exposure.",
+      "outcomes": "Pending signed and absolute boundary trajectories with matched controls.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-e32266364525e5624b5c502a3ddce190\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"condition\",\"seed\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"schedule_complete\"],\"offset\":360,\"limit\":45}}"
+    }
+  ],
+  "reason": "Early context dependence is supported, but full behavioral reproduction remains inconclusive. Retrieve complete retained trajectories and controls before training again or testing a causal gradient account. The direct retrieval tool is unavailable; these requests use the prescribed saved-data companion.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-722ea8e14223",
+    "evtbl-answer0-feefe3033edf",
+    "evtbl-answer1-1913078be7d3",
+    "evtbl-answer2-ff295dfc8e37",
+    "evtbl-answer3-147363aeba2e"
+  ]
+}
