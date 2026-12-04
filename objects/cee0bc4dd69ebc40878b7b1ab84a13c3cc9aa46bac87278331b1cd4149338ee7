@@ -1,0 +1,246 @@
+{
+  "round": 64,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_presentation_overlap_v2",
+      "parent": "open-68df03386de87d3a67708ffa07b421d6",
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "open-68df03386de87d3a67708ffa07b421d6 retained 120 complete schedules.",
+          "Review b23b55d48931696f15824504145f295c775bd6855aba3ecbd45560409d5801ec lacked complete numerical cohort comparisons.",
+          "The displayed zero-information boundaries were signed improvements despite nonzero absolute changes."
+        ],
+        "changes": "Compute compact numerical comparisons directly from saved probabilities; perform no training.",
+        "rationale": "Repeated catalogs and tiny previews have not resolved the completed experiment. Arithmetic over the retained trace can distinguish persistent contextual effects from ordinary learning and compare presentation encoding against additive cues.",
+        "predictions": [
+          {
+            "metric": "Active minus inactive block loss gain",
+            "effect": "Presentation encoding may retain positive selectivity into blocks 8\u201310, with positive but smaller inactive gains.",
+            "basis": "Seed-9 block probes and reciprocal interventions show this pattern at presentation strength 0.5."
+          },
+          {
+            "metric": "Signed and absolute boundary differences relative to paired controls",
+            "effect": "May expose direction reversals or ordinary-learning explanations hidden by absolute boundaries.",
+            "basis": "Zero-information examples already have nonzero absolute boundaries caused by improvement."
+          }
+        ],
+        "interpretation_criteria": "Persistent preferential gains with remaining loss headroom and excess control-relative boundary discontinuities support partial behavioral reproduction. Cue-only equivalence weakens presentation-specific necessity. Preserve adverse seeds, negative gains, directional asymmetry and late reversals. Missing measurements remain unavailable."
+      },
+      "reason": "Resolve existing evidence through numerical computation rather than another catalog or rerun.",
+      "outcomes": "A compact numerical comparison identifying which behavioral components are supported, adverse or unresolved for each setting.",
+      "request_json": "{\"files\":[\"human_sequence_trace.json\",\"RESEARCH_METADATA.json\"],\"analysis_task\":\"Read the actual saved probability arrays and compute numerical results, not an artifact catalog. For every setting, summarize alternating_A and alternating_B separately across seeds: active/inactive block gains and starting losses in blocks 1\u20133, 4\u20137 and 8\u201310; retain seed ranges and negative-gain counts. Recompute primary boundaries as sequence-2 CE minus preceding sequence-10 CE, retaining signed and absolute values. Pair boundaries with A_only, B_only and NoContext at the same seed, setting and block; report mean paired differences, directional counts and seed ranges for early and late boundaries. Exclude sequence 1 from learning curves. Compare alternating and single-context trajectories at matched cumulative exposure to each context, stating the alignment used. Verify initialization hashes match within seed across conditions. Contrast zero-information, presentation-only, cue-only and combined settings at each learning rate. Return compact numerical tables and a scientific interpretation; do not substitute endpoint loss or coverage. If the trace is indexed, load its numerical contents for computation; explicitly identify any unavailable comparisons.\",\"question\":\"Does presentation encoding produce persistent preferential learning and human boundary discontinuities beyond ordinary learning controls, and does additive cue conditioning explain an equivalent pattern?\",\"reanalysis_reason\":\"Earlier reviews had catalogs and tiny previews rather than computed setting-specific cohort comparisons. This request requires arithmetic over the complete retained probability arrays.\"}"
+    },
+    {
+      "action": "pilot",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": null,
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "open-fecb7607d138eb4d7c403fb4d362a003 showed preferential active-context improvement across all ten blocks for seed 9, alternating_A.",
+          "open-eb26b3c730f6ad40e2a3655e43ef5e16 showed reciprocal local selectivity before blocks 2 and 8 with positive cross-context transfer.",
+          "Full enabled-versus-disabled primary-array equality remains unverified."
+        ],
+        "changes": "Test the existing presentation-only setting with two independent seeds, both starting orders and all three controls. Enable reciprocal cloned interventions before blocks 2 and 8; retain complete primary traces.",
+        "rationale": "This bounded cohort tests whether the local update account generalizes across initialization and practice history. It complements the saved factorial analysis without introducing another mechanism or changing the primary exposure schedule.",
+        "predictions": [
+          {
+            "metric": "Reciprocal one-update active and inactive CE gains",
+            "effect": "Both contexts improve, with larger gains in the practiced context at early and late checkpoints.",
+            "basis": "The seed-9 intervention results support positive but incomplete transfer."
+          },
+          {
+            "metric": "No-update branch probability changes",
+            "effect": "Exactly zero.",
+            "basis": "Readout and cloned branch evaluation should not change model parameters or recurrent initialization."
+          },
+          {
+            "metric": "Primary control-relative signed boundaries",
+            "effect": "Uncertain; local selective learning alone does not guarantee deterioration on return.",
+            "basis": "The existing interventions decreased both losses and therefore do not explain boundary disruption by themselves."
+          }
+        ],
+        "interpretation_criteria": "Reciprocal late selectivity across seeds and orders supports generality of local update selectivity. Reversals weaken that account. Positive inactive gains must remain visible. Control-sized boundaries or exclusively signed improvements restrict behavioral reproduction even if selectivity succeeds. Failed isolation checks invalidate assay interpretation; retain primary observations and failures."
+      },
+      "reason": "Obtain a cheap empirical test of the proposed local learning account across independent seeds and counterbalanced histories.",
+      "outcomes": "Ten human-matched primary trials with controls, plus early and late reciprocal intervention measurements; exploratory evidence only.",
+      "request_json": "{\"seed\":14,\"seeds\":[14,15],\"hidden_size\":12,\"recurrent_gain\":0.8,\"experiment_grid\":[{\"presentation_strength\":0.5,\"cue_strength\":0.0,\"learning_rate\":0.015}],\"momentum\":0.0,\"weight_decay\":0.0,\"gradient_clip\":5.0,\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"auxiliary_one_update\":true,\"assay_before_blocks\":[2,8],\"budget\":{\"cpu_seconds\":60,\"wall_seconds\":90},\"decision_question\":{\"uncertainty\":\"Does reciprocal local learning selectivity persist across seeds and starting histories, and coexist with control-relative human boundary disruption?\",\"alternatives\":[\"Presentation-dependent updates yield preferential learning with positive transfer\",\"The observed selectivity depends on initialization or practice history\",\"Selective learning occurs without reproducing boundary disruption\"],\"diagnosis\":\"Seed 9 supports local selectivity at early and late checkpoints; cohort-level boundary evidence remains unresolved.\",\"intervention\":\"Cloned A-update, B-update and no-update branches before blocks 2 and 8, alongside all five primary conditions.\",\"predictions\":\"Practiced-context gains exceed cross-context gains in both reciprocal branches; no-update changes are zero. Boundary disruption is independently evaluated.\",\"if_supported\":\"Retain a shared-network local selectivity account, limited to measured behavioral components.\",\"if_contradicted\":\"Restrict or reject generality of the local selectivity account; retain adverse seeds and directions.\",\"inconclusive\":\"Assay contamination, inconsistent directions or unavailable control comparisons require specific diagnosis, not a replication claim.\"}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "The supplied evidence does not resolve whether presentation encoding produces persistent preferential learning or larger boundary discontinuities than ordinary learning controls, nor whether additive cues produce equivalent effects. The requested numerical tables cannot be computed from this bundle: human_sequence_trace.json supplies an index for 120 trials, without their probability arrays. The saved-query messages likewise show previews, not their complete numerical results. Tool access was disabled, so those contents could not be retrieved.\n\nThe visible zero-information setting provides a useful adverse control. For seed 11, alternating_A, presentation=cue=0 and learning rate 0.015, blocks 1\u20133 have identical A/B gains: 0.08306284, 0.07162564 and 0.06253747. The seven displayed boundaries are all signed improvements, from \u22120.01538928 at block 2 to \u22120.008545997 at block 8. Their nonzero absolute discontinuities therefore do not establish disruption upon returning to a context.\n\nMetadata documents a relevant factorial comparison: presentation strength 0/0.5 \u00d7 cue strength 0/0.5 \u00d7 learning rate 0.015/0.05, three seeds, both alternating orders and three controls. Listed initial-weight file hashes match across all five conditions for setting 0, seed 11; the displayed seed-12 entries also match. This is partial initialization evidence, not verification across all 120 trials. Neither metadata nor checkpoint listings establish behavioral reproduction. No presentation-specific advantage, sustained selectivity, or separate internal representations can currently be concluded.",
+        "next_test": "Analyze the existing saved data before adding training. Retrieve numerical contents of the complete human_learning, human_boundaries and human_sequences tables for open-68df03386de87d3a67708ffa07b421d6. Produce compact aggregates separately for each setting and alternating order: active/inactive gains and starting losses for blocks 1\u20133, 4\u20137 and 8\u201310, seed ranges and negative-gain counts; signed and absolute boundaries paired with each control at the same seed, setting and block; and trajectories excluding sequence 1, aligned to single-context controls by cumulative presentations in the active context. Verify initialization identities throughout. Persistent selective gains with remaining loss headroom and excess control-relative boundaries would support partial behavioral reproduction. Equivalent cue-only effects would weaken the necessity of presentation modulation. Early-only effects, late reversals, or control-sized boundaries would restrict the account. Seed/order disagreement should remain inconclusive.",
+        "uncertainties": "Setting-specific numerical comparisons, deterioration counts, late selectivity, boundary differences relative to controls, exposure-matched trajectories and shrinking context dependence remain unavailable here. Earlier reported seed-9 interventions are contextual claims rather than supplied numerical evidence for this cohort. The declared model resets hidden state before every sequence and probe, performs no optimization during modeled breaks, and omits familiarization. Predictive loss therefore abstracts predictive fluency during visible sequence execution; it does not measure motor execution time. Even favorable behavioral comparisons would not establish a causal representational mechanism."
+      },
+      "review_reused": false,
+      "evidence_id": "54801a41a8810e9639c9f7fc433f7055adb14db789696b6bcf702e0a59c066a7",
+      "evidence_sha256": "8b81b53b2c923843e9c80bc41a66d44a3a49093a9ad0b4e23d030ba7ff541a35",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000064-p00"
+    },
+    {
+      "untrusted_claims": {
+        "report": "report.json",
+        "checkpoint": ".",
+        "prediction_artifacts": [
+          "predictions.json",
+          "prediction_inputs.json"
+        ],
+        "human_sequence_trace": "human_sequence_trace.json",
+        "one_update_assays": "one_update_assays.json",
+        "completed_optimizer_updates_this_run": 1000,
+        "auxiliary_optimizer_updates": 40,
+        "total_optimizer_updates_including_auxiliary": 1040,
+        "initial_losses": {
+          "A": 1.418603596767517,
+          "B": 1.3907975529317036
+        },
+        "final_losses": {
+          "A": 1.0169490465167716,
+          "B": 1.0150749068071059
+        },
+        "status": "complete"
+      },
+      "untrusted_log_tails": {
+        "STDOUT.log": "",
+        "STDERR.log": ""
+      },
+      "artifact_files": [
+        "ISOLATION.json",
+        "segments.json",
+        "RESEARCH_METADATA.json",
+        "RETURN.json",
+        "STDERR.log",
+        "config.json",
+        "training_state.pt",
+        "report.json",
+        "allowed.txt",
+        "human_sequence_trace.json",
+        "STDOUT.log",
+        "prediction_inputs.json",
+        "boundaries.json",
+        "weights.npz",
+        "one_update_assays.json",
+        "raw_training_history.json",
+        "boundary_diagnostics.json",
+        "predictions.json",
+        "trials/setting_000_seed_14_B_only/config.json",
+        "trials/setting_000_seed_14_B_only/training_state.pt",
+        "trials/setting_000_seed_14_B_only/initial_weights.npz",
+        "trials/setting_000_seed_14_B_only/weights.npz",
+        "trials/setting_000_seed_15_B_only/config.json",
+        "trials/setting_000_seed_15_B_only/training_state.pt",
+        "trials/setting_000_seed_15_B_only/initial_weights.npz",
+        "trials/setting_000_seed_15_B_only/weights.npz",
+        "trials/setting_000_seed_14_alternating_B/config.json",
+        "trials/setting_000_seed_14_alternating_B/training_state.pt",
+        "trials/setting_000_seed_14_alternating_B/initial_weights.npz",
+        "trials/setting_000_seed_14_alternating_B/weights.npz",
+        "trials/setting_000_seed_15_NoContext/config.json",
+        "trials/setting_000_seed_15_NoContext/training_state.pt",
+        "trials/setting_000_seed_15_NoContext/initial_weights.npz",
+        "trials/setting_000_seed_15_NoContext/weights.npz",
+        "trials/setting_000_seed_15_alternating_A/config.json",
+        "trials/setting_000_seed_15_alternating_A/training_state.pt",
+        "trials/setting_000_seed_15_alternating_A/initial_weights.npz",
+        "trials/setting_000_seed_15_alternating_A/weights.npz",
+        "trials/setting_000_seed_14_A_only/config.json",
+        "trials/setting_000_seed_14_A_only/training_state.pt",
+        "trials/setting_000_seed_14_A_only/initial_weights.npz",
+        "trials/setting_000_seed_14_A_only/weights.npz",
+        "trials/setting_000_seed_15_alternating_B/config.json",
+        "trials/setting_000_seed_15_alternating_B/training_state.pt",
+        "trials/setting_000_seed_15_alternating_B/initial_weights.npz",
+        "trials/setting_000_seed_15_alternating_B/weights.npz",
+        "trials/setting_000_seed_15_A_only/config.json",
+        "trials/setting_000_seed_15_A_only/training_state.pt",
+        "trials/setting_000_seed_15_A_only/initial_weights.npz",
+        "trials/setting_000_seed_15_A_only/weights.npz",
+        "trials/setting_000_seed_14_alternating_A/config.json",
+        "trials/setting_000_seed_14_alternating_A/training_state.pt",
+        "trials/setting_000_seed_14_alternating_A/initial_weights.npz",
+        "trials/setting_000_seed_14_alternating_A/weights.npz",
+        "trials/setting_000_seed_14_NoContext/config.json",
+        "trials/setting_000_seed_14_NoContext/training_state.pt",
+        "trials/setting_000_seed_14_NoContext/initial_weights.npz",
+        "trials/setting_000_seed_14_NoContext/weights.npz"
+      ],
+      "job_id": "open-c6b1253cc5f4d4865759e2b8784dc2f9",
+      "program": "srn_presentation_oneupdate_v3",
+      "mode": "pilot",
+      "passed": true,
+      "CPU_seconds": 7.685946048000001,
+      "optimizer_updates": null,
+      "artifact_manifest_sha256": "63e4f8a425aef398c0d37dd36c8a1cf696a2d7551c4749ca938c89a5f7ebb6be",
+      "status": "development_only",
+      "source_sha256": "918d7de25cb8fb0d3ebba3537946850c2c9f55a8d80c8bfb717ed6472a2bc2fd",
+      "program_manifest_sha256": "aa6049e828e5563803b4efa1122c45973ac88c9a9605f55ef92669dfe1cb06b9",
+      "human_protocol_audit": {
+        "status": "coverage_audit",
+        "source": "human_protocol_audits/open-c6b1253cc5f4d4865759e2b8784dc2f9.json",
+        "sha256": "a6398bb57742bfce62f8b3c801cab0a1e57db2b497a11c7cc00a2ddb470279e2",
+        "trials": 10,
+        "complete_schedules": 10,
+        "full_behavioral_target_verified": false,
+        "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+      },
+      "evaluation": {
+        "status": "development_only",
+        "evaluation_job": "open-c2a2912d76d35037fa1a964835af63d2",
+        "evaluation_version": "human-task-endpoint-development-v1",
+        "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+        "scores": {
+          "ce": 1.0052584117623493,
+          "accuracy": 0.8571428571428571,
+          "n": 21
+        },
+        "legacy_four_context_scores": {
+          "ce": 1.0052584117623493,
+          "accuracy": 0.8571428571428571,
+          "n": 21
+        },
+        "by_context": {
+          "A": {
+            "ce": 1.0169490465167716,
+            "accuracy": 0.8571428571428571,
+            "n": 7
+          },
+          "B": {
+            "ce": 1.0150749068071057,
+            "accuracy": 0.8571428571428571,
+            "n": 7
+          },
+          "NoContext": {
+            "ce": 0.9837512819631703,
+            "accuracy": 0.8571428571428571,
+            "n": 7
+          }
+        },
+        "prediction_readiness": {
+          "ready": true,
+          "files": [
+            "predictions.json",
+            "prediction_inputs.json"
+          ],
+          "identity": "398763145713f222965cd76df7b2afde14a111aa46e2bf48da4562540d967429",
+          "provenance": "program declaration checked against saved files; semantics remain unverified"
+        },
+        "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+        "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+        "optimizer_updates": "unverified",
+        "confirmation": false
+      },
+      "experiment_id": "exp-r000064-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}

@@ -1,0 +1,99 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-68df03386de87d3a67708ffa07b421d6",
+      "comparison": "Crossed presentation strength, cue strength and learning rate across three seeds and five conditions.",
+      "interpretation": "All 120 schedules completed, but supplied numerical previews mainly describe the zero-information setting. Its equal A/B gains and negative signed boundaries show that absolute boundary changes can reflect ordinary improvement. Pooled summaries conceal setting-specific effects and reversals.",
+      "implications": "Full behavioral reproduction remains unresolved. Retrieve numerical comparisons from retained probabilities before selecting settings on behavioral grounds.",
+      "verdict": "inconclusive"
+    },
+    {
+      "experiment_id": "open-eb26b3c730f6ad40e2a3655e43ef5e16",
+      "comparison": "Reciprocal one-update interventions before blocks 2 and 8, seed 9, presentation strength 0.5 without an additive cue.",
+      "interpretation": "Both interventions preferentially improved the practiced context while also improving the other. Before block 8, A practice produced A/B gains of 0.007318/0.004231; B practice produced 0.004224/0.007714. No-update changes were zero.",
+      "implications": "Supports persistent local learning selectivity in one setting. It does not establish deterioration, control-relative boundary disruption, independent representations or generality across seeds and starting orders.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_presentation_overlap_v2",
+      "parent": "open-68df03386de87d3a67708ffa07b421d6",
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "open-68df03386de87d3a67708ffa07b421d6 retained 120 complete schedules.",
+          "Review b23b55d48931696f15824504145f295c775bd6855aba3ecbd45560409d5801ec lacked complete numerical cohort comparisons.",
+          "The displayed zero-information boundaries were signed improvements despite nonzero absolute changes."
+        ],
+        "changes": "Compute compact numerical comparisons directly from saved probabilities; perform no training.",
+        "rationale": "Repeated catalogs and tiny previews have not resolved the completed experiment. Arithmetic over the retained trace can distinguish persistent contextual effects from ordinary learning and compare presentation encoding against additive cues.",
+        "predictions": [
+          {
+            "metric": "Active minus inactive block loss gain",
+            "effect": "Presentation encoding may retain positive selectivity into blocks 8\u201310, with positive but smaller inactive gains.",
+            "basis": "Seed-9 block probes and reciprocal interventions show this pattern at presentation strength 0.5."
+          },
+          {
+            "metric": "Signed and absolute boundary differences relative to paired controls",
+            "effect": "May expose direction reversals or ordinary-learning explanations hidden by absolute boundaries.",
+            "basis": "Zero-information examples already have nonzero absolute boundaries caused by improvement."
+          }
+        ],
+        "interpretation_criteria": "Persistent preferential gains with remaining loss headroom and excess control-relative boundary discontinuities support partial behavioral reproduction. Cue-only equivalence weakens presentation-specific necessity. Preserve adverse seeds, negative gains, directional asymmetry and late reversals. Missing measurements remain unavailable."
+      },
+      "reason": "Resolve existing evidence through numerical computation rather than another catalog or rerun.",
+      "outcomes": "A compact numerical comparison identifying which behavioral components are supported, adverse or unresolved for each setting.",
+      "request_json": "{\"files\":[\"human_sequence_trace.json\",\"RESEARCH_METADATA.json\"],\"analysis_task\":\"Read the actual saved probability arrays and compute numerical results, not an artifact catalog. For every setting, summarize alternating_A and alternating_B separately across seeds: active/inactive block gains and starting losses in blocks 1\u20133, 4\u20137 and 8\u201310; retain seed ranges and negative-gain counts. Recompute primary boundaries as sequence-2 CE minus preceding sequence-10 CE, retaining signed and absolute values. Pair boundaries with A_only, B_only and NoContext at the same seed, setting and block; report mean paired differences, directional counts and seed ranges for early and late boundaries. Exclude sequence 1 from learning curves. Compare alternating and single-context trajectories at matched cumulative exposure to each context, stating the alignment used. Verify initialization hashes match within seed across conditions. Contrast zero-information, presentation-only, cue-only and combined settings at each learning rate. Return compact numerical tables and a scientific interpretation; do not substitute endpoint loss or coverage. If the trace is indexed, load its numerical contents for computation; explicitly identify any unavailable comparisons.\",\"question\":\"Does presentation encoding produce persistent preferential learning and human boundary discontinuities beyond ordinary learning controls, and does additive cue conditioning explain an equivalent pattern?\",\"reanalysis_reason\":\"Earlier reviews had catalogs and tiny previews rather than computed setting-specific cohort comparisons. This request requires arithmetic over the complete retained probability arrays.\"}"
+    },
+    {
+      "action": "pilot",
+      "program": "srn_presentation_oneupdate_v3",
+      "parent": null,
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "open-fecb7607d138eb4d7c403fb4d362a003 showed preferential active-context improvement across all ten blocks for seed 9, alternating_A.",
+          "open-eb26b3c730f6ad40e2a3655e43ef5e16 showed reciprocal local selectivity before blocks 2 and 8 with positive cross-context transfer.",
+          "Full enabled-versus-disabled primary-array equality remains unverified."
+        ],
+        "changes": "Test the existing presentation-only setting with two independent seeds, both starting orders and all three controls. Enable reciprocal cloned interventions before blocks 2 and 8; retain complete primary traces.",
+        "rationale": "This bounded cohort tests whether the local update account generalizes across initialization and practice history. It complements the saved factorial analysis without introducing another mechanism or changing the primary exposure schedule.",
+        "predictions": [
+          {
+            "metric": "Reciprocal one-update active and inactive CE gains",
+            "effect": "Both contexts improve, with larger gains in the practiced context at early and late checkpoints.",
+            "basis": "The seed-9 intervention results support positive but incomplete transfer."
+          },
+          {
+            "metric": "No-update branch probability changes",
+            "effect": "Exactly zero.",
+            "basis": "Readout and cloned branch evaluation should not change model parameters or recurrent initialization."
+          },
+          {
+            "metric": "Primary control-relative signed boundaries",
+            "effect": "Uncertain; local selective learning alone does not guarantee deterioration on return.",
+            "basis": "The existing interventions decreased both losses and therefore do not explain boundary disruption by themselves."
+          }
+        ],
+        "interpretation_criteria": "Reciprocal late selectivity across seeds and orders supports generality of local update selectivity. Reversals weaken that account. Positive inactive gains must remain visible. Control-sized boundaries or exclusively signed improvements restrict behavioral reproduction even if selectivity succeeds. Failed isolation checks invalidate assay interpretation; retain primary observations and failures."
+      },
+      "reason": "Obtain a cheap empirical test of the proposed local learning account across independent seeds and counterbalanced histories.",
+      "outcomes": "Ten human-matched primary trials with controls, plus early and late reciprocal intervention measurements; exploratory evidence only.",
+      "request_json": "{\"seed\":14,\"seeds\":[14,15],\"hidden_size\":12,\"recurrent_gain\":0.8,\"experiment_grid\":[{\"presentation_strength\":0.5,\"cue_strength\":0.0,\"learning_rate\":0.015}],\"momentum\":0.0,\"weight_decay\":0.0,\"gradient_clip\":5.0,\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"auxiliary_one_update\":true,\"assay_before_blocks\":[2,8],\"budget\":{\"cpu_seconds\":60,\"wall_seconds\":90},\"decision_question\":{\"uncertainty\":\"Does reciprocal local learning selectivity persist across seeds and starting histories, and coexist with control-relative human boundary disruption?\",\"alternatives\":[\"Presentation-dependent updates yield preferential learning with positive transfer\",\"The observed selectivity depends on initialization or practice history\",\"Selective learning occurs without reproducing boundary disruption\"],\"diagnosis\":\"Seed 9 supports local selectivity at early and late checkpoints; cohort-level boundary evidence remains unresolved.\",\"intervention\":\"Cloned A-update, B-update and no-update branches before blocks 2 and 8, alongside all five primary conditions.\",\"predictions\":\"Practiced-context gains exceed cross-context gains in both reciprocal branches; no-update changes are zero. Boundary disruption is independently evaluated.\",\"if_supported\":\"Retain a shared-network local selectivity account, limited to measured behavioral components.\",\"if_contradicted\":\"Restrict or reject generality of the local selectivity account; retain adverse seeds and directions.\",\"inconclusive\":\"Assay contamination, inconsistent directions or unavailable control comparisons require specific diagnosis, not a replication claim.\"}}"
+    }
+  ],
+  "reason": "The strongest current evidence supports local preferential learning with positive transfer. Compute the missing primary cohort comparisons and test that local account across independent seeds and starting histories.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-8fd031ae954c",
+    "evtbl-answer0-971a8e710dcd",
+    "evtbl-answer1-5d04dbddbe8f",
+    "evtbl-answer2-b3ba00eb86e3",
+    "evtbl-answer3-65667f57128c"
+  ]
+}
