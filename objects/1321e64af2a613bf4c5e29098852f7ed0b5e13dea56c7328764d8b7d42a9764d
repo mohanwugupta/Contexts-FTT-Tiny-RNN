@@ -1,0 +1,131 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Alternating training across recurrent, readout-only and context-disabled settings.",
+      "interpretation": "The saved factorial overview shows selective mean improvement in both context-conditioned architectures. At scale 4 and learning rate 0.03, recurrent active/inactive gains average 0.04473/0.00456; readout-only gains average 0.13245/0.04274. Context-disabled gains are identical at 0.04818. These pooled results do not resolve persistence, starting-loss differences or seed/order consistency.",
+      "implications": "Recurrent context conditioning is not necessary for aggregate learning selectivity. Compare matched history effects across practice before attributing disruption to recurrent processing.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Trial_000 destination-matched finite-history switch versus repeat probes.",
+      "interpretation": "Late disruption persists, but signed benefits also occur. At step 512, switch-minus-repeat loss is +0.002291 for A and +0.139533 for B. The corresponding initial effects are +0.062156 and -0.131499. This does not demonstrate uniform attenuation.",
+      "implications": "Preserve destination-specific signs and distinguish this finite-history assay from zero-reset host predictions. Population robustness and the alternative remain unresolved.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-2148e4294117c60ebe291f934347377b: trial_000 has mixed initial signed history effects.",
+          "evtbl-answer0-97957056cd7c exposes distinct switch-table kind and signed_effect fields."
+        ],
+        "changes": "Compute initial switch-table summaries separately by measurement kind, architecture, context strength, learning rate and destination.",
+        "rationale": "Establish a population baseline without confusing same-weight context contrasts with destination-matched history effects.",
+        "predictions": [
+          {
+            "metric": "Initial mean signed_effect and absolute_effect",
+            "effect": "Signs may differ across destinations; absolute means can remain positive despite cancellation.",
+            "basis": "The initial trial_000 destination effects have opposite signs."
+          }
+        ],
+        "interpretation_criteria": "Interpret each kind separately. Cell means describe counterbalanced pooled measurements, not independent replication or a causal mechanism."
+      },
+      "reason": "Obtain an initial comparator for the existing final measurements.",
+      "outcomes": "Initial factorial summaries retaining signed and absolute effects.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":0}],\"group_by\":[\"kind\",\"context_mode\",\"context_scale\",\"learning_rate\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":100}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-2148e4294117c60ebe291f934347377b: late trial_000 history effects include disruption and improvement.",
+          "The saved factorial overview shows learning selectivity in readout-only as well as recurrent models."
+        ],
+        "changes": "Compute final switch-table summaries using the same grouping and estimands as the initial query.",
+        "rationale": "Test whether persistent history sensitivity distinguishes recurrent conditioning from the readout-only alternative.",
+        "predictions": [
+          {
+            "metric": "Final destination-matched signed history effect",
+            "effect": "Readout-only and context-disabled models should have zero predecessor-context effects when context cannot alter their history state; recurrent effects may remain mixed.",
+            "basis": "Readout context affects logits but does not enter the recurrent state transition."
+          }
+        ],
+        "interpretation_criteria": "Compare only matching kinds and cells across steps. Nonzero same-weight context contrasts do not establish history dependence. Unexpected readout history effects require an implementation or table-semantics diagnostic."
+      },
+      "reason": "Discriminate architectures using saved final measurements before commissioning training.",
+      "outcomes": "Final factorial summaries comparable to the initial summaries.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"group_by\":[\"kind\",\"context_mode\",\"context_scale\",\"learning_rate\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":100}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The current critique reports phase rows whose displayed grouping omits identifiers needed to explain differing values.",
+          "Trial_000 includes early negative selectivity and late inactive-context deterioration."
+        ],
+        "changes": "Retrieve complete phase-row fields instead of projecting an incomplete grouping.",
+        "rationale": "Identify active-context, trial and temporal fields before aggregating learning selectivity and headroom.",
+        "predictions": [
+          {
+            "metric": "Phase-row identity and starting-loss coverage",
+            "effect": "Complete fields may resolve whether differing rows represent destinations, trials or temporal subdivisions.",
+            "basis": "Previously displayed columns did not identify all sources of variation."
+          }
+        ],
+        "interpretation_criteria": "Do not merge rows until their identities and probe policies are resolved. Missing starting losses remain unavailable."
+      },
+      "reason": "Repair the specific temporal-evidence gap using saved data.",
+      "outcomes": "A substantive phase schema and numerical page for a subsequent correctly stratified comparison.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"limit\":24,\"offset\":0}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-2148e4294117c60ebe291f934347377b: trial_000 and its A-only control agree at step 16.",
+          "At step 32, alternating loss exceeds the equal-update control by 0.008912 while destination exposures differ."
+        ],
+        "changes": "Retrieve all available trial_000 control comparisons with both exposure counts and comparison labels.",
+        "rationale": "Separate ordinary effects of destination practice allocation from differences associated with alternating training.",
+        "predictions": [
+          {
+            "metric": "Alternating-minus-control signed loss difference",
+            "effect": "Equal-update and equal-destination-exposure comparisons may differ in magnitude or sign.",
+            "basis": "The schedules allocate destination practice differently."
+          }
+        ],
+        "interpretation_criteria": "Keep matching criteria distinct; retain negative differences. Neither comparison alone isolates an acute causal switch cost."
+      },
+      "reason": "Complete the primary control trajectory without repeating its first-row preview.",
+      "outcomes": "Trial_000 control trajectories with signed losses and explicit exposure matching.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"columns\":[\"trial_id\",\"control_trial\",\"comparison\",\"context\",\"step\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\",\"available\"],\"limit\":64,\"offset\":0}}"
+    }
+  ],
+  "reason": "The completed factorial experiment contains the needed measurements. Four focused arithmetic queries address architecture specificity, initial-to-final history effects, ambiguous phase identities and the incomplete single-context comparison; new training would not repair these evidence gaps.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-806e6d652d4f",
+    "evtbl-answer0-97957056cd7c",
+    "evtbl-answer1-35eeecfaaf68"
+  ]
+}
