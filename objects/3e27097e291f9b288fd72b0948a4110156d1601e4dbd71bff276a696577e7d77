@@ -1,0 +1,136 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Recurrent context, readout context and context-disabled conditions after meaningful training.",
+        "interpretation": "Both recurrent and readout conditioning produce larger mean active than inactive gains. The primary trial retains late interference and destination-matched history effects after 512 updates, but signed switching effects vary by destination and checkpoint. Population persistence and attenuation remain unresolved.",
+        "implications": "The evidence partially reproduces the observations but does not identify recurrent context processing as necessary. Zero-reset host scores and finite-history probe losses must remain separate. Retrieve complete numerical summaries before choosing further training.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 86bde4d67981 returned zero rows despite 324 available phase rows; it supplied schema but no phase measurements.",
+            "The primary trial has late positive active gains and negative inactive gains; population persistence is unknown."
+          ],
+          "changes": "Request actual phase rows through grouped arithmetic with a positive page limit.",
+          "rationale": "Resolve persistence, starting-loss headroom and adverse learning effects across settings without rerunning models.",
+          "predictions": [
+            {
+              "metric": "Phase-specific active minus inactive gain",
+              "effect": "Likely varies with context strength, learning rate and phase; universal positive selectivity is not predicted.",
+              "basis": "The first primary A block reverses selectivity, and readout conditioning also produces selective gains."
+            }
+          ],
+          "interpretation_criteria": "Compare early, middle and late phases using starting losses, both signed gains and negative-gain counts. Aggregated blocks are repeated measurements, not independent replications; retain grouping by seed and starting order."
+        },
+        "reason": "Repair the empty numerical retrieval and obtain phase evidence.",
+        "outcomes": "Pending saved-data arithmetic; no new training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\",\"phase\",\"seed\",\"starting_context\"],\"aggregates\":[{\"field\":\"active_gain_mean\",\"op\":\"mean\",\"as_name\":\"active_gain\"},{\"field\":\"inactive_gain_mean\",\"op\":\"mean\",\"as_name\":\"inactive_gain\"},{\"field\":\"active_start_loss_mean\",\"op\":\"mean\",\"as_name\":\"active_start_loss\"},{\"field\":\"active_negative\",\"op\":\"sum\",\"as_name\":\"active_negative_blocks\"},{\"field\":\"inactive_negative\",\"op\":\"sum\",\"as_name\":\"inactive_negative_blocks\"},{\"field\":\"blocks\",\"op\":\"sum\",\"as_name\":\"blocks\"}],\"offset\":0,\"limit\":200}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The controls table contains 36 rows; query 712d9e28b84c retrieved only one.",
+            "At 512 total updates, the supplied A comparison is alternating loss 0.160712 versus single-context loss 0.137949, with unequal A exposures."
+          ],
+          "changes": "Retrieve all existing control rows and their provenance in one bounded page.",
+          "rationale": "Determine coverage and signed schedule differences before requesting any new control experiment.",
+          "predictions": [
+            {
+              "metric": "Alternating minus single-context loss",
+              "effect": "May vary across matched trials; an equal-total-update disadvantage alone will not isolate switching.",
+              "basis": "The supplied comparison gives the single-context arm twice the destination exposure."
+            }
+          ],
+          "interpretation_criteria": "Preserve comparison type, exposure counts, initialization-pair identities and signed differences. Explicitly identify whether exposure-matched records are available."
+        },
+        "reason": "Recover the complete small control table instead of reviewing another isolated example.",
+        "outcomes": "Pending complete control records.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":64}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Primary-trial step-512 switch-minus-repeat losses are +0.002291 for A and +0.139533 for B.",
+            "Intermediate A effects have both signs; intermediate B effects supplied so far are detrimental.",
+            "The switches table schema is not supplied in the current evidence."
+          ],
+          "changes": "Retrieve eight switch rows with their actual schema and provenance.",
+          "rationale": "Identify the stored estimand and grouping fields so the next population query can aggregate the correct signed contrast without guessing field names.",
+          "predictions": [
+            {
+              "metric": "Stored switching contrast",
+              "effect": "Its policy and destination matching require verification before numerical aggregation.",
+              "basis": "Same-weight context gaps, finite-history contrasts and chronological changes are distinct measurements."
+            }
+          ],
+          "interpretation_criteria": "Verify step, destination, repeat/switch policies, signed contrast and duplicate identifiers. Missing fields remain unavailable. This schema retrieval alone will not establish population robustness."
+        },
+        "reason": "Obtain the minimal schema needed for a valid population switching query.",
+        "outcomes": "Pending schema and example records.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The completed factorial job contains 72 trials.",
+            "Factorial mean gains show selectivity in both readout and recurrent conditions, but endpoint dispersion and learning failures are not supplied."
+          ],
+          "changes": "Retrieve all trial endpoints with configuration, seed and starting-order identities.",
+          "rationale": "Separate selective learning with successful prediction from apparent selectivity associated with poor learning, and expose seed/order variation.",
+          "predictions": [
+            {
+              "metric": "Final A/B predictive loss across settings",
+              "effect": "Strong context conditioning may have different learning quality despite larger gain selectivity.",
+              "basis": "Gain averages alone do not specify endpoint performance or remaining headroom."
+            }
+          ],
+          "interpretation_criteria": "Retain every trial, including adverse endpoints. Compare conditions within seed/order where available; do not treat factorial settings as independent seed replications."
+        },
+        "reason": "Recover complete endpoint variation from saved measurements before expanding the experiment.",
+        "outcomes": "Pending 72-trial endpoint table.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"seed\",\"starting_context\",\"context_mode\",\"context_scale\",\"learning_rate\",\"schedule\",\"final_A\",\"final_B\"],\"offset\":0,\"limit\":100}}"
+      }
+    ],
+    "reason": "Existing evidence supports partial reproduction and challenges recurrent-context specificity. Complete the small saved-data population summaries; another unchanged review or broad training sweep would not resolve the current reporting gaps.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-4c60e1ef4cd7",
+      "evtbl-answer1-8de928778ce8"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36610,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2055,
+    "reasoning_output_tokens": 190
+  },
+  "weekly_percent": 14,
+  "receipt": "calls/round-0081-open_pi-exec/RECEIPT.json"
+}
