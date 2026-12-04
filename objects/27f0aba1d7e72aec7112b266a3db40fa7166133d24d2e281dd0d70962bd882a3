@@ -1,0 +1,116 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Alternating-training factorial means for recurrent and readout context conditioning.",
+        "interpretation": "At scale 4 and learning rate 0.03, mean active/inactive gains are 0.044732/0.004556 for recurrent conditioning and 0.132451/0.042736 for readout conditioning. Both show preferential active-context improvement. Context-disabled gains are equal at 0.048184.",
+        "implications": "Context conditioning supports selective learning, but these aggregate observations do not favor a specifically recurrent explanation. Phase-specific starting losses and signed switching measurements remain necessary.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Availability of temporal and matched switching evidence.",
+        "interpretation": "The latest phases query returned no measurements despite indexing 324 rows. The supplied control page covers only two early boundaries. Missing rows cannot establish absent effects or attenuation.",
+        "implications": "Retrieve actual nested switching records and a bounded phase page before considering additional training.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "analyze",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 20,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "Review 664e4516811b729bb593f8bda44997517507c6e0f0761be37893e47950e6082 received only an index of 66 switching records.",
+            "Trial_000 has persistent selective gains, but those gains do not measure a destination-matched switching cost."
+          ],
+          "changes": "Retrieve nested numerical records directly, using an explicit small page instead of requesting the artifact root.",
+          "rationale": "Initial measurements establish effect direction before learning and expose the actual record schema.",
+          "predictions": [
+            {
+              "metric": "Destination-specific switch loss minus repeat loss",
+              "effect": "Direction remains open; retain increases, decreases and zeros.",
+              "basis": "Neither endpoint losses nor learning selectivity determines the sign of history effects."
+            }
+          ],
+          "interpretation_criteria": "Report actual steps, source indices, destination losses, signed differences and absolute differences. Check duplicate agreement; unavailable values remain unknown."
+        },
+        "reason": "Repair the unresolved switching comparison through direct nested artifact retrieval.",
+        "outcomes": "Initial numerical switching records and their schema, without model execution.",
+        "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"json_path\":[\"records\"],\"offset\":0,\"limit\":4,\"question\":\"Expose the actual four nested records, including their source indices and actual steps. For each destination report repeat loss, switch loss, signed switch-minus-repeat and its absolute magnitude. Compare duplicates if present. An artifact catalog is insufficient; explicitly mark unavailable record values.\",\"reanalysis_reason\":\"Earlier reviews received only the artifact index; this request targets a bounded nested numerical page.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 20,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "Trial_000 late block 496\u2013512 has active gain +0.024405 and inactive gain -0.012136.",
+            "Review 664e4516811b729bb593f8bda44997517507c6e0f0761be37893e47950e6082 could not inspect late switching records."
+          ],
+          "changes": "Retrieve the final eight nested records by explicit offset.",
+          "rationale": "Late destination-matched measurements distinguish persistence from an initial-switch-only effect.",
+          "predictions": [
+            {
+              "metric": "Late signed switch-minus-repeat loss",
+              "effect": "May persist, attenuate, reverse or disappear.",
+              "basis": "Persistent learning selectivity does not logically imply persistent history disruption."
+            }
+          ],
+          "interpretation_criteria": "Use actual checkpoint steps rather than record-order assumptions. Preserve both destinations and duplicate provenance. Do not infer attenuation without comparable earlier measurements."
+        },
+        "reason": "Recover late switching measurements needed to assess meaningful training.",
+        "outcomes": "Late numerical history comparisons with signed and absolute effects.",
+        "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"json_path\":[\"records\"],\"offset\":58,\"limit\":8,\"question\":\"Expose records 58 through 65 with actual step fields and source indices. Report destination-specific repeat and switch losses, signed switch-minus-repeat and absolute differences. Verify numerical agreement before deduplicating repeated checkpoints. Do not substitute zero-reset endpoint losses.\",\"reanalysis_reason\":\"Late numerical records remain unavailable; earlier reviews saw only the file index.\"}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Computed query 138dac01dffb indexed 324 phase rows but returned zero rows.",
+            "The saved factorial overview shows selective learning under both recurrent and readout conditioning."
+          ],
+          "changes": "Request explicit known phase columns, a nonzero limit and the first page.",
+          "rationale": "A concrete numerical page can resolve whether temporal aggregation is accessible before further broad queries.",
+          "predictions": [
+            {
+              "metric": "Phase-specific active and inactive gains",
+              "effect": "Selectivity may vary with phase and starting loss; negative gains remain admissible.",
+              "basis": "Trial_000 reverses selectivity initially and includes inactive worsening later."
+            }
+          ],
+          "interpretation_criteria": "Compare signed gains alongside starting loss, configuration, seed and order. Do not generalize from this page to configurations it does not cover."
+        },
+        "reason": "Repair the empty temporal retrieval using explicit documented fields.",
+        "outcomes": "Twelve configuration-linked phase measurements or an explicit retrieval failure.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"columns\":[\"trial_id\",\"context_mode\",\"context_scale\",\"learning_rate\",\"seed\",\"starting_context\",\"phase\",\"active_start_loss_mean\",\"active_gain_mean\",\"inactive_gain_mean\",\"active_negative\",\"inactive_negative\",\"blocks\"],\"offset\":0,\"limit\":12}}"
+      }
+    ],
+    "reason": "Saved numerical evidence supports learning and context-selective gains, including under the readout alternative. The cheapest discriminating next step is to recover initial and late matched switching records and repair the empty temporal query; additional training would not repair these evidence-access gaps.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-cb472b813027",
+      "evtbl-answer1-4b63bce08c6d"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36199,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1880,
+    "reasoning_output_tokens": 228
+  },
+  "weekly_percent": 16,
+  "receipt": "calls/round-0109-open_pi-exec/RECEIPT.json"
+}

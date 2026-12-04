@@ -1,0 +1,119 @@
+{
+  "round": 109,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 20,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Review 664e4516811b729bb593f8bda44997517507c6e0f0761be37893e47950e6082 received only an index of 66 switching records.",
+          "Trial_000 has persistent selective gains, but those gains do not measure a destination-matched switching cost."
+        ],
+        "changes": "Retrieve nested numerical records directly, using an explicit small page instead of requesting the artifact root.",
+        "rationale": "Initial measurements establish effect direction before learning and expose the actual record schema.",
+        "predictions": [
+          {
+            "metric": "Destination-specific switch loss minus repeat loss",
+            "effect": "Direction remains open; retain increases, decreases and zeros.",
+            "basis": "Neither endpoint losses nor learning selectivity determines the sign of history effects."
+          }
+        ],
+        "interpretation_criteria": "Report actual steps, source indices, destination losses, signed differences and absolute differences. Check duplicate agreement; unavailable values remain unknown."
+      },
+      "reason": "Repair the unresolved switching comparison through direct nested artifact retrieval.",
+      "outcomes": "Initial numerical switching records and their schema, without model execution.",
+      "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"json_path\":[\"records\"],\"offset\":0,\"limit\":4,\"question\":\"Expose the actual four nested records, including their source indices and actual steps. For each destination report repeat loss, switch loss, signed switch-minus-repeat and its absolute magnitude. Compare duplicates if present. An artifact catalog is insufficient; explicitly mark unavailable record values.\",\"reanalysis_reason\":\"Earlier reviews received only the artifact index; this request targets a bounded nested numerical page.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 20,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Trial_000 late block 496\u2013512 has active gain +0.024405 and inactive gain -0.012136.",
+          "Review 664e4516811b729bb593f8bda44997517507c6e0f0761be37893e47950e6082 could not inspect late switching records."
+        ],
+        "changes": "Retrieve the final eight nested records by explicit offset.",
+        "rationale": "Late destination-matched measurements distinguish persistence from an initial-switch-only effect.",
+        "predictions": [
+          {
+            "metric": "Late signed switch-minus-repeat loss",
+            "effect": "May persist, attenuate, reverse or disappear.",
+            "basis": "Persistent learning selectivity does not logically imply persistent history disruption."
+          }
+        ],
+        "interpretation_criteria": "Use actual checkpoint steps rather than record-order assumptions. Preserve both destinations and duplicate provenance. Do not infer attenuation without comparable earlier measurements."
+      },
+      "reason": "Recover late switching measurements needed to assess meaningful training.",
+      "outcomes": "Late numerical history comparisons with signed and absolute effects.",
+      "request_json": "{\"artifact\":\"trial_000/matched_policy_probes.json\",\"json_path\":[\"records\"],\"offset\":58,\"limit\":8,\"question\":\"Expose records 58 through 65 with actual step fields and source indices. Report destination-specific repeat and switch losses, signed switch-minus-repeat and absolute differences. Verify numerical agreement before deduplicating repeated checkpoints. Do not substitute zero-reset endpoint losses.\",\"reanalysis_reason\":\"Late numerical records remain unavailable; earlier reviews saw only the file index.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Computed query 138dac01dffb indexed 324 phase rows but returned zero rows.",
+          "The saved factorial overview shows selective learning under both recurrent and readout conditioning."
+        ],
+        "changes": "Request explicit known phase columns, a nonzero limit and the first page.",
+        "rationale": "A concrete numerical page can resolve whether temporal aggregation is accessible before further broad queries.",
+        "predictions": [
+          {
+            "metric": "Phase-specific active and inactive gains",
+            "effect": "Selectivity may vary with phase and starting loss; negative gains remain admissible.",
+            "basis": "Trial_000 reverses selectivity initially and includes inactive worsening later."
+          }
+        ],
+        "interpretation_criteria": "Compare signed gains alongside starting loss, configuration, seed and order. Do not generalize from this page to configurations it does not cover."
+      },
+      "reason": "Repair the empty temporal retrieval using explicit documented fields.",
+      "outcomes": "Twelve configuration-linked phase measurements or an explicit retrieval failure.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"columns\":[\"trial_id\",\"context_mode\",\"context_scale\",\"learning_rate\",\"seed\",\"starting_context\",\"phase\",\"active_start_loss_mean\",\"active_gain_mean\",\"inactive_gain_mean\",\"active_negative\",\"inactive_negative\",\"blocks\"],\"offset\":0,\"limit\":12}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "The supplied page contains records[0\u20133]. At step 0, indices 0 and 1 agree exactly: destination A repeat=1.86091148853302, switch=1.9230670928955078, signed switch\u2212repeat=+0.06215560436248779, absolute=0.06215560436248779; destination B repeat=1.9797569513320923, switch=1.8482576608657837, signed=\u22120.1314992904663086, absolute=0.1314992904663086. At step 16, indices 2 and 3 also agree exactly: A repeat=1.430072546005249, switch=1.4331411123275757, signed=+0.00306856632232666, absolute=0.00306856632232666; B repeat=1.4129009246826172, switch=1.4104591608047485, signed=\u22120.0024417638778686523, absolute=0.0024417638778686523. Switching therefore worsens A prediction and improves B prediction at both observed steps; both magnitudes shrink. Duplicate records provide no additional independent replication. These are fixed-weight, destination-matched finite-history comparisons, not chronological boundary jumps or evidence of separate representations.",
+        "next_test": "Retrieve records offsets 32\u201335 and 62\u201365 from the same artifact to inspect middle and final signed effects, actual steps and duplicate agreement. Use these saved measurements before considering further training; then compare counterbalanced trials and readout/context-disabled controls.",
+        "uncertainties": "Only 4 of 66 records are supplied, covering two unique steps in trial_000. Later persistence, population consistency, control effects and continuous-carry behavior remain unknown. Source implementation was not supplied for audit; the finite-history interpretation follows the saved record labels and stated limits."
+      },
+      "review_reused": false,
+      "evidence_id": "22f40f12f400f2a06575e46403a7d7210c8409fd0b45f25a99e5f539ff4bb296",
+      "evidence_sha256": "5f0b3c94a9adf99251244c7e7af2fe81a5c55d1302342bc5c1462f8a64c9be94",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000109-p00"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Records 58\u201365 contain four late checkpoints, each duplicated with numerically identical supplied measurements: indices 58/59 at step 464, 60/61 at 480, 62/63 at 496, and 64/65 at 512. Retain source indices but count each checkpoint once. Destination-specific losses (repeat, switch; signed switch\u2212repeat, absolute difference) are: step 464: A (0.164575, 0.200447; +0.035872, 0.035872), B (0.190337, 0.215932; +0.025595, 0.025595); step 480: A (0.179452, 0.173958; \u22120.005495, 0.005495), B (0.164709, 0.313907; +0.149198, 0.149198); step 496: A (0.148576, 0.187483; +0.038907, 0.038907), B (0.176612, 0.203580; +0.026968, 0.026968); step 512: A (0.160712, 0.163003; +0.002291, 0.002291), B (0.152207, 0.291740; +0.139533, 0.139533). Positive values indicate disruption; the negative A effect at step 480 indicates improvement. Thus destination-matched disruption occurs late in trial_000, beyond the first switch, but varies by checkpoint and destination. These are fixed-weight finite-history comparisons, not zero-reset endpoint comparisons.",
+        "next_test": "Use saved earlier checkpoints to compare the same destination-matched signed effects over practice, then inspect seed/order counterbalances and readout-only/context-disabled controls. No rerun is needed to resolve this late-record retrieval.",
+        "uncertainties": "Coverage is limited to eight supplied records from trial_000. Earlier comparable measurements, population persistence, attenuation, and alternative-model results are unavailable here. Numerical duplicate agreement does not establish checkpoint-file identity. These probes do not establish continuous-carry behavior, separate representations, or a unique causal mechanism."
+      },
+      "review_reused": false,
+      "evidence_id": "ab4eee51fab7a52604fc5f21de87f8c5fa6bc03a3c6c525cb9523bac065fd92c",
+      "evidence_sha256": "5f0b3c94a9adf99251244c7e7af2fe81a5c55d1302342bc5c1462f8a64c9be94",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000109-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Repair the empty temporal retrieval using explicit documented fields.",
+      "experiment_id": "exp-r000109-p02"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
