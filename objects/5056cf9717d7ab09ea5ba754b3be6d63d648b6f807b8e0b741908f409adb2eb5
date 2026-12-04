@@ -1,0 +1,122 @@
+{
+  "context_sha256": "9b5bd1c1e01ae4dc6b4a69f7f9ad1e6f67785809f88f8c670660af923b965fd9",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-7ea30d517ee603906cc4821031989631",
+        "comparison": "Seed 18, alternating_A: additive cue, presentation modulation, and their combination.",
+        "interpretation": "Displayed block-2 active-minus-inactive gains are 0.01571, 0.06513, and 0.07714 respectively. Presentation-only selectivity persists through displayed block 5; combined selectivity persists through block 6. Both contexts improve. Coverage remains insufficient for late-block, seed, order, or factorial-interaction conclusions.",
+        "implications": "Contextual encoding can support preferential learning in a shared SRN. Additive conditioning remains a plausible alternative. Neither independent representations nor complete human-pattern reproduction is established.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-7ea30d517ee603906cc4821031989631",
+        "comparison": "Zero-context encoding, seed 18, alternating_A, displayed boundaries 2\u20137.",
+        "interpretation": "All displayed signed boundaries are decreases in loss, approximately -0.01698 to -0.00912. Their absolute magnitudes therefore do not demonstrate disruption.",
+        "implications": "Contextual boundaries must retain direction and be compared with matched single-context controls. Those comparisons remain unavailable in the supplied excerpts.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_presentation_oneupdate_v3",
+        "parent": null,
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-7ea30d517ee603906cc4821031989631: displayed presentation-only and combined gains are selective beyond the first switch.",
+            "Computed query d4f450c604a7: displayed zero-cue absolute boundaries correspond entirely to signed improvement."
+          ],
+          "changes": "Retrieve complete host-recomputed boundary measurements with explicit setting, seed, condition, incoming context, and signed direction.",
+          "rationale": "The decisive unresolved behavioral observation is disruption relative to ordinary learning boundaries, rather than endpoint learning.",
+          "predictions": [
+            {
+              "metric": "Signed contextual boundaries and paired absolute-boundary differences",
+              "effect": "A successful behavioral account should exhibit loss increases on returns and excess absolute discontinuities relative to matched controls beyond the initial switches.",
+              "basis": "The human task requires context-linked boundary effects; absolute differences alone also capture ordinary improvement."
+            }
+          ],
+          "interpretation_criteria": "Pair settings, seeds, and blocks across alternating orders and all three controls. Compare blocks 2\u20134 with 7\u201310. Retain decreases, increases, and reversals separately. Missing or mixed evidence remains inconclusive."
+        },
+        "reason": "Resolve the primary boundary uncertainty from existing saved probabilities.",
+        "outcomes": "Pending host retrieval; no new training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-7ea30d517ee603906cc4821031989631\",\"table\":\"human_boundaries\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\"],\"offset\":0,\"limit\":null}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_presentation_oneupdate_v3",
+        "parent": null,
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-7ea30d517ee603906cc4821031989631: displayed block-2 selectivity is stronger for presentation-only encoding than additive cue encoding.",
+            "Earlier indexed reviews omitted nested probes and could not establish late learning or remaining headroom."
+          ],
+          "changes": "Retrieve the complete human_learning table, including available starting-loss fields rather than restricting to gains.",
+          "rationale": "Persistent selectivity must be distinguished from unequal starting losses, loss floors, and isolated seed or order effects.",
+          "predictions": [
+            {
+              "metric": "Late-block active and inactive gains with starting losses",
+              "effect": "Presentation modulation should retain preferential active improvement in both orders while both contexts retain measurable loss headroom.",
+              "basis": "Displayed early and middle blocks support this possibility but do not resolve the late phase."
+            }
+          ],
+          "interpretation_criteria": "Compare blocks 2\u20134 and 7\u201310 separately by setting, seed, and condition. Report inactive deterioration and negative selectivity explicitly. Comparable cue-only effects weaken the necessity of symbol-dependent presentation modulation."
+        },
+        "reason": "Complete the existing encoding comparison without repeating training.",
+        "outcomes": "Pending host retrieval; no new training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-7ea30d517ee603906cc4821031989631\",\"table\":\"human_learning\",\"offset\":0,\"limit\":null}}"
+      },
+      {
+        "action": "pilot",
+        "program": "srn_presentation_oneupdate_v3",
+        "parent": null,
+        "cpu_seconds": 60,
+        "wall_seconds": 90,
+        "research_log": {
+          "prior_observations": [
+            "open-7ea30d517ee603906cc4821031989631: cue-only, presentation-only, and combined encoding all show displayed preferential learning, with different magnitudes.",
+            "open-c6b1253cc5f4d4865759e2b8784dc2f9: the existing program completed auxiliary one-update assays at blocks 2 and 8.",
+            "open-eb6818707dde22bd2c2817dbd08e098c: pooled summaries include negative selectivity, so uniform context specificity cannot be assumed."
+          ],
+          "changes": "Cross absence/presence of presentation modulation with absence/presence of an additive cue at learning rate 0.06, using fresh seeds 22 and 23 and reciprocal one-update assays before blocks 2 and 8.",
+          "rationale": "Test whether ordinary context-conditioned updates show persistent reciprocal learning selectivity, versus selectivity arising principally from accumulated training histories or starting-loss asymmetry. Auxiliary branches leave the primary 100-presentation trajectories unchanged.",
+          "predictions": [
+            {
+              "metric": "Reciprocal same-checkpoint one-update A/B probe changes",
+              "effect": "Presentation modulation is predicted to increase preferential improvement for both practice directions compared with zero-context encoding; additive conditioning may produce a smaller or history-dependent effect.",
+              "basis": "The displayed block gains motivate this prospective comparison, but do not establish reciprocal local effects."
+            },
+            {
+              "metric": "Block-8 versus block-2 selectivity",
+              "effect": "Selectivity may attenuate with practice while remaining positive where starting losses retain headroom.",
+              "basis": "Shared parameters permit transfer and changing gradient alignment throughout learning."
+            },
+            {
+              "metric": "No-update branch loss changes",
+              "effect": "Zero change within numerical precision.",
+              "basis": "Independent readout with zero hidden-state reset and unchanged weights should be deterministic."
+            }
+          ],
+          "interpretation_criteria": "Require reciprocal signed effects across both seeds and starting orders before attributing local selectivity to contextual encoding. Normalize interpretation by starting losses without altering recorded CE. Asymmetry, deterioration, failed learning, and null late effects are retained. These assays support only local update effects; primary boundary reproduction still requires the saved trajectory/control comparison."
+        },
+        "reason": "Run a bounded intervention that discriminates local contextual learning from accumulated-history explanations.",
+        "outcomes": "Prospective exploratory experiment: 40 primary trials, 100 presentations per trial, plus separately reported auxiliary updates.",
+        "request_json": "{\"seed\":22,\"seeds\":[22,23],\"hidden_size\":12,\"recurrent_gain\":0.8,\"experiment_grid\":[{\"presentation_strength\":0.0,\"cue_strength\":0.0,\"learning_rate\":0.06},{\"presentation_strength\":0.0,\"cue_strength\":0.75,\"learning_rate\":0.06},{\"presentation_strength\":0.75,\"cue_strength\":0.0,\"learning_rate\":0.06},{\"presentation_strength\":0.75,\"cue_strength\":0.75,\"learning_rate\":0.06}],\"momentum\":0.0,\"weight_decay\":0.0,\"gradient_clip\":5.0,\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"auxiliary_one_update\":true,\"assay_before_blocks\":[2,8],\"budget\":{\"cpu_seconds\":60,\"wall_seconds\":90},\"decision_question\":{\"uncertainty\":\"Does reciprocal local context-selective learning persist late, or do block gains mainly reflect accumulated history and unequal starting losses?\",\"alternatives\":[\"Contextual encoding changes immediate shared-parameter learning and transfer\",\"Accumulated histories or starting-loss asymmetry account for apparent selectivity\"],\"intervention\":\"From identical saved weights and optimizer state, compare one A update, one B update, and no update before blocks 2 and 8; retain unchanged primary trajectories.\",\"if_supported\":\"Retain local contextual learning as an account of selective gains, while assessing boundary reproduction separately.\",\"if_contradicted\":\"Weaken the local-selectivity account and retain history or headroom explanations.\",\"inconclusive\":\"Mixed reciprocal directions, seed/order dependence, insufficient headroom, or unavailable assay records.\"}}"
+      }
+    ],
+    "reason": "Existing excerpts support partial selective learning but leave late trajectories and control-relative disruption unresolved. Retrieve those saved measurements and use one bounded factorial intervention to test a distinct local-learning prediction.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-dashboard-8fd031ae954c",
+      "evtbl-answer0-92dfb38f8d8a",
+      "evtbl-answer1-000c7b68189f",
+      "evtbl-answer2-641334d8b534",
+      "evtbl-answer3-c3f01afd2e1d"
+    ]
+  }
+}
