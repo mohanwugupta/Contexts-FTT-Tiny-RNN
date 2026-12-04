@@ -1,0 +1,105 @@
+{
+  "round": 31,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_history_assay_v1",
+      "parent": "open-ebd422a6575a970336d70c70955e8b2e",
+      "cpu_seconds": 20,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000030-p00 completed successfully and lists eight trials, despite the prospective description emphasizing one primary trajectory.",
+          "The primary host-scored endpoint matches open-581886944afd4deff97c0c66b978eefd exactly.",
+          "Interface assertions and effective trial configurations are saved but their contents are unavailable in the supplied evidence."
+        ],
+        "changes": "Inspect existing configuration and interface records without executing training.",
+        "rationale": "Determine which controls and counterbalanced trials already exist before commissioning further experiments.",
+        "predictions": [
+          {
+            "metric": "Trial configuration coverage",
+            "effect": "Unknown until the manifest is inspected; eight reported trials must not be assumed to be independent replications.",
+            "basis": "Only the primary configuration and aggregate completed-trial count are currently exposed."
+          },
+          {
+            "metric": "Interface checks",
+            "effect": "The saved checks should identify which hidden-state compatibility and caller-storage assertions actually ran.",
+            "basis": "The pilot executed the patched implementation and saved interface_check.json."
+          }
+        ],
+        "interpretation_criteria": "Report actual trial IDs, seeds, schedules, conditioning modes, scales, update counts and reset policies. Distinguish executed assertions from source intentions and unavailable checks. Identify existing controls suitable for the history comparison."
+      },
+      "reason": "Resolve the pilot's actual coverage and interface evidence before further dispatch.",
+      "outcomes": "A compact configuration map and an evidence-based account of executed interface checks.",
+      "request_json": "{\"files\":[\"manifest.json\",\"trial_000/interface_check.json\",\"RESEARCH_METADATA.json\"],\"question\":\"Which eight configurations actually completed, and which hidden-state interface checks executed? Report trial IDs, seeds, schedules, context modes/scales, update counts and initialization identities where recorded. Summarize effective training/prediction reset policy and distinguish assertions that passed from unavailable checks. Identify existing recurrent, readout and context-disabled controls; do not infer their presence from the trial count.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_history_assay_v1",
+      "parent": "open-ebd422a6575a970336d70c70955e8b2e",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000030-p00 saved trial_000/diagnostics.json and trial_000/boundaries.json.",
+          "The primary retains selective improvement through updates 496\u2013512, with both context losses decreasing.",
+          "The numerical carried-history and separately evaluated reset-control measurements remain unavailable."
+        ],
+        "changes": "Inspect saved initial, scheduled and final history diagnostics, retaining signed outcomes and matching information.",
+        "rationale": "The cheapest discriminating next step is to read the completed assay rather than rerun it or infer switching from endpoint differences.",
+        "predictions": [
+          {
+            "metric": "Destination-matched zero-reset switch-minus-repeat loss",
+            "effect": "Should be zero within numerical precision for both destinations.",
+            "basis": "The branches share weights, destination inputs and zero initial hidden states."
+          },
+          {
+            "metric": "Carried-history switch-minus-repeat loss",
+            "effect": "May be positive, negative or negligible, and may change with training.",
+            "basis": "Recurrent conditioning can change preceding hidden states without guaranteeing disruption."
+          },
+          {
+            "metric": "Assay parameter preservation",
+            "effect": "Before/after parameter hashes should agree wherever measured.",
+            "basis": "The assay is intended to evaluate fixed weights without optimizer updates."
+          }
+        ],
+        "interpretation_criteria": "Establish actual JSON structure before selecting records. For both destinations report initial, scheduled and final signed switch-minus-repeat effects, absolute magnitudes, branch losses, history identity and parameter checks where available. Retain beneficial, zero and adverse effects. Missing measurements remain unknown. Any carried-state effect is auxiliary evidence from a reset-trained model, not an established behavioral switching cost."
+      },
+      "reason": "Assess the new assay's sealed predictions using existing numerical artifacts.",
+      "outcomes": "A compact temporal table of matched history effects and reset controls, or precise missing paths needed for focused retrieval.",
+      "request_json": "{\"files\":[\"trial_000/diagnostics.json\",\"trial_000/boundaries.json\"],\"question\":\"Inspect the actual JSON structure and summarize the saved history assay at initialization, scheduled boundaries and final measurement. For each destination A/B retain preceding-history identifiers, repeat/switch losses, signed switch-minus-repeat differences, absolute magnitudes, separately evaluated zero-reset controls and parameter hashes or preservation checks. Avoid dumping hidden-state arrays or unrelated gradient interventions. Report exact JSON paths for the measurements and mark absent measurements unavailable. Determine whether any positive disruption persists beyond the first boundary while preserving negative and zero effects; interpret carried-state results only as auxiliary interventions on a zero-reset-trained model.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "All eight manifest entries completed 512 updates each (4,096 reported total). Every trial used recurrent context conditioning, context_scale=0.5, hidden_size=4, SGD learning_rate=0.03, zero momentum/weight decay, 32 blocks \u00d7 16 updates, diagnostics every four blocks, and enabled history assays. Configurations: trial_000 seed 0 alternating starting A; trial_001 seed 0 A-only; trial_002 seed 0 B-only; trial_003 seed 0 alternating starting B; trial_004 seed 1 alternating starting A; trial_005 seed 1 alternating starting B; trial_006 seed 1 A-only; trial_007 seed 1 B-only. Thus the run contains counterbalanced recurrent trials and matched single-context controls, but no readout-conditioned or context-disabled trials. Metadata states initialization uses a private fixed-draw-order generator and saves initial.pt per trial. Available catalog hashes match for trial_000/001 and separately trial_002/003; these two pairs have different file hashes despite sharing seed 0. Serialized-file hashes alone do not establish parameter equality or inequality. The supplied trial_000 interface record reports finite four-class probabilities with shape [7,4], checked after actual update 1, with zero extra optimizer updates. It contains no explicit hidden-state compatibility assertions.",
+        "next_test": "Retrieve saved initial and later history diagnostics before further training to inspect matched switch/repeat branches, zero-reset controls, signed effects and parameter hashes. Audit or execute focused hidden-state interface checks for omitted-state compatibility, accepted/rejected shapes and unchanged caller storage. Verify initial parameter identities across same-seed schedules. Then add readout-conditioned and context-disabled comparisons using matched seeds and starting orders; the existing eight trials do not provide those alternatives.",
+        "uncertainties": "Training and ordinary prediction reset hidden state to zero independently for every supplied prefix; prediction performs no learning. The auxiliary assay instead processes each maximum-length history from zero under preceding A/B, detaches its final state and supplies it to destination prefixes, comparing destination-matched switch/repeat branches and separately evaluated zero-reset branches. This policy is documented in metadata, not independently source-audited here. Invalid-shape rejection, caller-storage preservation, detached-state behavior, branch parameter identity and numerical reset equivalence are not established by the supplied interface record. Other trials' interface files are catalogued but their contents were not supplied. History-assay outcomes and seed-1 initialization identities are unavailable in this bundle; no behavioral switching cost or causal mechanism follows from these configuration records."
+      },
+      "review_reused": false,
+      "evidence_id": "c070c6452728918ae10b4861cdf14be20f714c964f49667f88d2bead7bfee9f6",
+      "evidence_sha256": "3a54cdf2fa529eeba977514047320ec4b9bc1d9de07d5654f8aba71fcd800912",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000031-p00"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Coverage is incomplete: the supplied artifacts are indexed excerpts, and retrieval was unavailable. diagnostics.json contains 10 records, but only record [0] is indexed: [0,\"step\"]=0, [0,\"kind\"]=\"initial_this_run\", with measurements at [0,\"measurements\"] withheld. No numerical carried-history effects, separately evaluated zero-reset controls, history identifiers or assay parameter-preservation checks are visible. The visible boundaries show signed next-context minus previous-context loss: step 16 \u22120.081125; 32 +0.093523; 48 \u22120.064409; 64 +0.077919; 80 \u22120.068029; 96 +0.081230; 112 \u22120.072768. Absolute magnitudes are the corresponding unsigned values. Exact paths are boundaries.json [i,\"signed_next_minus_previous_loss\"] and [i,\"absolute_next_minus_previous_loss\"] for i=1\u20267; branch losses are [i,\"same_weight_losses\",\"A\"] and [...,\"B\"]. Positive context differences recur beyond the first boundary, alongside negative differences. These compare different destination contexts under independent zero resets; they do not establish destination-matched switching disruption. The step-64 hashes belong to gradient interventions and cannot verify preservation in the history assay.",
+        "next_test": "Retrieve existing artifacts before rerunning: diagnostics.json json_path=[0,\"measurements\"] to discover the assay\u2019s actual keys; then page top-level records 1\u20139 to identify scheduled and final steps and retrieve their assay sections. For each destination and retained history pair, extract repeat/switch losses, signed switch-minus-repeat effects, absolute magnitudes, separately evaluated zero-reset branches, history identifiers and parameter-preservation checks. This will determine whether positive carried-history effects persist while retaining beneficial and zero effects.",
+        "uncertainties": "Initial, scheduled and final carried-history numerical results remain unavailable, not established absent or zero. Their exact nested JSON paths, history matching, reset-control equality and parameter preservation cannot be verified from the supplied index. Persistence of destination-matched disruption is therefore unresolved. Any eventual carried-state effects remain auxiliary interventions on a zero-reset-trained model; they alone establish neither behavioral switching costs nor separate representations."
+      },
+      "review_reused": false,
+      "evidence_id": "1ada4c3a5bd510e8e3d4a508c3f5c0f6ea7b6bcd4375977bdd2b922a78de2e7f",
+      "evidence_sha256": "8ac34f0672b3395839910ca72acef8ef337489b4058171a1c1764fe77644fa58",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000031-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}

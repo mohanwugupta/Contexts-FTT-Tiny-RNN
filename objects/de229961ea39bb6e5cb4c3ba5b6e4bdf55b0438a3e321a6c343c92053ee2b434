@@ -1,0 +1,861 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "srn_history_assay_v1",
+      "parent": "open-ebd422a6575a970336d70c70955e8b2e",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000030-p00 saved trial_000/diagnostics.json and trial_000/boundaries.json.",
+          "The primary retains selective improvement through updates 496\u2013512, with both context losses decreasing.",
+          "The numerical carried-history and separately evaluated reset-control measurements remain unavailable."
+        ],
+        "changes": "Inspect saved initial, scheduled and final history diagnostics, retaining signed outcomes and matching information.",
+        "rationale": "The cheapest discriminating next step is to read the completed assay rather than rerun it or infer switching from endpoint differences.",
+        "predictions": [
+          {
+            "metric": "Destination-matched zero-reset switch-minus-repeat loss",
+            "effect": "Should be zero within numerical precision for both destinations.",
+            "basis": "The branches share weights, destination inputs and zero initial hidden states."
+          },
+          {
+            "metric": "Carried-history switch-minus-repeat loss",
+            "effect": "May be positive, negative or negligible, and may change with training.",
+            "basis": "Recurrent conditioning can change preceding hidden states without guaranteeing disruption."
+          },
+          {
+            "metric": "Assay parameter preservation",
+            "effect": "Before/after parameter hashes should agree wherever measured.",
+            "basis": "The assay is intended to evaluate fixed weights without optimizer updates."
+          }
+        ],
+        "interpretation_criteria": "Establish actual JSON structure before selecting records. For both destinations report initial, scheduled and final signed switch-minus-repeat effects, absolute magnitudes, branch losses, history identity and parameter checks where available. Retain beneficial, zero and adverse effects. Missing measurements remain unknown. Any carried-state effect is auxiliary evidence from a reset-trained model, not an established behavioral switching cost."
+      },
+      "reason": "Assess the new assay's sealed predictions using existing numerical artifacts.",
+      "outcomes": "A compact temporal table of matched history effects and reset controls, or precise missing paths needed for focused retrieval.",
+      "request": {
+        "files": [
+          "trial_000/diagnostics.json",
+          "trial_000/boundaries.json"
+        ],
+        "question": "Inspect the actual JSON structure and summarize the saved history assay at initialization, scheduled boundaries and final measurement. For each destination A/B retain preceding-history identifiers, repeat/switch losses, signed switch-minus-repeat differences, absolute magnitudes, separately evaluated zero-reset controls and parameter hashes or preservation checks. Avoid dumping hidden-state arrays or unrelated gradient interventions. Report exact JSON paths for the measurements and mark absent measurements unavailable. Determine whether any positive disruption persists beyond the first boundary while preserving negative and zero effects; interpret carried-state results only as auxiliary interventions on a zero-reset-trained model."
+      }
+    },
+    "program": {
+      "id": "srn_history_assay_v1",
+      "hypothesis": "At fixed weights, carrying a hidden state produced by a specified preceding token history may change destination-matched predictive loss depending on the preceding context. Signed effects may differ across recurrent, readout and context-disabled conditions.",
+      "alternative": "Zero-reset-trained models may show no history effect, beneficial effects, or artifacts of the imposed finite-history intervention. Such results do not establish a trained carry policy or a behavioral switching cost.",
+      "source_sha256": "f1b68b849b19b72cb6dcbfb2953efaf6804fb7ea76c75649222c9b5c04ead872",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "kind": "artifact_bundle",
+      "sha256": "8ac34f0672b3395839910ca72acef8ef337489b4058171a1c1764fe77644fa58",
+      "artifacts": {
+        "trial_000/diagnostics.json": {
+          "sha256": "384754808fb96df839af84674721843561d9d52ab564e3fe140e7d69165ac50a",
+          "artifact": "trial_000/diagnostics.json",
+          "bytes": 492517,
+          "complete": false,
+          "content": [
+            {
+              "omitted_large_item": true,
+              "fetch_json_path": [
+                0
+              ],
+              "fields": {
+                "step": 0,
+                "kind": "initial_this_run",
+                "measurements": {
+                  "type": "dict",
+                  "characters": 21047,
+                  "fetch_json_path": [
+                    0,
+                    "measurements"
+                  ]
+                }
+              }
+            }
+          ],
+          "page": {
+            "json_path": [],
+            "offset": 0,
+            "total_items": 10,
+            "returned_items": 1
+          },
+          "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+        },
+        "trial_000/boundaries.json": {
+          "sha256": "93bafd3d425b8fcfc14e8bb0b877107ee2138bbcfea78f191dc220a3d067719d",
+          "artifact": "trial_000/boundaries.json",
+          "bytes": 80368,
+          "complete": false,
+          "content": [
+            {
+              "step": 0,
+              "previous_context": null,
+              "next_context": "A",
+              "same_weight_losses": {
+                "A": 1.4890609979629517,
+                "B": 1.309849500656128
+              },
+              "hidden_reset": "zero independently for every prefix",
+              "is_switch": null,
+              "signed_next_minus_previous_loss": null,
+              "absolute_next_minus_previous_loss": null,
+              "one_update_forks": {
+                "available": false,
+                "reason": "No previous context in this run"
+              }
+            },
+            {
+              "step": 16,
+              "previous_context": "A",
+              "next_context": "B",
+              "same_weight_losses": {
+                "A": 1.3071163892745972,
+                "B": 1.2259912490844727
+              },
+              "hidden_reset": "zero independently for every prefix",
+              "is_switch": true,
+              "signed_next_minus_previous_loss": -0.08112514019012451,
+              "absolute_next_minus_previous_loss": 0.08112514019012451,
+              "one_update_forks": {
+                "available": false,
+                "reason": "Prespecified diagnostic cadence"
+              }
+            },
+            {
+              "step": 32,
+              "previous_context": "B",
+              "next_context": "A",
+              "same_weight_losses": {
+                "A": 1.2408218383789062,
+                "B": 1.147298812866211
+              },
+              "hidden_reset": "zero independently for every prefix",
+              "is_switch": true,
+              "signed_next_minus_previous_loss": 0.09352302551269531,
+              "absolute_next_minus_previous_loss": 0.09352302551269531,
+              "one_update_forks": {
+                "available": false,
+                "reason": "Prespecified diagnostic cadence"
+              }
+            },
+            {
+              "step": 48,
+              "previous_context": "A",
+              "next_context": "B",
+              "same_weight_losses": {
+                "A": 1.1537638902664185,
+                "B": 1.0893551111221313
+              },
+              "hidden_reset": "zero independently for every prefix",
+              "is_switch": true,
+              "signed_next_minus_previous_loss": -0.06440877914428711,
+              "absolute_next_minus_previous_loss": 0.06440877914428711,
+              "one_update_forks": {
+                "available": false,
+                "reason": "Prespecified diagnostic cadence"
+              }
+            },
+            {
+              "step": 64,
+              "previous_context": "B",
+              "next_context": "A",
+              "same_weight_losses": {
+                "A": 1.1013622283935547,
+                "B": 1.0234428644180298
+              },
+              "hidden_reset": "zero independently for every prefix",
+              "is_switch": true,
+              "signed_next_minus_previous_loss": 0.0779193639755249,
+              "absolute_next_minus_previous_loss": 0.0779193639755249,
+              "one_update_forks": {
+                "previous_context": "B",
+                "next_context": "A",
+                "before": {
+                  "A": 1.1013622283935547,
+                  "B": 1.0234428644180298
+                },
+                "after_one_update": {
+                  "repeat": {
+                    "A": 1.098145604133606,
+                    "B": 1.0194740295410156
+                  },
+                  "switch": {
+                    "A": 1.0972545146942139,
+                    "B": 1.02023446559906
+                  }
+                },
+                "boundary_step": 64,
+                "matched_gradient_interventions": {
+                  "available": true,
+                  "boundary_step": 64,
+                  "starting_parameter_sha256": "7ad96bebe173e2b9445ba66656f4b8e8a07c36bd7e9af3e87f481f0c0dd347c4",
+                  "hash_encoding": "Ordered named parameters: length-prefixed UTF-8 JSON [name,shape,dtype], then contiguous CPU NumPy C-order bytes",
+                  "before_losses": {
+                    "A": 1.1013622283935547,
+                    "B": 1.0234428644180298
+                  },
+                  "interventions": [
+                    {
+                      "trained_context": "A",
+                      "learning_rate_multiplier": 1.0,
+                      "effective_eta": 0.03,
+                      "starting_parameter_sha256": "7ad96bebe173e2b9445ba66656f4b8e8a07c36bd7e9af3e87f481f0c0dd347c4",
+                      "before_losses": {
+                        "A": 1.1013622283935547,
+                        "B": 1.0234428644180298
+                      },
+                      "after_losses": {
+                        "A": 1.0972545146942139,
+                        "B": 1.02023446559906
+                      },
+                      "predicted_loss_gains": {
+                        "A": 0.004125670194625854,
+                        "B": 0.0032163070142269133
+                      },
+                      "observed_loss_gains": {
+                        "A": 0.00410771369934082,
+                        "B": 0.0032083988189697266
+                      },
+                      "observed_minus_predicted_residuals": {
+                        "A": -1.7956495285033867e-05,
+                        "B": -7.908195257186768e-06
+                      },
+                      "signed_loss_changes": {
+                        "A": -0.00410771369934082,
+                        "B": -0.0032083988189697266
+                      },
+                      "absolute_loss_changes": {
+                        "A": 0.00410771369934082,
+                        "B": 0.0032083988189697266
+                      }
+                    },
+                    {
+                      "trained_context": "A",
+                      "learning_rate_multiplier": 0.1,
+                      "effective_eta": 0.003,
+                      "starting_parameter_sha256": "7ad96bebe173e2b9445ba66656f4b8e8a07c36bd7e9af3e87f481f0c0dd347c4",
+                      "before_losses": {
+                        "A": 1.1013622283935547,
+                        "B": 1.0234428644180298
+                      },
+                      "after_losses": {
+                        "A": 1.1009498834609985,
+                        "B": 1.0231211185455322
+                      },
+                      "predicted_loss_gains": {
+                        "A": 0.0004125670194625855,
+                        "B": 0.00032163070142269135
+                      },
+                      "observed_loss_gains": {
+                        "A": 0.00041234493255615234,
+                        "B": 0.0003217458724975586
+                      },
+                      "observed_minus_predicted_residuals": {
+                        "A": -2.220869064331393e-07,
+                        "B": 1.15171074867239e-07
+                      },
+                      "signed_loss_changes": {
+                        "A": -0.00041234493255615234,
+                        "B": -0.0003217458724975586
+                      },
+                      "absolute_loss_changes": {
+                        "A": 0.00041234493255615234,
+                        "B": 0.0003217458724975586
+                      }
+                    },
+                    {
+                      "trained_context": "A",
+                      "learning_rate_multiplier": 0.01,
+                      "effective_eta": 0.0003,
+                      "starting_parameter_sha256": "7ad96bebe173e2b9445ba66656f4b8e8a07c36bd7e9af3e87f481f0c0dd347c4",
+                      "before_losses": {
+                        "A": 1.1013622283935547,
+                        "B": 1.0234428644180298
+                      },
+                      "after_losses": {
+                        "A": 1.1013209819793701,
+                        "B": 1.0234105587005615
+                      },
+                      "predicted_loss_gains": {
+                        "A": 4.1256701946258544e-05,
+                        "B": 3.216307014226913e-05
+                      },
+                      "observed_loss_gains": {
+                        "A": 4.124641418457031e-05,
+                        "B": 3.230571746826172e-05
+                      },
+                      "observed_minus_predicted_residuals": {
+                        "A": -1.0287761688231739e-08,
+                        "B": 1.4264732599258598e-07
+                      },
+                      "signed_loss_changes": {
+                        "A": -4.124641418457031e-05,
+                        "B": -3.230571746826172e-05
+                      },
+                      "absolute_loss_changes": {
+                        "A": 4.124641418457031e-05,
+                        "B": 3.230571746826172e-05
+                      }
+                    },
+                    {
+                      "trained_context": "B",
+                      "learning_rate_multiplier": 1.0,
+                      "effective_eta": 0.03,
+                      "starting_parameter_sha256": "7ad96bebe173e2b9445ba66656f4b8e8a07c36bd7e9af3e87f481f0c0dd347c4",
+                      "before_losses": {
+                        "A": 1.1013622283935547,
+                        "B": 1.0234428644180298
+                      },
+                      "after_losses": {
+                        "A": 1.098145604133606,
+                        "B": 1.0194740295410156
+                      },
+                      "predicted_loss_gains": {
+                        "A": 0.0032163070142269133,
+                        "B": 0.003970482498407364
+                      },
+                      "observed_loss_gains": {
+                        "A": 0.0032166242599487305,
+                        "B": 0.00396883487701416
+                      },
+                      "observed_minus_predicted_residuals": {
+                        "A": 3.1724572181713803e-07,
+                        "B": -1.6476213932038394e-06
+                      },
+                      "signed_loss_changes": {
+                        "A": -0.0032166242599487305,
+                        "B": -0.00396883487701416
+                      },
+                      "absolute_loss_changes": {
+                        "A": 0.0032166242599487305,
+                        "B": 0.00396883487701416
+                      }
+                    },
+                    {
+                      "trained_context": "B",
+                      "learning_rate_multiplier": 0.1,
+                      "effective_eta": 0.003,
+                      "starting_parameter_sha256": "7ad96bebe173e2b9445ba66656f4b8e8a07c36bd7e9af3e87f481f0c0dd347c4",
+                      "before_losses": {
+                        "A": 1.1013622283935547,
+                        "B": 1.0234428644180298
+                      },
+                      "after_losses": {
+                        "A": 1.1010407209396362,
+                        "B": 1.0230456590652466
+                      },
+                      "predicted_loss_gains": {
+                        "A": 0.00032163070142269135,
+                        "B": 0.0003970482498407364
+                      },
+                      "observed_loss_gains": {
+                        "A": 0.00032150745391845703,
+                        "B": 0.0003972053527832031
+                      },
+                      "observed_minus_predicted_residuals": {
+                        "A": -1.232475042343235e-07,
+                        "B": 1.5710294246670375e-07
+                      },
+                      "signed_loss_changes": {
+                        "A": -0.00032150745391845703,
+                        "B": -0.0003972053527832031
+                      },
+                      "absolute_loss_changes": {
+                        "A": 0.00032150745391845703,
+                        "B": 0.0003972053527832031
+                      }
+                    },
+                    {
+                      "trained_context": "B",
+                      "learning_rate_multiplier": 0.01,
+                      "effective_eta": 0.0003,
+                      "starting_parameter_sha256": "7ad96bebe173e2b9445ba66656f4b8e8a07c36bd7e9af3e87f481f0c0dd347c4",
+                      "before_losses": {
+                        "A": 1.1013622283935547,
+                        "B": 1.0234428644180298
+                      },
+                      "after_losses": {
+                        "A": 1.101330041885376,
+                        "B": 1.0234030485153198
+                      },
+                      "predicted_loss_gains": {
+                        "A": 3.216307014226913e-05,
+                        "B": 3.9704824984073634e-05
+                      },
+                      "observed_loss_gains": {
+                        "A": 3.218650817871094e-05,
+                        "B": 3.981590270996094e-05
+                      },
+                      "observed_minus_predicted_residuals": {
+                        "A": 2.3438036441804735e-08,
+                        "B": 1.110777258873035e-07
+                      },
+                      "signed_loss_changes": {
+                        "A": -3.218650817871094e-05,
+                        "B": -3.981590270996094e-05
+                      },
+                      "absolute_loss_changes": {
+                        "A": 3.218650817871094e-05,
+                        "B": 3.981590270996094e-05
+                      }
+                    }
+                  ],
+                  "hidden_reset": "zero independently for every prefix",
+                  "configured_learning_rate": 0.03,
+                  "gradient_dot_products_probe_by_active": {
+                    "A": {
+                      "A": 0.13752233982086182,
+                      "B": 0.10721023380756378
+                    },
+                    "B": {
+                      "A": 0.10721023380756378,
+                      "B": 0.1323494166135788
+                    }
+                  },
+                  "gradient_evaluations": 2,
+                  "multipliers": [
+                    1.0,
+                    0.1,
+                    0.01
+                  ],
+                  "interpretation": "Predicted gain is eta times dot(g_probe,g_active), evaluated at identical incoming weights. Positive gain means improvement; positive signed loss change means worsening. Residuals include finite-step nonlinear effects and numerical error. These cloned plain-SGD interventions never advance the training model or optimizer and do not establish a recurrent-specific mechanism."
+                },
+                "switch_minus_repeat_loss": {
+                  "A": -0.0008910894393920898,
+                  "B": 0.0007604360580444336
+                },
+                "meaning": "Exact one-update training-context intervention at identical weights and optimizer state; probes reset hidden state. Negative values favor the switch branch. This is auxiliary evidence, not a pure behavioral switch cost."
+              }
+            },
+            {
+              "step": 80,
+              "previous_context": "A",
+              "next_context": "B",
+              "same_weight_losses": {
+                "A": 1.0410183668136597,
+                "B": 0.9729894995689392
+              },
+              "hidden_reset": "zero independently for every prefix",
+              "is_switch": true,
+              "signed_next_minus_previous_loss": -0.06802886724472046,
+              "absolute_next_minus_previous_loss": 0.06802886724472046,
+              "one_update_forks": {
+                "available": false,
+                "reason": "Prespecified diagnostic cadence"
+              }
+            },
+            {
+              "step": 96,
+              "previous_context": "B",
+              "next_context": "A",
+              "same_weight_losses": {
+                "A": 0.9888356328010559,
+                "B": 0.9076059460639954
+              },
+              "hidden_reset": "zero independently for every prefix",
+              "is_switch": true,
+              "signed_next_minus_previous_loss": 0.08122968673706055,
+              "absolute_next_minus_previous_loss": 0.08122968673706055,
+              "one_update_forks": {
+                "available": false,
+                "reason": "Prespecified diagnostic cadence"
+              }
+            },
+            {
+              "step": 112,
+              "previous_context": "A",
+              "next_context": "B",
+              "same_weight_losses": {
+                "A": 0.9235405921936035,
+                "B": 0.8507729172706604
+              },
+              "hidden_reset": "zero independently for every prefix",
+              "is_switch": true,
+              "signed_next_minus_previous_loss": -0.07276767492294312,
+              "absolute_next_minus_previous_loss": 0.07276767492294312,
+              "one_update_forks": {
+                "available": false,
+                "reason": "Prespecified diagnostic cadence"
+              }
+            }
+          ],
+          "page": {
+            "json_path": [],
+            "offset": 0,
+            "total_items": 32,
+            "returned_items": 8
+          },
+          "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+        }
+      },
+      "complete": false,
+      "next_action": "Use artifact plus json_path/offset/limit to retrieve indexed sections; listed files are not automatically complete"
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 29,
+          "status": null,
+          "results": [
+            {
+              "action": "develop",
+              "program": "srn_history_assay_v1",
+              "source_sha256": "3219eefa07da8b0bc166a707c1a12b8f0d7aa16be649fcbd22228f5f363c45ef",
+              "audit": "Four anchored edits against the supplied exact source. Manual inspection covers forward argument compatibility, shape validation, caller-storage cloning, detached preceding states, retained ties, destination-matched branches, separately evaluated reset controls, signed measurements, parameter hashes, effective configuration and metadata. Existing training, optimizers, sweep axes, checkpoints, raw records and ordinary zero-reset predict remain unchanged. The assay uses no_grad and has no optimizer access. Execution-tool discovery was attempted but returned 'code-mode host is disabled'; automated syntax, patch-application and numerical interface checks could not run. No empirical result is claimed.",
+              "deferred_work": [
+                "Apply anchors and run automated syntax and interface checks when execution is available, including invalid initial_hidden shapes and unchanged caller tensors.",
+                "Run the subsequent bounded numerical job across recurrent, readout and context-disabled conditions; inspect signed effects and reset branches at initial and later diagnostics.",
+                "Measure runtime and artifact size under the intended job budget; tied longest records increase diagnostic output."
+              ],
+              "backlog_saved": true
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 30,
+          "status": null,
+          "results": [
+            {
+              "job_id": "open-ebd422a6575a970336d70c70955e8b2e",
+              "program": "srn_history_assay_v1",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 12.656539598,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-83f23b9874c934b258836e2b01e152a9",
+                "evaluation_version": "behavior-only-ab-baseline-v1",
+                "evaluation_sha256": "0814027c8e2a05f201771283e90b7bda8ae566c6d063438955f0898c464c4c3f",
+                "scores": {
+                  "ce": 0.26850327251270933,
+                  "accuracy": 1.0,
+                  "n": 14
+                },
+                "legacy_four_context_scores": {
+                  "ce": 0.26850327251270933,
+                  "accuracy": 1.0,
+                  "n": 14
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 0.27337268538501003,
+                    "accuracy": 1.0,
+                    "n": 7
+                  },
+                  "B": {
+                    "ce": 0.2636338596404086,
+                    "accuracy": 1.0,
+                    "n": 7
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "predictions.json"
+                  ],
+                  "identity": "f2a1d94bdbf497ab3609a32d6767c00733c77c79c7fd05be39379e38ce592c81",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "7b02e36daa647d226475386749835923176465cb93accd17eeab15d684acba3a",
+              "untrusted_claims_preview": "{\"checkpoint\": \"/output/final.pt\", \"checkpoint_dir\": \"/output\", \"completed_optimizer_updates_this_run\": 4096, \"prediction_artifacts\": [\"predictions.json\"], \"pro",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 28,
+      "total_rounds": 30,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Inspect the actual JSON structure and summarize the saved history assay at initialization, scheduled boundaries and final measurement. For each destination A/B retain preceding-history identifiers, repeat/switch losses, signed switch-minus-repeat differences, absolute magnitudes, separately evaluated zero-reset controls and parameter hashes or preservation checks. Avoid dumping hidden-state arrays or unrelated gradient interventions. Report exact JSON paths for the measurements and mark absent measurements unavailable. Determine whether any positive disruption persists beyond the first boundary while preserving negative and zero effects; interpret carried-state results only as auxiliary interventions on a zero-reset-trained model.",
+      "decision_it_informs": "Assess the new assay's sealed predictions using existing numerical artifacts.",
+      "reanalysis_reason": null,
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-ebd422a6575a970336d70c70955e8b2e",
+        "program": "srn_history_assay_v1",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"srn_history_assay_v1\", \"parent\": null, \"cpu_seconds\": 25, \"wall_seconds\": 40, \"research_log\": {\"prior_observations\": [\"open-581886944afd4deff97c0c66b978eefd: the primary recurrent trial learns through 512 updates and retains positive active-minus-inactive gains in its final block.\", \"Evidence 96ed448d8233671c0df8d2b80bb6f818794f596d9cc4e7337b590b6d949761f3: readout conditioning also shows late selective learning in the supplied trials.\", \"exp-r000029-p00: carried-history diagnostics have been implemented but have no automated validation or numerical results.\"], \"changes\": \"Execute the patched program in one bounded 512-update recurrent-conditioned trajectory, retaining initial and scheduled history diagnostics. This checks execution before dispatching a factorial batch; it is not a new robustness study.\", \"rationale\": \"The immediate uncertainty is whether the new assay executes and produces interpretable, matched measurements. One previously informative configuration provides initial and later probes cheaply, without another source-only review or premature broad dispatch.\", \"predictions\": [{\"metric\": \"Training loss and signed block gains\", \"effect\": \"With history diagnostics observational only, the ordinary training trajectory should reproduce the corresponding saved seed-0 configuration within numerical precision.\", \"basis\": \"The patch is intended to preserve training, initialization and optimizer behavior.\"}, {\"metric\": \"Destination-matched zero-reset switch-minus-repeat loss\", \"effect\": \"Separately evaluated branches should agree within numerical precision.\", \"basis\": \"Both branches have identical weights, destination inputs and zero initial hidden states.\"}, {\"metric\": \"Carried-history switched-minus-repeated loss\", \"effect\": \"Effects may be positive, negative or negligible and may vary with training boundary and destination.\", \"basis\": \"Recurrent context input can change preceding hidden states, but neither recurrence nor context sensitivity guarantees disruption.\"}], \"interpretation_criteria\": \"First establish successful execution, valid saved four-class probabilities, checkpoint creation, completed update count and available initial/later diagnostics. Check branch parameter hashes and destination/history matching before interpreting signed switch-minus-repeat differences. Preserve absolute magnitudes separately, beneficial effects, unavailable measurements and learning failures. Compare ordinary losses against the existing matching trajectory before attributing any difference to the history assay. A successful run enables a subsequent counterbalanced recurrent/readout/context-disabled batch; it does not establish a trained carry policy or behavioral switching cost.\"}, \"reason\": \"Resolve the unexecuted assay with a cheap numerical run before expanding it across conditions.\", \"outcomes\": \"Pending execution. Expected deliverables are a real checkpoint, saved probabilities, raw training history, signed block gains, and initial and later matched history diagnostics.\", \"request\": {\"seed\": 0, \"hidden_size\": 4, \"context_mode\": \"recurrent\", \"context_scale\": 0.5, \"learning_rate\": 0.03, \"optimizer\": \"sgd\", \"momentum\": 0.0, \"weight_decay\": 0.0, \"starting_context\": \"A\", \"blocks\": 32, \"steps_per_block\": 16, \"diagnostic_every_blocks\": 4, \"sweep\": false, \"enable_history_assay\": true, \"budget\": {\"cpu_seconds\": 25, \"wall_seconds\": 40}}}",
+      "request_complete": true,
+      "artifact_count": 78,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "7aa7ba6bc2127c0fe3c2984472aa902da2d1d2f2f574eae5d02c572abe4d54d6",
+          "bytes": 4359
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "6a6da694fd2c4be47c4cf425875f8a7e3d1d275e00c6d54bc2090d6bbf3a6cd4",
+          "bytes": 1447
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "all_reports.json",
+          "sha256": "966343c7c62d7ce1e44e7426bc6c6142470709e4e37c85377f00824ad4c9a633",
+          "bytes": 242547
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "final.pt",
+          "sha256": "13cd7dc7bdcf7a9747e3898ac8600241c49fd8160d13dec298ea998a3c2286d6",
+          "bytes": 19094
+        },
+        {
+          "name": "manifest.json",
+          "sha256": "1b42c004cd94c09c81a36ed059104bc899f87d11f7823a97ac9953ebe07b622e",
+          "bytes": 4178
+        },
+        {
+          "name": "predictions.json",
+          "sha256": "58d0e5df0003b6855500850bcb5ec78e0567eb545e250be2fbe4145febcd0864",
+          "bytes": 3521
+        },
+        {
+          "name": "provided_training_data.json",
+          "sha256": "fb5f40a78821c4629675c9789665e3dfe8f40efbf453c20c9ad020d9f9f7f5fb",
+          "bytes": 2030
+        },
+        {
+          "name": "report.json",
+          "sha256": "be7b4ec0be5339ad8ebaf56dc585993437446362ad87906e1d5ffa5544b91bc8",
+          "bytes": 27302
+        },
+        {
+          "name": "research_log.json",
+          "sha256": "516786fdb8aaecb2c5d7fa6ca98ca15ebfc93d5ca7589d69d7a06924d06d65c6",
+          "bytes": 1978
+        },
+        {
+          "name": "single_context_comparisons.json",
+          "sha256": "0688648816949dec8648b904b1993bc3bc671604cb5849f9218cfcc1243e66ef",
+          "bytes": 95011
+        },
+        {
+          "name": "trial_000/boundaries.json",
+          "sha256": "93bafd3d425b8fcfc14e8bb0b877107ee2138bbcfea78f191dc220a3d067719d",
+          "bytes": 80368
+        },
+        {
+          "name": "trial_000/config.json",
+          "sha256": "6d0ee795ebd95fdb1089adc1ca15ea10ea6df8d8f3884c7b710198f9924c0517",
+          "bytes": 390
+        },
+        {
+          "name": "trial_000/diagnostics.json",
+          "sha256": "384754808fb96df839af84674721843561d9d52ab564e3fe140e7d69165ac50a",
+          "bytes": 492517
+        },
+        {
+          "name": "trial_000/final.pt",
+          "sha256": "13cd7dc7bdcf7a9747e3898ac8600241c49fd8160d13dec298ea998a3c2286d6",
+          "bytes": 19094
+        },
+        {
+          "name": "trial_000/history.json",
+          "sha256": "8b66d29b70a7c45c5a00c71fdf3657e287d28d314d585fc2d8c79e40ea0e3f6b",
+          "bytes": 52203
+        },
+        {
+          "name": "trial_000/initial.pt",
+          "sha256": "fa3b3c02099e2d532253778f790a2b8a82d341940613bce0c855dd24c10db836",
+          "bytes": 3413
+        },
+        {
+          "name": "trial_000/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_000/report.json",
+          "sha256": "09509954d3718f29f63c7de864cbf81b5bb4d89f95c64211d7a47a3016805f59",
+          "bytes": 26321
+        },
+        {
+          "name": "trial_001/boundaries.json",
+          "sha256": "27ae597be43e6cd380f5a2b4b6375459bf7fb7533eab545165b8d604f2f82eee",
+          "bytes": 79084
+        },
+        {
+          "name": "trial_001/config.json",
+          "sha256": "eb098433165047d2f97c335fb25eb48b8cb4a38345b53ede702084d8c2655e99",
+          "bytes": 380
+        },
+        {
+          "name": "trial_001/diagnostics.json",
+          "sha256": "c575c3cd533c3f05a7504ff0f70323d99d5afbd53432a2808280c04027be0601",
+          "bytes": 492402
+        },
+        {
+          "name": "trial_001/final.pt",
+          "sha256": "b1570c16fef91cb0fb96fde4c2547bdc13e259380cc77bbeae03fd1c221e55ad",
+          "bytes": 19030
+        },
+        {
+          "name": "trial_001/history.json",
+          "sha256": "4e9bd034c8e7d972ce16bf798592ee9259eb51d43f156c9f4e9f6cbaeb41f169",
+          "bytes": 52168
+        },
+        {
+          "name": "trial_001/initial.pt",
+          "sha256": "fa3b3c02099e2d532253778f790a2b8a82d341940613bce0c855dd24c10db836",
+          "bytes": 3413
+        },
+        {
+          "name": "trial_001/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_001/report.json",
+          "sha256": "a12a84df026ae627cfd16871dcba63fa07506b6185b3c749172febfb2bda91d5",
+          "bytes": 26277
+        },
+        {
+          "name": "trial_002/boundaries.json",
+          "sha256": "e2f070595fc70c697639a0d7f303c9a6665c28ae2a5239ffbc0b5b215d661c84",
+          "bytes": 79079
+        },
+        {
+          "name": "trial_002/config.json",
+          "sha256": "e8137a72d15b231559f5cc213fbf9c4a1d781d69e0e422c858b8f18ecc53cd90",
+          "bytes": 380
+        },
+        {
+          "name": "trial_002/diagnostics.json",
+          "sha256": "43a249838aa27fb6d2352f0a1d2f7e463a4551780212d3957b5d7092994562dd",
+          "bytes": 492340
+        },
+        {
+          "name": "trial_002/final.pt",
+          "sha256": "87f5b755041b33017d1a890f4e8ac9157638d5a0cb57ead33b3bf5225092abf9",
+          "bytes": 19030
+        },
+        {
+          "name": "trial_002/history.json",
+          "sha256": "7868b61f1fb6ca8ffc2025f0204e684b38084733766d51b2812e98d68da1b53a",
+          "bytes": 52201
+        },
+        {
+          "name": "trial_002/initial.pt",
+          "sha256": "099dfeb10d3f962e199323035048ca608498183f3eb08cc79e7ab5ba10ea071a",
+          "bytes": 3413
+        },
+        {
+          "name": "trial_002/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_002/report.json",
+          "sha256": "7625bef43d4bc943379c198352a4913a021969257da502d4f641793bca4cc077",
+          "bytes": 26303
+        },
+        {
+          "name": "trial_003/boundaries.json",
+          "sha256": "421a6dfb5ec633b84739f72042765215db90ecbd524a7d0db025a4e9f1f30bd3",
+          "bytes": 80426
+        },
+        {
+          "name": "trial_003/config.json",
+          "sha256": "309b422ebfb71abc441a07f1fe4e441a5b242c985dc88fe6db1acd2604e1c0d6",
+          "bytes": 390
+        },
+        {
+          "name": "trial_003/diagnostics.json",
+          "sha256": "00a0ced7ead5c9add9fc681c46d076f5e5de4726154d7c43ba8fc393d7f8301d",
+          "bytes": 492270
+        },
+        {
+          "name": "trial_003/final.pt",
+          "sha256": "081c1d5505442ddd57335043a85f21c16afd5f679ab4e52d4a14e3a75e95d182",
+          "bytes": 19094
+        },
+        {
+          "name": "trial_003/history.json",
+          "sha256": "6265042cd217449384bfd07ea3cd03e430e886db2c87210eb7fb2e18f4747e37",
+          "bytes": 52177
+        },
+        {
+          "name": "trial_003/initial.pt",
+          "sha256": "099dfeb10d3f962e199323035048ca608498183f3eb08cc79e7ab5ba10ea071a",
+          "bytes": 3413
+        },
+        {
+          "name": "trial_003/interface_check.json",
+          "sha256": "8e7ee3af41963afd1b7f300438abef172ada77e86a6c72dab1aef1259b4e3c74",
+          "bytes": 146
+        },
+        {
+          "name": "trial_003/report.json",
+          "sha256": "1c6a9eabee7fccda6ac6bc5202bda547327a23d523d10caac7163948b47048fa",
+          "bytes": 26327
+        },
+        {
+          "name": "trial_004/boundaries.json",
+          "sha256": "8ec0dfd131d753ca609de47112f5be5357b56c8a7e6b802db8016bb56d70d782",
+          "bytes": 80420
+        },
+        {
+          "name": "trial_004/config.json",
+          "sha256": "761de43ad728261a78902d9d4d358cd2cf33cc94d8f0a9a71a264dfdf5e7fe3f",
+          "bytes": 390
+        },
+        {
+          "name": "trial_004/diagnostics.json",
+          "sha256": "278d2342492a59c2b2685907601ec0f86d1fd20298665b7a0ba6fd3e2c40dcce",
+          "bytes": 492550
+        },
+        {
+          "name": "trial_004/final.pt",
+          "sha256": "ca8896f23f870d08158848ad07608fbb111335fbeedaa0d9656e6e004e831328",
+          "bytes": 19158
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
