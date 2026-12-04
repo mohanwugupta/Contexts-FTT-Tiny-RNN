@@ -1,0 +1,139 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Matched block gains across meaningful training in trial_000.",
+        "interpretation": "Late active gains average +0.031919 while inactive gains average \u22120.010321. Selectivity persists in this trial, although the first block favors the inactive context.",
+        "implications": "Supports selective learning beyond the first switch. Population persistence, attenuation and destination-matched switching costs remain unresolved.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Recurrent versus readout-only context in the factorial overview.",
+        "interpretation": "Both context placements produce selective average gains; context-disabled gains are equal.",
+        "implications": "Readout conditioning remains a plausible alternative. Selectivity alone does not establish a recurrent mechanism or separate representations.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review 664e4516811b729bb593f8b9bd44997517507c6e0f0761be37893e47950e6082 received an artifact index rather than switching measurements."
+          ],
+          "changes": "Retrieve substantive switch-table rows with all available fields, without filters or aggregation.",
+          "rationale": "Actual signed measurements and checkpoint identities are required before assessing disruption or attenuation.",
+          "predictions": [
+            {
+              "metric": "Destination-matched switch minus repeat loss",
+              "effect": "Unknown; retain positive, negative and zero effects.",
+              "basis": "Endpoint losses and selective updates do not determine history effects."
+            }
+          ],
+          "interpretation_criteria": "Inspect actual schema and checkpoint fields; verify duplicate agreement before counting measurements once. Positive signed differences indicate disruption under the recorded history policy."
+        },
+        "reason": "Recover numerical switching evidence from saved records without retraining or another unchanged review.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":256}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review 120442b1a18b9c2642684168ce6a5f22ae458de6930246d8d2792f6072d29209 establishes persistent late selectivity only for trial_000.",
+            "The saved factorial overview shows selectivity with both recurrent and readout-only context."
+          ],
+          "changes": "Retrieve phase records across the saved sweep, retaining all available fields.",
+          "rationale": "Phase-specific gains and starting losses can distinguish persistent selectivity from early asymmetry and diminishing loss headroom.",
+          "predictions": [
+            {
+              "metric": "Early, middle and late active and inactive gains",
+              "effect": "Setting-dependent selectivity is plausible; universal persistence or attenuation is unestablished.",
+              "basis": "The primary trial and aggregate factorial results differ in scope."
+            }
+          ],
+          "interpretation_criteria": "Join by trial identity; compare signed gains, absolute changes, negative-gain counts and remaining losses within seed/order/configuration strata. Preserve learning failures."
+        },
+        "reason": "Obtain population temporal evidence in one substantive retrieval.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"offset\":0,\"limit\":512}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Computed query 5af55727664c exposes one of 32 control rows: an exact zero difference at step 16 before schedules diverge."
+          ],
+          "changes": "Retrieve all 32 indexed control rows with their exposure counts and comparison labels.",
+          "rationale": "The first shared block cannot distinguish ordinary learning from later schedule-associated effects.",
+          "predictions": [
+            {
+              "metric": "Alternating minus single-context loss",
+              "effect": "Unknown after schedule divergence.",
+              "basis": "The available first-boundary equality does not constrain later differences."
+            }
+          ],
+          "interpretation_criteria": "Keep equal-total-update and equal-destination-exposure comparisons separate. Retain signed differences, destination, pair identity and both exposure counts; flag absent comparisons."
+        },
+        "reason": "Complete the existing control table instead of repeatedly retrieving its first row.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":64}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Computed query e08ea5b3a282 lists the trial schema but returns zero of 72 rows."
+          ],
+          "changes": "Retrieve all 72 trial identities, configurations, initial/final losses and completion statuses using explicit known columns and a positive limit.",
+          "rationale": "Temporal and control records need configuration identities before comparisons across context placement, scale, learning rate, seed and order.",
+          "predictions": [
+            {
+              "metric": "Configuration-stratified learning and selectivity",
+              "effect": "Heterogeneous outcomes are expected; adverse outcomes remain included.",
+              "basis": "Existing aggregate gains vary substantially across context placement and scale."
+            }
+          ],
+          "interpretation_criteria": "Verify complete coverage against total_rows and next_offset. Join by trial_id, distinguish training and prediction loss policies, and do not infer initialization matching from seed alone."
+        },
+        "reason": "Repair the missing configuration join with actual saved rows.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"seed\",\"starting_context\",\"context_mode\",\"context_scale\",\"learning_rate\",\"schedule\",\"training_policy\",\"segment_probe_policy\",\"initial_A\",\"initial_B\",\"final_A\",\"final_B\",\"status\",\"config\"],\"offset\":0,\"limit\":72}}"
+      }
+    ],
+    "reason": "Learning and selective updates have empirical support, but the full behavioral account remains incomplete. Retrieve substantive saved switching, phase, control and configuration records before choosing a discriminating follow-up.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-1328a8236b98",
+      "evtbl-answer1-6a2e24d61d27"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36617,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1935,
+    "reasoning_output_tokens": 182
+  },
+  "weekly_percent": 16,
+  "receipt": "calls/round-0101-open_pi-exec/RECEIPT.json"
+}
