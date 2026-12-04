@@ -1,0 +1,128 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Matched segment probes during finite-history training; separately scored zero-reset predictions.",
+      "interpretation": "Learning and selective updates persist within the primary trial. At steps 496\u2013512, B improves by 0.024405 while A worsens by 0.012136. The first A block instead improves inactive B more than A. Destination-matched switching measurements and factorial robustness remain unavailable.",
+      "implications": "Retain both directions. These observations partially reproduce selective learning but do not establish a switching cost, declining context dependence, separate representations or a causal mechanism.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Job open-2148e4294117c60ebe291f934347377b completed 72 exploratory trials.",
+          "Review 01444bd027c773e87d8cc1da194ab1295e467936056035be1441ccbbbb15e6de lacked numerical matched switching records."
+        ],
+        "changes": "Retrieve a positive-length raw switching-table page without speculative column names or filters.",
+        "rationale": "Recover the actual schema and numerical contrasts so the next query can select matched endpoints across conditions.",
+        "predictions": [
+          {
+            "metric": "Destination-matched switch-minus-repeat loss",
+            "effect": "Unknown; positive, zero and negative effects remain possible.",
+            "basis": "Endpoint learning and selective updates do not determine predecessor-history effects."
+          }
+        ],
+        "interpretation_criteria": "Identify destination, training step, underlying repeat/switch losses, policy and trial identity before interpreting signed effects. A missing measurement remains unknown."
+      },
+      "reason": "Recover the missing switching measurements through a minimal bounded query.",
+      "outcomes": "Switching schema and first numerical records; no training or model review.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":12}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 1805e45caefc reports 32 blocks for each visible trial_000 phase/context row.",
+          "The declared trial_000 schedule contains 32 blocks total, with 16 updates per block."
+        ],
+        "changes": "Retrieve all trial_000 block records directly rather than infer segments from update history or phase summaries.",
+        "rationale": "Unique start/end intervals and matched losses can resolve the counting discrepancy and support an independent temporal summary.",
+        "predictions": [
+          {
+            "metric": "Unique trial_000 training intervals",
+            "effect": "The declared schedule predicts 32 intervals and 16 per active context.",
+            "basis": "32 alternating blocks; this is a configuration prediction requiring verification."
+          },
+          {
+            "metric": "Signed active-minus-inactive gain",
+            "effect": "At least the sampled first A block is adverse, while sampled late B blocks are positive.",
+            "basis": "Saved evidence-board segment measurements."
+          }
+        ],
+        "interpretation_criteria": "Check duplicate intervals before counting. Gains equal before minus after. Preserve negative gains, starting losses and probe policy; use early blocks 1\u20138, middle 9\u201324 and late 25\u201332 only after validating the records."
+      },
+      "reason": "Resolve segment counts and persistence using the complete primary-trial block table.",
+      "outcomes": "Raw block evidence sufficient to audit interval counts and signed temporal changes if required fields are present.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"offset\":0,\"limit\":40}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 1805e45caefc exposes early A selectivity \u22120.008132, early B +0.013386 and middle A +0.030261.",
+          "Only three of 324 phase rows were supplied; their block counts remain unresolved."
+        ],
+        "changes": "Retrieve every phase row for trial_000 with its existing fields.",
+        "rationale": "Compare the complete derived phase summary against independently retrieved raw block intervals before using its temporal conclusions.",
+        "predictions": [
+          {
+            "metric": "Phase/context block counts",
+            "effect": "A disjoint three-phase partition should sum to 32 blocks across contexts.",
+            "basis": "Declared 32-block schedule; conflicting counts would indicate a summary or indexing issue."
+          }
+        ],
+        "interpretation_criteria": "Treat phase values as provisional until interval counts and probe policies agree with raw blocks. Do not silently repair counts or interpret a counting discrepancy as behavioral evidence."
+      },
+      "reason": "Complete the small successful phase retrieval and localize its counting discrepancy.",
+      "outcomes": "Complete trial_000 phase summary for comparison with raw records.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"offset\":0,\"limit\":12}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review 82c7124221a2dafb9813ff527a2eb2a35eeddfd1b363b9b57690eb03dec3d0bb establishes that exposure matching changes control comparisons.",
+          "Exact recurrent, readout and context-disabled trial identities are incompletely supplied."
+        ],
+        "changes": "Retrieve a bounded raw trial-map page including all available configuration fields.",
+        "rationale": "Recover actual condition and pairing identities before requesting cross-condition switching contrasts or additional executions.",
+        "predictions": [
+          {
+            "metric": "Condition coverage and matching",
+            "effect": "Unknown until the executed configurations are visible.",
+            "basis": "The reported trial count alone does not establish factorial coverage or initialization matching."
+          }
+        ],
+        "interpretation_criteria": "Use recorded seeds, starting orders, architecture, schedule and initialization identifiers. Do not infer absent condition identities from neighboring trial numbers."
+      },
+      "reason": "Recover executable-condition identities needed to test the readout-conditioning alternative.",
+      "outcomes": "First trial-map page with actual configurations and available matching identifiers.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"offset\":0,\"limit\":12}}"
+    }
+  ],
+  "reason": "The next decision depends on missing saved measurements and an unresolved aggregation count. Four bounded raw queries can resolve these gaps without repeating training or commissioning another incomplete review.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-answer0-c703a6f2605d",
+    "evtbl-answer1-a7cc4f362cd4"
+  ]
+}
