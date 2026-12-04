@@ -1,5 +1,5 @@
 """Live inbox adapter for saved-data tables; no model, training or ledger writes."""
-import argparse,json,os,sqlite3,time,shutil,contextlib,csv,io
+import argparse,json,os,sqlite3,time,shutil,contextlib,csv,io,tempfile,hashlib
 from pathlib import Path
 from research_search.common import read,write,sha
 from research_search.orchestration.queue import worker_lock
@@ -35,7 +35,13 @@ def export_query(root,result):
  if not csv_path.exists():
   fields=list(dict.fromkeys(k for r in result['rows'] for k in r));buffer=io.StringIO();writer=csv.DictWriter(buffer,fieldnames=fields);writer.writeheader()
   for r in result['rows']:writer.writerow({k:json.dumps(v,separators=(',',':')) if isinstance(v,(dict,list)) else v for k,v in r.items()})
-  with csv_path.open('x') as f:f.write(buffer.getvalue())
+  payload=buffer.getvalue().encode();fd,temporary=tempfile.mkstemp(prefix='.pending-',dir=base)
+  try:
+   with os.fdopen(fd,'wb') as f:f.write(payload);f.flush();os.fsync(f.fileno())
+   try:os.link(temporary,csv_path)
+   except FileExistsError:
+    if sha(csv_path)!=hashlib.sha256(payload).hexdigest():raise ValueError('Immutable query CSV changed')
+  finally:Path(temporary).unlink(missing_ok=True)
  return dict(json=str(path.relative_to(root)),csv=str(csv_path.relative_to(root)),rows=len(result['rows']),json_sha256=sha(path),csv_sha256=sha(csv_path))
 
 
@@ -122,6 +128,15 @@ def _cycle(root):
    if key in queries and queries[key].get('engine_version')==QUERY_VERSION:continue
    supersedes=queries.get(key)
    jid=spec.get('job_id',plan.get('parent')) if isinstance(spec,dict) else None
+   answer_path=base/'query_results'/(key+'-'+QUERY_VERSION+'.json')
+   if answer_path.exists():
+    # A process interruption may happen after sealing an answer but before
+    # publishing the rolling index. Reuse it without changing its timestamp.
+    saved=records.unseal(answer_path)
+    if saved.get('query_id')!=key or saved.get('engine_version')!=QUERY_VERSION:raise ValueError('Query receipt identity changed')
+    queries[key]=dict(path=str(answer_path.relative_to(root)),job_id=jid,at=saved['at'],engine_version=QUERY_VERSION)
+    continue
+
    try:
     if jid not in data:raise ValueError('Query must select a completed saved job with available tables')
     

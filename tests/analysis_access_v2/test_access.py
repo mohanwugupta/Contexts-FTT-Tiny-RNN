@@ -65,3 +65,20 @@ def test_human_setting_metadata_comes_from_explicit_trace_fields(tmp_path):
  write(folder.parent/'ARTIFACTS.json',{'human_sequence_trace.json':sha(folder/'human_sequence_trace.json')})
  row=build(tmp_path,jid)['tables']['human_sequences'][0]
  assert row['setting_index']==4 and row['config_learning_rate']==.15 and row['trial_id']=='opaque-name'
+
+
+def test_published_answer_survives_interrupted_rolling_index(tmp_path):
+ # Reuse the live adapter fixture while intentionally losing only its index.
+ from pathlib import Path
+ import sqlite3,sys
+ from research_search.common import write,sha,read
+ from experiments.cloud_open_research_v1.table_companion import cycle
+ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'evidence_tables_v1'))
+ from test_tables import fixture
+ jid,_=fixture(tmp_path,2);write(tmp_path/'definition.json',dict(version='cloud-development-search-v1',new_run=True,output_root=str(tmp_path)))
+ (tmp_path/'data').mkdir();db=sqlite3.connect(tmp_path/'data/campaign.sqlite');db.executescript('create table open_jobs(id,program,mode,status);create table calls(status,total,cached);create table cpu(status,actual,reserved);');db.execute('insert into open_jobs values(?,?,?,?)',(jid,'p','full','completed'));db.commit();db.close()
+ write(tmp_path/'open_rounds/1/DECISION.json',dict(plans=[dict(action='defer',parent=jid,request_json=json.dumps({'table_query':{'job_id':jid,'limit':'all'}}))]))
+ state=cycle(tmp_path);entry=next(iter(state['queries'].values()));path=tmp_path/entry['path'];before=sha(path)
+ state['queries']={};write(tmp_path/'research_records/evidence_tables_v1/COMPANION.json',state)
+ repaired=cycle(tmp_path)
+ assert next(iter(repaired['queries'].values()))['path']==entry['path'] and sha(path)==before

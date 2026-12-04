@@ -27,3 +27,5 @@ Exports: research_records/evidence_tables_v1/query_exports/<result_identity>/RES
 142core/deployed-path and new tests passed. Tests cover600row output above20KB, all/null/default selectors, formerly restricted dimensions, negative values/full-result summaries, immutable repair of an old failed query, unchanged read-only SQLite, cached full exports, actual inbox-budget delivery and explicit metadata provenance. Native-controller tests for unactivated functionality remain excluded as before.
 
 Actual saved-data validation returned all600learning rows and all540boundary rows, including the last trial and all six explicit settings, from open-edc09ec8e6b985f5f022b0dc27ba06c9. No model or training request was made for that validation. Activation uses the existing service lock and graceful companion handoff, leaving in-flight controller roles alone.
+
+Recovery hardening: full CSV exports publish atomically. If a process stops after sealing a response but before updating COMPANION.json, the next cycle reuses the sealed response and its original timestamp instead of trying to overwrite it. A dedicated interruption regression passed alongside the adapter tests.
