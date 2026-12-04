@@ -1,0 +1,128 @@
+{
+  "context_sha256": "ae28cd7e2707d92a37bc51138f2b910d1a2db3215bd7762a6110e24c2acbe360",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-581886944afd4deff97c0c66b978eefd",
+        "comparison": "Initial versus final predictive loss, signed block gains through 512 updates, and available local intervention evidence.",
+        "interpretation": "Primary losses decrease from A=1.48906/B=1.30985 to A=0.27337/B=0.26363. All 32 reported blocks favor the active context; the final block improves B by 0.00906 and A by 0.00459. Host-scored saved probabilities agree with final losses. This supports persistent selective learning in this setting. Complete comparator outcomes remain unavailable in the supplied evidence.",
+        "implications": "The account is partially supported. Per-prefix hidden-state reset prevents a history-dependent switch cost at fixed weights. Recurrent conditioning has not been shown necessary, and local gradient agreement does not explain the complete trajectory. Actual parameter displacements and assay-state preservation were not measured.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "analyze",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 30,
+        "wall_seconds": 45,
+        "research_log": {
+          "prior_observations": [
+            "Evidence de417538bd82a9781970f79641a39cb85ca3ceccc0508174be8b8cd532e8ae4c verifies comparator manifest mappings and reported completion.",
+            "Evidence 5f385f67571aa9d6926b95afabc39b638534516781973c68ba3442063a49eece supplies late starting losses and gradient products but lacks complete observed intervention arrays."
+          ],
+          "changes": "Retrieve the intervention lists directly, with an explicit six-entry page per artifact, rather than the enclosing assay indexes.",
+          "rationale": "Exploratory evidence synthesis: determine whether readout conditioning also produces late selective updates and whether local predictions agree with measured gains. This closes a specific retrieval gap without rerunning training.",
+          "predictions": [
+            {
+              "metric": "Late signed intervention gains",
+              "effect": "Context-disabled A/B gains should coincide; readout conditioning may also produce unequal gains.",
+              "basis": "Disabled context makes the two objectives identical; readout conditioning can change their gradients."
+            },
+            {
+              "metric": "Observed-minus-predicted gain",
+              "effect": "Smaller steps should generally reduce absolute nonlinear residuals until floating-point resolution dominates.",
+              "basis": "The prediction is a first-order expansion of loss under an SGD intervention."
+            }
+          ],
+          "interpretation_criteria": "Report all six interventions per trial, both probe contexts, incoming hash, before losses, multiplier, signed observed and predicted gains, signed residual and absolute residual. Check consistency with signed loss changes. Preserve negative gains and numerical-resolution limits. Copied incoming hashes do not independently verify clone identity or assay preservation."
+        },
+        "reason": "The comparator identities are now verified; complete late numerical effects are the remaining decision-relevant gap.",
+        "outcomes": "A compact late recurrent/readout/context-disabled comparison, or a precise statement of unavailable fields.",
+        "request_json": "{\"files\":[\"trial_000/boundaries.json\",\"trial_003/boundaries.json\",\"trial_032/boundaries.json\",\"trial_033/boundaries.json\",\"trial_040/boundaries.json\",\"trial_041/boundaries.json\"],\"json_path\":[28,\"one_update_forks\",\"matched_gradient_interventions\",\"interventions\"],\"offset\":0,\"limit\":6,\"question\":\"Extract every numerical intervention row, not an enclosing-object catalog. Compare recurrent 000/003, context-disabled 032/033 and readout 040/041 at step 448. For each update context and multiplier report incoming hash, before losses, observed gains, predicted gains, observed-minus-predicted residuals and absolute residuals for A and B; verify gain versus signed-loss-change consistency. Use verified manifest mappings from evidence de417538bd82a9781970f79641a39cb85ca3ceccc0508174be8b8cd532e8ae4c.\",\"reanalysis_reason\":\"Earlier retrieval returned incomplete enclosing indexes; this targets the previously omitted six-entry intervention arrays directly.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 30,
+        "wall_seconds": 45,
+        "research_log": {
+          "prior_observations": [
+            "Evidence 4e6ccf566b219c011f647e1884167992eb8ef305d40b14a9d15dcaca16d9e15d supports step-64 agreement between primary SGD branches and corresponding interventions at saved precision.",
+            "Comparator settings and schedules are verified by evidence de417538bd82a9781970f79641a39cb85ca3ceccc0508174be8b8cd532e8ae4c."
+          ],
+          "changes": "Retrieve complete early intervention arrays for the same six trials as the late comparison.",
+          "rationale": "Exploratory temporal comparison: establish whether comparator selectivity and residual patterns differ between early and meaningful later training.",
+          "predictions": [
+            {
+              "metric": "Early observed and predicted cross-context gains",
+              "effect": "Context-disabled gains should coincide across contexts; conditioned models may show selective gains in either direction.",
+              "basis": "Identical disabled-context objectives provide an algebraic control; conditioning changes the objectives without changing targets."
+            }
+          ],
+          "interpretation_criteria": "Retain both update directions and all multipliers. Compare early and late effects with their starting losses. Smaller absolute effects alone do not establish reduced relative selectivity. Missing entries remain unavailable."
+        },
+        "reason": "An early comparator baseline is needed to interpret the late assays without relying on primary-trial evidence alone.",
+        "outcomes": "Complete early numerical comparator rows suitable for comparison with the late extraction.",
+        "request_json": "{\"files\":[\"trial_000/boundaries.json\",\"trial_003/boundaries.json\",\"trial_032/boundaries.json\",\"trial_033/boundaries.json\",\"trial_040/boundaries.json\",\"trial_041/boundaries.json\"],\"json_path\":[4,\"one_update_forks\",\"matched_gradient_interventions\",\"interventions\"],\"offset\":0,\"limit\":6,\"question\":\"Extract all six step-64 intervention rows per trial. Report before losses, update context, multiplier, signed observed and predicted A/B gains, observed-minus-predicted residuals and absolute residuals. Check signed-loss-change consistency. Compare recurrent, readout and context-disabled controls in both starting orders. Distinguish extracted observations from interpretation.\",\"reanalysis_reason\":\"Primary early agreement was reviewed previously, but complete matched comparator intervention arrays have not been available together.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 30,
+        "wall_seconds": 45,
+        "research_log": {
+          "prior_observations": [
+            "Primary trial 000 retains active-greater-than-inactive gains through its final block.",
+            "Verified manifest mappings identify recurrent single-context trials 001/002 and readout single-context trials 042/043."
+          ],
+          "changes": "Extract the final four measured segments from alternating and single-context recurrent/readout trials.",
+          "rationale": "Exploratory control comparison: test whether late selective learning also appears under readout conditioning and how ordinary single-context learning differs from alternating practice.",
+          "predictions": [
+            {
+              "metric": "Late signed active and inactive block gains",
+              "effect": "Readout conditioning may retain selectivity; single-context exposure may change both starting losses and gain magnitudes.",
+              "basis": "Context-specific gradients need not originate in recurrent conditioning, and single-context schedules allocate twice as many updates to their practiced context."
+            }
+          ],
+          "interpretation_criteria": "Report start/end steps, active context, matched before/after A/B losses, signed gains and active-minus-inactive gains. Preserve negative effects. Compare total-update-matched schedules while explicitly retaining unequal context exposure; do not infer switch costs from these differences."
+        },
+        "reason": "This directly tests the plausible readout alternative and the single-context control with existing training records.",
+        "outcomes": "A late block-level comparison with remaining loss headroom and exposure differences visible.",
+        "request_json": "{\"files\":[\"trial_000/report.json\",\"trial_003/report.json\",\"trial_040/report.json\",\"trial_041/report.json\",\"trial_001/report.json\",\"trial_002/report.json\",\"trial_042/report.json\",\"trial_043/report.json\"],\"json_path\":[\"segments\"],\"offset\":28,\"limit\":4,\"question\":\"Compare the final four segments of recurrent alternating 000/003, readout alternating 040/041, recurrent single-A/B 001/002 and readout single-A/B 042/043. Tabulate matched before/after A/B losses, signed active/inactive gains and their difference with step and active context. Mark missing starting-loss fields unavailable. Explain exposure differences and retain adverse effects. Does the readout alternative also show late selective learning?\",\"reanalysis_reason\":\"Existing primary summaries omit matched readout and single-context late block outcomes.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 20,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "Verified manifest entries identify context-disabled alternating trials 032/033 and single-context trials 034/035.",
+            "Late context-disabled assays report equal A/B starting losses of 0.347345203."
+          ],
+          "changes": "Extract late measured segments for all four matched context-disabled schedules.",
+          "rationale": "Exploratory negative control: distinguish context-associated learning differences from ordinary learning under identical objectives.",
+          "predictions": [
+            {
+              "metric": "Disabled-context signed block gains and schedule differences",
+              "effect": "A/B gains should coincide within each block, and matched schedules should yield identical trajectories under deterministic full-batch SGD.",
+              "basis": "With context scale zero, both supplied contexts induce the same inputs, targets and objective."
+            }
+          ],
+          "interpretation_criteria": "Check actual saved values rather than assuming equality. Any discrepancy requires an implementation or matching diagnostic before scientific interpretation. Equal losses do not independently verify initialization tensors."
+        },
+        "reason": "The disabled-context controls anchor interpretation of both conditioning architectures.",
+        "outcomes": "A numerical negative-control check using saved late segments.",
+        "request_json": "{\"files\":[\"trial_032/report.json\",\"trial_033/report.json\",\"trial_034/report.json\",\"trial_035/report.json\"],\"json_path\":[\"segments\"],\"offset\":28,\"limit\":4,\"question\":\"Extract the final four segments for the verified context-disabled alternating A-first/B-first and single-A/B controls. Report matched before/after A/B losses and signed active/inactive gains. Check within-block A/B equality and across-schedule equality at matched update counts; identify discrepancies or unavailable measurements explicitly.\"}"
+      }
+    ],
+    "reason": "Existing execution demonstrates learning and persistent selectivity in the primary setting. The next decisions depend on saved comparator outcomes, not additional training. These bounded extractions target previously omitted arrays and late control segments; they avoid repeating manifest or assay-integrity reviews.",
+    "stop": false,
+    "addressed_message_ids": []
+  }
+}
