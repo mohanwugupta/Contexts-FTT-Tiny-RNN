@@ -92,3 +92,14 @@ def test_unambiguous_filter_and_projection_shorthand_is_normalized():
  assert query(d,{'where':None})['returned_rows']==10
  r=query(d,{'group_by':'seed','aggregates':{'field':'v0','op':'mean','as_name':'mean'}})
  assert r['returned_rows']==2
+
+
+def test_large_preview_search_does_not_serialize_every_prefix(monkeypatch):
+ from experiments.cloud_open_research_v1.table_companion import packed
+ from experiments.cloud_open_research_v1.evidence_tables import query
+ import json
+ result=query(dataset(1024),{'columns':['trial_id','v0']});original=json.dumps;calls=[]
+ def counted(*a,**k):calls.append(1);return original(*a,**k)
+ monkeypatch.setattr(json,'dumps',counted)
+ packet=json.loads(packed(result,600))
+ assert packet['full_result_rows']==1024 and len(calls)<=16

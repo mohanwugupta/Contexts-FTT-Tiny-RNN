@@ -1,0 +1,22 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_large_preview_search_does_not_serialize_every_prefix ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f35e5c7d910>
+
+    def test_large_preview_search_does_not_serialize_every_prefix(monkeypatch):
+     from experiments.cloud_open_research_v1.table_companion import packed
+     from experiments.cloud_open_research_v1.evidence_tables import query
+     import json
+     result=query(dataset(1024),{'columns':['trial_id','v0']});original=json.dumps;calls=[]
+     def counted(*a,**k):calls.append(1);return original(*a,**k)
+     monkeypatch.setattr(json,'dumps',counted)
+     packet=json.loads(packed(result,600))
+>    assert packet['full_result_rows']==1024 and len(calls)<=16
+E    assert (1024 == 1024 and 996 <= 16)
+E     +  where 996 = len([1, 1, 1, 1, 1, 1, ...])
+
+tests/analysis_access_v2/test_access.py:105: AssertionError
+=========================== short test summary info ============================
+FAILED tests/analysis_access_v2/test_access.py::test_large_preview_search_does_not_serialize_every_prefix
+1 failed, 7 deselected in 0.39s

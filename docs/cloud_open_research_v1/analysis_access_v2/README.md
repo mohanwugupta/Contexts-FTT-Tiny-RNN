@@ -31,3 +31,5 @@ Actual saved-data validation returned all600learning rows and all540boundary row
 Recovery hardening: full CSV exports publish atomically. If a process stops after sealing a response but before updating COMPANION.json, the next cycle reuses the sealed response and its original timestamp instead of trying to overwrite it. A dedicated interruption regression passed alongside the adapter tests.
 
 Unambiguous shorthand is accepted: where={"condition":"alternating_A"} means equality filters; a single field/op/value filter object, null filters, one column/group name and one aggregate object are normalized. Query engine saved-query-v3 creates another versioned receipt when repairing these former format-only failures; v2 and legacy errors remain preserved. Unsupported/ambiguous operations still receive local feedback rather than executing code.
+
+Large-result preview construction now uses logarithmic prefix search rather than repeatedly serializing every descending prefix. This keeps complete large results usable without introducing a replacement row cap; a deterministic regression bounds serialization calls for1024rows.

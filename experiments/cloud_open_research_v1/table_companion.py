@@ -51,16 +51,22 @@ def packed(result,budget=1200):
  omitted=[k for k in all_columns if k not in columns]
  def display(v):return float(format(v,'.7g')) if type(v) is float else v
  values=[[display(r.get(k)) for k in columns] for r in rows]
- while True:
-  packet=dict(table=result['table'],columns=columns,rows=values,total_rows=result['total_rows'],full_result_rows=len(rows),query_complete=result['complete'],offset=result['offset'],complete=result['complete'] and len(values)==len(rows) and not omitted,source_identity=result['source_identity'],omitted_complex_columns=omitted,returned_rows=len(values),next_offset=result['offset']+len(values) if result['offset']+len(values)<result['total_rows'] else None,display_rounded=True)
-  text=json.dumps(packet,separators=(',',':'))
-  if len(text)<=budget:return text
-  if values:values.pop();continue
-  numeric=result.get('analysis_summary',{}).get('numeric',{})
-  fields=[k for k in ['A_gain','B_gain','signed','absolute','active_gain','inactive_gain','loss','selectivity'] if k in numeric]
-  profile={k:{x:display(numeric[k][x]) for x in ['n','mean','min','max']} for k in fields[:1]}
-  packet=dict(table=result['table'],total_rows=result['total_rows'],full_result_rows=len(rows),returned_rows=0,next_offset=result['offset'],analysis_summary=profile,notice='Full computation/export succeeded. Select columns or aggregate for compact display.')
+ def render(count):
+  packet=dict(table=result['table'],columns=columns,rows=values[:count],total_rows=result['total_rows'],full_result_rows=len(rows),query_complete=result['complete'],offset=result['offset'],complete=result['complete'] and count==len(rows) and not omitted,source_identity=result['source_identity'],omitted_complex_columns=omitted,returned_rows=count,next_offset=result['offset']+count if result['offset']+count<result['total_rows'] else None,display_rounded=True)
   return json.dumps(packet,separators=(',',':'))
+ # Search preview length logarithmically; serializing every descending prefix
+ # becomes quadratic once full scientific tables are no longer truncated.
+ low,high=0,len(values);best=None
+ while low<=high:
+  middle=(low+high)//2;text=render(middle)
+  if len(text)<=budget:best=text;low=middle+1
+  else:high=middle-1
+ if best is not None:return best
+ numeric=result.get('analysis_summary',{}).get('numeric',{})
+ fields=[k for k in ['A_gain','B_gain','signed','absolute','active_gain','inactive_gain','loss','selectivity'] if k in numeric]
+ profile={k:{x:display(numeric[k][x]) for x in ['n','mean','min','max']} for k in fields[:1]}
+ packet=dict(table=result['table'],total_rows=result['total_rows'],full_result_rows=len(rows),returned_rows=0,next_offset=result['offset'],analysis_summary=profile,notice='Full computation/export succeeded. Select columns or aggregate for compact display.')
+ return json.dumps(packet,separators=(',',':'))
 
 
 def publish(root,texts,*,already_locked=False):
