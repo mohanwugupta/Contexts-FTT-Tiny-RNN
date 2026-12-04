@@ -1,0 +1,135 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Recurrent, readout-only and context-disabled conditions; matched history and single-context controls.",
+        "interpretation": "Both recurrent and readout conditioning produce selective pooled learning gains. The primary trial retains late selective gains, including inactive-context worsening. Destination-matched history effects persist but include both beneficial and detrimental signs. Three available single-context comparisons change direction depending on exposure matching.",
+        "implications": "Partial behavioral reproduction is supported. Recurrent specificity, population persistence and attenuation remain unresolved. Prediction scores validate zero-reset reporting; they do not validate the finite-history explanation or establish separate representations.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The saved full experiment contains 72 completed trials.",
+            "The supplied factorial overview pools seeds and starting orders, obscuring individual learning failures."
+          ],
+          "changes": "Retrieve every trial's configuration and endpoint losses from the computed table.",
+          "rationale": "Trial identities are needed to join temporal and control measurements without another training run.",
+          "predictions": [
+            {
+              "metric": "final_A and final_B",
+              "effect": "Learning outcomes may vary substantially across configurations and seeds.",
+              "basis": "Strong recurrent context has smaller pooled active gains than readout conditioning."
+            }
+          ],
+          "interpretation_criteria": "Retain every trial, including poor learning outcomes; endpoint differences alone cannot establish learning selectivity or switching disruption."
+        },
+        "reason": "Recover the complete trial inventory needed for stratified interpretation.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"seed\",\"starting_context\",\"context_mode\",\"context_scale\",\"learning_rate\",\"schedule\",\"final_A\",\"final_B\"],\"limit\":72}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The primary trial's final B block has active gain +0.024405 and inactive gain -0.012136.",
+            "Population phase measurements remain unavailable in the supplied evidence."
+          ],
+          "changes": "Retrieve three complete phase-table rows, without guessing column names.",
+          "rationale": "A concrete schema is necessary to request valid phase summaries with starting losses and signed gains.",
+          "predictions": [
+            {
+              "metric": "late active and inactive gains",
+              "effect": "Some late selectivity is expected, with negative inactive gains possible.",
+              "basis": "Saved primary-trial late blocks show active improvement alongside inactive worsening."
+            }
+          ],
+          "interpretation_criteria": "Identify the actual phase definitions, counting unit and available starting-loss fields before aggregation. Missing fields remain unavailable."
+        },
+        "reason": "Repair the specific unresolved phase-schema gap.",
+        "outcomes": "Pending schema and numerical examples.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"limit\":3}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The switches table contains 5112 rows.",
+            "Its supplied first row is a same_weight_context_contrast, which is not a destination-matched switch-versus-repeat effect."
+          ],
+          "changes": "Inventory distinct switch measurement kinds using grouped arithmetic.",
+          "rationale": "Separate estimands before requesting temporal summaries; averaging them together would be scientifically ambiguous.",
+          "predictions": [
+            {
+              "metric": "signed_effect versus absolute_effect",
+              "effect": "Absolute means may exceed the magnitude of signed means because beneficial and detrimental effects coexist.",
+              "basis": "Verified intermediate destination-A history effects include both signs."
+            }
+          ],
+          "interpretation_criteria": "Use this result only to identify measurement kinds. Pooled means across kinds, destinations or checkpoints cannot establish switching costs or attenuation."
+        },
+        "reason": "Identify the correct saved estimand with one compact query.",
+        "outcomes": "Pending measurement-kind inventory.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"kind\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":20}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review 134de29e93d7d358a6f6e9e8f0b99a61a3b4bf5a287d6a4e1ae58d6dcb3f2544 covered only three available single-context pairs.",
+            "Those pairs show mixed equal-update differences and favorable alternating losses under equal-destination-exposure matching."
+          ],
+          "changes": "Retrieve all available step-512 control rows with pair identities, exposures, losses and provenance.",
+          "rationale": "Complete the endpoint control population before generalizing from three pairs.",
+          "predictions": [
+            {
+              "metric": "signed_difference",
+              "effect": "Both signs may occur across endpoint comparisons.",
+              "basis": "Previously retrieved equal-update differences include +0.022763 and -0.001324."
+            }
+          ],
+          "interpretation_criteria": "Join by trial identity and preserve comparison policy, exposure counts and unavailable entries. These schedule comparisons do not isolate a causal switching effect; initialization identity requires separate hash evidence."
+        },
+        "reason": "Complete the bounded endpoint control slice using existing measurements.",
+        "outcomes": "Pending endpoint control records.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"limit\":72}}"
+      }
+    ],
+    "reason": "Existing executions already demonstrate partial reproduction and a viable readout alternative. These compact saved-data queries resolve specific missing population evidence before another training experiment is justified.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-553b9926b1c7",
+      "evtbl-answer1-a570743308c5"
+    ]
+  },
+  "usage": {
+    "input_tokens": 37451,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2037,
+    "reasoning_output_tokens": 359
+  },
+  "weekly_percent": 15,
+  "receipt": "calls/round-0090-open_pi-exec/RECEIPT.json"
+}
