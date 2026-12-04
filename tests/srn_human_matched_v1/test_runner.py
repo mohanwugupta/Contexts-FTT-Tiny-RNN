@@ -29,3 +29,11 @@ def test_missing_trace_is_advisory_and_preserved(tmp_path):
  d={'human_protocol_file':'HUMAN_PROTOCOL.json','human_protocol_sha256':sha(tmp_path/'HUMAN_PROTOCOL.json')}
  r=audit_job(tmp_path,d,'open-fixture',{})
  assert r['status']=='unavailable' and not r['full_behavioral_target_verified'] and (tmp_path/r['source']).exists()
+
+
+def test_companion_cannot_launch_before_controller_start(tmp_path,monkeypatch):
+ import pytest
+ from experiments.srn_human_matched_v1.launch import start_companion
+ import subprocess
+ monkeypatch.setattr(subprocess,'Popen',lambda *a,**k:pytest.fail('Must not launch before controller readiness'))
+ with pytest.raises(ValueError,match='START'):start_companion(tmp_path,tmp_path)
