@@ -1,0 +1,109 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Finite-history recurrent SRNs versus readout conditioning and context-disabled controls.",
+        "interpretation": "Trial_000 learns substantially and retains late selective gains, including inactive-context loss increases. Readout conditioning also produces selective gains. Late destination-matched history effects include disruption and improvement. Population persistence and attenuation remain unresolved.",
+        "implications": "The account is partially supported. Selectivity does not uniquely implicate recurrent context processing, and same-weight context contrasts cannot establish switching costs. Auxiliary zero-reset gradient interventions do not directly explain finite-history training.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 could not resolve temporal selectivity from truncated artifacts.",
+            "The supplied evidence contains late negative transfer in trial_000 but lacks population temporal summaries."
+          ],
+          "changes": "Retrieve one complete block-table row with its actual column names; perform no training.",
+          "rationale": "An explicit numerical row supplies the schema needed to construct valid temporal queries without guessing measurement names or repeating broad reviews.",
+          "predictions": [
+            {
+              "metric": "Block measurement availability",
+              "effect": "Unknown; expose stored fields and explicitly retain any missing starting-loss measurements.",
+              "basis": "Reports contain matched segment gains, but the computed block schema is absent from the supplied context."
+            }
+          ],
+          "interpretation_criteria": "Use returned fields to specify subsequent early/middle/late summaries. A missing field remains unavailable rather than zero."
+        },
+        "reason": "Repair the exact schema gap blocking temporal synthesis.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"limit\":1}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 1ad946ee0e06 identifies its returned row as same_weight_context_contrast, with signed effect -0.0171716.",
+            "Saved trial_000 destination-matched history probes contain both positive and negative effects."
+          ],
+          "changes": "Enumerate switching measurement kinds using a compact grouped query.",
+          "rationale": "The destination-matched estimand must be selected explicitly before temporal aggregation; context contrasts and switch-versus-repeat effects cannot be pooled.",
+          "predictions": [
+            {
+              "metric": "Mean signed versus mean absolute effect by measurement kind",
+              "effect": "Mean absolute effects may exceed signed means because beneficial and disruptive effects coexist.",
+              "basis": "Saved early and late trial_000 probes include opposite signs."
+            }
+          ],
+          "interpretation_criteria": "Treat grouped values as measurement identification and descriptive arithmetic only. Establish duplicate handling and temporal/configuration stratification before interpreting persistence."
+        },
+        "reason": "Identify the exact destination-matched measurement label using existing records.",
+        "outcomes": "Pending saved-data arithmetic.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"kind\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 3402913c65ee returns only an initial equal-update control row at step 16 with zero difference.",
+            "Final primary destination-repeat losses and host-scored zero-reset losses use different policies."
+          ],
+          "changes": "Retrieve final saved control summaries, separating comparison type and destination context.",
+          "rationale": "Final comparisons provide information beyond the initial equality. Separate equal-update and equal-exposure comparisons before seeking configuration-specific explanations.",
+          "predictions": [
+            {
+              "metric": "Final alternating-minus-control predictive loss",
+              "effect": "Direction remains uncertain and may differ between comparison types and contexts.",
+              "basis": "Alternation changes destination exposure, while saved late blocks demonstrate negative transfer in one trial."
+            }
+          ],
+          "interpretation_criteria": "Retain signed differences and both losses. Pooled means describe the existing sweep; they cannot establish consistency across seeds, architectures or starting orders."
+        },
+        "reason": "Obtain informative final single-context comparisons without rerunning models.",
+        "outcomes": "Pending saved-data arithmetic.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512},{\"field\":\"available\",\"op\":\"eq\",\"value\":true}],\"group_by\":[\"comparison\",\"context\"],\"aggregates\":[{\"field\":\"alternating_loss\",\"op\":\"mean\",\"as_name\":\"mean_alternating_loss\"},{\"field\":\"control_loss\",\"op\":\"mean\",\"as_name\":\"mean_control_loss\"},{\"field\":\"signed_difference\",\"op\":\"mean\",\"as_name\":\"mean_signed_difference\"},{\"field\":\"alternating_exposure\",\"op\":\"mean\",\"as_name\":\"mean_alternating_exposure\"},{\"field\":\"control_exposure\",\"op\":\"mean\",\"as_name\":\"mean_control_exposure\"}],\"limit\":8}}"
+      }
+    ],
+    "reason": "Existing experiments contain relevant measurements. Resolve three narrow saved-data gaps before deciding whether a further intervention or training experiment would discriminate explanations.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-fccd8ddc1c87",
+      "evtbl-answer1-31f1cbeb0df5"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36819,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1821,
+    "reasoning_output_tokens": 317
+  },
+  "weekly_percent": 17,
+  "receipt": "calls/round-0133-open_pi-exec/RECEIPT.json"
+}
