@@ -1,0 +1,108 @@
+{
+  "context_sha256": "c848fd31e5d31dad0c3c4a42d5a8de3335f693b0fc8fc224fdeb481cba0a3cde",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Recurrent, readout and context-disabled alternating training.",
+        "interpretation": "Both recurrent and readout conditioning produce selective mean learning gains. Context-disabled active and inactive gains are equal. Strong recurrent conditioning also reduces active learning, so reduced transfer alone is insufficient evidence.",
+        "implications": "Readout conditioning remains a viable alternative. Compare temporal selectivity alongside starting losses, learning progress and negative gains.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b/trial_000",
+        "comparison": "Intermediate and final destination-matched history contrasts and late block gains.",
+        "interpretation": "Selective learning and history effects extend beyond the first switch in this trial. Effects include switching benefits and costs; uniform disruption and general attenuation remain unestablished.",
+        "implications": "Preserve signed effects and distinguish finite-history probes from independently scored zero-reset predictions. Population persistence remains unresolved.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Owner packet evtbl-answer0-01675c46f235 supplies the phases schema, but its query returned zero numerical rows.",
+            "The factorial overview shows selectivity in both recurrent and readout conditions."
+          ],
+          "changes": "Request numerical phase aggregates using the now-known field names and a nonzero result limit.",
+          "rationale": "Determine whether selectivity persists with remaining loss headroom and whether inactive deterioration accompanies active improvement.",
+          "predictions": [
+            {
+              "metric": "Late active_gain_mean minus inactive_gain_mean",
+              "effect": "May remain positive in conditioned models; context-disabled differences should remain zero.",
+              "basis": "Factorial means and primary-trial late segments."
+            }
+          ],
+          "interpretation_criteria": "Compare phases within each configuration and active context. Retain negative active and inactive gain counts. Smaller gains with smaller starting losses alone do not establish attenuation of context dependence; pooled means do not establish seed robustness."
+        },
+        "reason": "Recover the missing temporal measurements with host arithmetic rather than another review or training run.",
+        "outcomes": "Numerical phase summaries with learning headroom and signed negative-effect counts.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\",\"phase\",\"active_context\"],\"aggregates\":[{\"field\":\"active_gain_mean\",\"op\":\"mean\",\"as_name\":\"active_gain\"},{\"field\":\"inactive_gain_mean\",\"op\":\"mean\",\"as_name\":\"inactive_gain\"},{\"field\":\"active_start_loss_mean\",\"op\":\"mean\",\"as_name\":\"active_start_loss\"},{\"field\":\"active_negative\",\"op\":\"sum\",\"as_name\":\"active_negative_blocks\"},{\"field\":\"inactive_negative\",\"op\":\"sum\",\"as_name\":\"inactive_negative_blocks\"},{\"field\":\"blocks\",\"op\":\"sum\",\"as_name\":\"blocks\"}],\"limit\":64}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Owner packet evtbl-answer1-f4ee2f16edca establishes that switches contains a kind field and includes same_weight_context_contrast.",
+            "Previously reviewed trial_000 destination-matched history effects include both positive and negative differences."
+          ],
+          "changes": "Retrieve a compact inventory grouped by the exact saved contrast kind.",
+          "rationale": "Identify the destination-matched estimand before selecting temporal population summaries; avoid pooling context gaps with history effects.",
+          "predictions": [
+            {
+              "metric": "Signed versus absolute effects by kind",
+              "effect": "Signed means may be smaller than absolute means because costs and benefits can coexist.",
+              "basis": "Verified intermediate trial_000 contrasts."
+            }
+          ],
+          "interpretation_criteria": "Treat each kind separately. This inventory identifies available estimands; its pooled means cannot establish persistence, attenuation or a causal switching mechanism."
+        },
+        "reason": "Resolve the precise switching-estimand inventory in one bounded query.",
+        "outcomes": "Saved contrast kinds and their signed and absolute numerical summaries.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"kind\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"signed_effect\",\"op\":\"min\",\"as_name\":\"minimum_signed_effect\"},{\"field\":\"signed_effect\",\"op\":\"max\",\"as_name\":\"maximum_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":16}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review 134de29e93d7d358a6f6e9e8f0b99a61a3b4bf5a287d6a4e1ae58d6dcb3f2544 covers only three available alternating/control pairs.",
+            "Those pairs change comparison direction under equal-total-update versus equal-destination-exposure matching."
+          ],
+          "changes": "Retrieve two actual control rows and their returned schema, without assuming undocumented field names.",
+          "rationale": "The control schema is still unavailable in the supplied evidence; a concrete row is needed for a valid complete aggregation.",
+          "predictions": [
+            {
+              "metric": "Control comparison coverage",
+              "effect": "Rows should expose matching policies and available comparison fields; absent fields remain unknown.",
+              "basis": "The host lists a controls table but supplies no control column inventory."
+            }
+          ],
+          "interpretation_criteria": "Use the returned schema to construct the next bounded population query. Do not infer initialization identity, unavailable pairs or matching policy from endpoint differences."
+        },
+        "reason": "Repair the specific control-schema gap without rerunning completed work.",
+        "outcomes": "Concrete control records and exact column names.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":2}}"
+      }
+    ],
+    "reason": "Available evidence supports partial reproduction and preserves a viable readout alternative. The newly supplied phase and switching schemas permit concrete numerical queries; complete these saved-data comparisons before further training.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-01675c46f235",
+      "evtbl-answer1-f4ee2f16edca"
+    ]
+  }
+}
