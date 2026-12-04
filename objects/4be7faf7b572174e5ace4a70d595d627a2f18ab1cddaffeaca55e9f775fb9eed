@@ -1,0 +1,131 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Recurrent context, readout-only context and context-disabled training across context strengths and learning rates.",
+      "interpretation": "Both recurrent and readout-only context yield greater mean active than inactive gains. Context-disabled gains are equal. Trial_000 retains late negative transfer and destination-dependent history effects, including benefits and disruptions.",
+      "implications": "Average learning selectivity does not distinguish recurrent context processing from readout conditioning. Cross-trial persistence, single-context controls and signed switch-versus-repeat comparisons remain unresolved.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-d028848af0707aac00cc6629364b02f0",
+      "comparison": "Active and inactive gains during the eight-update finite-history smoke test.",
+      "interpretation": "Both A blocks improve inactive B more than active A; both B blocks favor the active context.",
+      "implications": "Selectivity is not universal. Preserve this adverse asymmetry; the short run cannot establish persistence.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-2148e4294117c60ebe291f934347377b contains 72 completed trials.",
+          "Query ab3e6f343d29 returned zero rows despite 72 available trials; individual losses remain unavailable."
+        ],
+        "changes": "Retrieve an explicit nonzero page of trial-level outcomes and design identifiers.",
+        "rationale": "Disaggregate learning failures, initial headroom, seeds, starting orders and single-context schedules before interpreting pooled gains.",
+        "predictions": [
+          {
+            "metric": "Initial-to-final A/B loss changes",
+            "effect": "Unknown across individual trials; retain improvements and increases.",
+            "basis": "Pooled block gains conceal trial variability and initial losses."
+          }
+        ],
+        "interpretation_criteria": "Assess each trial within its recorded probe policy. Do not equate finite-history losses with ordinary zero-reset prediction losses or infer robustness from pooled means."
+      },
+      "reason": "Repair missing trial-level evidence using saved arithmetic.",
+      "outcomes": "Pending retrieval; no training requested.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"seed\",\"starting_context\",\"schedule\",\"context_mode\",\"context_scale\",\"learning_rate\",\"initial_A\",\"initial_B\",\"final_A\",\"final_B\",\"active_gain_mean\",\"inactive_gain_mean\",\"inactive_negative_count\",\"status\",\"segment_probe_policy\"],\"offset\":0,\"limit\":72}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 6195aa3a192e returned a same_weight_context_contrast, which cannot establish a switching cost.",
+          "Review 06eea5d1d8030e5ac9ac516e6fc8dc94f3ccfdda2eeafad9aaf40da121d73353 found late destination-dependent switch-minus-repeat effects in trial_000."
+        ],
+        "changes": "Enumerate switch-table measurement kinds and their row counts before filtering.",
+        "rationale": "Identify the exact saved discriminator for destination-matched history contrasts without confusing them with A/B context differences.",
+        "predictions": [
+          {
+            "metric": "Measurement-kind coverage",
+            "effect": "Unknown; destination-matched contrasts may be indexed separately or unavailable in this table.",
+            "basis": "Only one same-weight context-contrast row has been retrieved."
+          }
+        ],
+        "interpretation_criteria": "Use kind counts only to locate evidence. Aggregate signed or absolute values across different measurement kinds have no scientific interpretation."
+      },
+      "reason": "Locate the correct switching measurements before comparing architectures.",
+      "outcomes": "Pending measurement inventory.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"kind\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"count\",\"as_name\":\"n_signed_measurements\"}],\"offset\":0,\"limit\":20}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The primary trial retains negative inactive gains at steps 304\u2013320, 400\u2013416 and 496\u2013512.",
+          "Factorial means do not establish late selectivity with remaining loss headroom."
+        ],
+        "changes": "Retrieve two complete block rows to identify saved before/after losses, timing fields and provenance.",
+        "rationale": "A bounded schema inspection enables a subsequent early-versus-late comparison without guessing field names or rerunning training.",
+        "predictions": [
+          {
+            "metric": "Matched block measurement availability",
+            "effect": "Unknown until rows are returned.",
+            "basis": "Segments exist in reports, but the block-table field mapping has not been supplied."
+          }
+        ],
+        "interpretation_criteria": "Require matched before/after active and inactive losses for headroom analysis. Missing fields remain unavailable, not zero."
+      },
+      "reason": "Identify the fields needed for signed persistence analysis.",
+      "outcomes": "Pending block-table schema and example records.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"offset\":0,\"limit\":2}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Single-context controls are required to distinguish ordinary learning from switching-associated changes.",
+          "The supplied factorial overview reports alternating schedules only."
+        ],
+        "changes": "Retrieve two complete control rows, including any available matching identifiers and underlying losses.",
+        "rationale": "Determine whether initialization-matched single-context comparisons are already indexed before requesting new experiments.",
+        "predictions": [
+          {
+            "metric": "Single-context control coverage",
+            "effect": "Unknown; controls may require joining trial records rather than this table.",
+            "basis": "No numerical control rows have been supplied."
+          }
+        ],
+        "interpretation_criteria": "Check seed, initialization, training amount and probe policy before comparing controls. An empty table does not demonstrate that controls were absent from the saved trials."
+      },
+      "reason": "Recover the cheapest valid ordinary-learning comparison.",
+      "outcomes": "Pending control inventory.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":2}}"
+    }
+  ],
+  "reason": "The completed factorial execution already contains substantial unexplored evidence. Repair the empty trial retrieval and inspect table discriminators so the next comparison can assess cross-trial persistence, signed switching effects and matched controls without another broad review or redundant training.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-806e6d652d4f",
+    "evtbl-answer0-a0b44140a5f5",
+    "evtbl-answer1-22ca845f2711"
+  ]
+}
