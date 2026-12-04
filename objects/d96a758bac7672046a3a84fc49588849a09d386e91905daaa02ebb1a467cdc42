@@ -1,0 +1,141 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Primary trial early and late matched loss probes.",
+        "interpretation": "Learning selectivity persists within this trial: updates 496\u2013512 improve active B by 0.024405 while worsening inactive A by 0.012136. The first A block instead improves inactive B more than active A.",
+        "implications": "Retain reversed selectivity and negative transfer. Population persistence remains unresolved.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b:alternative",
+        "comparison": "Pooled recurrent-context versus readout-context learning gains.",
+        "interpretation": "Both architectures preferentially improve the active context. These averages do not identify recurrent conditioning as necessary.",
+        "implications": "Compare temporal trajectories and starting losses before interpreting architectural differences.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query f72f580ad76f supplied the block schema but no numerical rows.",
+            "The primary trial has observed late negative transfer and reversed first-block selectivity."
+          ],
+          "changes": "Retrieve the complete 32-block primary trajectory using known columns.",
+          "rationale": "Resolve indexing and temporal persistence from existing measurements.",
+          "predictions": [
+            {
+              "metric": "Signed active and inactive gains",
+              "effect": "Late selective gains may coexist with adverse blocks.",
+              "basis": "Saved first and final block observations."
+            }
+          ],
+          "interpretation_criteria": "Check block_index against actual steps; gains are decreases in loss. Preserve negative gains, absolute changes and starting losses."
+        },
+        "reason": "Obtain a complete bounded trajectory rather than another incomplete narrative review.",
+        "outcomes": "Pending saved-data retrieval; no training requested.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"columns\":[\"trial_id\",\"block_index\",\"start_step\",\"end_step\",\"active_context\",\"active_start_loss\",\"inactive_start_loss\",\"active_gain\",\"inactive_gain\",\"active_loss_change\",\"inactive_loss_change\",\"active_abs_change\",\"inactive_abs_change\",\"selectivity\"],\"limit\":32}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The full experiment contains 2304 block records across 72 trials.",
+            "Pooled factorial gains obscure temporal and seed/order variation."
+          ],
+          "changes": "Calculate block means separately for every trial, retaining configuration, seed and starting order.",
+          "rationale": "A compact per-trial summary preserves counterbalances and supplies population temporal evidence without retraining.",
+          "predictions": [
+            {
+              "metric": "Per-trial active-minus-inactive gains",
+              "effect": "Effects may vary across context strength, learning rate and starting order.",
+              "basis": "Pooled architectural differences and adverse primary-trial blocks."
+            }
+          ],
+          "interpretation_criteria": "These whole-trajectory summaries assess heterogeneity only; they cannot establish late persistence. Do not pool single-context and alternating trials without establishing trial schedule."
+        },
+        "reason": "Expose trial-level heterogeneity using supported saved-table arithmetic.",
+        "outcomes": "Pending arithmetic; no new model execution.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"group_by\":[\"trial_id\",\"context_mode\",\"context_scale\",\"learning_rate\",\"seed\",\"starting_context\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"mean_active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"mean_inactive_gain\"},{\"field\":\"selectivity\",\"op\":\"mean\",\"as_name\":\"mean_selectivity\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_active_start_loss\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_inactive_start_loss\"}],\"limit\":72}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query f8b2166a3c29 supplied control fields and an uninformative identical step-16 comparison."
+          ],
+          "changes": "Retrieve final-step single-context comparisons with both exposure counts.",
+          "rationale": "Final matched controls distinguish schedule-associated differences from ordinary learning and unequal practice.",
+          "predictions": [
+            {
+              "metric": "Alternating loss minus control loss",
+              "effect": "Direction may depend on exposure matching and configuration.",
+              "basis": "Alternating schedules divide context exposure; learning is nonlinear."
+            }
+          ],
+          "interpretation_criteria": "Keep comparison labels and exposure counts. Equal total updates and equal destination exposure answer different questions; missing matches remain unavailable."
+        },
+        "reason": "Replace the initial equality with informative saved final controls.",
+        "outcomes": "Pending saved comparisons.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"columns\":[\"trial_id\",\"control_trial\",\"step\",\"context\",\"comparison\",\"available\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\"],\"limit\":72}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Primary-trial late destination-matched history effects include disruption and improvement.",
+            "Population switching fields have not been supplied in the current evidence."
+          ],
+          "changes": "Retrieve two complete switching-table rows and the table schema.",
+          "rationale": "Establish exact measurement fields before requesting a temporal population aggregation.",
+          "predictions": [
+            {
+              "metric": "Switch-minus-repeat measurement availability",
+              "effect": "Unknown until the numerical rows establish the estimand and provenance.",
+              "basis": "Earlier excerpts describe several distinct switching and history assays."
+            }
+          ],
+          "interpretation_criteria": "Identify destination, step, reset/history policy and duplicate identity before aggregation. Absolute differences cannot substitute for signed disruption."
+        },
+        "reason": "Resolve the remaining switching schema gap with a minimal numerical retrieval.",
+        "outcomes": "Pending schema and measurement identification.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"limit\":2}}"
+      }
+    ],
+    "reason": "Existing experiments support partial reproduction but leave population temporal persistence and schedule controls unresolved. Retrieve bounded numerical evidence before changing models or commissioning training.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-2a712207ef9a",
+      "evtbl-answer1-91ce69cda296"
+    ]
+  },
+  "usage": {
+    "input_tokens": 37128,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2125,
+    "reasoning_output_tokens": 312
+  },
+  "weekly_percent": 17,
+  "receipt": "calls/round-0127-open_pi-exec/RECEIPT.json"
+}
