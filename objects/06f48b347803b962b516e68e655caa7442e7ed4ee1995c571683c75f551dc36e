@@ -1,0 +1,127 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-581886944afd4deff97c0c66b978eefd",
+      "comparison": "Active versus inactive learning throughout 512 updates.",
+      "interpretation": "Reported losses decrease substantially in both contexts. All 32 blocks favor the active context, including the final block: gains 0.00906 versus 0.00459. This supports persistent preferential learning, with substantial transfer. It does not establish monotonic attenuation, separate representations, or the proposed gradient explanation.",
+      "implications": "Inspect saved intervention and comparator results before choosing further training. Independent prefix resets structurally exclude a history-dependent presentation-switch cost at fixed weights.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-78336f4479d0e28d1b95d68412733140",
+      "comparison": "Primary trajectory through 256 updates.",
+      "interpretation": "Both contexts learn and all 16 reported blocks favor active-context improvement. Selectivity persists with remaining loss headroom. The supplied summaries do not establish outcomes across the factorial grid or controls.",
+      "implications": "Evidence supports one behavioral component; robustness and explanatory specificity remain unresolved.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_matched_gradient_v2",
+      "parent": "open-581886944afd4deff97c0c66b978eefd",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Source review bb87603d1ae2c7ad04a0b60744611e19ee3f828d73c12ca341971a4dbdf83602 identifies the step-64 intervention path.",
+          "Initial intervention measurements are explicitly unavailable; initial gradient alignment alone does not test predicted update effects."
+        ],
+        "changes": "Retrieve numerical interventions at an established early boundary instead of repeating structural discovery.",
+        "rationale": "Determine whether matched objective gradients predict actual signed update effects and whether finite-step curvature matters.",
+        "predictions": [
+          {
+            "metric": "Observed minus predicted signed loss gain",
+            "effect": "Absolute residuals should generally decrease with smaller intervention steps until numerical resolution dominates.",
+            "basis": "First-order expansion under plain SGD."
+          }
+        ],
+        "interpretation_criteria": "Compare both active contexts and every available intervention multiplier. Preserve negative gains, signed residuals, absolute residuals and integrity checks. Agreement supports a local update account only."
+      },
+      "reason": "The numerical assay is saved but remains unread.",
+      "outcomes": "Early observed-versus-predicted update comparison, or an explicit retrieval limitation.",
+      "request_json": "{\"artifact\":\"trial_000/boundaries.json\",\"json_path\":[4,\"one_update_forks\",\"matched_gradient_interventions\"],\"question\":\"At step 64, compare every available intervention for both active contexts: before losses, observed and first-order predicted signed A/B gains, signed and absolute residuals, learning-rate multipliers, parameter displacement and integrity checks. Preserve adverse effects and floating-point limitations. Assess local prediction accuracy without claiming trajectory-level causation.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_matched_gradient_v2",
+      "parent": "open-581886944afd4deff97c0c66b978eefd",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "The primary trajectory retains preferential learning at steps 496\u2013512.",
+          "Source review bb87603d1ae2c7ad04a0b60744611e19ee3f828d73c12ca341971a4dbdf83602 identifies the step-448 intervention path."
+        ],
+        "changes": "Retrieve a late numerical intervention assay.",
+        "rationale": "Test the local gradient account after meaningful training rather than only near initialization.",
+        "predictions": [
+          {
+            "metric": "Late signed intervention gains and linearization residuals",
+            "effect": "Local predictions should remain informative at sufficiently small steps; configured-rate deviations may reveal curvature.",
+            "basis": "The gradient account applies locally throughout training, while gradient magnitude and curvature can change."
+          }
+        ],
+        "interpretation_criteria": "Retain both context directions and all multipliers. Interpret small absolute effects relative to starting losses and numerical resolution. Do not equate smaller gains with reduced context dependence."
+      },
+      "reason": "Late evidence distinguishes persistence of the proposed update account from an initialization-only effect.",
+      "outcomes": "Late local intervention evidence for comparison with the early assay.",
+      "request_json": "{\"artifact\":\"trial_000/boundaries.json\",\"json_path\":[28,\"one_update_forks\",\"matched_gradient_interventions\"],\"question\":\"At step 448, compare every intervention for both active contexts, retaining starting losses, observed/predicted signed gains, signed/absolute residuals, multipliers and integrity checks. Identify negative transfer and numerical-resolution limits. Does this assay support local gradient predictions after meaningful training? Do not infer attenuation or a presentation-switch cost from absolute changes.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_matched_gradient_v2",
+      "parent": "open-581886944afd4deff97c0c66b978eefd",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "The completed job reports 72 trials, but supplied numerical summaries cover the primary trajectory.",
+          "Review bb87603d1ae2c7ad04a0b60744611e19ee3f828d73c12ca341971a4dbdf83602 leaves comparator trial indexing unresolved."
+        ],
+        "changes": "Retrieve the first manifest page and targeted grid/comparison bindings.",
+        "rationale": "Identify exact matched controls so the next comparison uses verified settings, seeds, orders and schedules.",
+        "predictions": [
+          {
+            "metric": "Verified comparator mapping",
+            "effect": "Establish explicit trial identities and matching rules; no numerical superiority is predicted.",
+            "basis": "The writer saves configurations and schedules in the manifest."
+          }
+        ],
+        "interpretation_criteria": "Report actual entries and matching rules. Distinguish shared-parameter initialization identity from whole-checkpoint hash identity. Do not extrapolate the first page to the entire grid."
+      },
+      "reason": "Comparator mapping is necessary to test recurrent conditioning against readout conditioning without another training run.",
+      "outcomes": "Exact control identities and targeted artifact paths.",
+      "request_json": "{\"artifact\":\"manifest.json\",\"json_path\":[],\"offset\":0,\"limit\":12,\"source_symbols\":[\"plans\",\"paired_comparisons\"],\"include_helpers\":false,\"question\":\"Identify the exact grid ordering and matched recurrent, readout, context-disabled and single-context trial IDs from these manifest entries and the requested source bindings. Report seeds, starting orders, scales, rates, schedules and initialization-matching rules. Give exact artifact paths for matched early/late comparisons. Mark controls outside this page unresolved unless the source establishes their indices.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_matched_gradient_v2",
+      "parent": "open-581886944afd4deff97c0c66b978eefd",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Primary active-minus-inactive gains fluctuate over training despite smaller late absolute effects.",
+          "Saved single-context comparator outcomes have not been supplied."
+        ],
+        "changes": "Inspect the first saved single-context comparison entry and its actual schema.",
+        "rationale": "Separate ordinary learning changes from schedule-associated changes using existing controls.",
+        "predictions": [
+          {
+            "metric": "Alternating versus single-context signed loss gains",
+            "effect": "Ordinary learning may explain part of the shrinking absolute changes; the direction and size of any schedule difference remain open.",
+            "basis": "Both training duration and remaining loss headroom affect gain magnitude."
+          }
+        ],
+        "interpretation_criteria": "Report available numerical comparisons and matching metadata. Distinguish equal-total-update from equal-context-exposure comparisons. Preserve adverse outcomes and identify exact missing fields needed for a focused follow-up."
+      },
+      "reason": "This control addresses attenuation and schedule interpretation without additional execution.",
+      "outcomes": "A first numerical control comparison or precise paths for retrieving it.",
+      "request_json": "{\"artifact\":\"single_context_comparisons.json\",\"json_path\":[],\"offset\":0,\"limit\":1,\"question\":\"Inspect this entry's actual schema and assess any supplied alternating-versus-single-context numerical evidence. Report initial/final losses, signed gains, matching settings, total updates and context exposure when present. Explain whether it distinguishes ordinary learning from switching-associated changes. Give exact deeper paths for unread relevant measurements; do not treat omitted records as unavailable measurements.\"}"
+    }
+  ],
+  "reason": "The existing executions support sustained preferential learning but leave the mechanism and comparator results unresolved. These focused numerical retrievals resolve specific scientific uncertainties using saved evidence; further structural reviews or repeated training would not yet be informative.",
+  "stop": false,
+  "addressed_message_ids": []
+}
