@@ -1,0 +1,134 @@
+{
+  "round": 61,
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Dashboard factorial overview: readout-only and recurrent conditioning both yield selective pooled block gains.",
+          "Review 93afb5eb5f6bdec932c6925b288c6b944237027f0134573d80a60b490e9f3241 establishes meaningful learning only for the supplied primary trial."
+        ],
+        "changes": "Retrieve executed factorial endpoint summaries from saved trial rows.",
+        "rationale": "Determine whether selective gains accompany learning across conditions before selecting any refinement.",
+        "predictions": [
+          {
+            "metric": "final_A and final_B by condition and schedule",
+            "effect": "May reveal learning failures or asymmetric endpoints hidden by pooled gains.",
+            "basis": "Strong context inputs can alter optimization; pooled gain selectivity alone does not establish successful sequence learning."
+          }
+        ],
+        "interpretation_criteria": "Retain every condition, including high final losses. Endpoint summaries establish learning outcomes, not switching costs or a causal mechanism."
+      },
+      "reason": "Recover cross-condition learning outcomes using existing measurements.",
+      "outcomes": "Executed design counts and initial/final loss summaries.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\",\"schedule\"],\"aggregates\":[{\"field\":\"initial_A\",\"op\":\"mean\",\"as_name\":\"initial_A_mean\"},{\"field\":\"initial_B\",\"op\":\"mean\",\"as_name\":\"initial_B_mean\"},{\"field\":\"final_A\",\"op\":\"mean\",\"as_name\":\"final_A_mean\"},{\"field\":\"final_B\",\"op\":\"mean\",\"as_name\":\"final_B_mean\"}],\"limit\":40}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 7e8e710b086f supplies the blocks schema but returned zero rows.",
+          "Primary trial late blocks include inactive loss increases despite active improvement."
+        ],
+        "changes": "Use an explicit positive limit and known block fields to summarize alternating training by phase and condition.",
+        "rationale": "Separate initial selectivity from effects persisting with remaining loss headroom.",
+        "predictions": [
+          {
+            "metric": "phase-specific active_gain, inactive_gain and starting losses",
+            "effect": "Selectivity may persist, attenuate or reverse depending jointly on context mode, scale and learning rate.",
+            "basis": "The factorial pooled means differ substantially across context scales and conditioning locations."
+          }
+        ],
+        "interpretation_criteria": "Positive gain means loss reduction; negative gain means worsening. Inspect signed changes alongside absolute changes and starting losses. Phase averages are descriptive and do not establish uniform effects across seeds."
+      },
+      "reason": "Resolve persistence and headroom from saved blocks without rerunning training.",
+      "outcomes": "Early/late learning and interference summaries across competing architectures.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"where\":[{\"field\":\"schedule\",\"op\":\"eq\",\"value\":\"alternating\"}],\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\",\"phase\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"active_gain_mean\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"inactive_gain_mean\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"active_start_mean\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"inactive_start_mean\"},{\"field\":\"active_loss_change\",\"op\":\"mean\",\"as_name\":\"active_signed_change\"},{\"field\":\"inactive_loss_change\",\"op\":\"mean\",\"as_name\":\"inactive_signed_change\"},{\"field\":\"active_abs_change\",\"op\":\"mean\",\"as_name\":\"active_absolute_change\"},{\"field\":\"inactive_abs_change\",\"op\":\"mean\",\"as_name\":\"inactive_absolute_change\"}],\"limit\":40}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review 06eea5d1d8030e5ac9ac516e6fc8dc94f3ccfdda2eeafad9aaf40da121d73353 reports final signed switch-minus-repeat effects of +0.002291 for A and +0.139533 for B in trial_000.",
+          "Cross-condition switching field names remain unavailable in the supplied evidence."
+        ],
+        "changes": "Retrieve a small unfiltered switching-table page with all available columns.",
+        "rationale": "Identify the actual destination, endpoint, loss and signed-contrast fields before requesting factorial arithmetic.",
+        "predictions": [
+          {
+            "metric": "saved switching rows",
+            "effect": "Expose whether destination-matched repeat/switch measurements and condition identities are available.",
+            "basis": "The host lists a switches table, while primary trial artifacts already contain matched finite-history probes."
+          }
+        ],
+        "interpretation_criteria": "An empty or differently scoped table is missing evidence, not absence of switching. Recomputed detached-history probes remain distinct from continuous state carry."
+      },
+      "reason": "Obtain the switching schema through a bounded positive-length query.",
+      "outcomes": "Usable field names and example signed effects for the next cross-condition comparison.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":3}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 28e82ae33067 identifies 1152 control rows labeled equal_total_updates; context exposures may differ.",
+          "Supplied late primary control rows give the single-context control nearly twice the relevant context exposure."
+        ],
+        "changes": "Retrieve complete example control rows to identify exposure counts and comparison identities.",
+        "rationale": "Determine whether exposure-matched comparisons can be recovered from saved trajectories or require a narrow output repair.",
+        "predictions": [
+          {
+            "metric": "control exposure and endpoint fields",
+            "effect": "Existing comparisons may support only equal-total-update schedule effects.",
+            "basis": "All currently summarized control rows carry an explicit unequal-exposure caveat."
+          }
+        ],
+        "interpretation_criteria": "Do not attribute equal-update differences to switching. If exposure-matched rows are absent, identify the exact saved losses needed for a join before proposing new training."
+      },
+      "reason": "Resolve the control-design limitation with existing records.",
+      "outcomes": "Control schema and a concrete route to exposure-matched analysis or targeted repair.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":3}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Recover cross-condition learning outcomes using existing measurements.",
+      "experiment_id": "exp-r000061-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Resolve persistence and headroom from saved blocks without rerunning training.",
+      "experiment_id": "exp-r000061-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Obtain the switching schema through a bounded positive-length query.",
+      "experiment_id": "exp-r000061-p02"
+    },
+    {
+      "action": "defer",
+      "reason": "Resolve the control-design limitation with existing records.",
+      "experiment_id": "exp-r000061-p03"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
