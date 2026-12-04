@@ -1,0 +1,134 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Learning selectivity and destination-matched history effects across practice",
+        "interpretation": "Trial_000 learns substantially and exhibits late selective gains, including inactive-context loss increases. Late switch-minus-repeat effects include both disruption and improvement. Pooled readout-only results also show learning selectivity. Complete counterbalanced temporal summaries remain unavailable.",
+        "implications": "The behavioral account is partially supported. Recurrent context processing is not uniquely implicated, attenuation is unresolved, and finite-history probes must remain distinct from zero-reset host predictions.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 could not establish temporal persistence from truncated reports.",
+            "The supplied context does not expose the blocks table column names."
+          ],
+          "changes": "Retrieve two complete block rows without guessing field names.",
+          "rationale": "A bounded numerical schema sample enables valid temporal queries; another broad review would not resolve the missing fields.",
+          "predictions": [
+            {
+              "metric": "Block measurement availability",
+              "effect": "Unknown; retrieve actual fields and values.",
+              "basis": "Matched segment gains are reported for trial_000, but table serialization is unavailable here."
+            }
+          ],
+          "interpretation_criteria": "Use returned field names verbatim in subsequent temporal aggregation. Missing starting losses or configuration identities remain unavailable."
+        },
+        "reason": "Resolve the block query interface using actual saved numerical rows.",
+        "outcomes": "Pending retrieval; no additional training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"limit\":2,\"offset\":0}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 4d3dba3df3f7 exposed 5112 switching rows and verified kind, signed_effect and absolute_effect fields.",
+            "Its single returned row was a same_weight_context_contrast, which cannot establish a destination-matched switching cost."
+          ],
+          "changes": "Group existing switch measurements by their recorded kind.",
+          "rationale": "Identify the precise destination-matched label and its coverage before filtering or pooling architectures and practice stages.",
+          "predictions": [
+            {
+              "metric": "Measurement-kind coverage",
+              "effect": "Expect distinct contrast kinds; their exact labels and counts remain unknown.",
+              "basis": "Saved reviews describe destination-matched probes separately from same-weight context contrasts."
+            }
+          ],
+          "interpretation_criteria": "Treat each kind separately. Aggregate signed and absolute effects only as descriptive inventory, without interpreting pooled means as late switching costs."
+        },
+        "reason": "Identify valid switching comparisons with a compact computed inventory.",
+        "outcomes": "Pending measurement-kind counts and descriptive means.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"kind\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"count\",\"as_name\":\"n\"},{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 860494f9fb67 returned only four of 36 control rows.",
+            "Those four equal-total-update comparisons had mixed signed differences and twice as much destination exposure in controls."
+          ],
+          "changes": "Request the complete compact control table using verified fields.",
+          "rationale": "Thirty-six short rows should permit inspection of signed outcomes and exposure matching without retrieving large reports.",
+          "predictions": [
+            {
+              "metric": "Alternating-minus-control predictive loss",
+              "effect": "No directional prediction; retain mixed and negative differences.",
+              "basis": "The four available differences include both signs."
+            }
+          ],
+          "interpretation_criteria": "Verify returned_rows equals total_rows before calling coverage complete. Separate equal-update from equal-exposure comparisons; do not infer a switching penalty from exposure-confounded endpoints."
+        },
+        "reason": "Recover existing control evidence in a compact numerical form.",
+        "outcomes": "Pending complete control coverage or an explicit next_offset.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"columns\":[\"trial_id\",\"control_trial\",\"context\",\"step\",\"comparison\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\"],\"offset\":0,\"limit\":36}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The completed sweep reports 72 trials.",
+            "The available control excerpt identifies trial pairs but omits their configuration identities."
+          ],
+          "changes": "Retrieve a bounded sample of complete trial records.",
+          "rationale": "Establish the actual configuration and schedule fields needed to connect controls and block measurements to seeds, starting orders and alternative architectures.",
+          "predictions": [
+            {
+              "metric": "Trial identity and configuration availability",
+              "effect": "Unknown until records are returned.",
+              "basis": "Artifact catalogs and pooled summaries do not supply complete trial records."
+            }
+          ],
+          "interpretation_criteria": "Preserve trial IDs and actual configuration values. Do not assume initialization identity from a shared seed or infer unreturned trial settings."
+        },
+        "reason": "Obtain verified trial fields for auditable counterbalanced comparisons.",
+        "outcomes": "Pending trial records; no scientific conclusion from schema alone.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"offset\":0,\"limit\":2}}"
+      }
+    ],
+    "reason": "Saved numerical evidence can resolve the current uncertainties without rerunning models. These bounded queries target the missing block fields, switching comparison labels, control coverage and trial identities.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-ce190ecedc12",
+      "evtbl-answer1-1009f7308557"
+    ]
+  },
+  "usage": {
+    "input_tokens": 35901,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1904,
+    "reasoning_output_tokens": 231
+  },
+  "weekly_percent": 18,
+  "receipt": "calls/round-0139-open_pi-exec/RECEIPT.json"
+}
