@@ -1,0 +1,119 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-eb26b3c730f6ad40e2a3655e43ef5e16",
+      "comparison": "Reciprocal one-update interventions before blocks 2 and 8, with no-update branches.",
+      "interpretation": "Both practice directions preferentially improved the practiced context while also improving the other context. Selectivity persisted with substantial remaining loss. No-update probability changes were zero.",
+      "implications": "Supports local selective learning for this seed and presentation encoding. Generalization, primary-trajectory isolation, and the explanation of human boundary measures remain unresolved.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-edc09ec8e6b985f5f022b0dc27ba06c9",
+      "comparison": "Counterbalanced presentation and cue settings with single-context controls.",
+      "interpretation": "Available rows show both signed boundary directions. Pooled summaries contain nonpositive selectivity and adverse late outcomes, but mix experimental settings.",
+      "implications": "Retrieve setting-specific controls and complete block gains before interpreting persistence or human-pattern reproduction.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_presentation_overlap_v2",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-edc09ec8e6b985f5f022b0dc27ba06c9 contains complete counterbalanced traces.",
+          "Previously displayed setting-4 boundaries include positive and negative changes; pooled signed means cannot establish disruption relative to controls."
+        ],
+        "changes": "Retrieve every setting-4 boundary with explicit seed, condition, block, incoming context, signed change and absolute change.",
+        "rationale": "The smallest useful diagnosis is the existing paired comparison against single-context controls, separated by starting order and early versus late blocks.",
+        "predictions": [
+          {
+            "metric": "Absolute boundary discontinuity relative to matched controls",
+            "effect": "Presentation dependence predicts larger alternating discontinuities beyond the first switch; signed changes can have either direction.",
+            "basis": "Context-dependent predictive losses can differ despite identical targets."
+          }
+        ],
+        "interpretation_criteria": "Compare matched seed/block controls and both alternating orders; summarize blocks 2\u20135 and 6\u201310 separately. Control-sized effects or seed/order reversals limit reproduction. Absolute changes alone do not establish causal switching costs."
+      },
+      "reason": "Resolve the primary behavioral comparison from saved probabilities without further training.",
+      "outcomes": "Complete setting-specific boundary rows, including adverse signed decreases and increases.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-edc09ec8e6b985f5f022b0dc27ba06c9\",\"table\":\"human_boundaries\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\"],\"where\":{\"setting_index\":4},\"offset\":0,\"limit\":null}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_presentation_overlap_v2",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-fecb7607d138eb4d7c403fb4d362a003 showed positive active-minus-inactive gains throughout one trial.",
+          "open-edc09ec8e6b985f5f022b0dc27ba06c9 pooled summaries include negative selectivity and inactive deterioration."
+        ],
+        "changes": "Retrieve complete setting-4 matched before/after probes across seeds, orders and controls.",
+        "rationale": "Starting losses and both gains distinguish selective improvement, shared transfer, deterioration and loss-floor effects.",
+        "predictions": [
+          {
+            "metric": "Active-minus-inactive block loss gain",
+            "effect": "Preferential active learning should recur in both practice directions, including later blocks with remaining headroom; inactive gains may remain positive.",
+            "basis": "The seed-9 reciprocal interventions favored the practiced context at early and late checkpoints."
+          }
+        ],
+        "interpretation_criteria": "Evaluate each seed/order before pooling. Preserve negative gains and nonpositive selectivity. Late reversals with headroom weaken persistence; near-floor differences remain ambiguous."
+      },
+      "reason": "Determine the scope of persistent selectivity in the completed cohort.",
+      "outcomes": "All setting-4 block probe losses and signed gains for matched conditions.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-edc09ec8e6b985f5f022b0dc27ba06c9\",\"table\":\"human_learning\",\"columns\":[\"setting_index\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"where\":{\"setting_index\":4},\"offset\":0,\"limit\":null}}"
+    },
+    {
+      "action": "pilot",
+      "program": "srn_presentation_overlap_v2",
+      "parent": null,
+      "cpu_seconds": 180,
+      "wall_seconds": 240,
+      "research_log": {
+        "prior_observations": [
+          "open-e32266364525e5624b5c502a3ddce190 completed 80 trials within approximately 69 CPU seconds, including adverse transfer outcomes.",
+          "open-edc09ec8e6b985f5f022b0dc27ba06c9 completed the lower-rate cohort, but setting-specific control comparisons remain unresolved.",
+          "open-eb26b3c730f6ad40e2a3655e43ef5e16 supports reciprocal local selectivity for presentation_strength=0.5, cue_strength=0, learning_rate=0.015 in seed 9."
+        ],
+        "changes": "Run fresh seeds 11\u201313 with presentation strength crossed with cue strength and learning rate, both alternating orders and all controls. Disable auxiliary updates and retain the fixed 100-presentation primary schedule.",
+        "rationale": "Test whether selective learning generalizes and whether context-dependent symbol presentation contributes beyond an additive cue. Crossing learning rate tests optimization dependence rather than choosing a favorable trajectory.",
+        "predictions": [
+          {
+            "metric": "Active and inactive block gains",
+            "effect": "Presentation-dependent encoding predicts more preferential active gains than the cue-absent baseline, potentially with cue-by-rate interactions.",
+            "basis": "Presentation modulation changes shared-network activation and update sensitivity without changing targets."
+          },
+          {
+            "metric": "Signed and absolute human boundary measures",
+            "effect": "Contextual settings may produce excess alternating absolute discontinuities relative to matched controls; signed increases need not occur at every boundary.",
+            "basis": "Different contextual predictive losses can generate direction-dependent boundaries."
+          },
+          {
+            "metric": "Late-block loss and selectivity",
+            "effect": "A useful account should retain learning and some context dependence beyond the first switch; high-rate reversals and failures remain possible.",
+            "basis": "Earlier pooled cohorts contained nonpositive selectivity and adverse late transfer."
+          }
+        ],
+        "interpretation_criteria": "Analyze complete trajectories excluding sequence 1, exposure-matched controls, paired signed/absolute boundaries, and starting-loss-adjusted block gains. Cue-only equivalence would weaken the necessity of presentation modulation. Failed learning, late reversal or control-sized boundaries restrict the account. This exploratory cohort cannot establish separate representations or a quantitative motor-time fit."
+      },
+      "reason": "Progress empirically with a bounded factorial generalization test while saved-data diagnoses are recovered.",
+      "outcomes": "Up to 120 trials with complete raw probabilities, block probes, failures, configurations and checkpoints; no auxiliary optimizer updates.",
+      "request_json": "{\"seed\":11,\"seeds\":[11,12,13],\"hidden_size\":12,\"recurrent_gain\":0.8,\"experiment_grid\":[{\"presentation_strength\":0.0,\"cue_strength\":0.0,\"learning_rate\":0.015},{\"presentation_strength\":0.0,\"cue_strength\":0.5,\"learning_rate\":0.015},{\"presentation_strength\":0.5,\"cue_strength\":0.0,\"learning_rate\":0.015},{\"presentation_strength\":0.5,\"cue_strength\":0.5,\"learning_rate\":0.015},{\"presentation_strength\":0.0,\"cue_strength\":0.0,\"learning_rate\":0.05},{\"presentation_strength\":0.0,\"cue_strength\":0.5,\"learning_rate\":0.05},{\"presentation_strength\":0.5,\"cue_strength\":0.0,\"learning_rate\":0.05},{\"presentation_strength\":0.5,\"cue_strength\":0.5,\"learning_rate\":0.05}],\"momentum\":0.0,\"weight_decay\":0.0,\"gradient_clip\":5.0,\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"auxiliary_one_update\":false,\"budget\":{\"cpu_seconds\":180,\"wall_seconds\":240},\"decision_question\":{\"uncertainty\":\"Does contextual presentation produce persistent behavioral selectivity beyond additive cue conditioning and ordinary learning?\",\"alternatives\":[\"Context-dependent symbol presentation changes shared learning sensitivity\",\"An additive contextual cue suffices\",\"Effects reflect ordinary learning or optimization transients\"],\"diagnosis\":\"Existing single-seed reciprocal interventions support local selectivity, but cohort control comparisons remain unresolved.\",\"intervention\":\"Cross presentation strength, cue strength and learning rate in fresh counterbalanced seeds with matched controls.\",\"if_supported\":\"Identify the region retaining learning, selective gains and excess primary boundaries across seeds; assess trajectories before further intervention.\",\"if_contradicted\":\"Retain failures and narrow or reject the corresponding contextual account.\",\"inconclusive\":\"Seed/order disagreement or loss-floor effects require a targeted diagnosis rather than a replication claim.\"}}"
+    }
+  ],
+  "reason": "Local selective learning is partially supported. Recover the missing paired behavioral diagnoses and test generalization against cue-only and cue-absent alternatives without repeating the assay-validation loop.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-8fd031ae954c",
+    "evtbl-answer0-9a35e2207c14",
+    "evtbl-answer1-45c34b5e4299",
+    "evtbl-answer2-e2965aed397d",
+    "evtbl-answer3-612da1281101"
+  ]
+}
