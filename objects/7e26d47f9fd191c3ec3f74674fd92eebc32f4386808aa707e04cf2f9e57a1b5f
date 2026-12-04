@@ -1,0 +1,73 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Recurrent context input versus readout conditioning and context-disabled controls.",
+      "interpretation": "Both context-conditioned architectures show preferential active-context improvement in pooled measurements. Individual late blocks include negative transfer. These observations partially reproduce selective learning, but do not establish its prevalence across late training windows, seeds and starting orders. The failed aggregation supplies no new evidence.",
+      "implications": "Readout conditioning remains a viable alternative. Resolve temporal coverage from saved measurements before proposing further training or a recurrent-specific explanation.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-2148e4294117c60ebe291f934347377b contains 72 completed trials.",
+          "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 could not establish temporal persistence from truncated excerpts.",
+          "Query 33fef8363f1b returned Invalid bounded aggregation."
+        ],
+        "changes": "Retrieve eight unprojected saved phase rows without filters or aggregation, avoiding the failed aggregation interface.",
+        "rationale": "The phases table may already contain the temporal summaries needed for persistence. Its actual numerical schema must be inspected before specifying another aggregation.",
+        "predictions": [
+          {
+            "metric": "Temporal active and inactive loss gains",
+            "effect": "Unknown; pooled selectivity may conceal late attenuation, reversal or configuration differences.",
+            "basis": "Existing pooled gains and adverse individual blocks do not determine temporal prevalence."
+          }
+        ],
+        "interpretation_criteria": "Use only returned numerical fields. Check phase boundaries, trial identity, signed gains and starting losses. Missing fields remain unavailable; do not infer persistence from pooled means."
+      },
+      "reason": "Inspect the existing temporal table through the simplest documented query, without retraining or repeating a broad review.",
+      "outcomes": "Pending retrieval of actual phase rows and their schema.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"offset\":0,\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query de45330d9034 exposed valid controls fields including comparison, step, context, control_exposure, alternating_exposure and signed_difference.",
+          "Its step-32 example compared 16 alternating exposures with 32 control exposures."
+        ],
+        "changes": "Use the documented mean aggregation alone, grouped by comparison, step and context; remove unverified aggregation operations.",
+        "rationale": "Separate comparison types across the trajectory before interpreting schedule differences. The demonstrated equal-update row is exposure-confounded.",
+        "predictions": [
+          {
+            "metric": "Mean signed alternating-minus-control loss",
+            "effect": "May vary with practice, destination and matching convention.",
+            "basis": "Equal total updates and equal destination exposure answer different questions."
+          }
+        ],
+        "interpretation_criteria": "Keep comparison types separate. Positive differences mean higher alternating loss; negative differences mean lower alternating loss. Pooled means provide descriptive control evidence only and do not establish seed-level consistency or causal switching costs."
+      },
+      "reason": "Recover compact control trajectories using verified fields and the explicitly documented aggregation operation.",
+      "outcomes": "Pending signed control means, retaining their matching convention.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"group_by\":[\"comparison\",\"step\",\"context\"],\"aggregates\":[{\"field\":\"signed_difference\",\"op\":\"mean\",\"as_name\":\"mean_signed_difference\"}],\"offset\":0,\"limit\":8}}"
+    }
+  ],
+  "reason": "Existing executions provide partial behavioral reproduction and a viable alternative. Repair the saved-data synthesis with bounded, documented queries; further training would not resolve this retrieval failure.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-806e6d652d4f",
+    "evtbl-answer0-5a030951abc2",
+    "evtbl-answer1-d0ff58db595d"
+  ]
+}
