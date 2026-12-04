@@ -1,0 +1,124 @@
+{
+  "context_sha256": "a5b84ced8984bf71339f0dfa8f26ba0a794ecfb4ad7fe5ebc1b7129a2218d34e",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Learning, transfer and destination-matched history effects across practice.",
+        "interpretation": "Trial_000 learns and retains late selective gains, including inactive-context worsening. Late switch-minus-repeat effects include both disruption and improvement. Population persistence and attenuation remain unresolved.",
+        "implications": "The behavioral account is partially supported. Readout conditioning remains a viable explanation for selective learning; neither endpoint losses nor these history probes establish separate representations.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 lacked complete temporal block measurements."
+          ],
+          "changes": "Retrieve one additional unprojected block row, including the actual field names.",
+          "rationale": "Temporal arithmetic requires verified block fields; the supplied switch schema cannot substitute for them.",
+          "predictions": [
+            {
+              "metric": "Block schema coverage",
+              "effect": "Expose fields available for signed gains, starting losses and temporal grouping.",
+              "basis": "The saved run reports measured segments, but their table schema is absent from the current evidence."
+            }
+          ],
+          "interpretation_criteria": "Use only returned fields in subsequent calculations. Missing starting losses or exposure fields remain unavailable."
+        },
+        "reason": "Repair the remaining block-table evidence gap without retraining.",
+        "outcomes": "Pending computed retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"offset\":1,\"limit\":1}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 694bd828215f exposes kind, signed_effect, absolute_effect, step, seed and starting_context.",
+            "Review ab4eee51fab7a52604fc5f21de87f8c5fa6bc03a3c6c525cb9523bac065fd92c found mixed late effects in trial_000."
+          ],
+          "changes": "Retrieve final-step effects separately by measurement kind, architecture, destination, seed and starting order at the primary setting.",
+          "rationale": "This directly tests whether the late trial_000 finding extends across counterbalances while keeping context contrasts separate from switching comparisons.",
+          "predictions": [
+            {
+              "metric": "Signed and absolute effects at step 512",
+              "effect": "Recurrent history comparisons may remain nonzero with mixed signs; readout history comparisons may be zero.",
+              "basis": "Existing late recurrent measurements are mixed, while pooled readout history effects were zero."
+            }
+          ],
+          "interpretation_criteria": "Interpret each kind according to its measurement semantics. Positive destination-matched switch-minus-repeat effects indicate disruption; negative effects indicate improvement. Do not pool seeds or starting orders before inspecting them."
+        },
+        "reason": "Obtain counterbalanced late numerical evidence using verified fields.",
+        "outcomes": "Pending computed retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512},{\"field\":\"context_scale\",\"op\":\"eq\",\"value\":0.5},{\"field\":\"learning_rate\",\"op\":\"eq\",\"value\":0.03}],\"group_by\":[\"kind\",\"context_mode\",\"incoming_context\",\"seed\",\"starting_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute\"},{\"field\":\"signed_effect\",\"op\":\"min\",\"as_name\":\"minimum_signed\"},{\"field\":\"signed_effect\",\"op\":\"max\",\"as_name\":\"maximum_signed\"}],\"limit\":64}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review 2efebe24989c933501a9a95e70621f4ed12490af52707e0ce790b37046dbbe9a found initial destination-matched effects of opposite signs in trial_000."
+          ],
+          "changes": "Retrieve initial effects using the identical grouping and settings as the final-step query.",
+          "rationale": "Matched initial and final summaries permit a bounded assessment of attenuation without confusing signed cancellation with smaller magnitudes.",
+          "predictions": [
+            {
+              "metric": "Initial versus final absolute history effects",
+              "effect": "Attenuation may differ by destination and counterbalance rather than hold uniformly.",
+              "basis": "Early trial_000 magnitudes initially shrink, but substantial late B disruption remains."
+            }
+          ],
+          "interpretation_criteria": "Compare identical architecture, destination, seed, order and measurement-kind cells. Endpoint magnitude reductions support endpoint attenuation only; they do not establish monotonic decline throughout practice."
+        },
+        "reason": "Provide the matched initial reference for the late-effect query.",
+        "outcomes": "Pending computed retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":0},{\"field\":\"context_scale\",\"op\":\"eq\",\"value\":0.5},{\"field\":\"learning_rate\",\"op\":\"eq\",\"value\":0.03}],\"group_by\":[\"kind\",\"context_mode\",\"incoming_context\",\"seed\",\"starting_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute\"},{\"field\":\"signed_effect\",\"op\":\"min\",\"as_name\":\"minimum_signed\"},{\"field\":\"signed_effect\",\"op\":\"max\",\"as_name\":\"maximum_signed\"}],\"limit\":64}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 6f738747a86a reports alternating-minus-control means of +0.01616 for A and +0.02700 for B, with negative differences also present.",
+            "Its n_seeds=0 leaves seed metadata coverage unverified."
+          ],
+          "changes": "Retrieve an individual unprojected control row to expose comparison and exposure metadata.",
+          "rationale": "The pooled comparison cannot distinguish schedule effects from unequal destination exposure.",
+          "predictions": [
+            {
+              "metric": "Control metadata coverage",
+              "effect": "Identify whether equal-destination-exposure matching and seed attribution are available.",
+              "basis": "The existing aggregate explicitly describes equal total updates with potentially unequal context exposure."
+            }
+          ],
+          "interpretation_criteria": "Keep equal-update and equal-exposure comparisons separate. Absent metadata limits interpretation and must not be replaced by assumed exposure counts."
+        },
+        "reason": "Resolve control semantics before attributing schedule differences to switching.",
+        "outcomes": "Pending computed retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":1,\"limit\":1}}"
+      }
+    ],
+    "reason": "Existing numerical records can resolve the immediate uncertainties. Retrieve matched initial/final effects and the missing block/control fields before further training.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-e1d83b9b6549",
+      "evtbl-answer1-972f4b4a133b"
+    ]
+  }
+}
