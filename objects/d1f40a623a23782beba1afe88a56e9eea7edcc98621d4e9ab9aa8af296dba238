@@ -1,0 +1,133 @@
+{
+  "context_sha256": "f4c75215de4c94e2f5811f39d3dd91f06f1a1d37c9b4b0592503aed16549604c",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Recurrent versus readout conditioning and context-disabled control.",
+        "interpretation": "Both recurrent and readout conditioning produce preferential active-context gains. At scale 4 and learning rate 0.03, mean active/inactive gains were 0.04473/0.00456 and 0.13245/0.04274 respectively. Context-disabled gains were equal. These pooled results do not resolve persistence or starting-loss differences.",
+        "implications": "Readout conditioning remains a viable alternative; selectivity does not establish a uniquely recurrent mechanism.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Initial and late destination-matched switch-minus-repeat probes in trial_000.",
+        "interpretation": "Signed effects changed from A=+0.06216/B=-0.13150 initially to A=+0.00229/B=+0.13953 at step 512. Late disruption exists, but benefits also occur and attenuation differs by destination.",
+        "implications": "Preserve mixed directions. Finite-history probes support history dependence in this trial, without establishing continuous-carry switching behavior or general attenuation.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b: recurrent scale-4, learning-rate-0.03 pooled gains favor the active context.",
+            "Query 2d0dc1107a46 supplied only one of 27 phase rows."
+          ],
+          "changes": "Restrict the saved-data aggregation to one consequential recurrent configuration, returning three phase rows.",
+          "rationale": "Resolve persistence and remaining loss headroom without another training run or broad review.",
+          "predictions": [
+            {
+              "metric": "Phase-specific active and inactive signed gains",
+              "effect": "Active gains may exceed inactive gains beyond early practice.",
+              "basis": "Pooled selectivity and selected late primary-trial blocks; population persistence remains unknown."
+            }
+          ],
+          "interpretation_criteria": "Compare signed gains and absolute changes alongside starting losses in every returned phase. Small late gains with little headroom cannot establish loss of selectivity."
+        },
+        "reason": "Obtain a compact complete temporal comparison for the recurrent setting.",
+        "outcomes": "Three phase summaries calculated from existing blocks; no fitting.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"where\":[{\"field\":\"context_mode\",\"op\":\"eq\",\"value\":\"recurrent\"},{\"field\":\"context_scale\",\"op\":\"eq\",\"value\":4.0},{\"field\":\"learning_rate\",\"op\":\"eq\",\"value\":0.03}],\"group_by\":[\"phase\"],\"aggregates\":[{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"active_start\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"inactive_start\"},{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"inactive_gain\"},{\"field\":\"active_abs_change\",\"op\":\"mean\",\"as_name\":\"active_absolute_change\"},{\"field\":\"inactive_abs_change\",\"op\":\"mean\",\"as_name\":\"inactive_absolute_change\"}],\"offset\":0,\"limit\":3}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b: readout scale-4, learning-rate-0.03 active/inactive pooled gains are 0.13245/0.04274."
+          ],
+          "changes": "Calculate the same three phase summaries for the matched readout alternative.",
+          "rationale": "The alternative must be compared over practice, with starting losses, rather than dismissed from pooled endpoints.",
+          "predictions": [
+            {
+              "metric": "Readout active-minus-inactive gain over phases",
+              "effect": "Selectivity may persist, although its magnitude may shrink with loss headroom.",
+              "basis": "Substantial pooled readout selectivity."
+            }
+          ],
+          "interpretation_criteria": "Persistent readout selectivity weakens recurrent necessity. Differences in raw gain require inspection of starting losses; retain inactive improvement and worsening."
+        },
+        "reason": "Make the plausible alternative comparison temporally matched.",
+        "outcomes": "Three phase summaries from saved readout blocks.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"where\":[{\"field\":\"context_mode\",\"op\":\"eq\",\"value\":\"readout\"},{\"field\":\"context_scale\",\"op\":\"eq\",\"value\":4.0},{\"field\":\"learning_rate\",\"op\":\"eq\",\"value\":0.03}],\"group_by\":[\"phase\"],\"aggregates\":[{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"active_start\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"inactive_start\"},{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"inactive_gain\"},{\"field\":\"active_abs_change\",\"op\":\"mean\",\"as_name\":\"active_absolute_change\"},{\"field\":\"inactive_abs_change\",\"op\":\"mean\",\"as_name\":\"inactive_absolute_change\"}],\"offset\":0,\"limit\":3}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query a64616026a06 exposed only the first control comparison, at step 16 with signed difference zero.",
+            "open-2148e4294117c60ebe291f934347377b contains 1152 saved control rows."
+          ],
+          "changes": "Retrieve all matched boundaries for primary trial_000 through a compact grouped calculation.",
+          "rationale": "Compare alternating and single-context learning under both matching rules while retaining temporal resolution.",
+          "predictions": [
+            {
+              "metric": "Alternating-minus-control loss",
+              "effect": "Direction may depend on exposure matching and destination.",
+              "basis": "Equal total updates and equal destination exposure answer different questions."
+            }
+          ],
+          "interpretation_criteria": "Positive signed_difference means higher alternating loss. Interpret each comparison label separately and verify exposure/update matching before attributing differences to switching."
+        },
+        "reason": "Recover the primary control trajectory without paging unrelated trials.",
+        "outcomes": "A bounded page of primary-trial control records, preserving matching identities and exposure counts.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"columns\":[\"step\",\"comparison\",\"context\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\"],\"offset\":0,\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Evidence 2efebe24989c933501a9a95e70621f4ed12490af52707e0ce790b37046dbbe9a verifies duplicate agreement at four early checkpoints.",
+            "Evidence ab4eee51fab7a52604fc5f21de87f8c5fa6bc03a3c6c525cb9523bac065fd92c shows mixed signed late effects."
+          ],
+          "changes": "Retrieve the saved switches table schema and source provenance directly.",
+          "rationale": "A precise numerical aggregation requires actual field names and duplicate identity; another unchanged artifact review would not resolve that.",
+          "predictions": [
+            {
+              "metric": "Availability of signed destination-matched probe fields",
+              "effect": "Records should expose losses or signed differences and checkpoint identity.",
+              "basis": "These measurements exist in the saved matched_policy_probes artifact; table mapping remains unverified."
+            }
+          ],
+          "interpretation_criteria": "Use returned field names and provenance for subsequent phase calculations. Do not count duplicated histories as independent observations or substitute chronological jumps for switch-minus-repeat effects."
+        },
+        "reason": "Resolve the numerical schema needed for a population switching comparison.",
+        "outcomes": "One complete switching-table record, or an explicit indication that the table lacks the required measurements.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":1}}"
+      }
+    ],
+    "reason": "Saved evidence supports partial reproduction and leaves the readout alternative viable. Narrow numerical queries can resolve temporal and control gaps more cheaply than retraining; no additional scientific review is commissioned.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-90248e1360ad",
+      "evtbl-answer1-61877fa17adf"
+    ]
+  }
+}
