@@ -143,6 +143,9 @@ def query(data,request):
  table=request.get('table','trials')
  if table not in TABLES:raise ValueError('Unknown evidence table')
  rows=data['tables'][table];fields={k for r in rows for k in r};where=request.get('where',[])
+ if where is None:where=[]
+ if isinstance(where,dict):
+  where=[where] if set(where)=={'field','op','value'} else [dict(field=k,op='eq',value=v) for k,v in where.items()]
  if not isinstance(where,list):raise ValueError('Filters must be a list')
  for condition in where:
   if not isinstance(condition,dict) or set(condition)!={'field','op','value'} or condition['field'] not in fields:raise ValueError('Invalid filter')
@@ -158,6 +161,8 @@ def query(data,request):
    return {'lt':x<value,'lte':x<=value,'gt':x>value,'gte':x>=value}[op]
   rows=[r for r in rows if matches(r)]
  group=request.get('group_by');aggs=request.get('aggregates')
+ if isinstance(group,str):group=[group]
+ if isinstance(aggs,dict):aggs=[aggs]
  if group is not None or aggs is not None:
   group=group or [];aggs=aggs or []
   if not isinstance(group,list) or any(k not in fields for k in group) or not isinstance(aggs,list):raise ValueError('Invalid aggregation fields/schema')
@@ -178,6 +183,7 @@ def query(data,request):
    result.append(r)
   rows=result;fields={k for r in rows for k in r}
  offset=request.get('offset',0);limit=request.get('limit');columns=request.get('columns')
+ if isinstance(columns,str):columns=[columns]
  if limit is None or limit=='all':limit=len(rows)
  if type(offset) is not int or offset<0 or type(limit) is not int or limit<0:raise ValueError('Offset/limit must be nonnegative integers; null/all selects all rows')
  if columns is not None and (not isinstance(columns,list) or any(k not in fields for k in columns)):raise ValueError('Invalid columns')

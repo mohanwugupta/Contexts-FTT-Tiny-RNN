@@ -8,7 +8,7 @@ from . import records
 from .evidence_tables import build,query,save,VERSION,TABLES
 
 _CACHE={}
-QUERY_VERSION='saved-query-v2'
+QUERY_VERSION='saved-query-v3'
 
 
 def cached(root,path):

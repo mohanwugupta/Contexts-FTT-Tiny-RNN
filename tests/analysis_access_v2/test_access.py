@@ -82,3 +82,13 @@ def test_published_answer_survives_interrupted_rolling_index(tmp_path):
  state['queries']={};write(tmp_path/'research_records/evidence_tables_v1/COMPANION.json',state)
  repaired=cycle(tmp_path)
  assert next(iter(repaired['queries'].values()))['path']==entry['path'] and sha(path)==before
+
+
+def test_unambiguous_filter_and_projection_shorthand_is_normalized():
+ from experiments.cloud_open_research_v1.evidence_tables import query
+ d=dataset(10)
+ assert query(d,{'where':{'seed':1},'columns':'trial_id'})['returned_rows']==5
+ assert query(d,{'where':{'field':'seed','op':'eq','value':0}})['returned_rows']==5
+ assert query(d,{'where':None})['returned_rows']==10
+ r=query(d,{'group_by':'seed','aggregates':{'field':'v0','op':'mean','as_name':'mean'}})
+ assert r['returned_rows']==2
