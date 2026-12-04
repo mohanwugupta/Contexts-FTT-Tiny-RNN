@@ -1,0 +1,105 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Active versus inactive learning across context conditions.",
+      "interpretation": "Aggregate gains support context-selective learning, but readout-only conditioning also produces it. Selected late blocks show interference; the first primary-trial block favors the inactive context.",
+      "implications": "Recurrent conditioning is not established as necessary. Persistence across seeds and orders, diminishing context dependence, and signed switching effects remain unresolved.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "01444bd027c773e87d8cc1da194ab1295e467936056035be1441ccbbbb15e6de",
+      "comparison": "Saved-history audit and failed aggregation queries.",
+      "interpretation": "The retrieved update records lack matched segment and switching measurements. Invalid queries supply no numerical evidence.",
+      "implications": "Retrieve unaggregated saved rows with their actual field names before further aggregation or training.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Queries 5f223582352c and 44f9db7bc912 failed with Invalid bounded aggregation.",
+          "Review 01444bd027c773e87d8cc1da194ab1295e467936056035be1441ccbbbb15e6de lacks numerical matched-policy records."
+        ],
+        "changes": "Retrieve eight raw switching rows without aggregation, filters or guessed column names.",
+        "rationale": "Recover the actual schema and signed destination-matched measurements from existing execution.",
+        "predictions": [
+          {
+            "metric": "switch_loss minus repeat_loss",
+            "effect": "Direction remains unknown; retain positive, negative and zero effects.",
+            "basis": "Context sensitivity and endpoint loss cannot determine a history-dependent switching effect."
+          }
+        ],
+        "interpretation_criteria": "Identify trial, destination, step and probe policy before interpreting any contrast. Missing fields remain unavailable."
+      },
+      "reason": "Repair the failed switching retrieval with the simplest bounded raw query.",
+      "outcomes": "Pending saved-data retrieval; no model execution.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The primary trial reports late active improvement with inactive deterioration.",
+          "Review 01444bd027c773e87d8cc1da194ab1295e467936056035be1441ccbbbb15e6de could not verify phase counts or starting losses."
+        ],
+        "changes": "Retrieve eight raw phase rows without aggregation or selected columns.",
+        "rationale": "Determine which temporal measurements and counting units are actually saved before constructing persistence summaries.",
+        "predictions": [
+          {
+            "metric": "Phase-specific active and inactive loss gains",
+            "effect": "Selectivity may vary across practice; negative gains and reversed selectivity must remain visible.",
+            "basis": "Displayed primary-trial blocks already include both early reversed selectivity and late interference."
+          }
+        ],
+        "interpretation_criteria": "Require phase definitions, trial identities, counts and starting losses to assess persistence and remaining headroom. Do not substitute absolute changes for signed gains."
+      },
+      "reason": "Recover temporal evidence and its schema without repeating invalid aggregation.",
+      "outcomes": "Pending saved-data retrieval; no model execution.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"offset\":0,\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Review 82c7124221a2dafb9813ff527a2eb2a35eeddfd1b363b9b57690eb03dec3d0bb reports mixed equal-total-update contrasts.",
+          "Equal-destination-exposure comparisons include additional other-context updates and do not isolate switching."
+        ],
+        "changes": "Retrieve eight raw control rows, preserving all available matching fields.",
+        "rationale": "Recover boundary values and comparison identities before joining schedules under both exposure conventions.",
+        "predictions": [
+          {
+            "metric": "Alternating minus single-context destination loss",
+            "effect": "Signs may depend on the exposure-matching convention.",
+            "basis": "Previously retrieved endpoint comparisons change interpretation under total-update versus destination-exposure matching."
+          }
+        ],
+        "interpretation_criteria": "Retain both update counts, destination exposure, initialization identity and loss policy. Neither matching convention alone establishes a causal switching cost."
+      },
+      "reason": "Recover saved control measurements through a bounded query with no speculative fields.",
+      "outcomes": "Pending saved-data retrieval; no model execution.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":8}}"
+    }
+  ],
+  "reason": "Existing training is informative, but the decisive switching and temporal evidence remains inaccessible in the supplied pages. Three simple raw-table queries directly repair that gap without another broad review or redundant training.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-806e6d652d4f",
+    "evtbl-answer0-d7d1011d6ed3",
+    "evtbl-answer1-54618556c38f"
+  ]
+}
