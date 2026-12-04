@@ -1,0 +1,84 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Finite-history factorial exploration versus readout conditioning, context-disabled models and single-context controls.",
+        "interpretation": "The primary trial learns and shows late selective improvement, including inactive-context worsening. Pooled selective gains occur with both recurrent and readout conditioning. Equal-total-update control averages favor single-context training by signed losses of 0.01616 for A and 0.02700 for B, but these pooled comparisons mix configurations and exposure counts. Population-level temporal persistence and attenuation remain unresolved.",
+        "implications": "The reproduction is partial. Readout conditioning remains a plausible alternative. Control differences do not isolate switching costs, and finite-history probes must remain distinct from host-scored zero-reset prediction.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b: pooled gains show selectivity in recurrent and readout models.",
+            "Query 7c7cfec1660e exposed verified block fields but returned no numerical rows.",
+            "The displayed primary trial has an adverse first block and selective final-block gains."
+          ],
+          "changes": "Request numerical aggregation of the final block using verified fields, retaining starting order and extrema rather than another schema inspection.",
+          "rationale": "This directly tests whether late selectivity extends beyond the displayed primary trial without retraining.",
+          "predictions": [
+            {
+              "metric": "Final-block active_gain minus inactive_gain",
+              "effect": "May remain positive with context conditioning; context-disabled differences should be zero.",
+              "basis": "Pooled factorial gains and the displayed late primary-trial measurements."
+            }
+          ],
+          "interpretation_criteria": "Positive mean selectivity supports late preferential improvement only in the corresponding configuration. Negative minima preserve counterexamples. Starting losses quantify remaining headroom; final-block evidence alone cannot establish attenuation."
+        },
+        "reason": "Resolve late population evidence through one bounded arithmetic query.",
+        "outcomes": "Configuration- and starting-order-specific final-block signed gains, loss headroom and selectivity extrema.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"where\":[{\"field\":\"block_index\",\"op\":\"eq\",\"value\":31}],\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\",\"starting_context\",\"active_context\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"active_gain_mean\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"inactive_gain_mean\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"active_start_mean\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"inactive_start_mean\"},{\"field\":\"selectivity\",\"op\":\"min\",\"as_name\":\"selectivity_min\"},{\"field\":\"selectivity\",\"op\":\"max\",\"as_name\":\"selectivity_max\"},{\"field\":\"active_gain\",\"op\":\"min\",\"as_name\":\"active_gain_min\"},{\"field\":\"inactive_gain\",\"op\":\"min\",\"as_name\":\"inactive_gain_min\"}],\"limit\":40}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b: the primary first A block improves inactive B more than active A.",
+            "Pooled averages do not resolve temporal changes or starting-order dependence."
+          ],
+          "changes": "Apply the same numerical aggregation to the first block for a directly comparable early reference.",
+          "rationale": "Matching the requested late summary fields prevents an early-versus-late comparison from conflating different statistics.",
+          "predictions": [
+            {
+              "metric": "Early versus late signed selectivity and starting loss",
+              "effect": "Starting losses should decrease with successful learning; selectivity may increase or decrease depending on configuration.",
+              "basis": "Observed learning with adverse early selectivity and persistent late selectivity in the displayed primary trial."
+            }
+          ],
+          "interpretation_criteria": "Compare matching configuration/order cells. Smaller gains with smaller starting losses do not independently demonstrate reduced context dependence. Preserve negative gains and selectivity extrema; missing cells remain unavailable."
+        },
+        "reason": "Obtain the matched early reference needed to interpret the late summary.",
+        "outcomes": "Early signed gains and starting losses with the same grouping and statistics as the final-block query.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"where\":[{\"field\":\"block_index\",\"op\":\"eq\",\"value\":0}],\"group_by\":[\"context_mode\",\"context_scale\",\"learning_rate\",\"starting_context\",\"active_context\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"active_gain_mean\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"inactive_gain_mean\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"active_start_mean\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"inactive_start_mean\"},{\"field\":\"selectivity\",\"op\":\"min\",\"as_name\":\"selectivity_min\"},{\"field\":\"selectivity\",\"op\":\"max\",\"as_name\":\"selectivity_max\"},{\"field\":\"active_gain\",\"op\":\"min\",\"as_name\":\"active_gain_min\"},{\"field\":\"inactive_gain\",\"op\":\"min\",\"as_name\":\"inactive_gain_min\"}],\"limit\":40}}"
+      }
+    ],
+    "reason": "Existing executions support partial reproduction. Two matched numerical summaries can resolve a specific population-level persistence question without repeating training or broad reviews.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-78181c815a41",
+      "evtbl-answer1-cbf34462ab93"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36789,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1958,
+    "reasoning_output_tokens": 516
+  },
+  "weekly_percent": 18,
+  "receipt": "calls/round-0159-open_pi-exec/RECEIPT.json"
+}
