@@ -1,0 +1,128 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-581886944afd4deff97c0c66b978eefd",
+        "comparison": "Primary alternating trajectory through 512 updates, with host-scored endpoint probabilities.",
+        "interpretation": "Loss decreases in both contexts, and all 32 reported blocks favor the active context. In the final block, active B gains 0.00906 and inactive A gains 0.00459. Both changes are improvements. This supports persistent preferential transfer in this trajectory; it does not demonstrate interference or a history-dependent switching cost.",
+        "implications": "The behavioral reproduction remains partial. Sweep robustness, the readout alternative, single-context comparisons and numerical gradient interventions require consolidated assessment of existing artifacts before further training.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-ebd422a6575a970336d70c70955e8b2e",
+        "comparison": "Independent-reset training with auxiliary preceding-history interventions.",
+        "interpretation": "The supplied primary trajectory matches the existing 512-update result. Numerical history-intervention outcomes are unavailable in the current evidence summary.",
+        "implications": "History effects remain unknown. Auxiliary carried-state effects on a reset-trained model would not establish reproduction under a trained history policy.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "analyze",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 120,
+        "wall_seconds": 180,
+        "research_log": {
+          "prior_observations": [
+            "open-581886944afd4deff97c0c66b978eefd: the primary trajectory learns through 512 updates with positive active-minus-inactive gains in all 32 blocks.",
+            "7caf35b0ccf754c0b9c1da1b0d59acb346a79dc30b83eade8a57b945af9e8f58: the inspected manifest page identifies eight completed trials but supplies no comparative loss outcomes.",
+            "25718b613b8e188061a23a66941a2015bcb3865d1db7fd22a36eee4c9c59e0d1: existing paired comparisons align total updates, not context exposure."
+          ],
+          "changes": "Consolidate the existing 72-trial sweep into numerical comparisons rather than requesting additional isolated catalog reviews or training.",
+          "rationale": "The unassessed sweep already contains the consequential parameter interactions and alternative conditions. Its signed trajectories determine whether further experiments should refine a successful region, address learning failures, or revise the account.",
+          "predictions": [
+            {
+              "metric": "Active-minus-inactive block loss gain",
+              "effect": "Context-blind trials should have approximately zero selectivity; conditioned trials may show parameter-dependent positive or negative effects.",
+              "basis": "Identical inputs and targets under disabled context imply identical context probes; conditioning changes the update objectives."
+            },
+            {
+              "metric": "Late context selectivity and single-context transfer",
+              "effect": "The primary positive effect may persist in some settings but need not generalize to strong context inputs, other rates or readout conditioning.",
+              "basis": "Only the primary trajectory has numerical support in the supplied summary; saturation and ordinary output conditioning are plausible alternatives."
+            }
+          ],
+          "interpretation_criteria": "Report outcomes by actual configuration, seed, order and schedule, retaining failures and negative gains. Separate early and late blocks and include before losses, final losses, signed changes and absolute changes. Compare single-context controls at equal total updates and, separately, equal cumulative destination-context exposure, stating both exposure counts and total updates. Do not infer switching costs from these comparisons. Identify incomplete artifact coverage explicitly."
+        },
+        "reason": "Resolve the main comparative uncertainty using saved numerical evidence. Another training sweep would duplicate available measurements.",
+        "outcomes": "A compact configuration-indexed summary of learning, persistence, transfer, adverse effects and recurrent-versus-readout alternatives, with explicit missingness.",
+        "request_json": "{\"files\":[\"manifest.json\",\"single_context_comparisons.json\",\"trial_000/report.json\",\"trial_001/report.json\",\"trial_002/report.json\",\"trial_003/report.json\",\"trial_004/report.json\",\"trial_005/report.json\",\"trial_006/report.json\",\"trial_007/report.json\",\"trial_008/report.json\",\"trial_009/report.json\",\"trial_010/report.json\",\"trial_011/report.json\",\"trial_012/report.json\",\"trial_013/report.json\",\"trial_014/report.json\",\"trial_015/report.json\",\"trial_016/report.json\",\"trial_017/report.json\",\"trial_018/report.json\",\"trial_019/report.json\",\"trial_020/report.json\",\"trial_021/report.json\",\"trial_022/report.json\",\"trial_023/report.json\",\"trial_024/report.json\",\"trial_025/report.json\",\"trial_026/report.json\",\"trial_027/report.json\",\"trial_028/report.json\",\"trial_029/report.json\",\"trial_030/report.json\",\"trial_031/report.json\",\"trial_032/report.json\",\"trial_033/report.json\",\"trial_034/report.json\",\"trial_035/report.json\",\"trial_036/report.json\",\"trial_037/report.json\",\"trial_038/report.json\",\"trial_039/report.json\",\"trial_040/report.json\",\"trial_041/report.json\",\"trial_042/report.json\",\"trial_043/report.json\",\"trial_044/report.json\",\"trial_045/report.json\",\"trial_046/report.json\",\"trial_047/report.json\",\"trial_048/report.json\",\"trial_049/report.json\",\"trial_050/report.json\",\"trial_051/report.json\",\"trial_052/report.json\",\"trial_053/report.json\",\"trial_054/report.json\",\"trial_055/report.json\",\"trial_056/report.json\",\"trial_057/report.json\",\"trial_058/report.json\",\"trial_059/report.json\",\"trial_060/report.json\",\"trial_061/report.json\",\"trial_062/report.json\",\"trial_063/report.json\",\"trial_064/report.json\",\"trial_065/report.json\",\"trial_066/report.json\",\"trial_067/report.json\",\"trial_068/report.json\",\"trial_069/report.json\",\"trial_070/report.json\",\"trial_071/report.json\"],\"question\":\"Across the saved sweep, which settings support meaningful learning with persistent selective transfer, and does readout conditioning provide a plausible alternative?\",\"analysis_task\":\"Produce a consolidated numerical assessment from available report contents. Use manifest configurations and report initial_losses, final_losses and all segments. Tabulate each alternating trial's initial/final A/B losses, early/late signed active and inactive gains separately by active context, negative-gain counts, absolute changes and remaining starting loss. Summarize interactions among context mode, context strength and learning rate across seeds and starting orders without treating blocks as independent replications. Include failures. Match single-context controls by configuration and intended initialization; distinguish verified tensor identity from intended identity. Report equal-total-update comparisons separately from equal-context-exposure comparisons derived from segment boundaries, recording both total steps and exposure counts. Do not treat an indexed filename as inspected contents. If retrieval truncates, identify precisely which trials and fields were actually available and prioritize contrasting recurrent, readout and context-blind conditions. No training replay.\",\"reanalysis_reason\":\"Earlier reviews inspected only a manifest page and one equal-total-update comparison; they did not assess sweep outcomes or the alternative.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_matched_gradient_v2",
+        "parent": "open-581886944afd4deff97c0c66b978eefd",
+        "cpu_seconds": 60,
+        "wall_seconds": 90,
+        "research_log": {
+          "prior_observations": [
+            "open-581886944afd4deff97c0c66b978eefd: primary selective gains persist through the final block.",
+            "6946c1a2db1e8dafe3e78f240b7b72a0dd4b93da84301ac9148e934f370dfb4a and 296cb0ed1ba6a00ff73bb38cf8ed4c8a5d3df47230a7a9263c2f6ad4b9918aec: saved early and late matched interventions were identified for comparison, but their joint numerical assessment is absent from the current summary."
+          ],
+          "changes": "Assess early and late matched-gradient interventions together using existing boundary records.",
+          "rationale": "Step-size-dependent agreement between predicted and observed signed gains tests the local update account more directly than endpoint loss or hidden geometry.",
+          "predictions": [
+            {
+              "metric": "Observed gain minus learning-rate-times-gradient-inner-product prediction",
+              "effect": "Absolute discrepancy should generally decrease as intervention step size decreases, subject to float precision.",
+              "basis": "A first-order expansion of the same measured objective under a plain SGD parameter intervention."
+            },
+            {
+              "metric": "Inactive-context gain sign",
+              "effect": "Small-step gains should follow the cross-context gradient inner-product sign when changes exceed numerical resolution.",
+              "basis": "The local directional derivative predicts transfer direction at identical incoming weights."
+            }
+          ],
+          "interpretation_criteria": "Inspect both update directions and all saved step sizes at early and late boundaries. Report signed observed and predicted gains, residuals, before losses, actual displacement and state-preservation checks where available. Missing checks remain unknown. Agreement supports only a local update explanation and does not establish recurrent specificity or explain the full trajectory."
+        },
+        "reason": "Resolve the mechanistic prediction already measured without another training run.",
+        "outcomes": "A numerical early-versus-late test of the local gradient account, including discrepancies and unavailable integrity checks.",
+        "request_json": "{\"artifact\":\"trial_000/boundaries.json\",\"json_path\":[],\"offset\":0,\"limit\":31,\"question\":\"Do saved early and late matched SGD interventions support the signed first-order gain predictions across step sizes?\",\"analysis_task\":\"Prioritize boundary records 0, 4 and 28 and their one_update_forks measurements; establish their actual steps. For A and B interventions compare every available step size, before losses, observed active/inactive gains, predicted gains eta times the appropriate gradient inner product, signed residuals and absolute residuals. Inspect parameter-displacement and model/optimizer/RNG preservation checks if present; otherwise mark unavailable. Distinguish loss decreases from increases and preserve disagreements. Summarize whether accuracy improves at smaller steps, noting float precision. These interventions concern parameter updates, not fixed-weight behavioral switch costs.\",\"reanalysis_reason\":\"Earlier evidence was retrieved in isolated early/late fragments; the decision requires a joint numerical comparison with consistent signs and integrity limits.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_history_assay_v1",
+        "parent": "open-ebd422a6575a970336d70c70955e8b2e",
+        "cpu_seconds": 60,
+        "wall_seconds": 90,
+        "research_log": {
+          "prior_observations": [
+            "open-ebd422a6575a970336d70c70955e8b2e: eight trials completed with auxiliary history assays, while ordinary training resets every prefix.",
+            "eb0d2fd20a9d3d6c5a172b4165e8690d48dbdbd005be3e54b1a21c230a8ad99b: initial and final diagnostic paths were identified, but persistence and alternative-condition comparisons remain unresolved."
+          ],
+          "changes": "Compare saved history assays across training stages and the eight existing conditions.",
+          "rationale": "The sign and persistence of imposed history effects determine whether a future trained carry-policy experiment is informative. The existing reset baseline cannot produce a destination-matched history cost under ordinary prediction.",
+          "predictions": [
+            {
+              "metric": "Destination-matched switch-minus-repeat loss",
+              "effect": "Signs may vary by destination, stage and context-conditioning mode; uniformly positive effects are not assumed.",
+              "basis": "The intervention imposes finite histories on reset-trained networks and may help or harm prediction."
+            },
+            {
+              "metric": "Context-blind switch-minus-repeat loss",
+              "effect": "Should be zero within numerical precision when the preceding token histories are identical.",
+              "basis": "Disabled context makes preceding A and B computations identical."
+            }
+          ],
+          "interpretation_criteria": "Report both destination directions, all retained preceding-history records, signed switch-minus-repeat losses, absolute differences and reset-relative losses at initial and final stages. Treat duplicate histories as duplicate records. Positive auxiliary effects justify investigating a trained policy, not claiming behavioral reproduction; negative and vanishing effects remain adverse evidence."
+        },
+        "reason": "Use saved assays to decide whether a carried-state implementation is warranted, without repeating reset training.",
+        "outcomes": "A stage- and condition-specific account of auxiliary history effects and a concrete decision about the next implementation change.",
+        "request_json": "{\"files\":[\"manifest.json\",\"trial_000/diagnostics.json\",\"trial_001/diagnostics.json\",\"trial_002/diagnostics.json\",\"trial_003/diagnostics.json\",\"trial_004/diagnostics.json\",\"trial_005/diagnostics.json\",\"trial_006/diagnostics.json\",\"trial_007/diagnostics.json\"],\"question\":\"Are imposed history effects harmful, beneficial or absent, and do their signs persist across training and alternative conditions?\",\"analysis_task\":\"Use manifest entries to identify the actual eight conditions. Within each diagnostics file prioritize records 0 and 9, checking their actual steps and availability, then summarize intervening stages if available. Extract measurements.history_state_assay for each destination and preceding-history record. Report repeat, switch and zero-reset losses, signed switch-minus-repeat differences, absolute differences and signed reset-relative effects. Preserve both directions and negative results. Identify duplicate maximum-prefix histories. If requested paths or files are unavailable, report the exact missing evidence without substituting an invented value. Keep these auxiliary interventions separate from the ordinary independent-reset prediction policy and from trained switching behavior.\",\"reanalysis_reason\":\"The current summary lacks numerical history outcomes, and earlier focused retrieval did not resolve persistence or comparisons across conditions.\"}"
+      }
+    ],
+    "reason": "Existing executions establish learning and persistent selective transfer in one primary trajectory, while complete switching behavior remains unproven. Consolidated analysis of already saved sweep and intervention measurements is the cheapest discriminating next step; new training should follow the resulting comparison rather than duplicate it.",
+    "stop": false,
+    "addressed_message_ids": []
+  },
+  "usage": {
+    "input_tokens": 36297,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3484,
+    "reasoning_output_tokens": 346
+  },
+  "weekly_percent": 11,
+  "receipt": "calls/round-0037-open_pi-exec/RECEIPT.json"
+}
