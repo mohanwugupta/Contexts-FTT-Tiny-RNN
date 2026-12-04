@@ -1,0 +1,100 @@
+{
+  "context_sha256": "b0266e7b070a6dab4d69822e2fd8863deb386f38951175e0c9269c0cd3f16689",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Available learning trajectories, destination-matched history probes and readout alternative.",
+        "interpretation": "The primary trial learns and exhibits late selective gains, including negative transfer. Switching effects have both signs. Readout conditioning also produces selective learning. The newly supplied switch row is a same-weight context contrast, not a switched-versus-repeated comparison; the supplied control rows compare unequal destination exposure.",
+        "implications": "The shared-SRN account remains partially supported. Population persistence, attenuation and switching-specific schedule effects remain unresolved. Neither separate representations nor a unique causal mechanism is established.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 0e3905574391 exposes signed and absolute switch fields, but its visible row is a same_weight_context_contrast.",
+            "Saved trial_000 destination-matched probes have beneficial and disruptive effects late in training."
+          ],
+          "changes": "Inventory measurement kinds and sources before aggregating their numerical effects.",
+          "rationale": "Context contrasts and destination-matched history effects answer different questions and must remain separate.",
+          "predictions": [
+            {
+              "metric": "Measurement-kind inventory",
+              "effect": "May identify distinct context-contrast and history-comparison records.",
+              "basis": "The exposed row and previously reviewed matched-policy artifact use different comparison semantics."
+            }
+          ],
+          "interpretation_criteria": "Use returned kinds and sources to select valid destination-matched records. An absent kind in this table does not imply the corresponding saved artifact is absent."
+        },
+        "reason": "Establish an auditable filter for temporal switching analysis.",
+        "outcomes": "Pending computed inventory; no training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"kind\",\"source\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query b826c120a5b9 returns actual control rows with alternating_exposure, control_exposure and signed_difference.",
+            "The visible control rows cover trial_000 at steps 80\u2013128 and compare equal total updates."
+          ],
+          "changes": "Retrieve a compact inventory of control comparison types and their exposure counts at the final boundary.",
+          "rationale": "Exposure matching must be established before interpreting schedule differences.",
+          "predictions": [
+            {
+              "metric": "Final signed alternating-minus-control loss",
+              "effect": "May remain mixed across trials.",
+              "basis": "Previously supplied final differences included positive and negative values."
+            }
+          ],
+          "interpretation_criteria": "Positive differences favor the control; negative differences favor alternating practice. Preserve exposure counts and do not label unequal-exposure differences as switching costs."
+        },
+        "reason": "Recover final control evidence with verified numerical fields.",
+        "outcomes": "Pending saved-data computation.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"group_by\":[\"comparison\",\"alternating_exposure\",\"control_exposure\"],\"aggregates\":[{\"field\":\"signed_difference\",\"op\":\"mean\",\"as_name\":\"mean_signed_difference\"}],\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 could not compute temporal summaries from truncated excerpts.",
+            "The current packet contains no numerical block-table response despite earlier retrieval proposals."
+          ],
+          "changes": "Request one complete unprojected block row with its actual schema.",
+          "rationale": "A numerical row establishes usable field names and nesting for subsequent window summaries without guessing.",
+          "predictions": [
+            {
+              "metric": "Block-row availability",
+              "effect": "Unknown until retrieval succeeds.",
+              "basis": "Saved segment measurements exist, but the current evidence does not expose the table representation."
+            }
+          ],
+          "interpretation_criteria": "Require an actual numerical row. A schema-only or empty response with positive total_rows is a retrieval defect, not evidence of absent learning effects; escalate that defect explicitly instead of repeating training or interpreting missing values."
+        },
+        "reason": "Resolve the remaining temporal evidence-access defect with the smallest diagnostic.",
+        "outcomes": "Pending schema and numerical-row retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"offset\":0,\"limit\":1}}"
+      }
+    ],
+    "reason": "Existing experiments contain substantial learning and history evidence. The next decision requires separating comparison semantics and repairing access to saved temporal measurements; additional training would not resolve those gaps.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-8e706bfc0935",
+      "evtbl-answer1-a0559937c2dc"
+    ]
+  }
+}
