@@ -1,0 +1,134 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Alternating finite-history training, readout alternative and single-context controls.",
+        "interpretation": "The primary trial learns and retains late selectivity, including inactive-context worsening. Readout conditioning also produces pooled selectivity. Four retrieved final equal-update controls have signed alternating-minus-control losses of +0.02276, -0.00132, +0.06111 and +0.00474; schedule effects are mixed, and destination exposure differs.",
+        "implications": "The shared-network account is partially supported. Recurrent context processing is not necessary for pooled selectivity. Population persistence, attenuation and exposure-matched schedule effects remain unresolved. Host-scored zero-reset predictions do not validate finite-history probe losses.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 6f3f4f5146cf exposed verified block fields but returned no numerical rows.",
+            "Primary-trial excerpts show late positive active gains and negative inactive gains."
+          ],
+          "changes": "Retrieve all 32 primary-trial blocks using verified fields and a positive row limit.",
+          "rationale": "Resolve the primary trajectory directly from saved measurements before further training.",
+          "predictions": [
+            {
+              "metric": "Late signed active and inactive gains",
+              "effect": "Some late blocks should retain active-context advantage; adverse blocks must remain visible.",
+              "basis": "Saved primary-trial boundary excerpts."
+            }
+          ],
+          "interpretation_criteria": "Inspect actual steps, starting losses and both signed gains. Negative inactive gain denotes worsening. Do not infer population persistence from one trial."
+        },
+        "reason": "Recover the complete primary trajectory through the now-verified block schema.",
+        "outcomes": "A bounded numerical trajectory suitable for early, middle and late comparisons.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"columns\":[\"trial_id\",\"block_index\",\"phase\",\"start_step\",\"end_step\",\"active_context\",\"active_start_loss\",\"inactive_start_loss\",\"active_gain\",\"inactive_gain\",\"selectivity\",\"active_loss_change\",\"inactive_loss_change\",\"active_abs_change\",\"inactive_abs_change\",\"segment_probe_policy\"],\"offset\":0,\"limit\":32}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Round 124 pooled means favor active-context learning in recurrent and readout conditions.",
+            "Population temporal persistence remains unavailable."
+          ],
+          "changes": "Compute phase summaries separately by trial and active context, retaining configuration and counterbalancing fields.",
+          "rationale": "Avoid pooling away seed, order and temporal variation.",
+          "predictions": [
+            {
+              "metric": "Phase-specific active versus inactive mean gain",
+              "effect": "Selectivity should vary with configuration and practice; universal positive effects are not predicted.",
+              "basis": "Both positive and adverse individual blocks are already documented."
+            }
+          ],
+          "interpretation_criteria": "Compare phases within each trial before comparing architectures. Use starting losses to assess remaining headroom; means alone cannot establish that every block is selective."
+        },
+        "reason": "Resolve population persistence without another training run or broad review.",
+        "outcomes": "Configuration-preserving temporal summaries of signed gains and starting losses.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"group_by\":[\"trial_id\",\"phase\",\"active_context\",\"context_mode\",\"context_scale\",\"learning_rate\",\"seed\",\"starting_context\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"mean_active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"mean_inactive_gain\"},{\"field\":\"selectivity\",\"op\":\"mean\",\"as_name\":\"mean_selectivity\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_active_start_loss\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"mean_inactive_start_loss\"}],\"offset\":0,\"limit\":144}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Trial_000 late destination-matched history effects include disruption and improvement.",
+            "Switch-table numerical semantics are not exposed in the current evidence packet."
+          ],
+          "changes": "Retrieve two unprojected switch rows with a positive limit.",
+          "rationale": "Identify actual comparison, destination, step and sign fields before requesting population arithmetic.",
+          "predictions": [
+            {
+              "metric": "Availability of destination-matched switch-minus-repeat measurements",
+              "effect": "Unknown until the actual rows are inspected.",
+              "basis": "Artifact reviews contain these measurements, but the table schema is unavailable here."
+            }
+          ],
+          "interpretation_criteria": "Only destination-matched comparisons at fixed weights qualify for the history contrast. Same-weight A/B gaps and absolute changes must not be labeled signed switching costs."
+        },
+        "reason": "Obtain an executable basis for the remaining switching analysis.",
+        "outcomes": "Actual switch-table fields and measurement semantics, or explicit evidence that this table lacks the needed assay.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":2}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 308f41409ccc returned four of 36 control rows.",
+            "Those four final equal-update contrasts have mixed signs and unequal context exposure."
+          ],
+          "changes": "Retrieve the remaining 32 control rows using verified fields.",
+          "rationale": "Complete the existing compact table instead of repeating its first page or retraining.",
+          "predictions": [
+            {
+              "metric": "Alternating-minus-single-context loss",
+              "effect": "Mixed effects may persist; equal-exposure comparisons remain unknown until retrieved.",
+              "basis": "The first four rows contain both positive and negative signed differences."
+            }
+          ],
+          "interpretation_criteria": "Separate comparison types and retain exposure counts. If equal-destination-exposure controls are absent, report that omission explicitly."
+        },
+        "reason": "Finish the saved control retrieval with a nonoverlapping page.",
+        "outcomes": "Complete control-table coverage when combined with query 308f41409ccc.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"columns\":[\"trial_id\",\"control_trial\",\"step\",\"context\",\"comparison\",\"available\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\"],\"offset\":4,\"limit\":32}}"
+      }
+    ],
+    "reason": "Existing numerical evidence supports conditional learning selectivity but leaves temporal and control comparisons incomplete. These bounded saved-data queries address specific gaps without repeating training or broad reviews.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-95182325ba5a",
+      "evtbl-answer1-9efc2624cd63"
+    ]
+  },
+  "usage": {
+    "input_tokens": 35967,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2099,
+    "reasoning_output_tokens": 245
+  },
+  "weekly_percent": 18,
+  "receipt": "calls/round-0146-open_pi-exec/RECEIPT.json"
+}
