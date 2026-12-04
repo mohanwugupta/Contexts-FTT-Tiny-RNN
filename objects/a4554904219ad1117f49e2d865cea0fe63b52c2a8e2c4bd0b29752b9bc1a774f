@@ -1,0 +1,86 @@
+{
+  "round": 163,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "open-2148e4294117c60ebe291f934347377b completed 72 trials; trial_000 shows late selective learning with negative transfer.",
+          "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 could not establish population temporal effects from incomplete excerpts.",
+          "Pooled preferential gains occur in both recurrent and readout architectures."
+        ],
+        "changes": "Compute compact temporal summaries directly from saved reports and single-context comparisons, without model execution.",
+        "rationale": "The decision requires temporal, seed/order and control comparisons. Further isolated early pages cannot resolve it.",
+        "predictions": [
+          {
+            "metric": "Late active minus inactive loss gain",
+            "effect": "May remain positive in some configurations, with adverse trials retained.",
+            "basis": "Late trial_000 blocks show positive active gains and negative inactive gains; population generalization is unknown."
+          },
+          {
+            "metric": "Alternating minus single-context loss",
+            "effect": "May differ between equal-update and equal-exposure comparisons.",
+            "basis": "Available equal-update comparisons confound destination exposure."
+          }
+        ],
+        "interpretation_criteria": "Summarize each trial before configurations. Report early/middle/late starting losses, signed active/inactive gains, adverse counts and seed/order variation. Separate equal-update from equal-exposure controls. Preserve unavailable comparisons explicitly; learning selectivity shared by both architectures cannot discriminate them."
+      },
+      "reason": "Resolve the outstanding population and control uncertainty from existing measurements.",
+      "outcomes": "A compact numerical synthesis, coverage accounting and a decision about whether additional training or an objective-matched intervention is necessary.",
+      "request_json": "{\"files\":[\"all_reports.json\",\"single_context_comparisons.json\"],\"question\":\"Does selective learning persist beyond initial switches across configurations, seeds and starting orders, and how does it compare with single-context controls?\",\"analysis_task\":\"Read the complete saved numerical artifacts rather than treating excerpts as complete. For each trial compute summaries over zero-based blocks 0\u20137, 8\u201323 and 24\u201331: number of blocks, mean signed active gain, mean signed inactive gain, active-minus-inactive gain, counts of nonpositive selectivity and negative active/inactive gains, and starting A/B losses where available. Then summarize across trials separately by architecture, context scale, learning rate, seed and starting order available in the records. For controls retain comparison labels and exposures; distinguish equal total updates from equal destination exposures. Report coverage and missing fields honestly. Return compact scalar tables, adverse cases, and explicit source identities. If raw files cannot be accessed completely, identify that access failure precisely rather than repeating a scientific review of the same excerpts.\",\"reanalysis_reason\":\"Previous reviews received incomplete excerpts; the new decision requires arithmetic over complete saved trajectories, not another interpretation of pooled means.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Computed query de7f9fa105b1 verified numerical block fields and 32 blocks for trial_000.",
+          "The latest critique specifically identifies blocks 24\u201331 as the missing concrete late window."
+        ],
+        "changes": "Retrieve eight late blocks with six scalar columns.",
+        "rationale": "This bounded page supplies directly inspectable late gains and loss headroom even if the complete-artifact synthesis remains inaccessible.",
+        "predictions": [
+          {
+            "metric": "Signed late active and inactive gains",
+            "effect": "Expect selective gains in at least some late blocks, including negative inactive gains.",
+            "basis": "Previously retained trial_000 late B blocks show this pattern."
+          }
+        ],
+        "interpretation_criteria": "Positive gain means loss reduction; negative gain means loss increase. Assess every returned block with its starting losses. This single-trial page cannot establish population persistence or architectural specificity."
+      },
+      "reason": "Close a specific saved-evidence gap with a small verified-schema query.",
+      "outcomes": "Eight late matched before/after block measurements with starting loss headroom.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"columns\":[\"block_index\",\"active_context\",\"active_gain\",\"inactive_gain\",\"active_start_loss\",\"inactive_start_loss\"],\"where\":{\"trial_id\":\"trial_000\"},\"offset\":24,\"limit\":8}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Population persistence remains unresolved from the supplied excerpts. For trial_000, blocks 0\u20132 have signed active-minus-inactive loss gains \u22120.136017, +0.005742 and +0.012746; early selectivity is mixed. The 32 supplied A-control boundaries permit a limited temporal comparison: over blocks 24\u201331, mean alternating-minus-single-context loss is +0.016593. At step 512, the equal-total-update difference is +0.022763 (alternating worse), whereas matching destination exposure at 256 updates gives \u22120.254937 (alternating better, with additional practice in B). These comparisons answer different questions and do not establish switching disruption or separate representations. Sources: all_reports.json SHA256 d58c37dbb7e0f4df1bce68f873fa675f9437009e1a820dc2da903aa3bdc9949a; single_context_comparisons.json SHA256 610a35e8ccd5e9efce0ea47fac2f87fd583d1e439d22e295ec3569d5accebf62.",
+        "next_test": "Repair saved-data access before commissioning additional training. Retrieve bounded block-table pages with trial_id, block_index, active_gain, inactive_gain and both starting losses; retrieve trial configuration mappings separately. Compute the requested early/middle/late summaries per trial, then stratify by architecture, scale, learning rate, seed and starting order. Preserve negative gains and nonpositive selectivity. Match control records separately by total updates and destination exposure. Use matched switch-versus-repeat probes to assess disruption.",
+        "uncertainties": "Complete artifact access failed: the available tool invocation returned 'code-mode host is disabled'; the supplied artifact bundle explicitly marks both files incomplete. Only three numerical learning blocks for trial_000 and one complete 32-boundary A-control comparison are supplied, alongside isolated endpoint excerpts. Consequently, the requested 72-trial phase tables, late selectivity counts, starting-loss summaries and seed/order comparisons cannot be computed here. Prior claims about late selective learning are context, not independently inspected numerical evidence. No conclusion about population persistence, attenuation or discrimination between recurrent and readout accounts follows from this coverage."
+      },
+      "review_reused": false,
+      "evidence_id": "ca588e12cfe584b22d61b69c0f1549151e7b284d0da50dc36da8cafb1dd950dc",
+      "evidence_sha256": "8ed46ffb6e52e9532ed6b54f02442cbdbe3213cde5c29d54c1e0c3698a2b6535",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000163-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Close a specific saved-evidence gap with a small verified-schema query.",
+      "experiment_id": "exp-r000163-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
