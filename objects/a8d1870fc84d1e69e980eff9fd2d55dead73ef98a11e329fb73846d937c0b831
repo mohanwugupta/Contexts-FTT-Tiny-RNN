@@ -1,0 +1,27 @@
+{
+  "at": 1796402836.9149585,
+  "round": 11,
+  "role": "open_review_0",
+  "program": "srn_presentation_overlap_v2",
+  "program_source_sha256": "43eade8f538b07275b54d6012d71ea7c0662421f7c3263cc80314aef1ccd46d0",
+  "question": "Which four effective configurations map to the 20 trial IDs, and are their paired measurements valid?",
+  "evidence_sha256": "230f62b950f86b9faf8870e750f66b23c21253ac4152de6518c7cde65b6ffee4",
+  "evidence_complete": false,
+  "selection": {
+    "files": [
+      "RESEARCH_METADATA.json",
+      "config.json",
+      "report.json",
+      "human_sequence_trace.json"
+    ],
+    "source_symbols": [
+      "run"
+    ],
+    "include_helpers": true
+  },
+  "review": {
+    "assessment": "Partial validation only. The complete saved request and configuration-selection source imply setting_000=(presentation_strength=0,cue_strength=0), 001=(0,2), 002=(1,0), 003=(1,2). Each should contain seed_4 trials for alternating_A, alternating_B, A_only, B_only and NoContext. Common effective settings are hidden_size=12, recurrent_gain=0.8, learning_rate=0.05, momentum=0, weight_decay=0 and gradient_clip=5. The root config directly verifies setting_000_alternating_A. The host coverage audit reports 20 complete schedules; the report declares 2,000 updates and no omitted trials. Nine catalog-visible initial_weights.npz files across settings 000/001 share the same file SHA256, supporting initialization identity for those files only. Source records sequence predictions before optimizer.step; A/B probes use torch.no_grad and perform no fitting. Prediction readout also performs no fitting. These checks support the intended design but do not establish validity of every paired measurement or behavioral replication.",
+    "next_test": "Retrieve expanded trace records and effective_settings from this completed job without retraining. Audit all 20 configuration-to-trial mappings, parameter hashes, protocol identity, unique trial IDs, exactly 100 block/sequence pairs, 20 before/after probes, and condition-specific schedules. Check every sequence/probe array for finite nonnegative normalized 7x4 probabilities and report maximum normalization error and affected IDs. Retrieve the omitted gradient_diagnostic helper to verify auxiliary diagnostics leave parameters, optimizer and RNG unchanged. Once integrity is established, use host-recomputed human_sequences, human_boundaries and human_learning tables to compare both starting orders, signed and absolute boundaries against controls, and late active/inactive gains with starting-loss headroom.",
+    "uncertainties": "Expanded traces, metadata settings and trial summaries were indexed but not supplied. Therefore full configuration mapping, all-trial initialization identity, uniqueness, schedule correctness, array shapes and probability normalization remain unverified; maximum normalization error is unavailable. No specific malformed trial is established. The protocol identifier agrees between the supplied report and trace index, but per-trial coverage cannot be independently checked here. The gradient_diagnostic helper and top-level globals are omitted. Endpoint CE=0.233689 for the selected zero-context-information checkpoint establishes readable predictions, not context-dependent learning or a causal mechanism. One seed cannot establish reliability across initializations."
+  }
+}
