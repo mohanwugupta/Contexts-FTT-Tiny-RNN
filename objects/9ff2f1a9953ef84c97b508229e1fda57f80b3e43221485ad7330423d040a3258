@@ -1,0 +1,82 @@
+{
+  "round": 162,
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-2148e4294117c60ebe291f934347377b: selected late blocks show active improvement with inactive deterioration; the first A block instead favored inactive B.",
+          "Query b6137e4af66d reported 2304 block rows but returned none; temporal coverage remains unavailable."
+        ],
+        "changes": "Request one trial's complete 32-block trajectory using explicit verified numerical columns and a nonzero limit.",
+        "rationale": "This bounded extraction tests whether the access failure is repaired and permits temporal analysis without retraining.",
+        "predictions": [
+          {
+            "metric": "active_gain minus inactive_gain",
+            "effect": "May remain positive in late blocks, with adverse early blocks retained.",
+            "basis": "Previously visible early and late measurements from trial_000."
+          },
+          {
+            "metric": "active_start_loss and inactive_start_loss",
+            "effect": "Expected to decline across training while retaining measurable late headroom.",
+            "basis": "Reported initial and final repeat-history losses."
+          }
+        ],
+        "interpretation_criteria": "If rows are returned, compare blocks 0\u20137, 8\u201323 and 24\u201331 within this trial, preserving signed gains, starting losses and nonpositive selectivity counts. Zero returned rows constitute an extraction failure, not absent behavioral effects."
+      },
+      "reason": "Repair the specific missing temporal evidence using saved measurements.",
+      "outcomes": "A complete numerical trajectory for trial_000, or an explicit unresolved extraction failure.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"columns\":[\"trial_id\",\"block_index\",\"start_step\",\"end_step\",\"active_context\",\"active_start_loss\",\"inactive_start_loss\",\"active_gain\",\"inactive_gain\"],\"where\":[{\"field\":\"trial_id\",\"op\":\"eq\",\"value\":\"trial_000\"}],\"offset\":0,\"limit\":32}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 8320ae86fc87 returned four of 36 final control rows.",
+          "Those four alternating-minus-single-context differences had mixed signs; alternating destination exposure was 256 versus 512 in controls."
+        ],
+        "changes": "Retrieve the remaining 32 control rows with explicit numerical fields and comparison labels.",
+        "rationale": "Complete existing control evidence before attributing learning differences to switching or commissioning further experiments.",
+        "predictions": [
+          {
+            "metric": "signed_difference",
+            "effect": "May vary in sign across conditions.",
+            "basis": "The first four saved differences include both positive and negative values."
+          },
+          {
+            "metric": "alternating_exposure versus control_exposure",
+            "effect": "Equal-total-update comparisons are expected to retain unequal destination exposures.",
+            "basis": "All four visible final rows used 256 versus 512 exposures."
+          }
+        ],
+        "interpretation_criteria": "Preserve every signed difference and its exposure counts. Separate comparison types. Equal-total-update results alone cannot isolate switching from destination exposure; unavailable equal-exposure comparisons remain unknown."
+      },
+      "reason": "Complete the known control table without repeating training or broad reviews.",
+      "outcomes": "The remaining final control comparisons with exposure confounds explicitly retained.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"columns\":[\"trial_id\",\"control_trial\",\"comparison\",\"context\",\"step\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\"],\"offset\":4,\"limit\":32}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Repair the specific missing temporal evidence using saved measurements.",
+      "experiment_id": "exp-r000162-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Complete the known control table without repeating training or broad reviews.",
+      "experiment_id": "exp-r000162-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
