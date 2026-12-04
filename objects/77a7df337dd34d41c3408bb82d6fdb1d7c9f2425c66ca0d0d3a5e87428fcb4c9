@@ -1,0 +1,134 @@
+{
+  "context_sha256": "712fb3a13926ad4e98a707d3f3e293827b7f01a1ed67b6de5ab0d173d96dd033",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Factorial mean active and inactive gains during alternating practice.",
+        "interpretation": "Context-disabled gains are identical (0.04818 each). At scale 4, recurrent conditioning yields active/inactive means of 0.04473/0.00456 at learning rate 0.03 and 0.06536/0.01445 at 0.3. Readout conditioning also produces selectivity: 0.13245/0.04274 and 0.13206/0.05191, respectively. These averages conceal phase variation and adverse blocks.",
+        "implications": "Selective learning does not uniquely support recurrent context processing. Compare learning progress, temporal persistence and controls before interpreting the difference between architectures.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Pooled destination-matched history interventions.",
+        "interpretation": "The signed mean is +0.01824, with effects ranging from \u22121.35842 to +1.69038 across 2880 records. Both beneficial and detrimental effects occur. Pooling configurations, checkpoints and duplicate measurements cannot establish a general switching cost or attenuation.",
+        "implications": "Preserve signed effects and identify their trial and temporal scope. Same-weight context contrasts remain a separate estimand.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2148e4294117c60ebe291f934347377b contains 72 completed trials; available endpoint coverage remains incomplete.",
+            "The saved factorial overview shows selectivity in both recurrent and readout conditions."
+          ],
+          "changes": "Retrieve all trial rows in one bounded query, including all available configuration and initialization fields.",
+          "rationale": "Complete population identities and learning outcomes are necessary to interpret parameter interactions and failures without another training run.",
+          "predictions": [
+            {
+              "metric": "Final A/B predictive loss by configuration",
+              "effect": "Variation across context strength, learning rate, seed and schedule is expected; no uniform learning success is assumed.",
+              "basis": "Observed factorial gain differences and asymmetric trial_000 outcomes."
+            }
+          ],
+          "interpretation_criteria": "Compare initial and final losses within each trial, retain failures, and match schedules within seed/configuration. Missing initialization hashes remain unverified."
+        },
+        "reason": "Complete the small endpoint table rather than retrieve another isolated page.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"offset\":0,\"limit\":72}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Trial_000 has late negative inactive gains and reversed selectivity in its first block.",
+            "Pooled factorial means do not establish persistence or attenuation."
+          ],
+          "changes": "Retrieve the saved phase table with all available fields and a bounded population-sized page.",
+          "rationale": "Phase summaries can distinguish sustained selectivity from early transients while retaining starting loss and adverse effects where measured.",
+          "predictions": [
+            {
+              "metric": "Signed active and inactive gains across phases",
+              "effect": "Selectivity may persist while absolute gains decline; exceptions and negative transfer are expected.",
+              "basis": "Trial_000 improves the active B context while worsening A during late practice."
+            }
+          ],
+          "interpretation_criteria": "Inspect phase definitions, unique segment counts, starting losses and both gain directions. Do not infer unavailable headroom or treat smaller absolute gains as reduced relative context dependence."
+        },
+        "reason": "Resolve temporal persistence using existing measurements.",
+        "outcomes": "Pending saved-data retrieval; any pagination must be reported explicitly.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"offset\":0,\"limit\":216}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 6c9963c6cdee pools destination-matched signed effects with both positive and negative values.",
+            "Trial_000 has asymmetric intermediate and endpoint history effects."
+          ],
+          "changes": "Disaggregate signed switching summaries by trial identity and assay kind.",
+          "rationale": "Trial-level summaries separate configurations and schedules through the trial table and prevent same-weight contrasts from being interpreted as switching costs.",
+          "predictions": [
+            {
+              "metric": "Within-trial signed history-effect range and mean",
+              "effect": "Effects should vary between trials and may cross zero within a trial.",
+              "basis": "The pooled range spans both signs, and trial_000 A changes sign across checkpoints."
+            }
+          ],
+          "interpretation_criteria": "Join trial identities to configurations. These temporal averages are descriptive; they cannot establish endpoint persistence, attenuation or independent replication counts."
+        },
+        "reason": "Replace the scientifically ambiguous pooled switching average with configuration-resolvable summaries.",
+        "outcomes": "Pending saved-data arithmetic.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"trial_id\",\"kind\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"signed_effect\",\"op\":\"min\",\"as_name\":\"min_signed_effect\"},{\"field\":\"signed_effect\",\"op\":\"max\",\"as_name\":\"max_signed_effect\"}],\"limit\":144}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query c51fa627897d returned the identical first-block comparison at step 16.",
+            "The controls table contains 1152 boundary comparisons and explicitly records context exposures."
+          ],
+          "changes": "Retrieve all final-step single-context comparisons with their trial identities, exposures and signed loss differences.",
+          "rationale": "Final comparisons provide meaningful learning coverage and avoid repeatedly inspecting the initial shared block.",
+          "predictions": [
+            {
+              "metric": "Alternating minus single-context loss at step 512",
+              "effect": "Direction may depend on destination and configuration; unequal exposure can contribute.",
+              "basis": "Single-context arms preferentially improve their practiced context, while alternating practice improves both."
+            }
+          ],
+          "interpretation_criteria": "Read signed differences alongside both losses and exposure counts. Equal total updates do not equal matched destination exposure and do not isolate switching from transfer."
+        },
+        "reason": "Obtain interpretable late controls without rerunning completed experiments.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"columns\":[\"trial_id\",\"control_trial\",\"context\",\"step\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\",\"comparison\",\"available\"],\"limit\":72}}"
+      }
+    ],
+    "reason": "Existing executions already supply a factorial test and meaningful training. Complete the population comparison through saved-data arithmetic before choosing a targeted new experiment; the readout alternative already challenges any uniquely recurrent explanation.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-bdad15ad5663",
+      "evtbl-answer1-e4abee2892a6"
+    ]
+  }
+}
