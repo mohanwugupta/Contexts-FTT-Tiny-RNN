@@ -1,0 +1,103 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Readout-only learning gains across early, middle and late blocks, from computed query a57856a216ac.",
+      "interpretation": "Early mean active/inactive gains are 0.281578/0.094897. Middle gains are 0.029003/0.037886 and late gains are 0.010312/0.017106. Preferential active-context improvement therefore reverses in the pooled middle and late summaries. Late starting losses also differ: active 0.199920 versus inactive 0.688515.",
+      "implications": "Readout conditioning remains a plausible explanation for early selectivity, but this pooled result does not establish persistent selectivity. Starting loss, configuration and seed/order must accompany the comparison. Blocks are repeated measurements, not independent replications.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Switch-table measurement identity from computed query 20be93927fc1.",
+      "interpretation": "The visible row is explicitly a same_weight_context_contrast. Its signed effect cannot be interpreted as a destination-matched switch-minus-repeat effect.",
+      "implications": "Separate measurement kinds before aggregating switching evidence. The single visible row supplies no population estimate of switching disruption.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query a57856a216ac returned three of six mode-by-phase rows; the visible readout rows show reversed mean selectivity in middle and late training."
+        ],
+        "changes": "Retrieve the remaining three rows of the same aggregation.",
+        "rationale": "Complete the existing temporal comparison without rerunning models or reviewing unchanged evidence.",
+        "predictions": [
+          {
+            "metric": "Mean active minus inactive loss gain by phase",
+            "effect": "Recurrent conditioning may retain positive late selectivity more consistently than readout conditioning.",
+            "basis": "Trial_000 has positive late selectivity, including inactive deterioration; population generality remains unknown."
+          }
+        ],
+        "interpretation_criteria": "Compare signed gains alongside starting losses and absolute changes. Pooled blocks describe trajectories and do not provide independent seed replication."
+      },
+      "reason": "Finish the already successful six-row temporal query.",
+      "outcomes": "Remaining recurrent mode-by-phase summaries, or explicit query feedback.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"group_by\":[\"context_mode\",\"phase\"],\"aggregates\":[{\"field\":\"active_gain\",\"op\":\"mean\",\"as_name\":\"active_gain\"},{\"field\":\"inactive_gain\",\"op\":\"mean\",\"as_name\":\"inactive_gain\"},{\"field\":\"active_start_loss\",\"op\":\"mean\",\"as_name\":\"active_start_loss\"},{\"field\":\"inactive_start_loss\",\"op\":\"mean\",\"as_name\":\"inactive_start_loss\"},{\"field\":\"active_absolute_change\",\"op\":\"mean\",\"as_name\":\"active_absolute_change\"},{\"field\":\"inactive_absolute_change\",\"op\":\"mean\",\"as_name\":\"inactive_absolute_change\"}],\"offset\":3,\"limit\":3}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 20be93927fc1 identifies same_weight_context_contrast as one switch-table kind.",
+          "Trial_000 destination-matched final effects are +0.002291 for A and +0.139533 for B; other checkpoints include beneficial effects."
+        ],
+        "changes": "Aggregate final measurements separately by kind, architecture and destination.",
+        "rationale": "Determine which saved rows measure destination-matched history effects and whether their final signed direction differs from ordinary context contrasts.",
+        "predictions": [
+          {
+            "metric": "Final signed and absolute effects by measurement kind",
+            "effect": "History-sensitive recurrent trials may have mixed signed effects; readout-only history effects should vanish when preceding context cannot affect recurrent state.",
+            "basis": "Readout context enters the prediction head, while the shared recurrent transition receives tokens alone."
+          }
+        ],
+        "interpretation_criteria": "Interpret positive effects as disruption only for a verified switch-minus-repeat kind. Preserve negative means and absolute magnitudes. This pooled inventory precedes seed/order inference."
+      },
+      "reason": "Resolve measurement identity and final architecture comparison with existing arithmetic.",
+      "outcomes": "Final signed and absolute summaries separated by estimand.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"group_by\":[\"kind\",\"context_mode\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"offset\":0,\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The supplied equal-total-update A comparison has unequal destination exposure: 256 alternating versus 512 single-context updates.",
+          "Equal-exposure control identities and numerical fields remain unavailable in the current evidence."
+        ],
+        "changes": "Retrieve one complete raw control-table row without guessing column names.",
+        "rationale": "Establish the exact available control schema so the next calculation can distinguish equal updates from equal destination exposure.",
+        "predictions": [
+          {
+            "metric": "Control matching fields",
+            "effect": "The row should identify comparison policy and paired trial/configuration identities; absent fields remain unavailable.",
+            "basis": "Saved single-context comparisons were produced, but only one numerical comparison is currently visible."
+          }
+        ],
+        "interpretation_criteria": "This is an output/schema diagnostic. It supplies no scientific evidence for a switching cost unless matching counts and losses are actually present."
+      },
+      "reason": "Repair the specific missing control schema before requesting another aggregation.",
+      "outcomes": "One complete control record and its available field names.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"offset\":0,\"limit\":1}}"
+    }
+  ],
+  "reason": "Saved numerical evidence can resolve the immediate uncertainties cheaply. Complete the successful temporal query, separate switching estimands, and recover the control schema before choosing a focused training extension.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-answer0-0a7b8b4dfbee",
+    "evtbl-answer1-a4de6fd9ebdb"
+  ]
+}
