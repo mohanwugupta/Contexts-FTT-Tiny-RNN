@@ -1,0 +1,108 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Newly retrieved trial_000 phase summaries, separated by active context.",
+        "interpretation": "Reported active-minus-inactive gains increase from early A=-0.008132/B=0.013386 to late A=0.043190/B=0.040373. Late inactive gains are negative for both contexts, while active gains remain positive and active starting losses average approximately 0.23 and 0.21.",
+        "implications": "These summaries support continued selective learning with remaining loss headroom in this trial. They do not support attenuation of learning selectivity over this interval. Selectivity and matched switching costs are different measurements; robustness and phase-summary provenance remain unresolved.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Computed query 5b424a81896c returned six of 324 phase rows, all for trial_000.",
+            "Those rows show positive late active gains and negative late inactive gains; the early A summary instead favors inactive learning."
+          ],
+          "changes": "Retrieve the remaining phase rows using the verified column names and continuation offset.",
+          "rationale": "Complete temporal coverage permits comparisons across conditions without repeating training or another broad review.",
+          "predictions": [
+            {
+              "metric": "Late active_gain_mean minus inactive_gain_mean",
+              "effect": "May remain positive in multiple context-conditioned conditions, including readout conditioning.",
+              "basis": "The primary phase rows show late selectivity, and previously reported aggregate readout results also show selectivity."
+            }
+          ],
+          "interpretation_criteria": "Retain each trial and context separately, including negative gains and starting losses. Join conditions through the trial table. Treat summary block counts as reported counts until their construction is verified; do not infer attenuation from endpoint loss."
+        },
+        "reason": "Complete the now-working temporal retrieval rather than repeat schema discovery.",
+        "outcomes": "Pending saved-data retrieval; no training requested.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"columns\":[\"trial_id\",\"phase\",\"active_context\",\"blocks\",\"active_start_loss_mean\",\"active_gain_mean\",\"inactive_gain_mean\",\"selectivity_mean\",\"active_negative\",\"inactive_negative\"],\"offset\":6,\"limit\":318}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Computed query 11be8062b336 returned eight of 72 trial configurations and endpoints.",
+            "The retrieved endpoints support learning but do not identify the full recurrent/readout/context-disabled condition map."
+          ],
+          "changes": "Retrieve the remaining 64 trial identities with the same verified columns.",
+          "rationale": "A complete condition map is necessary to interpret the phase rows and counterbalanced comparisons.",
+          "predictions": [
+            {
+              "metric": "Condition coverage",
+              "effect": "Recover the remaining executed seeds, orders, schedules, context strengths and learning rates.",
+              "basis": "The successful query reports 72 existing rows."
+            }
+          ],
+          "interpretation_criteria": "Use actual returned identities for joins. Preserve high-loss trials and unequal endpoints; do not select conditions solely by favorable outcomes."
+        },
+        "reason": "Finish the successful configuration retrieval in one continuation.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"context_mode\",\"context_scale\",\"final_A\",\"final_B\",\"learning_rate\",\"schedule\",\"seed\",\"starting_context\",\"trial_id\"],\"offset\":8,\"limit\":64}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Existing supplied summaries contain no numerical destination-matched switch-versus-repeat trajectories.",
+            "Single-context endpoint contrasts change direction under different exposure matching conventions and cannot isolate switching."
+          ],
+          "changes": "Request four actual switching-table records without guessing column names.",
+          "rationale": "The smallest nonempty page should expose the available signed contrast fields and identifiers needed for a targeted temporal comparison.",
+          "predictions": [
+            {
+              "metric": "Signed destination-matched switch-minus-repeat loss",
+              "effect": "Direction remains unknown; costs, benefits and zero effects must all be retained.",
+              "basis": "Learning selectivity does not determine the effect of preceding context at fixed weights."
+            }
+          ],
+          "interpretation_criteria": "Require identical destination, weights and token history with an explicit predecessor/reset policy. Report signed differences and absolute magnitudes separately. If underlying losses or identifiers are absent, identify that specific missing measurement before drawing conclusions."
+        },
+        "reason": "Resolve the remaining switching measurement gap through existing records.",
+        "outcomes": "Pending schema and numerical retrieval; no switching conclusion yet.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"offset\":0,\"limit\":4}}"
+      }
+    ],
+    "reason": "The new queries finally supply usable numerical rows. Complete those successful retrievals and obtain a minimal switching page before deciding whether any further execution is needed.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-258323c01e9d",
+      "evtbl-answer1-aed81dbd35d9"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36226,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1820,
+    "reasoning_output_tokens": 420
+  },
+  "weekly_percent": 14,
+  "receipt": "calls/round-0072-open_pi-exec/RECEIPT.json"
+}
