@@ -1,0 +1,63 @@
+{
+  "context_sha256": "77ae677d8f05cc9323c52cfea5288f6e107559b719b5995aeb60ea785c8a5936",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-581886944afd4deff97c0c66b978eefd",
+        "comparison": "Late alternating practice versus single-context schedules and recurrent, readout and context-disabled conditioning.",
+        "interpretation": "Supplied late recurrent and readout trials retain selective learning. Context-disabled controls show equal active and inactive gains. Single-context controls include negative selectivity. The primary final block improves both contexts, with gains of +0.009057 active and +0.004585 inactive.",
+        "implications": "Supports persistent but parameter-dependent selective learning. Recurrent context conditioning is not uniquely required. History-dependent switching disruption and gradient prediction accuracy remain unestablished.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "exp-r000029-p00",
+        "comparison": "Patched carried-history assay versus its prospective destination-matched switch/repeat predictions.",
+        "interpretation": "The available outcome is a source patch and manual audit; automated validation and numerical measurements are unavailable.",
+        "implications": "Execute the implementation before interpreting its predictions. Any measured history effect initially concerns an auxiliary intervention on zero-reset-trained models.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "pilot",
+        "program": "srn_history_assay_v1",
+        "parent": null,
+        "cpu_seconds": 25,
+        "wall_seconds": 40,
+        "research_log": {
+          "prior_observations": [
+            "open-581886944afd4deff97c0c66b978eefd: the primary recurrent trial learns through 512 updates and retains positive active-minus-inactive gains in its final block.",
+            "Evidence 96ed448d8233671c0df8d2b80bb6f818794f596d9cc4e7337b590b6d949761f3: readout conditioning also shows late selective learning in the supplied trials.",
+            "exp-r000029-p00: carried-history diagnostics have been implemented but have no automated validation or numerical results."
+          ],
+          "changes": "Execute the patched program in one bounded 512-update recurrent-conditioned trajectory, retaining initial and scheduled history diagnostics. This checks execution before dispatching a factorial batch; it is not a new robustness study.",
+          "rationale": "The immediate uncertainty is whether the new assay executes and produces interpretable, matched measurements. One previously informative configuration provides initial and later probes cheaply, without another source-only review or premature broad dispatch.",
+          "predictions": [
+            {
+              "metric": "Training loss and signed block gains",
+              "effect": "With history diagnostics observational only, the ordinary training trajectory should reproduce the corresponding saved seed-0 configuration within numerical precision.",
+              "basis": "The patch is intended to preserve training, initialization and optimizer behavior."
+            },
+            {
+              "metric": "Destination-matched zero-reset switch-minus-repeat loss",
+              "effect": "Separately evaluated branches should agree within numerical precision.",
+              "basis": "Both branches have identical weights, destination inputs and zero initial hidden states."
+            },
+            {
+              "metric": "Carried-history switched-minus-repeated loss",
+              "effect": "Effects may be positive, negative or negligible and may vary with training boundary and destination.",
+              "basis": "Recurrent context input can change preceding hidden states, but neither recurrence nor context sensitivity guarantees disruption."
+            }
+          ],
+          "interpretation_criteria": "First establish successful execution, valid saved four-class probabilities, checkpoint creation, completed update count and available initial/later diagnostics. Check branch parameter hashes and destination/history matching before interpreting signed switch-minus-repeat differences. Preserve absolute magnitudes separately, beneficial effects, unavailable measurements and learning failures. Compare ordinary losses against the existing matching trajectory before attributing any difference to the history assay. A successful run enables a subsequent counterbalanced recurrent/readout/context-disabled batch; it does not establish a trained carry policy or behavioral switching cost."
+        },
+        "reason": "Resolve the unexecuted assay with a cheap numerical run before expanding it across conditions.",
+        "outcomes": "Pending execution. Expected deliverables are a real checkpoint, saved probabilities, raw training history, signed block gains, and initial and later matched history diagnostics.",
+        "request_json": "{\"seed\":0,\"hidden_size\":4,\"context_mode\":\"recurrent\",\"context_scale\":0.5,\"learning_rate\":0.03,\"optimizer\":\"sgd\",\"momentum\":0.0,\"weight_decay\":0.0,\"starting_context\":\"A\",\"blocks\":32,\"steps_per_block\":16,\"diagnostic_every_blocks\":4,\"sweep\":false,\"enable_history_assay\":true,\"budget\":{\"cpu_seconds\":25,\"wall_seconds\":40}}"
+      }
+    ],
+    "reason": "Existing results partially reproduce learning selectivity, while switching disruption remains unknown. Numerical execution of the new matched-history assay is the next informative step; another static review would not resolve that uncertainty.",
+    "stop": false,
+    "addressed_message_ids": []
+  }
+}

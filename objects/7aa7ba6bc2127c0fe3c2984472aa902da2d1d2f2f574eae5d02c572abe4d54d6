@@ -1,0 +1,97 @@
+{
+  "program_id": "srn_history_assay_v1",
+  "effective_primary_architecture": {
+    "hidden_size": 4,
+    "context_scale": 0.5,
+    "context_mode": "recurrent",
+    "learning_rate": 0.03,
+    "optimizer": "sgd",
+    "momentum": 0.0,
+    "weight_decay": 0.0,
+    "blocks": 32,
+    "steps_per_block": 16,
+    "diagnostic_every_blocks": 4,
+    "seed": 0,
+    "starting_context": "A",
+    "enable_history_assay": true
+  },
+  "model": "One tanh recurrent hidden state, shared token input and shared linear four-class prediction head; context enters recurrence or the same head according to condition",
+  "input_representation": "Four-dimensional token one-hot; two-dimensional A/B one-hot times context_scale. Full supplied prefix processed from zero hidden state. Position is validated for matching but unused as a model feature.",
+  "objective": "Mean next-symbol cross entropy over all supplied examples in the active context",
+  "learning_procedure": "One full-batch optimizer update per step; blocked alternating contexts or matched single-context controls; no dropout, fitted penalties or online prediction updates",
+  "hyperparameters": {
+    "hidden_size": 4,
+    "context_scale": 0.5,
+    "context_mode": "recurrent",
+    "learning_rate": 0.03,
+    "optimizer": "sgd",
+    "momentum": 0.0,
+    "weight_decay": 0.0,
+    "blocks": 32,
+    "steps_per_block": 16,
+    "diagnostic_every_blocks": 4,
+    "seed": 0,
+    "starting_context": "A",
+    "enable_history_assay": true
+  },
+  "seeds": [
+    0,
+    1
+  ],
+  "initialization_identity": "Private fixed-draw-order generator preserves token/recurrent/head initialization across context strengths and modes at each seed/capacity; every trial saves initial.pt",
+  "versions": {
+    "python": "3.12.16",
+    "torch": "2.8.0+cpu",
+    "numpy": "2.2.6"
+  },
+  "device": "cpu",
+  "budget_received": {
+    "cpu_seconds": 25,
+    "remaining_cpu_seconds": 20.587967,
+    "wall_seconds": 40,
+    "remaining_wall_seconds": 35.55929132900201
+  },
+  "internal_resource_reserve_fraction": 0.15,
+  "request_settings": {
+    "seed": 0,
+    "hidden_size": 4,
+    "context_mode": "recurrent",
+    "context_scale": 0.5,
+    "learning_rate": 0.03,
+    "optimizer": "sgd",
+    "momentum": 0.0,
+    "weight_decay": 0.0,
+    "starting_context": "A",
+    "blocks": 32,
+    "steps_per_block": 16,
+    "diagnostic_every_blocks": 4,
+    "sweep": false,
+    "enable_history_assay": true,
+    "budget": {
+      "cpu_seconds": 25,
+      "remaining_cpu_seconds": 20.587967,
+      "wall_seconds": 40,
+      "remaining_wall_seconds": 35.55929132900201
+    },
+    "mode": "pilot",
+    "parent_checkpoint": "/checkpoint"
+  },
+  "omissions": [
+    "No held-out-item inference",
+    "No persistent between-prefix hidden state or environment transition variable",
+    "No plotting, subprocess, networking, installation or thread configuration",
+    "Source-authoring tools did not permit a local numerical smoke test; execution check is saved by run",
+    "No automatic refinement based on observed outcomes; coarse factorial sweep may motivate a later bounded refinement",
+    "No training with carried states, continuous-stream adaptation or learned history/reset policy",
+    "History intervention uses supplied maximum-length histories only; ties are retained, not independent replications",
+    "No empirical history-assay result is supplied by this source patch"
+  ],
+  "scientific_status": "Exploratory; no confirmation claim",
+  "history_reset_policy": {
+    "enable_history_assay": true,
+    "training_and_ordinary_prediction": "Hidden state resets independently to zero for every supplied prefix; prediction performs no learning.",
+    "auxiliary_assay": "At fixed weights, retain every supplied maximum-length prefix record, including ties and duplicate records across contexts. Process each history independently from zero in preceding A and B. Detach its final state and broadcast it to each destination prefix. Compare destination-matched repeat and switch branches, plus separately evaluated zero-reset branches.",
+    "diagnostic_cadence": "Included in existing initial, scheduled boundary-after and final diagnostics when those diagnostics are available.",
+    "interpretation_limit": "Auxiliary finite-history intervention on zero-reset-trained models; not a trained carry policy or an established behavioral switch cost."
+  }
+}
