@@ -1,0 +1,54 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-581886944afd4deff97c0c66b978eefd",
+      "comparison": "512-update alternating trajectory, inspected single-context controls, and recurrent versus readout alternatives.",
+      "interpretation": "The primary trial learns and favors the active context across all 32 blocks, including the final block. Endpoint context sensitivity decreases. Inspected alternating-minus-single-context differences have both signs. Broader factorial outcomes and quantitative gradient-prediction results remain unresolved.",
+      "implications": "Supports persistent selective learning in one setting. The reset policy excludes a history-dependent presentation switch cost at fixed weights. Neither recurrent specificity nor a causal account of the trajectory is established.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_matched_gradient_v2",
+      "parent": "open-581886944afd4deff97c0c66b978eefd",
+      "cpu_seconds": 90,
+      "wall_seconds": 120,
+      "research_log": {
+        "prior_observations": [
+          "open-581886944afd4deff97c0c66b978eefd reports 72 completed trials with 512 updates each; host-scored primary probabilities agree with saved final losses.",
+          "Evidence 10f2616ea99302b64cf206d1d554044b6cc2e9ffe8f4c4aee9a5fe6db58beba6 establishes the complete configuration map, but not sweep-wide numerical outcomes.",
+          "Evidence b09edb7e58d496f2369e0433fe539b813f2a5cdf6937249d714a07d1773c1da7 covers only comparison entries 0\u20132; alternating-minus-control differences include both signs.",
+          "Evidence 35e44132c98c680653516aa154e6ae133d0d6a76bdcd874954f94125c9b0e733 covers only trial_001 despite a larger requested page."
+        ],
+        "changes": "Replace sequential raw-report retrieval with one compact arithmetic aggregation of existing reports and comparisons. No training changes or reruns.",
+        "rationale": "The decision-relevant gap is generality across the completed factorial experiment, especially recurrent versus readout conditioning and late selectivity. Existing records should answer this without additional fitting.",
+        "predictions": [
+          {
+            "metric": "Factorial numerical coverage",
+            "effect": "Recover compact individual summaries for all available trials, with explicit missing identities.",
+            "basis": "The completed manifest contains 72 trials and the saved report array contains 72 entries."
+          },
+          {
+            "metric": "Late active-minus-inactive gain and inactive loss increases",
+            "effect": "Unknown across settings; retain positive, zero and negative effects without selecting successful cells.",
+            "basis": "The primary trajectory establishes feasibility but cannot determine parameter interactions or generality."
+          },
+          {
+            "metric": "Recurrent-minus-readout selectivity",
+            "effect": "Unknown at matched scale, learning rate, seed and order.",
+            "basis": "Readout conditioning remains an unexcluded alternative."
+          }
+        ],
+        "interpretation_criteria": "Keep individual identities before grouping. Report starting losses, signed gains, absolute changes, and loss-increase counts in early/middle/late periods. Assess persistence with remaining loss headroom. Keep equal-update controls separate from equal-context-exposure controls. Treat unavailable initialization checks and measurements as unknown. Do not interpret same-weight context gaps or training-context branches as presentation switch costs."
+      },
+      "reason": "Resolve the existing summary bottleneck before choosing a consequential new experiment.",
+      "outcomes": "A compact sweep-wide evidence table and matched alternative/control comparisons, sufficient to decide which patterns generalize and what remains untested.",
+      "request_json": "{\"files\":[\"manifest.json\",\"all_reports.json\",\"single_context_comparisons.json\"],\"offset\":0,\"limit\":72,\"research_design\":{\"stage\":\"development\",\"question\":\"Across the completed factorial experiment, does persistent selective learning depend on recurrent conditioning, or does readout conditioning reproduce it?\"},\"question\":\"Compute a compact aggregation over the existing saved records rather than returning raw report pages. Inspect all 72 available reports and comparisons. Return one compact row per explicit trial identity containing configuration, schedule, completion, initial/final A/B losses, and early/middle/late summaries for blocks 1\u201310, 11\u201321, and 22\u201332. For each period include mean active/inactive starting losses; summed active/inactive gains (before minus after); mean active-minus-inactive gain; counts of active and inactive loss increases; summed absolute loss changes; and number of measured blocks. Include initial/final signed B-minus-A gaps and their absolute magnitudes. Preserve failed-learning, negative-transfer and nonpositive-selectivity cells. Compare alternating recurrent and readout trials at matched scale, learning rate, seed and starting order; compare context-blind controls only at overlapping learning rates. From single_context_comparisons.json summarize both signs of alternating-minus-single loss differences, separately for equal total updates and equal context exposure, retaining explicit pair identities and matching availability. Report exact coverage and missing fields. Do not reproduce 32 raw segments per trial. If the evidence reader cannot aggregate the full arrays, explicitly report that limitation and the exact inspected indices; do not imply complete coverage.\",\"reanalysis_reason\":\"Previous requests repeatedly returned only one report despite larger requested pages. This request changes the deliverable to compact arithmetic aggregation across the completed experiment, addressing the critic's unresolved alternative and persistence questions without rerunning training.\"}"
+    }
+  ],
+  "reason": "The primary SRN partially reproduces learning selectivity, but the completed factorial evidence has not been adequately summarized. Aggregate it before revising the model or commissioning more training.",
+  "stop": false,
+  "addressed_message_ids": []
+}
