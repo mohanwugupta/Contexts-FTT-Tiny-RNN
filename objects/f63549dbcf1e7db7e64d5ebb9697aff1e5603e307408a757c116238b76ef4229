@@ -1,0 +1,99 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+      "comparison": "Matched active/inactive loss probes through 512 updates in trial_000.",
+      "interpretation": "Both contexts learn. The last block improves active-context loss by 0.024405 while increasing inactive-context loss by 0.012136. The first block instead favors inactive-context improvement. Population persistence and signed switching effects remain unknown.",
+      "implications": "Supports sustained selective learning in one shared SRN trajectory, with adverse early selectivity retained. It does not establish the complete behavioral pattern or a uniquely recurrent explanation.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 809daee10ab2 exposes signed switching columns but returns zero numerical rows.",
+          "Review 2efebe24989c933501a9a95e70621f4ed12490af52707e0ce790b37046dbbe9a finds opposite early effect directions for destinations A and B."
+        ],
+        "changes": "Request a small numerical page using verified switching columns, without aggregation or filtering.",
+        "rationale": "Recover actual signed measurements before interpreting disruption, attenuation or destination asymmetry. Row counts alone provide no directional evidence.",
+        "predictions": [
+          {
+            "metric": "signed switch-minus-repeat loss",
+            "effect": "May have opposite directions across destinations; positive and negative effects must remain separate.",
+            "basis": "Previously visible early finite-history probes worsen A and improve B."
+          }
+        ],
+        "interpretation_criteria": "Interpret destination_matched_history_intervention separately from same_weight_context_contrast. Positive signed effects indicate disruption only under the stated history intervention; negative effects indicate improvement. Absolute magnitudes cannot establish disruption. A truncated page cannot establish population persistence."
+      },
+      "reason": "Replace the empty switching response with a bounded page of verified numerical fields.",
+      "outcomes": "Numerical switching rows with trial, step, destination, sign counts and duplicate coverage.",
+      "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"section\":\"switching\",\"columns\":[\"trial_id\",\"seed\",\"step\",\"incoming_context\",\"kind\",\"signed_mean\",\"signed_min\",\"signed_max\",\"signed_positive\",\"signed_negative\",\"signed_zero\",\"unique_rows\"],\"offset\":0,\"limit\":12}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 1f0ffaecdd5f returns only trial_id and phase; it supplies no numerical phase outcomes.",
+          "Review ca588e12cfe584b22d61b69c0f1549151e7b284d0da50dc36da8cafb1dd950dc leaves population persistence unresolved."
+        ],
+        "changes": "Retrieve six phase diagnoses with their default scalar columns instead of guessing unverified numerical field names.",
+        "rationale": "A concrete schema and numerical page are prerequisites for valid temporal aggregation. Existing measurements should resolve this access gap without retraining.",
+        "predictions": [
+          {
+            "metric": "phase-specific active and inactive loss gains",
+            "effect": "Late selectivity may persist, but its direction and remaining headroom may vary by trial.",
+            "basis": "Trial_000 has late negative transfer and an adverse first block; pooled means cannot establish uniformity."
+          }
+        ],
+        "interpretation_criteria": "Inspect available gains, starting losses and adverse counts within each trial before pooling. Preserve unavailable fields as unknown. Use the returned exact schema for subsequent configuration-stratified queries; six rows alone do not support a population conclusion."
+      },
+      "reason": "Repair the missing phase schema with a bounded numerical retrieval.",
+      "outcomes": "Exact available phase fields and a small set of numerical diagnoses.",
+      "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"section\":\"learning_by_phase\",\"offset\":0,\"limit\":6}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 244c1cc19493 exposes control fields but returns no numerical rows.",
+          "Review ca588e12cfe584b22d61b69c0f1549151e7b284d0da50dc36da8cafb1dd950dc reports different conclusions for equal-update and equal-destination-exposure comparisons in trial_000."
+        ],
+        "changes": "Retrieve eight control records at offset 24 using verified fields and retaining comparison and exposure identities.",
+        "rationale": "Recover later saved comparisons while preserving the distinction between schedule effects and additional destination exposure.",
+        "predictions": [
+          {
+            "metric": "alternating loss minus single-context control loss",
+            "effect": "Direction may differ between equal-total-update and equal-destination-exposure comparisons.",
+            "basis": "The available final trial_000 comparisons are +0.022763 and -0.254937, respectively."
+          }
+        ],
+        "interpretation_criteria": "Check actual steps and comparison labels rather than inferring phase from row offsets. Positive differences mean alternating practice has higher loss; negative differences mean lower loss. Neither comparison alone establishes a fixed-weight switching cost."
+      },
+      "reason": "Recover numerical control evidence without repeating training or broad reviews.",
+      "outcomes": "Signed control differences with actual steps, destination exposures and source trial identities.",
+      "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"section\":\"controls\",\"columns\":[\"trial_id\",\"control_trial\",\"step\",\"context\",\"comparison\",\"available\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\"],\"offset\":24,\"limit\":8}}"
+    }
+  ],
+  "reason": "Existing trials establish learning and some sustained selectivity. The immediate uncertainty is numerical evidence access: the latest switching and control responses contain no rows. These bounded saved-data queries can resolve specific gaps without additional model training.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-answer0-42d27057baa3",
+    "evtbl-answer1-9eca921d85b6",
+    "evtbl-answer2-95cf9db9fc49",
+    "evtbl-answer3-a792162f4779"
+  ]
+}
