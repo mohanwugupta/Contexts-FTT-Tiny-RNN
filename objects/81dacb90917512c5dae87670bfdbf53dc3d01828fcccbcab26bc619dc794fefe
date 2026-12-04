@@ -1,0 +1,103 @@
+{
+  "round": 161,
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 3a5055676dad verifies switches fields kind, step, signed_effect and absolute_effect.",
+          "Trial_000 has both beneficial and disruptive destination-matched history effects."
+        ],
+        "changes": "Compute comparison-type summaries directly from verified table fields.",
+        "rationale": "Identify which saved rows measure destination-matched history effects before combining temporal observations.",
+        "predictions": [
+          {
+            "metric": "Signed and absolute effects by comparison kind",
+            "effect": "Signed means may be smaller than absolute means because effects have both directions.",
+            "basis": "Saved trial_000 measurements contain positive and negative effects."
+          }
+        ],
+        "interpretation_criteria": "Keep comparison kinds separate. These pooled summaries establish measurement scope, not temporal persistence or causality."
+      },
+      "reason": "Resolve switching-table semantics with computed saved-data summaries.",
+      "outcomes": "Pending; no training requested.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"group_by\":[\"kind\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The saved job contains 72 trials.",
+          "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 could not access complete block trajectories."
+        ],
+        "changes": "Retrieve eight complete block rows without guessing column names.",
+        "rationale": "A concrete schema and numerical page are required to construct valid temporal aggregates; repeated broad reviews have not repaired access.",
+        "predictions": [
+          {
+            "metric": "Block-row measurement availability",
+            "effect": "Rows should expose signed gains and their available starting-loss references.",
+            "basis": "The completed program reports matched before/after segments."
+          }
+        ],
+        "interpretation_criteria": "Inspect returned fields and coverage explicitly. Missing starting losses or omitted rows remain unavailable; do not infer zeros."
+      },
+      "reason": "Recover the exact block schema through a bounded numerical page.",
+      "outcomes": "Pending schema and measurements.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"offset\":0,\"limit\":8}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_history_reporting_v2",
+      "parent": "open-2148e4294117c60ebe291f934347377b",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 11a913563ba5 verifies control fields comparison, step, alternating_loss, control_loss, alternating_exposure and control_exposure.",
+          "The visible step-16 equal-update comparison has identical losses and exposures."
+        ],
+        "changes": "Retrieve final-step control comparisons with losses and exposure counts.",
+        "rationale": "Later controls can distinguish schedule-associated differences from the initial identical trajectory without rerunning models.",
+        "predictions": [
+          {
+            "metric": "Final alternating-minus-control loss",
+            "effect": "Direction is unresolved and may differ by context and matching convention.",
+            "basis": "Current evidence supplies only an initial control row."
+          }
+        ],
+        "interpretation_criteria": "Interpret signed differences separately for equal updates and equal destination exposure. Eight rows are a bounded subset, not a population estimate."
+      },
+      "reason": "Obtain concrete late single-context comparisons from saved evidence.",
+      "outcomes": "Pending; retain either sign and all exposure mismatches.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"columns\":[\"trial_id\",\"control_trial\",\"comparison\",\"context\",\"step\",\"alternating_loss\",\"control_loss\",\"signed_difference\",\"alternating_exposure\",\"control_exposure\"],\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"limit\":8}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Resolve switching-table semantics with computed saved-data summaries.",
+      "experiment_id": "exp-r000161-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Recover the exact block schema through a bounded numerical page.",
+      "experiment_id": "exp-r000161-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Obtain concrete late single-context comparisons from saved evidence.",
+      "experiment_id": "exp-r000161-p02"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
