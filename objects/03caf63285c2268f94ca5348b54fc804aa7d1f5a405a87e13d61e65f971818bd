@@ -1,0 +1,45 @@
+{
+  "context_sha256": "7d21aa69c485cc4a20c91f1fb93c2d72ec996a29d8f3c6f564358e09d7fb1d46",
+  "reply": {
+    "assessment": "The results partially reproduce the behavioral pattern. A shared SRN learns the sequence and exhibits context-selective gains beyond the first switch. However, sustained attenuation, population robustness and switching effects relative to single-context controls remain unresolved. Readout-only conditioning also produces selective learning, so recurrent context processing is not uniquely supported. Separate representations are not established.",
+    "next_test": "Use saved block records to summarize early, middle and late training separately for each configuration, seed and starting order. Retain starting losses, signed active/inactive gains, negative-transfer counts and absolute changes. Compare initialization-matched single-context controls at equal total updates and equal destination exposure separately. Summarize destination-matched switch-minus-repeat losses across the same windows, deduplicating identical probes. If testing the gradient explanation further, match interventions to the finite-history training objective; existing zero-reset interventions address a different objective.",
+    "uncertainties": "Complete temporal and control comparisons are unavailable in the supplied evidence. Two seeds provide limited robustness evidence. Finite-history probes use independently recomputed, detached predecessor states; they do not demonstrate continuous state carry. Ordinary prediction resets state, whereas reported primary losses in finite-history runs use destination-repeat predecessor states. Their different endpoint losses therefore measure different policies. Auxiliary gradients, hidden geometry and endpoint losses cannot establish the proposed causal mechanism.",
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Finite-history primary trial across 512 updates.",
+        "interpretation": "Destination-repeat losses fall from A/B=1.86091/1.97976 to 0.16071/0.15221. Selectivity persists late: the final B block improves B by 0.02441 while increasing A loss by 0.01214. The first A block is adverse to the selectivity prediction: inactive improvement exceeds active improvement by 0.13602.",
+        "implications": "Supports learning and persistent selective updates in this trial, including negative transfer. It does not establish population persistence or attenuation.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Fixed-weight, destination-matched finite-history switch versus repeat probes.",
+        "interpretation": "Initially, switch-minus-repeat is +0.06216 for A and \u22120.13150 for B. At step 512 it is +0.00229 for A and +0.13953 for B. Late disruption therefore occurs, but direction and magnitude depend on destination and checkpoint. A also benefits from switching at step 480 (\u22120.00549).",
+        "implications": "Supports late history dependence in one trial. Universal disruption and general attenuation are unsupported; absolute differences must not erase beneficial signed effects.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Pooled alternating-condition recurrent versus readout-only context conditioning.",
+        "interpretation": "At context scale 4 and learning rate 0.03, mean active/inactive gains are 0.04473/0.00456 for recurrent conditioning and 0.13245/0.04274 for readout conditioning. Both show preferential active-context improvement. Context-disabled gains are identical across contexts.",
+        "implications": "Context conditioning matters, but selective learning does not uniquely identify recurrent context processing. Pooled means do not resolve starting-loss differences, temporal persistence or seed/order variation.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-ebd422a6575a970336d70c70955e8b2e",
+        "comparison": "Zero-reset training across 512 updates.",
+        "interpretation": "Host-scored final losses are A/B=0.27337/0.26363. All 32 reported blocks favor active-context gains, including late blocks, although substantial inactive-context improvement remains.",
+        "implications": "Supports persistent preferential learning under reset training. Reset prediction cannot produce a fixed-weight history-dependent switching cost; imposed history assays remain auxiliary.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-d028848af0707aac00cc6629364b02f0",
+        "comparison": "Eight-update finite-history implementation pilot.",
+        "interpretation": "Both contexts improve, but both A-active blocks improve B more than A. The pilot supplies little training duration and weak final predictive performance.",
+        "implications": "Retain this adverse selectivity result. It verifies execution, not meaningful-duration reproduction of the behavioral pattern.",
+        "verdict": "inconclusive"
+      }
+    ]
+  }
+}
