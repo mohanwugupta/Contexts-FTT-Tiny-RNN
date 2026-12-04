@@ -1,0 +1,142 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Learning selectivity across recurrent, readout-only and context-disabled conditions.",
+        "interpretation": "Both context-conditioned architectures show larger mean active than inactive gains. Context-disabled gains are equal. The primary recurrent trial retains selective interference at updates 496\u2013512, but its first block favors the inactive context.",
+        "implications": "Shared context conditioning can produce selective learning. Recurrent context modulation is not established as necessary, and pooled gains do not establish attenuation.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Destination-matched history contrasts and single-context controls.",
+        "interpretation": "The primary trial has both beneficial and detrimental intermediate history effects, followed by detrimental effects for both destinations at step 512. Three reviewed schedule comparisons change direction depending on whether total updates or destination exposure is matched.",
+        "implications": "Effects extend beyond the first switch in this trial. Population persistence, attenuation and a causal explanation remain unresolved; separate representations are not demonstrated.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The phase retrieval supplied no numerical rows; temporal population evidence remains unavailable.",
+            "The primary trial shows late inactive loss increases, whereas its first block has negative selectivity."
+          ],
+          "changes": "Retrieve eight complete phase rows without guessing column names.",
+          "rationale": "Inspect actual phase fields before issuing a valid stratified aggregation; another training run would not repair missing retrieval.",
+          "predictions": [
+            {
+              "metric": "Phase measurements",
+              "effect": "Unknown across configurations; retain negative gains and unequal starting losses.",
+              "basis": "Selected primary-trial segments contain both adverse and selective outcomes."
+            }
+          ],
+          "interpretation_criteria": "Use returned schema and numerical rows to specify the next population query. An empty or unavailable response supplies no temporal evidence."
+        },
+        "reason": "Repair the specific missing phase evidence with a bounded schema-and-data retrieval.",
+        "outcomes": "Actual phase columns and eight numerical records for a subsequent complete aggregation.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"offset\":0,\"limit\":8}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query d116b7f4d1c3 identifies kind, signed_effect, absolute_effect, incoming_context and configuration fields.",
+            "The primary trial's step-512 destination-matched effects are +0.002291 for A and +0.139533 for B."
+          ],
+          "changes": "Retrieve all saved step-512 switching records with explicit columns and original trial identities.",
+          "rationale": "Endpoint records permit configuration and destination comparisons while exposing duplicate measurements instead of treating probes as independent replications.",
+          "predictions": [
+            {
+              "metric": "Signed history effect at step 512",
+              "effect": "Potentially mixed across configurations and destinations.",
+              "basis": "Intermediate primary-trial effects include benefits and costs; readout context supplies a competing account."
+            }
+          ],
+          "interpretation_criteria": "Separate kinds before interpreting effects. Compare duplicate records within trial, retain signed benefits and costs, and count trials rather than probe rows as replications. Endpoint data alone cannot establish attenuation."
+        },
+        "reason": "Recover population endpoint history effects without pooling distinct estimands.",
+        "outcomes": "Destination-specific endpoint contrasts with configuration, seed and order identities.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"columns\":[\"trial_id\",\"kind\",\"context_mode\",\"context_scale\",\"learning_rate\",\"seed\",\"starting_context\",\"incoming_context\",\"step\",\"signed_effect\",\"absolute_effect\"],\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"offset\":0,\"limit\":300}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review 134de29e93d7d358a6f6e9e8f0b99a61a3b4bf5a287d6a4e1ae58d6dcb3f2544 covers only three available control pairs.",
+            "Query cd378b00edcc supplies control fields and confirms that equal-total-update comparisons can have unequal destination exposure."
+          ],
+          "changes": "Retrieve control records at steps 256 and 512, retaining both exposure counts and pair identities.",
+          "rationale": "Saved halfway and endpoint values support total-update comparisons and may support equal-destination-exposure matching without retraining.",
+          "predictions": [
+            {
+              "metric": "Alternating-minus-single-context loss",
+              "effect": "Direction may depend on matching policy and configuration.",
+              "basis": "The three reviewed pairs already contain both signed directions under total-update matching."
+            }
+          ],
+          "interpretation_criteria": "Report matching policies separately. Construct exposure-matched contrasts only when exact saved exposures match; mark other comparisons unavailable. These controls do not independently isolate predecessor history."
+        },
+        "reason": "Complete the small decision-relevant control slice using host arithmetic.",
+        "outcomes": "Saved halfway and endpoint controls for all available pairs, including adverse effects.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"columns\":[\"trial_id\",\"control_trial\",\"available\",\"comparison\",\"context\",\"step\",\"alternating_exposure\",\"control_exposure\",\"alternating_loss\",\"control_loss\",\"signed_difference\"],\"where\":[{\"field\":\"step\",\"op\":\"gte\",\"value\":256}],\"offset\":0,\"limit\":600}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The factorial overview contains 72 trials but reports aggregate gains rather than complete endpoint learning outcomes.",
+            "High context strength produces greater selectivity, which could coexist with poor learning."
+          ],
+          "changes": "Retrieve the complete compact trial identity and endpoint-loss table.",
+          "rationale": "Join control and switching records to configurations and retain learning failures before selecting any focused follow-up experiment.",
+          "predictions": [
+            {
+              "metric": "Final A/B predictive losses",
+              "effect": "Variation across context strength, learning rate, seed and schedule is expected; learning success is not assumed.",
+              "basis": "Selective gains alone do not establish successful sequence learning."
+            }
+          ],
+          "interpretation_criteria": "Inspect every returned trial and verify coverage against 72 trials. Endpoint losses describe performance; they cannot identify a mechanism or establish switching costs."
+        },
+        "reason": "Recover configuration identities and learning outcomes needed to interpret the other saved tables.",
+        "outcomes": "A complete compact endpoint table, with any missing coverage explicitly identified.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"seed\",\"starting_context\",\"context_mode\",\"context_scale\",\"learning_rate\",\"schedule\",\"final_A\",\"final_B\"],\"offset\":0,\"limit\":72}}"
+      }
+    ],
+    "reason": "Existing numerical experiments already address the principal alternatives. Retrieve missing numerical coverage before choosing a focused new execution; repeating training or an unchanged broad review would not resolve these retrieval gaps.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-806e6d652d4f",
+      "evtbl-answer0-bf51ea9f5bdd",
+      "evtbl-answer1-e8aea8d4d7e7"
+    ]
+  },
+  "usage": {
+    "input_tokens": 37635,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2241,
+    "reasoning_output_tokens": 273
+  },
+  "weekly_percent": 15,
+  "receipt": "calls/round-0088-open_pi-exec/RECEIPT.json"
+}
