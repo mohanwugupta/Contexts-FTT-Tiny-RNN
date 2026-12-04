@@ -1,0 +1,101 @@
+{
+  "version": "srn-human-matched-v1",
+  "scientific_prompt": "Use simple recurrent networks (SRNs) as a minimal model organism to reproduce these behavioral patterns:\nPeople practice the identical sequence of movements in two contexts. Context does not change the correct sequence. Performance improves with practice, but alternating contexts can yield distinct context-linked learning curves rather than a single smooth shared trajectory. Returning to a context can disrupt performance relative to the preceding context. Practice in one context preferentially improves performance in that context, with substantially less improvement in the other. Context dependence can become smaller as practice continues; investigate whether the pattern persists across meaningful training rather than appearing only on the first switch. A single-context comparison should help distinguish ordinary learning changes from changes associated with switching.\nUse predictive loss as the performance analogue; accuracy is secondary. Explain the behavior with a minimal SRN and test your account against a plausible alternative. These behavioral observations do not establish that separate internal representations exist. Choose and justify your implementation and learning procedure. No published mechanism, network recipe, winning settings or earlier experimental results are supplied. Preserve adverse and inconclusive outcomes. Do not claim a causal mechanism from endpoint loss, an absolute jump or hidden geometry alone.\nThe primary objective is to reproduce human context-dependent skill learning under the fixed human task below. Context changes presentation/meaning, not movements, next-symbol targets, reward labels or the correct sequence. Investigate contextual encoding/presentation mechanisms within a minimal shared SRN; do not insert separate context experts, a lookup table, an explicit switching penalty or context-dependent scoring. Internal representational splitting is a hypothesis, not an imposed architecture or required geometry. Match learning trajectories and human boundary discontinuities relative to controls; reliable low endpoint loss alone is insufficient.",
+  "operational_contract": "Operational contract (not a proposed scientific mechanism): return executable Python with run(request, output_dir) and predict(request, checkpoint_dir). Use CPU PyTorch/numpy and standard Python already installed. Your model must be a minimal SRN: a shared recurrent hidden state and prediction head, rather than separate context experts or a lookup table. Select its implementation details yourself. No paper source/baseline model is available. Do not import prior lab modules. The task is next-symbol prediction on the provided four-symbol sequence with context labels A/B; its next-symbol targets are identical in both contexts. Input examples contain prefix, position and context; you choose the input representation. request['provided_training_data'] supplies these examples. Read arbitrary settings directly from request, including request.get('seed'); seed all randomness and preserve initialization identity. A fresh parent_checkpoint directory is empty; check a checkpoint FILE exists before loading it. Save a real final checkpoint/configuration, optimizer/RNG/data cursor where feasible, and declare prediction_artifacts or checkpoint so the host can independently score returned four-class probabilities. predict must return {'probabilities': [[p0,p1,p2,p3],...]} matching request['inputs'], without fitting or learning during prediction.\nSave raw training history and a report.json with initial_losses and final_losses keyed A/B. For measured training blocks include segments containing start_step,end_step,active_context,active_loss_gain,inactive_loss_gain, computed from matched before/after loss probes. Save initial/boundary diagnostics needed to test your proposed explanation, clearly marking unavailable measurements. Distinguish signed loss increases/decreases from absolute changes and report both directions. Do not manufacture a switch cost by adding a penalty or adjusting logged losses. Keep observations separate from interpretation; special assays are auxiliary evidence. The host scores saved probabilities; it never imports generated code or unpickles its checkpoint. Report effective architecture, input representation, objective, hyperparameters, seeds, dependency versions and omissions in RESEARCH_METADATA.json. Return completed_optimizer_updates_this_run if known; it is a program report, not an independently enforced optimizer meter.\nGenerated code runs only inside the existing no-network/nonroot sandbox: no installation, subprocess, fork, networking or new threads. The bootstrap already configures single-threaded Torch/BLAS; do not reset interop-thread settings. Avoid plotting libraries inside workers; save data for host rendering. Write only output_dir, bounded64MiB. Use request['budget'] CPU/wall estimates and save before exhaustion. Kernels enforce CPU/wall limits. Failed or unknown calls are not automatically replayed. Source, predictions, measurements and receipts are retained. Prefer cheap discriminating pilots and coherent revisions. Missing evidence should trigger a specific diagnostic or output repair rather than a false scientific conclusion. Ordinary usage remains quota-controlled; no role may change budgets, policies, goals or evaluator.\nHUMAN-MATCHED PRIMARY TASK: use request['provided_human_protocol'], whose immutable id defines10blocks of10sequence presentations each. The sequence is visible; explain how a predictive SRN abstracts this visible motor-execution task. Contexts A/B stand for Maze visual-game and Melody audiovisual/music presentations of the same physical sequence; choose a defensible contextual encoding, not different target sequences. Compare alternating_A and alternating_B starting orders with A_only,B_only,NoContext controls using the same candidate architecture and matched initial parameters within seed; counterbalance independent seeds. NoContext means absence of the contextual cue, not a third learned task. Cheap pilots can cover a subset but cannot claim full human replication. Primary human-matched runs have100sequence presentations, not arbitrary stopping schedules; any longer training, pretraining or extra exposure is a separate auxiliary experiment. The human familiarization criterion was2consecutive sequences at>=90%accuracy in<4s; an SRN has no literal motor RT, so report a principled familiarization analogue or its omission separately, without unreported primary exposure. Breaks are10seconds in the modeled schedule, not time.sleep; do not optimize weights during the break. Declare hidden-state/reset and break policies; compare them consistently across conditions. Do not claim a biological time constant from optimizer steps. Loss is the prespecified performance analogue, not milliseconds; no arbitrary RT transform or simulated fatigue penalty should manufacture the target effect.\nARTIFACT CONTRACT: retain existing report.json/segments/checkpoints and save human_sequence_trace.json={\"protocol_id\":request['provided_human_protocol']['id'],\"trials\":[{\"trial_id\":\"unique\",\"seed\":0,\"condition\":\"alternating_A\",\"initial_parameter_sha256\":\"...\",\"reset_policy\":\"...\",\"sequences\":[{\"block\":1,\"sequence\":1,\"context\":\"A\",\"probabilities\":[four-class probabilities for each of the7provided next-symbol targets]}],\"block_probes\":[{\"block\":1,\"when\":\"before\",\"A\":[7four-class rows],\"B\":[7four-class rows]},{\"block\":1,\"when\":\"after\",\"A\":[7four-class rows],\"B\":[7four-class rows]}]}]}. Record all100sequence predictions during execution, without fitting during readout; record no-update before/after A/B probes each block to distinguish active improvement, inactive transfer/deterioration and loss floors. Save raw traces for all conditions/seeds, including failures; no synthetic loss adjustments. The host recomputes CE from probabilities. Exclude sequence1 in each block from primary analyzed curves. Primary boundary discontinuity is ABS(loss at sequence2 of new block minus loss at sequence10 of preceding block), paired with the same boundary measures in single-context controls. Also retain signed changes in both directions. These are published boundary measures, not causal switched-versus-repeat costs; auxiliary same-weight/history interventions remain distinct. Compare full trajectories and exposure-matched controls; allow small cross-context improvements, retain deterioration explicitly, and do not infer independent representations from these behavioral measures alone. Use defer request_json.table_query with table=human_sequences,human_boundaries,human_learning to retrieve host-recomputed measurements through the saved-data companion. Protocol incompleteness is returned as feedback, never a global stop rule. The mandatory schedule/measurements are experimental conditions, not a prescribed network mechanism.",
+  "task": {
+    "version": "human-matched-srn-v1",
+    "sequence": [
+      2,
+      3,
+      0,
+      2,
+      1,
+      3,
+      0,
+      1
+    ],
+    "blocks": 10,
+    "sequences_per_block": 10,
+    "break_seconds": 10,
+    "sequence_visible": true,
+    "conditions": {
+      "alternating_A": [
+        "A",
+        "B",
+        "A",
+        "B",
+        "A",
+        "B",
+        "A",
+        "B",
+        "A",
+        "B"
+      ],
+      "alternating_B": [
+        "B",
+        "A",
+        "B",
+        "A",
+        "B",
+        "A",
+        "B",
+        "A",
+        "B",
+        "A"
+      ],
+      "A_only": [
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A"
+      ],
+      "B_only": [
+        "B",
+        "B",
+        "B",
+        "B",
+        "B",
+        "B",
+        "B",
+        "B",
+        "B",
+        "B"
+      ],
+      "NoContext": [
+        "NoContext",
+        "NoContext",
+        "NoContext",
+        "NoContext",
+        "NoContext",
+        "NoContext",
+        "NoContext",
+        "NoContext",
+        "NoContext",
+        "NoContext"
+      ]
+    },
+    "primary_boundary": {
+      "new_sequence": 2,
+      "previous_sequence": 10,
+      "absolute": true
+    },
+    "warmup_excluded_sequence": 1,
+    "performance": "teacher-forced predictive CE over7next-symbol targets; analogue, not human RT",
+    "break_policy": "modeled interval without optimizer updates; declare state/reset policy",
+    "human_familiarization": "2consecutive sequences at>=90percent accuracy and under4seconds; model analogue/omission must be documented",
+    "mechanism": "agent-chosen context representation within shared minimal SRN; no model recipe supplied",
+    "id": "9848d0eb5db3ed56f6a305625d2b8640dff7cf4439ee8475c0eb7a1eeeab9597"
+  },
+  "paper_recipe_supplied": false,
+  "previous_scientific_outcomes_supplied": false,
+  "RT_fit": false,
+  "resource_window_inherited": true,
+  "deadline": 1796421636.3069503,
+  "familiarization": "Analogue/omission declared; no motor RT equivalence assumed"
+}
