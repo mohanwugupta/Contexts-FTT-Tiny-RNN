@@ -1,0 +1,44 @@
+....F                                                                    [100%]
+=================================== FAILURES ===================================
+__________________ test_backup_serializes_message_retirement ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-84/test_backup_serializes_message0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f7031fb7ad0>
+
+    def test_backup_serializes_message_retirement(tmp_path,monkeypatch):
+     import fcntl,os,pytest
+     from experiments.cloud_open_research_v1 import durable_backup as backup
+     root=tmp_path/'run';(root/'data').mkdir(parents=True)
+     with sqlite3.connect(root/'data/campaign.sqlite') as db:db.execute('create table evidence(value)')
+     write(root/'communication/messages/evtbl-old.json',{'preserved':True})
+     original=backup.selected_files
+     def selected(folder):
+      fd=os.open(folder/'communication/.lock',os.O_CREAT|os.O_RDWR,0o600)
+      try:
+       with pytest.raises(BlockingIOError):fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+      finally:os.close(fd)
+      return original(folder)
+     monkeypatch.setattr(backup,'selected_files',selected)
+>    manifest=backup.collect(root,tmp_path/'archive')
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/cloud_open_research_v1/test_durable_backup.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/cloud_open_research_v1/durable_backup.py:33: in collect
+    for p in selected_files(root):put(str(p.relative_to(root)),p)
+             ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+folder = PosixPath('/tmp/pytest-of-agent/pytest-84/test_backup_serializes_message0/run')
+
+    def selected(folder):
+     fd=os.open(folder/'communication/.lock',os.O_CREAT|os.O_RDWR,0o600)
+     try:
+>     with pytest.raises(BlockingIOError):fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     Failed: DID NOT RAISE <class 'BlockingIOError'>
+
+tests/cloud_open_research_v1/test_durable_backup.py:63: Failed
+=========================== short test summary info ============================
+FAILED tests/cloud_open_research_v1/test_durable_backup.py::test_backup_serializes_message_retirement
+1 failed, 4 passed in 0.69s

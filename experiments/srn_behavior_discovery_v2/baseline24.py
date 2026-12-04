@@ -63,9 +63,28 @@ class BaselineRoles(Pilot):
   if self.store.db.execute("select 1 from cpu where status!='reconciled' and id!='inherited_unknown_preflight_CPU'").fetchone():raise RuntimeError('New unknown CPU usage retained; no role dispatch')
 
 
-def run(root,*,resume_prestart=False):
+def validate_repair_resume(root,definition,store):
+ """Explicit continuation only; never reset start/accounting or replay work."""
+ root=Path(root);start=read(root/'START.json');repair=read(root/'REPAIR_AUTHORIZATION-v1.json')
+ if time.time()>=start['deadline']:raise ValueError('Original deadline expired')
+ if (root/'REPAIR_RESUME-v1.json').exists():raise ValueError('Repair continuation already consumed')
+ if repair.get('user_authorized') is not True or sha(root/'START.json')!=repair['start_sha256'] or sha(root/'definition.json')!=repair['corrected_definition_sha256']:raise ValueError('Repair inputs changed')
+ if store.get('started')!=start['started_at'] or start['deadline']!=store.get('started')+store.limits['wall_seconds']:raise ValueError('Repair changed original time window')
+ if read(root/'state.json').get('status')!='blocked':raise ValueError('Repair requires blocked state')
+ if store.get('open_next_round')!=repair['next_round']:raise ValueError('Repair must use saved next round')
+ if store.db.execute("SELECT 1 FROM calls WHERE status!='reconciled'").fetchone():raise ValueError('Repair has unreconciled model usage')
+ if store.db.execute("SELECT 1 FROM open_jobs WHERE status!='completed'").fetchone():raise ValueError('Repair has unresolved numerical jobs')
+ if store.db.execute("SELECT 1 FROM cpu WHERE status!='reconciled' AND id!='inherited_unknown_preflight_CPU'").fetchone():raise ValueError('Repair has unresolved CPU')
+ if definition.get('owner_weekly_limit')!=50 or definition.get('stop_dispatch_percent')!=48:raise ValueError('Repair changed percentage policy')
+ return start['deadline']
+
+
+def run(root,*,resume_prestart=False,resume_repair=False):
  root=Path(root).resolve();definition=read(root/'definition.json');store=open_usage_store(root/'data',definition)
- if store.get('started') is not None:
+ if resume_repair:
+  deadline=validate_repair_resume(root,definition,store)
+  write(root/'REPAIR_RESUME-v1.json',dict(at=time.time(),pid=os.getpid(),deadline=deadline,next_round=store.get('open_next_round'),start_sha256=sha(root/'START.json')),True)
+ elif store.get('started') is not None:
   if not resume_prestart or not (root/'PRESTART_REPAIR.json').exists():raise ValueError('Fresh start or explicit verified prestart repair required; no silent restart')
   repair=read(root/'PRESTART_REPAIR.json');start=read(root/'START.json');deadline=start['deadline']
   if time.time()>=deadline or sha(root/'definition.json')!=repair['corrected_definition_sha256'] or store.get('started')!=start['started_at']:raise ValueError('Prestart repair changed inputs/time or expired')
@@ -76,7 +95,7 @@ def run(root,*,resume_prestart=False):
   if resume_prestart:raise ValueError('Prestart repair requires the existing launch')
   now=time.time();store.set('started',now);store.control('running');deadline=now+86400
   write(root/'START.json',dict(started_at=now,deadline=deadline,completion_grace_ends=deadline+900,pid=os.getpid(),scope='fresh authorized24hour baseline'),True)
- c.state(root,status='running',round=1,phase='starting',deadline=deadline)
+ c.state(root,status='running',round=store.get('open_next_round') or 1,phase='starting',deadline=deadline)
  roles=BaselineRoles.__new__(BaselineRoles);roles.root=root;roles.runtime=read(definition['runtime']);roles.limits=definition['limits'];roles.store=store;roles.deadline=deadline;roles.cumulative_stop=definition['weekly_cumulative_dispatch_stop'];roles.auth=read(root/'AUTHORIZATION.json')
  def call(role,context,number):
   engine.storage_guard(root,extra_bytes=3*(Path(roles.runtime['source'])/'codex').stat().st_size)
@@ -102,9 +121,9 @@ def run(root,*,resume_prestart=False):
   write(root/'FINISHED.json',dict(status=result['status'],at=time.time(),deadline=deadline,usage=store.totals(),weekly_allowance=store.get('weekly_allowance'),model='gpt-6.1-sol',thinking='medium'),True)
   durable_backup.checkpoint(root,store,'final',definition['durable_backup']);return result
  except BaseException as error:
-  write(root/('RESUME_BLOCKED.json' if resume_prestart else 'BLOCKED.json'),dict(at=time.time(),error=str(error)[:1000],usage=store.totals(),deadline=deadline,no_automatic_retry=True),True);raise
+  write(root/('REPAIR_BLOCKED-v1.json' if resume_repair else 'RESUME_BLOCKED.json' if resume_prestart else 'BLOCKED.json'),dict(at=time.time(),error=str(error)[:1000],usage=store.totals(),deadline=deadline,no_automatic_retry=True),True);raise
  finally:store.close()
 
 
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('action',choices=['prepare','run']);p.add_argument('--out',required=True);p.add_argument('--resume-prestart',action='store_true');a=p.parse_args();prepare(a.out) if a.action=='prepare' else run(a.out,resume_prestart=a.resume_prestart)
+ p=argparse.ArgumentParser();p.add_argument('action',choices=['prepare','run']);p.add_argument('--out',required=True);p.add_argument('--resume-prestart',action='store_true');p.add_argument('--resume-repair',action='store_true');a=p.parse_args();prepare(a.out) if a.action=='prepare' else run(a.out,resume_prestart=a.resume_prestart,resume_repair=a.resume_repair)

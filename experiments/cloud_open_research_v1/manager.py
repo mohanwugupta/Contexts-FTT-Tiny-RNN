@@ -93,10 +93,6 @@ def compact_history(history,max_chars=22000):
     review=result.get('review',{})
     item=dict(action='analyze',review={k:str(review.get(k,''))[:n] for k,n in [('assessment',1300),('next_test',900),('uncertainties',500)]})
     item.update({k:result[k] for k in ['evidence_id','evidence_sha256','evidence_complete','review_reused','review_origin_round','requested_focus_not_reassessed'] if k in result})
-    if result.get('table_result'):
-     from .table_companion import packed
-     item['table_result']=json.loads(packed(result['table_result'],3000))
-     item['model_calls']=result.get('model_calls',0)
    elif result.get('action')=='develop':item={k:result.get(k) for k in ['action','program','source_sha256','audit','deferred_work','backlog_saved']}
    else:
     item={k:result[k] for k in ['job_id','program','mode','passed','CPU_seconds','status','evaluation','artifact_manifest_sha256','error'] if k in result}

@@ -1,0 +1,45 @@
+...............F.F                                                       [100%]
+=================================== FAILURES ===================================
+_____ test_native_query_returns_computed_numbers_without_calling_reviewer ______
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-87/test_native_query_returns_comp0')
+
+    def test_native_query_returns_computed_numbers_without_calling_reviewer(tmp_path):
+     from experiments.cloud_open_research_v1 import evidence
+     jid,_=fixture(tmp_path,2)
+     class NeverDB:
+      def execute(self,*a,**k):raise AssertionError('Native query needs no ledger mutation')
+     class Store:db=NeverDB()
+>    result=evidence.analyze(tmp_path,Store(),dict(action='analyze',program='p',parent=jid,request={'table_query':{'table':'trials','columns':['trial_id','final_A']}}),1,0,lambda *a:pytest.fail('No model reviewer'),[])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/evidence_tables_v1/test_tables.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/cloud_open_research_v1/evidence.py:129: in analyze
+    row=store.db.execute('SELECT value FROM open_programs WHERE id=?',(plan['program'],)).fetchone()
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_tables.test_native_query_returns_computed_numbers_without_calling_reviewer.<locals>.NeverDB object at 0x7f3d0425dd90>
+a = ('SELECT value FROM open_programs WHERE id=?', ('p',)), k = {}
+
+>   def execute(self,*a,**k):raise AssertionError('Native query needs no ledger mutation')
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: Native query needs no ledger mutation
+
+tests/evidence_tables_v1/test_tables.py:53: AssertionError
+________ test_compact_history_keeps_computed_values_and_marks_coverage _________
+
+    def test_compact_history_keeps_computed_values_and_marks_coverage():
+     from experiments.cloud_open_research_v1.manager import compact_history
+     result=dict(action='analyze',model_calls=0,review={},table_result=dict(table='trials',rows=[{'trial_id':'last','final_A':.7}],total_rows=1,offset=0,complete=True,source_identity='fixture'))
+     item=compact_history([dict(round=1,results=[result])])['recent_rounds'][0]['results'][0]
+>    assert item['table_result']['rows']==[['last',.7]] and item['table_result']['complete']
+            ^^^^^^^^^^^^^^^^^^^^
+E    KeyError: 'table_result'
+
+tests/evidence_tables_v1/test_tables.py:70: KeyError
+=========================== short test summary info ============================
+FAILED tests/evidence_tables_v1/test_tables.py::test_native_query_returns_computed_numbers_without_calling_reviewer
+FAILED tests/evidence_tables_v1/test_tables.py::test_compact_history_keeps_computed_values_and_marks_coverage
+2 failed, 16 passed in 3.08s

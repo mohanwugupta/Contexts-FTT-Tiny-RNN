@@ -26,11 +26,22 @@ def collect(root,repository,store=None):
  root=Path(root).resolve();repository=Path(repository).resolve();objects=repository/'objects';objects.mkdir(parents=True,exist_ok=True)
  entries={}
  def put(name,path):
-  identity=sha(path);target=objects/identity
-  if not target.exists():shutil.copyfile(path,target)
-  if sha(target)!=identity:raise ValueError('Backup object differs')
-  entries[name]=dict(sha256=identity,bytes=target.stat().st_size)
- for p in selected_files(root):put(str(p.relative_to(root)),p)
+  # Read each version once; a concurrent atomic replacement must not split
+  # the hash and copied bytes into different versions.
+  fd,temporary=tempfile.mkstemp(prefix='.capture-',dir=objects)
+  try:
+   with os.fdopen(fd,'wb') as destination,path.open('rb') as source:
+    shutil.copyfileobj(source,destination)
+   identity=sha(temporary);target=objects/identity
+   if not target.exists():os.replace(temporary,target)
+   if sha(target)!=identity:raise ValueError('Backup object differs')
+   entries[name]=dict(sha256=identity,bytes=target.stat().st_size)
+  finally:Path(temporary).unlink(missing_ok=True)
+ # Companion publication/retirement uses this same lock. Hold it from
+ # enumeration through capture so every selected inbox path remains present.
+ from experiments.cloud_development_search_v1.messaging import _lock
+ with _lock(root):
+  for p in selected_files(root):put(str(p.relative_to(root)),p)
  with tempfile.TemporaryDirectory() as temporary:
   snapshot=Path(temporary)/'campaign.sqlite'
   connection=store.db if store is not None else sqlite3.connect((root/'data/campaign.sqlite').as_uri()+'?mode=ro',uri=True)

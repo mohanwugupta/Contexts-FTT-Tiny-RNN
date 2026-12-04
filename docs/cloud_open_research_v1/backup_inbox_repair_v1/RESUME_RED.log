@@ -1,0 +1,26 @@
+...F                                                                     [100%]
+=================================== FAILURES ===================================
+_____ test_repair_resume_preserves_history_and_rejects_unknown_or_expired ______
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-86/test_repair_resume_preserves_h0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fbe7f8ca0c0>
+
+    def test_repair_resume_preserves_history_and_rejects_unknown_or_expired(tmp_path,monkeypatch):
+     import pytest
+     from experiments.srn_behavior_discovery_v2 import baseline24 as b
+     from experiments.cloud_development_search_v1.percentage_budget import open_usage_store
+     checkpoint=tmp_path/'previous.json';write(checkpoint,dict(weekly_allowance=dict(last_percent=14,spent=66,reset=1796888287)))
+     runtime=tmp_path/'RUNTIME.json';write(runtime,dict(image='sha256:'+'a'*64))
+     root=tmp_path/'run';d=b.prepare(root,checkpoint_path=checkpoint,runtime_path=runtime,backup_repository=tmp_path/'backup');started=time.time()-20
+     store=open_usage_store(root/'data',d);store.set('started',started);store.control('running');store.set('open_next_round',85)
+     write(root/'START.json',dict(started_at=started,deadline=started+86400,completion_grace_ends=started+87300))
+     write(root/'state.json',dict(status='blocked'));before=sha(root/'START.json')
+     write(root/'REPAIR_AUTHORIZATION-v1.json',dict(user_authorized=True,corrected_definition_sha256=sha(root/'definition.json'),start_sha256=before,next_round=85))
+>    deadline=b.validate_repair_resume(root,d,store)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+E    AttributeError: module 'experiments.srn_behavior_discovery_v2.baseline24' has no attribute 'validate_repair_resume'
+
+tests/srn_behavior_baseline24_v1/test_baseline.py:73: AttributeError
+=========================== short test summary info ============================
+FAILED tests/srn_behavior_baseline24_v1/test_baseline.py::test_repair_resume_preserves_history_and_rejects_unknown_or_expired
+1 failed, 3 passed in 8.07s

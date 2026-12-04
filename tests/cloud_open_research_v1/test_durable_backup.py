@@ -48,3 +48,50 @@ def test_safe_standalone_role_requests_are_archived_but_auth_is_excluded(tmp_pat
  write(tmp_path/'requests/auth.json',{'synthetic_secret':True})
  assert tmp_path/'requests/author.json' in selected_files(tmp_path)
  assert tmp_path/'requests/auth.json' not in selected_files(tmp_path)
+
+
+def test_backup_serializes_message_retirement(tmp_path,monkeypatch):
+ import fcntl,os,pytest
+ from experiments.cloud_open_research_v1 import durable_backup as backup
+ root=tmp_path/'run';(root/'data').mkdir(parents=True)
+ with sqlite3.connect(root/'data/campaign.sqlite') as db:db.execute('create table evidence(value)')
+ write(root/'communication/messages/evtbl-old.json',{'preserved':True})
+ original=backup.selected_files
+ def selected(folder):
+  fd=os.open(folder/'communication/.lock',os.O_CREAT|os.O_RDWR,0o600)
+  try:
+   with pytest.raises(BlockingIOError):fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+  finally:os.close(fd)
+  return original(folder)
+ monkeypatch.setattr(backup,'selected_files',selected)
+ manifest=backup.collect(root,tmp_path/'archive')
+ assert 'communication/messages/evtbl-old.json' in manifest['files']
+
+
+def test_companion_retirement_waits_for_snapshot(tmp_path,monkeypatch):
+ import threading
+ from experiments.cloud_open_research_v1 import durable_backup as backup
+ from experiments.cloud_open_research_v1.table_companion import publish
+ root=tmp_path/'run';(root/'data').mkdir(parents=True)
+ with sqlite3.connect(root/'data/campaign.sqlite') as db:db.execute('create table evidence(value)')
+ publish(root,{'answer':'old'});old=next((root/'communication/messages').glob('evtbl-*.json'))
+ enumerated=threading.Event();attempted=threading.Event();done=threading.Event();errors=[]
+ original=backup.selected_files
+ def selected(folder):
+  paths=original(folder);enumerated.set();assert attempted.wait(2)
+  assert not done.wait(.1)
+  return paths
+ monkeypatch.setattr(backup,'selected_files',selected)
+ def retire():
+  try:
+   assert enumerated.wait(2);attempted.set();publish(root,{'answer':'new'})
+  except BaseException as error:errors.append(error)
+  finally:done.set()
+ worker=threading.Thread(target=retire);worker.start()
+ try:manifest=backup.collect(root,tmp_path/'archive')
+ finally:worker.join(3)
+ assert done.is_set() and not errors
+ assert str(old.relative_to(root)) in manifest['files']
+ assert not old.exists()
+ assert (root/'research_records/evidence_tables_v1/messages_retired'/old.name).exists()
+ for entry in manifest['files'].values():assert sha(tmp_path/'archive/objects'/entry['sha256'])==entry['sha256']

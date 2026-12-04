@@ -57,3 +57,25 @@ def test_prestart_resume_retains_deadline_and_rejects_any_model_history(tmp_path
    b.run(root,resume_prestart=True)
    assert sha(root/'START.json')==before
    assert read(root/'FINISHED.json')['deadline']==now+86400
+
+
+def test_repair_resume_preserves_history_and_rejects_unknown_or_expired(tmp_path,monkeypatch):
+ import pytest
+ from experiments.srn_behavior_discovery_v2 import baseline24 as b
+ from experiments.cloud_development_search_v1.percentage_budget import open_usage_store
+ checkpoint=tmp_path/'previous.json';write(checkpoint,dict(weekly_allowance=dict(last_percent=14,spent=66,reset=1796888287)))
+ runtime=tmp_path/'RUNTIME.json';write(runtime,dict(image='sha256:'+'a'*64))
+ root=tmp_path/'run';d=b.prepare(root,checkpoint_path=checkpoint,runtime_path=runtime,backup_repository=tmp_path/'backup');started=time.time()-20
+ store=open_usage_store(root/'data',d);store.set('started',started);store.control('running');store.set('open_next_round',85)
+ write(root/'START.json',dict(started_at=started,deadline=started+86400,completion_grace_ends=started+87300))
+ write(root/'state.json',dict(status='blocked'));before=sha(root/'START.json')
+ write(root/'REPAIR_AUTHORIZATION-v1.json',dict(user_authorized=True,corrected_definition_sha256=sha(root/'definition.json'),start_sha256=before,next_round=85))
+ deadline=b.validate_repair_resume(root,d,store)
+ assert deadline==started+86400 and store.get('open_next_round')==85 and sha(root/'START.json')==before
+ store.reserve_call('unresolved','pilot_agent',32000,False)
+ with pytest.raises(ValueError,match='unreconciled'):b.validate_repair_resume(root,d,store)
+ store.close()
+ monkeypatch.setattr(b.time,'time',lambda:started+86401)
+ store=open_usage_store(root/'data',d)
+ with pytest.raises(ValueError,match='expired'):b.validate_repair_resume(root,d,store)
+ store.close()
