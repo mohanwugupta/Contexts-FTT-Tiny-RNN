@@ -1,0 +1,108 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Shared recurrent versus readout conditioning, with finite-history training and single-context controls.",
+        "interpretation": "Learning and selective gains occur beyond the first switch, but adverse outcomes remain: the initial A block improves B more, and a late history probe improves A after switching. Readout conditioning also produces selective gains. The newly supplied equal-update controls at steps 80\u2013128 show alternating A loss higher by 0.00258\u20130.01435; destination exposures differ.",
+        "implications": "The reproduction is partial. Neither recurrent-specific causation, general switching disruption nor consistent attenuation is established. Population temporal summaries and equal-exposure controls remain unresolved. Finite-history report losses and zero-reset prediction scores must remain separate.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review ca9fcf66991376524765f81a816db0fd03ab87c4addd646ced751d850b2c13d6 lacks complete temporal block summaries.",
+            "Existing primary-trial measurements include initial negative selectivity and late negative transfer."
+          ],
+          "changes": "Retrieve one complete block-table row with its actual column names.",
+          "rationale": "A verified numerical schema is required before computing temporal population summaries; further training would not repair this evidence-access gap.",
+          "predictions": [
+            {
+              "metric": "Block-table measurement availability",
+              "effect": "Reveal the exact fields available for signed gains, starting losses, trial identity and temporal filtering.",
+              "basis": "The completed job saved measured segments; the supplied context does not expose the block-table schema."
+            }
+          ],
+          "interpretation_criteria": "Treat absent fields as unavailable. Use the returned schema for a single subsequent aggregation across early, middle and late blocks, preserving trial variation."
+        },
+        "reason": "Resolve the specific missing block schema before requesting population arithmetic.",
+        "outcomes": "A bounded saved-data schema and numerical example; no training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"blocks\",\"limit\":1}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 88849c175692 verifies switch-table fields including kind, step, signed_effect and absolute_effect.",
+            "Review ab4eee51fab7a52604fc5f21de87f8c5fa6bc03a3c6c525cb9523bac065fd92c finds mixed late destination-matched signs in trial_000."
+          ],
+          "changes": "Compute endpoint signed and absolute effects separately, stratified by comparison kind, architecture, context strength, learning rate and destination.",
+          "rationale": "This distinguishes endpoint population context contrasts from history comparisons without treating absolute differences as disruption.",
+          "predictions": [
+            {
+              "metric": "Endpoint signed versus absolute effect",
+              "effect": "Signed averages may be smaller than absolute averages because beneficial and disruptive effects can coexist.",
+              "basis": "Saved late trial_000 history probes contain both directions."
+            }
+          ],
+          "interpretation_criteria": "Interpret each kind separately. Positive signed history effects indicate disruption only under the recorded history policy. Endpoint means alone cannot establish persistence, attenuation or causation."
+        },
+        "reason": "Obtain a configuration-stratified endpoint comparison using verified fields and arithmetic.",
+        "outcomes": "Endpoint summaries for both effect directions and magnitudes; temporal claims remain pending.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"group_by\":[\"kind\",\"context_mode\",\"context_scale\",\"learning_rate\",\"incoming_context\"],\"aggregates\":[{\"field\":\"signed_effect\",\"op\":\"mean\",\"as_name\":\"mean_signed_effect\"},{\"field\":\"absolute_effect\",\"op\":\"mean\",\"as_name\":\"mean_absolute_effect\"}],\"limit\":64}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 543ff7bf8eff verifies control fields including comparison, step, context, exposures and signed_difference.",
+            "Its four visible step-80\u2013128 rows compare equal total updates with unequal destination exposures."
+          ],
+          "changes": "Summarize final control losses and exposure counts separately by the recorded comparison definition and destination.",
+          "rationale": "Determine whether equal-destination-exposure controls actually exist and avoid conflating them with equal-update comparisons.",
+          "predictions": [
+            {
+              "metric": "Final alternating-minus-control loss",
+              "effect": "The direction may vary across comparisons; no uniformly positive schedule effect is assumed.",
+              "basis": "Previously supplied final equal-update differences include both signs."
+            }
+          ],
+          "interpretation_criteria": "Report each comparison separately. Exposure averages describe matching, not evidence of initialization identity. An absent equal-exposure group remains missing evidence."
+        },
+        "reason": "Resolve the endpoint control semantics from saved numerical records.",
+        "outcomes": "Final control summaries with explicit exposure accounting.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"where\":[{\"field\":\"step\",\"op\":\"eq\",\"value\":512}],\"group_by\":[\"comparison\",\"context\"],\"aggregates\":[{\"field\":\"signed_difference\",\"op\":\"mean\",\"as_name\":\"mean_alternating_minus_control\"},{\"field\":\"alternating_loss\",\"op\":\"mean\",\"as_name\":\"mean_alternating_loss\"},{\"field\":\"control_loss\",\"op\":\"mean\",\"as_name\":\"mean_control_loss\"},{\"field\":\"alternating_exposure\",\"op\":\"mean\",\"as_name\":\"mean_alternating_exposure\"},{\"field\":\"control_exposure\",\"op\":\"mean\",\"as_name\":\"mean_control_exposure\"}],\"limit\":8}}"
+      }
+    ],
+    "reason": "Use verified saved-data queries to resolve the remaining temporal and control evidence gaps. Existing observations support only partial behavioral reproduction; another training run is not currently justified.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-ab67afc88c89",
+      "evtbl-answer1-c95d9ec0e26c"
+    ]
+  },
+  "usage": {
+    "input_tokens": 36116,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2003,
+    "reasoning_output_tokens": 401
+  },
+  "weekly_percent": 18,
+  "receipt": "calls/round-0152-open_pi-exec/RECEIPT.json"
+}
