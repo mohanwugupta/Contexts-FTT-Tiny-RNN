@@ -1,0 +1,141 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2148e4294117c60ebe291f934347377b",
+        "comparison": "Trial_000 matched block gains across practice.",
+        "interpretation": "Middle active/inactive mean gains were +0.049596/+0.019304; late means were +0.031919/\u22120.010321. Preferential learning persists beyond the first switch, with late negative transfer. The first block favors inactive-context improvement.",
+        "implications": "Supports persistent selective learning in this setting. Robustness, attenuation, matched switching costs and the recurrent-versus-readout comparison remain unresolved.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "0fbcea344491",
+        "comparison": "Fourteen saved endpoint pairs without configuration identities.",
+        "interpretation": "These endpoints establish variation but cannot attribute it to context mode, training order or hyperparameters.",
+        "implications": "Complete the configuration join and inspect saved phase, switch and control measurements before further training.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 0fbcea344491 returned 14 of 72 endpoint pairs without configuration identities.",
+            "Query f1402c600c76 exposed the trials schema but returned no records."
+          ],
+          "changes": "Retrieve configuration identities and endpoint losses for all 72 saved trials through host arithmetic.",
+          "rationale": "A complete join permits matched comparisons without another model review or training execution.",
+          "predictions": [
+            {
+              "metric": "Configuration coverage",
+              "effect": "Recover all 72 trial identities with their experimental settings.",
+              "basis": "The saved trials table reports 72 rows."
+            }
+          ],
+          "interpretation_criteria": "Check returned_rows and complete; preserve seed, order, schedule and parameter strata. Endpoint differences alone will not establish selective transfer or switching costs."
+        },
+        "reason": "Repair the unresolved configuration join using saved records.",
+        "outcomes": "Complete configuration map for subsequent phase and alternative-model comparisons.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"trials\",\"columns\":[\"trial_id\",\"seed\",\"context_mode\",\"context_scale\",\"learning_rate\",\"hidden_size\",\"schedule\",\"starting_context\",\"training_policy\",\"segment_probe_policy\",\"initial_A\",\"initial_B\",\"final_A\",\"final_B\",\"status\"],\"limit\":72}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Evidence 120442b1a18b9c2642684168ce6a5f22ae458de6930246d8d2792f6072d29209 establishes complete block coverage only for trial_000.",
+            "Population phase summaries remain unavailable."
+          ],
+          "changes": "Inspect actual populated rows and schema of the saved phases table.",
+          "rationale": "Identify available starting losses, signed gains and phase definitions before requesting stratified arithmetic.",
+          "predictions": [
+            {
+              "metric": "Phase measurement availability",
+              "effect": "Expose the fields needed to compare early, middle and late learning.",
+              "basis": "The host lists phases as an available evidence table."
+            }
+          ],
+          "interpretation_criteria": "Treat absent fields as unavailable. Determine whether phase boundaries and signed active/inactive gains can be compared within configuration, seed and order."
+        },
+        "reason": "Resolve the phase schema before requesting population summaries.",
+        "outcomes": "Concrete field names and sample measurements for a bounded follow-up query.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"phases\",\"limit\":2}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Evidence 664e4516811b729bb593f8b9bd44997517507c6e0f0761be37893e47950e6082 could not access individual matched-history records.",
+            "Chronological boundary increases and zero-reset endpoints do not measure matched switch-minus-repeat effects."
+          ],
+          "changes": "Inspect populated switches records through the saved evidence table.",
+          "rationale": "Direct table retrieval can resolve the repeated artifact-index blockage without retraining.",
+          "predictions": [
+            {
+              "metric": "Matched switching measurement availability",
+              "effect": "Expose destination, checkpoint and signed repeat-versus-switch measurements if indexed.",
+              "basis": "The host lists switches as an available evidence table."
+            }
+          ],
+          "interpretation_criteria": "Require matched incoming weights and destination; retain signed and absolute effects separately. Check source indices and duplicate agreement before counting checkpoints. Missing provenance remains unknown."
+        },
+        "reason": "Obtain actual switch measurements and their schema.",
+        "outcomes": "Determine whether saved tables support a destination-specific temporal comparison or require targeted artifact retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"switches\",\"limit\":4}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_history_reporting_v2",
+        "parent": "open-2148e4294117c60ebe291f934347377b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Round 95 exposed one equal-total-update comparison: alternating A loss exceeded single-A loss by +0.022763 at step 512.",
+            "That comparison used 256 versus 512 A exposures; equal-exposure population comparisons remain unresolved."
+          ],
+          "changes": "Inspect populated controls records and their matching fields.",
+          "rationale": "Single-context comparisons must distinguish equal total updates from equal destination exposure.",
+          "predictions": [
+            {
+              "metric": "Control matching availability",
+              "effect": "Expose comparison types, paired identities, losses and update/exposure counts where recorded.",
+              "basis": "The completed job saved single-context comparisons and the host provides a controls table."
+            }
+          ],
+          "interpretation_criteria": "Keep both matching estimands separate. Require paired configuration and initialization provenance before attributing differences to alternating practice."
+        },
+        "reason": "Resolve the control schema using existing evidence.",
+        "outcomes": "Fields needed to compare all saved controls without rerunning training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2148e4294117c60ebe291f934347377b\",\"table\":\"controls\",\"limit\":2}}"
+      }
+    ],
+    "reason": "One trial supports sustained selective learning, but the full account requires configuration-linked phase measurements, matched switching effects and single-context controls. Four bounded saved-table queries address these gaps without repeating unavailable reviews or training.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-answer0-5a5285a1bae2",
+      "evtbl-answer1-951eb179a2b7"
+    ]
+  },
+  "usage": {
+    "input_tokens": 35524,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1862,
+    "reasoning_output_tokens": 123
+  },
+  "weekly_percent": 15,
+  "receipt": "calls/round-0097-open_pi-exec/RECEIPT.json"
+}
