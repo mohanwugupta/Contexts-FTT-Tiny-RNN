@@ -1,0 +1,48 @@
+{
+  "experiment_assessments": [],
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "srn_context_initial_01",
+      "parent": null,
+      "cpu_seconds": 90,
+      "wall_seconds": 120,
+      "research_log": {
+        "prior_observations": [
+          "No completed empirical experiments are available in research_memory.",
+          "The invalid-program notices for open_learning and open_alternative are implementation failures, not evidence about learning.",
+          "srn_context_initial_01 supplies a shared tanh SRN with context-independent targets and sequence-level hidden-state resets; its execution and artifact contracts remain unverified."
+        ],
+        "changes": "Execute one configuration and one seed across alternating_A, alternating_B, A_only, B_only and NoContext. Retain the complete fixed 100-presentation schedule for each condition, without pretraining.",
+        "rationale": "First establish that the implementation produces independently scoreable predictions and complete human-matched traces. Using all five conditions immediately makes this interface pilot scientifically interpretable while avoiding a premature parameter sweep. Teacher-forced prediction abstracts sequence processing during visible motor execution; its cross-entropy does not measure movement time. Two context input channels encode presentation identity, with both absent for NoContext. Shared weights and zero state at each sequence permit cue-dependent learning without imposing separate experts or carried-state switching costs.",
+        "predictions": [
+          {
+            "metric": "Execution and trace coverage",
+            "effect": "Five completed trials, each containing 100 sequence predictions and 20 no-update block probes, with finite normalized four-class probabilities and usable prediction artifacts.",
+            "basis": "The supplied implementation declares the required schedule and artifact machinery, but these have not been executed."
+          },
+          {
+            "metric": "Predictive cross-entropy across practice",
+            "effect": "Loss should decrease in the practiced context; the size and persistence of inactive-context improvement remain uncertain.",
+            "basis": "Both contexts share identical targets, while contextual inputs can change the gradients produced by the shared SRN."
+          },
+          {
+            "metric": "Signed and absolute block-boundary changes",
+            "effect": "Alternating conditions may show larger boundary changes than matched single-context conditions; this is a tentative prediction, not an established switching effect.",
+            "basis": "Cue-dependent predictions and preferential learning could produce discontinuities, but ordinary learning and initial cue biases are plausible alternatives."
+          }
+        ],
+        "interpretation_criteria": "Verify all artifacts and initialization identity before interpreting behavior. Inspect host-recomputed sequences 2\u201310, signed and absolute sequence-2 versus preceding-sequence-10 boundaries, and matched before/after active and inactive probe gains with starting losses. Preserve deterioration and learning failures. A single seed cannot establish replication or select a mechanism. Missing coverage requires targeted artifact repair; reliable execution permits a joint cue-strength \u00d7 learning-rate sweep with independent seeds. Gradient alignment and saturation remain auxiliary diagnostics."
+      },
+      "reason": "The cheapest informative next step is an actual bounded execution of one existing implementation, including all controls, before spending resources on sweeps or further source review.",
+      "outcomes": "Establish execution validity and obtain initial trajectories that determine the next parameter sweep; no behavioral success is presumed.",
+      "request_json": "{\"seed\":0,\"seeds\":[0],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"configurations\":[{\"hidden_size\":24,\"recurrent_gain\":0.8,\"cue_strength\":1.0,\"learning_rate\":0.1,\"momentum\":0.0,\"gradient_clip\":5.0}],\"decision_question\":{\"uncertainty\":\"Does the implementation complete the fixed human protocol and expose sufficient evidence to distinguish selective learning from initial cue bias and ordinary learning?\",\"alternatives\":[\"Contextual inputs induce preferential active-context learning in shared parameters.\",\"Apparent discontinuities arise primarily from initial cue biases, ordinary learning and loss headroom.\"],\"diagnosis\":\"Verify complete traces, matched initialization, prediction artifacts, signed transfer, starting losses and control boundaries.\",\"intervention\":\"Run one configuration across both alternating orders and all three controls with the same seed.\",\"predictions\":\"Learning should improve practiced-context CE; preferential transfer and excess alternating boundaries are uncertain.\",\"if_supported\":\"Proceed to a joint logarithmically spaced cue-strength and learning-rate sweep with independent seeds.\",\"if_contradicted\":\"Retain the null and use the same coarse sweep to distinguish a setting-specific failure from a broader limitation.\",\"inconclusive\":\"Repair missing artifacts without repeating training by default; treat saturation or failed learning as unresolved.\"}}"
+    }
+  ],
+  "reason": "No empirical evidence exists yet. Establish a complete executable baseline before selecting settings or explaining the behavioral pattern.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-06aaf234b139",
+    "evtbl-decision-support-395e8ba5eeea"
+  ]
+}
