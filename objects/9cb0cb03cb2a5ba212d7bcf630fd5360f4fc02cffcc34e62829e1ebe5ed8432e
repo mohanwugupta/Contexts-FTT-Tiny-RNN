@@ -1,0 +1,132 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-398de1a8d0780c2c2f1e46e235fa4311",
+      "comparison": "Factorial pilot versus the predicted persistent selective learning and boundary disruption.",
+      "interpretation": "Sixty schedules completed, but configuration-specific trajectories and matched controls remain unread. The visible negative boundary change is improvement, whereas the visible inactive negative gain is deterioration. Neither isolated result establishes the full pattern.",
+      "implications": "Resolve the saved-data access problem before choosing another training configuration. Preserve strong transfer, reversed selectivity and deterioration.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-398de1a8d0780c2c2f1e46e235fa4311",
+      "cpu_seconds": 30,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "Review c5cd4c080e73c3447cdc2e957e203584a2e8ab6b3d674fb9a94c55b76645e23b verified schedule coverage but could not inspect effective configuration values or initialization hashes."
+        ],
+        "changes": "Retrieve only effective configurations and initialization identities; defer mechanism diagnostics until behavioral evidence is resolved.",
+        "rationale": "The current obstacle is unread evidence. Configuration identities are necessary to interpret the existing factorial experiment.",
+        "predictions": [
+          {
+            "metric": "Initial parameter hashes within configuration and seed",
+            "effect": "All five conditions should have identical hashes.",
+            "basis": "The implementation declares matched initialization across conditions."
+          }
+        ],
+        "interpretation_criteria": "Return actual configuration values and a compact hash-equality comparison for every configuration/seed. Missing hashes remain unknown; mismatches invalidate the corresponding matched comparison."
+      },
+      "reason": "Resolve experimental identities without retraining or repeating the broad mechanism review.",
+      "outcomes": "Effective setting map and verified or unresolved initialization matching.",
+      "request_json": "{\"files\":[\"RESEARCH_METADATA.json\",\"report.json\"],\"question\":\"What are the actual six effective configurations, and do initialization hashes match across the five conditions within each configuration and seed?\",\"reanalysis_reason\":\"Previous reviews exposed indexed fields without their numerical values. This request is narrowly restricted to configuration values and initialization identity.\",\"analysis_task\":\"Read RESEARCH_METADATA.json at json_path [configurations]. Read report.json trials individually as necessary. Return the six configuration dictionaries and a compact table containing trial_id, configuration index, seed, condition and initial_parameter_sha256, followed by within-configuration/seed equality checks. Do not replace these values with filenames, field catalogs or omitted previews. Do not review virtual-update diagnostics in this request.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query e27bfedb2050 retained 600 host-recomputed human_learning rows but displayed none.",
+          "The factorial preview includes inactive deterioration, without its configuration identity."
+        ],
+        "changes": "Request an explicit numerical page of the existing learning table.",
+        "rationale": "Matched before/after losses distinguish active improvement, cross-context improvement and deterioration without relying on endpoint loss.",
+        "predictions": [
+          {
+            "metric": "A_gain and B_gain with their starting losses",
+            "effect": "A selective-learning account predicts active gains exceeding inactive gains in later blocks while loss headroom remains; ordinary shared learning predicts substantial gains in both.",
+            "basis": "These alternatives concern transfer during learning rather than endpoint accuracy."
+          }
+        ],
+        "interpretation_criteria": "Inspect identities and numerical rows directly. Keep signed gains, separate conditions and blocks, and avoid pooling the zero-cue settings with nonzero cues."
+      },
+      "reason": "Repair the zero-row preview using a bounded numerical page before requesting further summaries.",
+      "outcomes": "Readable host-recomputed block measurements and verified table identities.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-398de1a8d0780c2c2f1e46e235fa4311\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"setting_index\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":400,\"limit\":40}}"
+    },
+    {
+      "action": "defer",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 9e7b29470848 retained 540 human_boundaries rows.",
+          "Its only displayed boundary was signed -0.01723758 CE, demonstrating improvement despite a nonzero absolute discontinuity."
+        ],
+        "changes": "Retrieve signed and absolute boundaries together with trial identities.",
+        "rationale": "Absolute discontinuities must be interpreted alongside their directions and corresponding single-context boundaries.",
+        "predictions": [
+          {
+            "metric": "Signed and absolute sequence-2 minus preceding-sequence-10 CE",
+            "effect": "Behavioral disruption requires actual positive signed changes among the alternating boundaries; excess absolute changes alone are insufficient.",
+            "basis": "Ordinary learning can produce negative signed boundary changes in every condition."
+          }
+        ],
+        "interpretation_criteria": "Retain increases and decreases, later boundaries and controls. Pair conditions only after verifying configuration and seed identity. These published boundaries do not identify a causal switch cost."
+      },
+      "reason": "Obtain readable boundary evidence for the stronger-cue portion of the saved sweep.",
+      "outcomes": "Numerical signed boundaries for alternating and control trials, suitable for subsequent matched comparisons.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-398de1a8d0780c2c2f1e46e235fa4311\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"setting_index\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\"],\"offset\":360,\"limit\":90}}"
+    },
+    {
+      "action": "analyze",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-398de1a8d0780c2c2f1e46e235fa4311",
+      "cpu_seconds": 60,
+      "wall_seconds": 120,
+      "research_log": {
+        "prior_observations": [
+          "The coverage audit records 60 complete schedules.",
+          "Earlier pooled summaries combine configurations and conditions, concealing zero-cue equivalence and adverse outcomes.",
+          "The saved diagnostic controls query returned no rows; exposure-matched comparisons remain unknown."
+        ],
+        "changes": "Compute a compact behavioral summary directly from retained sequence probabilities and block probes.",
+        "rationale": "The smallest discriminating next step is arithmetic on existing traces, comparing cue-conditioned selective learning against ordinary shared learning and initial cue offsets.",
+        "predictions": [
+          {
+            "metric": "Later-block active versus inactive gains and control-paired boundaries",
+            "effect": "Persistent cue-conditioned learning predicts selective gains and larger alternating boundary magnitudes beyond initial blocks; early offsets predict attenuation without persistent selective gains.",
+            "basis": "Both accounts can produce endpoint learning and early absolute discontinuities."
+          },
+          {
+            "metric": "Zero-cue trajectories across conditions",
+            "effect": "Matched conditions should coincide up to numerical precision when contextual input is absent.",
+            "basis": "Their movement inputs, targets, initialization and update schedules are otherwise identical."
+          }
+        ],
+        "interpretation_criteria": "Return numerical summaries per configuration, seed and condition, separating blocks 1\u20132, 3\u20136 and 7\u201310. Report failures and unavailable values explicitly. Support warrants targeted replication; predominantly early effects or comparable controls favor the ordinary-learning account; mixed outcomes warrant a narrower intervention rather than a mechanistic claim."
+      },
+      "reason": "Resolve the primary behavioral question from saved probabilities before additional training.",
+      "outcomes": "Configuration-specific trajectory, transfer and control comparisons with adverse outcomes retained.",
+      "request_json": "{\"files\":[\"human_sequence_trace.json\",\"RESEARCH_METADATA.json\"],\"question\":\"Which effective configurations, if any, reproduce persistent selective learning and boundary disruption relative to matched controls across the complete human schedule?\",\"reanalysis_reason\":\"Prior reviews examined artifact catalogs and local mechanism evidence but did not numerically assess the retained full behavioral traces.\",\"analysis_task\":\"Read the actual probability arrays, paging trials as needed. Recompute CE using targets [3,0,2,1,3,0,1]. Exclude sequence 1 from analyzed curves. For every configuration/seed/condition report initial and final A/B probe CE; phase summaries for blocks 1\u20132, 3\u20136, 7\u201310 of active and inactive gains with starting losses and negative-gain counts; signed and absolute sequence-2 minus previous-sequence-10 boundaries; and alternating-minus-matched-single-context boundary comparisons within seed/configuration. Compare alternating trajectories against single-context controls at equal total presentations and equal active-context exposure separately. Check zero-cue condition equivalence. Return compact numerical tables, including learning failures and reversed effects. If any required field cannot be read, identify its exact JSON path and do not substitute an endpoint conclusion. Local gradient assays and representational geometry are outside this request.\"}"
+    }
+  ],
+  "reason": "The investigation is limited by unread saved evidence rather than failed execution. Repair numerical access and resolve configuration-specific behavioral comparisons before spending additional training exposure.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-8baf54e269af",
+    "evtbl-answer0-ea39293e0371",
+    "evtbl-answer1-ecd7572359f0",
+    "evtbl-answer2-6b35ec8aad5e",
+    "evtbl-answer3-24313c58b866"
+  ]
+}
