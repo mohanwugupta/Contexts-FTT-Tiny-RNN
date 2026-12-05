@@ -15,8 +15,10 @@ def packet(root,store,history,board=None):
  state_path=root/'research_records/evidence_tables_v1/COMPANION.json'
  query_index=read(state_path).get('queries',{}) if state_path.exists() else {}
  question_rows=questions(root,query_index)
- full=dict(version='question-evidence-memory-v1',evidence=context(board),questions=question_rows,advisory=summarize(history),scientific_resolution='Only explicit saved agent assessments; transport/dataset completeness is not success')
+ from .analysis_owner import view as owner_view
+ owners=owner_view(root)
+ full=dict(version='question-evidence-memory-v1',evidence=context(board),questions=question_rows,analysis_ownership=owners,advisory=summarize(history),scientific_resolution='Only explicit saved agent assessments; transport/dataset completeness is not success')
  identity=digest(full);path=root/'research_records/question_evidence_v1'/(identity+'.json')
  records.seal(path,full)
- value=dict(version=full['version'],source=str(path.relative_to(root)),sha256=sha(path),evidence=full['evidence'],questions=question_rows[-8:],omitted_questions=max(0,len(question_rows)-8),advisory=full['advisory'],scientific_resolution=full['scientific_resolution'],instruction='Read research_memory.evidence for observations and saved interpretations, research_memory.questions for prospective decisions and linked answers, and research_memory.advisory for progress guidance. Full memory is retained at source; no need to request a model reviewer for arithmetic.')
+ value=dict(version=full['version'],source=str(path.relative_to(root)),sha256=sha(path),evidence=full['evidence'],questions=question_rows[-8:],analysis_ownership=owners,omitted_questions=max(0,len(question_rows)-8),advisory=full['advisory'],scientific_resolution=full['scientific_resolution'],instruction='Read research_memory.evidence for observations and saved interpretations, research_memory.questions for prospective decisions and linked answers, and research_memory.advisory for progress guidance. Full memory is retained at source; no need to request a model reviewer for arithmetic.')
  return value

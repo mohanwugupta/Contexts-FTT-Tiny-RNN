@@ -22,6 +22,9 @@ class Task:
   task=dict(self.roles).get(role,'Assess actual available evidence and plan the cheapest informative next step.' if role=='open_pi' else 'Critically assess predictions, controls, supplied measurements and remaining uncertainty.')
   if role.startswith('open_patch_'):task='Return anchored edits for the supplied exact source and requested patch_task; do not return an entire replacement program.'
   elif role.startswith('open_revision_'):task='Return a complete runnable program for the supplied coherent revision request.'
+  elif role.startswith('open_review_owner_'):
+   from .analysis_owner import INSTRUCTIONS
+   task=INSTRUCTIONS
   elif role.startswith('open_review_'):task='Analyze only the actually supplied saved evidence/source and answer its specific question; state incomplete coverage honestly.'
   prompt=self.patterns+'\n'+self.interface+'\n'+self.guidance+'\nROLE '+role+': '+task+'\nOWNER MESSAGES '+json.dumps(guidance)+'\nCONTEXT '+json.dumps(local,separators=(',',':'))
   safe_prompt(prompt);return prompt

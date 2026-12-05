@@ -207,6 +207,9 @@ def run(out,auth,*,call=None,execute=None):
     store.check();engine.storage_guard(root)
     if time.time()>=deadline or (root/'STOP_REQUESTED').exists():
      c.state(root,status='completed',round=number,phase='admission_closed');break
+    if definition.get('analysis_owner_version')=='analysis-owner-v1':
+     from .analysis_owner import pending,run_question
+     for owned in pending(root):run_question(root,owned['id'],number,ask)
     context=dict(empirical_flow=empirical_flow.summarize(history) if definition.get('infrastructure_version')!='consolidated-lab-v1' else None,prior_evidence=prior_view(read(root/'PRIOR_EVIDENCE.json')),review_memory=evidence.memory(store) if definition.get('infrastructure_version')!='consolidated-lab-v1' else None,history=compact_history(history),programs=[summarize_program(r) for r in store.db.execute('SELECT * FROM open_programs ORDER BY rowid DESC LIMIT 12')],A_B_training=read(root/'TRAINING.json'),evaluation_contract=definition.get('evaluation_contract','Four-symbol probabilities on matched A/B/C/NoContext and, when enabled by the pinned evaluation version, Mixed=[0.5,0.5,0] prefixes. Mixed uses the actual cue through the model; it is not an average of predictions. NoContext=[0,0,0]. Host labels are not provided. Common evaluation is development-only.'),evaluation_version=definition.get('evaluation_version','four-context-development-v1'),remaining_wall_seconds=max(0,deadline-time.time()),research_logging=dict(pending_assessments=records.pending(root),instruction='Use the same existing critic/PI turn to compare sealed predictions with observations; missing evidence is inconclusive. No new scientific acceptance gate.'))
     input_path=root/'open_rounds'/str(number)/'INPUT.json'
     if definition.get('evidence_throughput_version'):

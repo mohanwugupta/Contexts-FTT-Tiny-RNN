@@ -102,7 +102,8 @@ def test_timing_keeps_unknowns_and_cpu_separate():
  assert value['operations']['exec']['CPU_seconds']==.2
  assert summarize({},5)['authentication_wall_seconds'] is None
 
-def test_manager_publishes_one_memory_interface(tmp_path):
+@pytest.mark.parametrize("owner_enabled",[False,True])
+def test_manager_publishes_one_memory_interface(tmp_path,owner_enabled):
  from research_search.orchestration.store import Store
  from research_search.common import write,read
  from experiments.cloud_development_search_v1 import controller as c
@@ -114,12 +115,22 @@ def test_manager_publishes_one_memory_interface(tmp_path):
  runtime=tmp_path/'runtime.json';write(runtime,dict(source_hashes={'contract.py':__import__('research_search.common',fromlist=['sha']).sha(c.ROOT/'experiments/cloud_role_runner_v1/contract.py')}));deps=tmp_path/'deps';(deps/'torch').mkdir(parents=True)
  root=tmp_path/'new';manager.prepare(root,runtime,'sha256:'+'a'*64,deps,budget_from=old)
  d=read(root/'definition.json');d.update(infrastructure_version='consolidated-lab-v1',evidence_throughput_version='evidence-throughput-v1');write(root/'definition.json',d)
+ if owner_enabled:
+  from experiments.cloud_open_research_v1.analysis_owner import assign
+  d['analysis_owner_version']='analysis-owner-v1';write(root/'definition.json',d)
+  assign(root,dict(program='fixture',parent=None,request={'question':'Are controls present?'},reason='interpret'),{})
  seen=[]
  def call(role,context,number):
+  if role.startswith('open_review_owner_'):
+   seen.append(role)
+   return dict(status='concluded',verdict='unresolved',assessment='No matched control evidence',next_test='PI decides',uncertainties='missing controls',claims=[],missing_evidence=['matched controls'],commands=[])
   assert 'research_memory' in context
   assert not set(['review_memory','evidence_brief','evidence_board','empirical_flow'])&set(context)
   seen.append(role)
   if role=='open_critic':return dict(assessment='No execution requested',next_test='none',uncertainties='unassessed')
+  if owner_enabled and role in ['open_pi','open_critic']:
+   assert context['research_memory']['analysis_ownership']['questions'][0]['status']=='concluded'
+   assert any(r.startswith('open_review_owner_') for r in seen)
   if role=='open_pi':return dict(plans=[],reason='fixture complete',stop=True,addressed_message_ids=[])
   return dict(id=role,hypothesis='fixture',alternative='other',source=SOURCE)
  assert manager.run(root,None,call=call)['status']=='completed'

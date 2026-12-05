@@ -152,7 +152,7 @@ def analyze(root,store,plan,number,index,ask,history):
  program_context=_program_view(program,request,source_only)
  if source_only:view['complete']=program_context.get('source_complete',True)
  key=_cache_key(program,identity,request);old=store.db.execute('SELECT value FROM open_reviews WHERE id=?',(key,)).fetchone()
- if old:
+ if old and json.loads(old[0]).get('review',{}).get('analysis_status')!='working':
   value=json.loads(old[0]);asked=request.get('question','');different=bool(asked and asked!=value.get('question'))
   return dict(action='analyze',review=value['review'],review_reused=True,evidence_id=key,evidence_sha256=identity,review_origin_round=value['round'],evidence_complete=value['evidence_complete'],requested_focus_not_reassessed=different,next_action='Use a specific question and reanalysis_reason for genuinely new analysis' if different else None)
  from .manager import compact_history
@@ -164,9 +164,15 @@ def analyze(root,store,plan,number,index,ask,history):
   offset=request.get('catalog_offset',0)
   if type(offset) is not int or offset<0:raise ValueError('Invalid catalog offset')
   context['saved_execution']=dict(job={k:job[k] for k in ['id','program','mode','parent','status']} if job else None,request_untrusted_preview=job['request'][:6000] if job else None,request_complete=bool(job and len(job['request'])<=6000),artifact_count=len(manifest),catalog_offset=offset,artifact_catalog=[dict(name=n,sha256=h,bytes=(folder/n).stat().st_size) for n,h in sorted(manifest.items())[offset:offset+50]],next_action='Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them')
- review=ask('open_review_'+str(index),context,number)
+ definition=read(Path(root)/'definition.json') if (Path(root)/'definition.json').exists() else {}
+ if definition.get('analysis_owner_version')=='analysis-owner-v1':
+  from .analysis_owner import assign,run_question
+  owned=assign(root,plan,context,evidence_identity=identity)
+  owned=run_question(root,owned['id'],number,ask)
+  review=dict(assessment=owned['working_notes'],next_test='See owned report for next action; PI retains experimental decisions',uncertainties='; '.join(owned['missing_evidence']),analysis_owner_id=owned['id'],analysis_status=owned['status'],verdict=owned['verdict'],report_sources=owned['reports'])
+ else:review=ask('open_review_'+str(index),context,number)
  value=dict(at=time.time(),round=number,role='open_review_'+str(index),program=program['id'],program_source_sha256=engine.sha_source(program['source']),question=request.get('question',''),evidence_sha256=identity,evidence_complete=view['complete'],selection=_selection(request),review=review)
- _put(root,store,key,value)
+ if review.get('analysis_status')!='working':_put(root,store,key,value)
  return dict(action='analyze',review=review,review_reused=False,evidence_id=key,evidence_sha256=identity,evidence_complete=view['complete'])
 
 

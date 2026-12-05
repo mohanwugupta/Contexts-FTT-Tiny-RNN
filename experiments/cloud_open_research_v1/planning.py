@@ -6,6 +6,9 @@ from experiments.cloud_development_search_v1.research_contract import TARGET
 PROPOSERS=['open_initialization','open_learning','open_capacity','open_alternative']
 
 def schema_for(role):
+ if role.startswith('open_review_owner_'):
+  from .analysis_owner import SCHEMA
+  return SCHEMA
  if role.startswith('open_patch_'):
   from .revisions import PATCH_SCHEMA
   return PATCH_SCHEMA

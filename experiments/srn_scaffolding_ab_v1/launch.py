@@ -74,6 +74,7 @@ def prepare_arm(root,arm,resources,allocation,backup,branch,*,runtime_path=basel
  from experiments.cloud_open_research_v1.tasks import scaffolding_task
  d['task_manifest']=scaffolding_task(d).save(root)
  d['infrastructure_version']='consolidated-lab-v1'
+ d['analysis_owner_version']='analysis-owner-v1'
  from experiments.cloud_open_research_v1.manifest import save as save_manifest
  d['run_manifest']=save_manifest(root,d)
  write(root/'definition.json',d,True)
