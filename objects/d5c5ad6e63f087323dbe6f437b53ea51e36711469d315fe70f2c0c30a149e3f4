@@ -1,0 +1,344 @@
+import os
+import json
+import time
+import math
+import random
+import hashlib
+import platform
+import numpy as np
+import torch
+from torch import nn
+
+PROGRAM_ID = 'open_capacity_srn_delivery_02'
+CONDITIONS = ['alternating_A', 'alternating_B', 'A_only', 'B_only', 'NoContext']
+
+def dump(path, obj):
+    with open(path, 'w') as f:
+        json.dump(obj, f, allow_nan=False)
+
+def seed_all(seed):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
+def parameter_hash(model):
+    h = hashlib.sha256()
+    for name, value in model.state_dict().items():
+        h.update(name.encode())
+        h.update(value.detach().cpu().numpy().tobytes())
+    return h.hexdigest()
+
+class SRN(nn.Module):
+    def __init__(self, width, context_gain):
+        super().__init__()
+        self.width = int(width)
+        self.context_gain = float(context_gain)
+        self.input = nn.Linear(5, self.width)
+        self.recurrent = nn.Linear(self.width, self.width, bias=False)
+        self.head = nn.Linear(self.width, 4)
+
+    def forward(self, symbols, context):
+        h = self.input.weight.new_zeros(self.width)
+        cue = {'A': 1.0, 'B': -1.0, 'NoContext': 0.0}[context]
+        outputs = []
+        for symbol in symbols:
+            x = self.input.weight.new_zeros(5)
+            x[int(symbol)] = 1.0
+            x[4] = cue * self.context_gain
+            h = torch.tanh(self.input(x) + self.recurrent(h))
+            outputs.append(self.head(h))
+        return torch.stack(outputs)
+
+def examples_from(request):
+    data = request['provided_training_data']
+    if not isinstance(data, list):
+        raise ValueError('provided_training_data must be a list of input/label examples')
+    examples = []
+    for row in data:
+        x = row.get('input', row)
+        examples.append((x, int(row['label'])))
+    by_context = {}
+    for context in ['A', 'B']:
+        rows = sorted([(x, y) for x, y in examples if x['context'] == context],
+                      key=lambda pair: pair[0]['position'])
+        if len(rows) != 7:
+            raise ValueError('Expected seven provided targets per A/B context')
+        by_context[context] = rows
+    a, b = by_context['A'], by_context['B']
+    for (xa, ya), (xb, yb) in zip(a, b):
+        if xa['prefix'] != xb['prefix'] or ya != yb:
+            raise ValueError('Context must not change prefixes or targets')
+    symbols = list(a[-1][0]['prefix'])
+    labels = [y for x, y in a]
+    if len(symbols) != 7:
+        raise ValueError('Expected seven visible prefix symbols')
+    for i, (x, y) in enumerate(a):
+        if list(x['prefix']) != symbols[:i + 1]:
+            raise ValueError('Provided prefixes must describe one coherent sequence')
+    return symbols, torch.tensor(labels, dtype=torch.long)
+
+def probe(model, symbols, labels, context):
+    with torch.no_grad():
+        logits = model(symbols, context)
+        probabilities = torch.softmax(logits, dim=-1)
+        loss = nn.functional.cross_entropy(logits, labels).item()
+        accuracy = (logits.argmax(-1) == labels).float().mean().item()
+    return probabilities.tolist(), float(loss), float(accuracy)
+
+def gradient_diagnostic(model, symbols, labels):
+    gradients = []
+    for context in ['A', 'B']:
+        loss = nn.functional.cross_entropy(model(symbols, context), labels)
+        values = torch.autograd.grad(loss, tuple(model.parameters()))
+        gradients.append(torch.cat([v.reshape(-1) for v in values]).detach())
+    ga, gb = gradients
+    na, nb = ga.norm().item(), gb.norm().item()
+    cosine = float(torch.dot(ga, gb).item() / (na * nb)) if na * nb > 0 else None
+    with torch.no_grad():
+        saturation = {}
+        for context in ['A', 'B']:
+            h = model.input.weight.new_zeros(model.width)
+            hs = []
+            for symbol in symbols:
+                x = model.input.weight.new_zeros(5)
+                x[int(symbol)] = 1
+                x[4] = model.context_gain * (1 if context == 'A' else -1)
+                h = torch.tanh(model.input(x) + model.recurrent(h))
+                hs.append(h)
+            saturation[context] = float((torch.stack(hs).abs() > .95).float().mean())
+    return {'gradient_cosine_A_B': cosine, 'gradient_norm_A': na,
+            'gradient_norm_B': nb, 'fraction_hidden_abs_gt_095': saturation}
+
+def active_context(condition, block):
+    if condition == 'alternating_A':
+        return 'A' if block % 2 else 'B'
+    if condition == 'alternating_B':
+        return 'B' if block % 2 else 'A'
+    return {'A_only': 'A', 'B_only': 'B', 'NoContext': 'NoContext'}[condition]
+
+def boundary_records(sequence_rows):
+    records = []
+    for block in range(2, 11):
+        previous = next((r for r in sequence_rows if r['block'] == block - 1 and r['sequence'] == 10), None)
+        current = next((r for r in sequence_rows if r['block'] == block and r['sequence'] == 2), None)
+        if previous is not None and current is not None:
+            delta = current['loss'] - previous['loss']
+            records.append({'block': block, 'previous_context': previous['context'],
+                            'new_context': current['context'], 'signed_loss_change': delta,
+                            'absolute_loss_change': abs(delta),
+                            'loss_increase': max(delta, 0.0), 'loss_decrease': max(-delta, 0.0)})
+    return records
+
+def run(request, output_dir):
+    os.makedirs(output_dir, exist_ok=True)
+    started = time.monotonic()
+    budget = request.get('budget', {})
+    wall = float(budget.get('wall_seconds', request.get('wall_seconds', 120)))
+    cpu_limit = float(budget.get('cpu_seconds', request.get('cpu_seconds', 100)))
+    cpu_started = time.process_time()
+    protocol = request['provided_human_protocol']
+    protocol_id = protocol['id']
+    symbols, labels = examples_from(request)
+    base_seed = int(request.get('seed', 0))
+    seeds = [int(s) for s in request.get('seeds', [base_seed])]
+    conditions = request.get('conditions', CONDITIONS)
+    if any(c not in CONDITIONS for c in conditions):
+        raise ValueError('Unknown condition')
+    configs = request.get('configs', [{}])
+    if len(configs) * len(seeds) * len(conditions) > 60:
+        raise ValueError('Use bounded batches of at most 60 trials to retain raw artifacts below 64 MiB')
+    defaults = {'width': int(request.get('width', 8)),
+                'context_gain': float(request.get('context_gain', 1.0)),
+                'lr': float(request.get('lr', .1)),
+                'optimizer': request.get('optimizer', 'sgd'),
+                'momentum': float(request.get('momentum', 0.0)),
+                'weight_decay': float(request.get('weight_decay', 0.0)),
+                'clip_norm': request.get('clip_norm', None)}
+    traces, reports, segments, diagnostic_rows, artifacts = [], [], [], [], []
+    total_updates = 0
+    interrupted = False
+    canonical = None
+    for config_index, override in enumerate(configs):
+        cfg = dict(defaults)
+        cfg.update(override)
+        for seed in seeds:
+            for condition in conditions:
+                if time.monotonic() - started > max(0, wall - 5) or time.process_time() - cpu_started > max(0, cpu_limit - 3):
+                    interrupted = True
+                    break
+                seed_all(seed)
+                model = SRN(cfg['width'], cfg['context_gain'])
+                initial_hash = parameter_hash(model)
+                if cfg['optimizer'] == 'sgd':
+                    optimizer = torch.optim.SGD(model.parameters(), lr=float(cfg['lr']), momentum=float(cfg['momentum']), weight_decay=float(cfg['weight_decay']))
+                elif cfg['optimizer'] == 'adam':
+                    optimizer = torch.optim.Adam(model.parameters(), lr=float(cfg['lr']), weight_decay=float(cfg['weight_decay']))
+                else:
+                    raise ValueError('optimizer must be sgd or adam')
+                trial_id = 'c%d_s%d_%s' % (config_index, seed, condition)
+                trace = {'trial_id': trial_id, 'seed': seed, 'condition': condition,
+                         'config_index': config_index, 'configuration': cfg,
+                         'initial_parameter_sha256': initial_hash,
+                         'reset_policy': 'zero hidden state at every sequence and every independent probe',
+                         'sequences': [], 'block_probes': []}
+                initial = {c: probe(model, symbols, labels, c)[1] for c in ['A', 'B']}
+                local_updates = 0
+                for block in range(1, 11):
+                    context = active_context(condition, block)
+                    before_probs, before_losses = {}, {}
+                    for c in ['A', 'B']:
+                        p, loss, _ = probe(model, symbols, labels, c)
+                        before_probs[c], before_losses[c] = p, loss
+                    trace['block_probes'].append(dict(block=block, when='before', **before_probs))
+                    diagnostic_rows.append({'trial_id': trial_id, 'block': block, 'when': 'before',
+                        'cue_omission_loss': probe(model, symbols, labels, 'NoContext')[1],
+                        **gradient_diagnostic(model, symbols, labels)})
+                    start_step = local_updates
+                    for sequence in range(1, 11):
+                        if time.monotonic() - started > max(0, wall - 3) or time.process_time() - cpu_started > max(0, cpu_limit - 2):
+                            interrupted = True
+                            break
+                        probabilities, loss_value, accuracy = probe(model, symbols, labels, context)
+                        trace['sequences'].append({'block': block, 'sequence': sequence,
+                            'context': context, 'probabilities': probabilities, 'loss': loss_value,
+                            'accuracy': accuracy, 'primary_curve_included': sequence != 1})
+                        optimizer.zero_grad(set_to_none=True)
+                        loss = nn.functional.cross_entropy(model(symbols, context), labels)
+                        loss.backward()
+                        if cfg['clip_norm'] is not None:
+                            nn.utils.clip_grad_norm_(model.parameters(), float(cfg['clip_norm']))
+                        optimizer.step()
+                        local_updates += 1
+                        total_updates += 1
+                    after_probs, after_losses = {}, {}
+                    for c in ['A', 'B']:
+                        p, loss, _ = probe(model, symbols, labels, c)
+                        after_probs[c], after_losses[c] = p, loss
+                    trace['block_probes'].append(dict(block=block, when='after', **after_probs))
+                    changes = {c: after_losses[c] - before_losses[c] for c in ['A', 'B']}
+                    inactive = 'B' if context == 'A' else 'A' if context == 'B' else None
+                    segments.append({'trial_id': trial_id, 'block': block,
+                        'start_step': start_step, 'end_step': local_updates, 'active_context': context,
+                        'before_losses': before_losses, 'after_losses': after_losses,
+                        'active_loss_gain': -changes[context] if context in changes else None,
+                        'inactive_loss_gain': -changes[inactive] if inactive else None,
+                        'signed_loss_changes': changes,
+                        'absolute_loss_changes': {c: abs(v) for c, v in changes.items()},
+                        'loss_increases': {c: max(v, 0.0) for c, v in changes.items()},
+                        'loss_decreases': {c: max(-v, 0.0) for c, v in changes.items()}})
+                    if interrupted:
+                        break
+                final = {c: probe(model, symbols, labels, c)[1] for c in ['A', 'B']}
+                filename = trial_id + '.pt'
+                checkpoint = {'model': model.state_dict(), 'optimizer': optimizer.state_dict(),
+                    'configuration': cfg, 'seed': seed, 'trial_id': trial_id,
+                    'initial_parameter_sha256': initial_hash,
+                    'torch_rng': torch.get_rng_state(), 'numpy_rng': np.random.get_state(),
+                    'python_rng': random.getstate(), 'completed_updates': local_updates,
+                    'data_cursor': {'completed_sequence_presentations': local_updates,
+                                    'next_block': local_updates // 10 + 1,
+                                    'next_sequence': local_updates % 10 + 1},
+                    'symbols': symbols, 'labels': labels.tolist()}
+                torch.save(checkpoint, os.path.join(output_dir, filename))
+                if canonical is None:
+                    canonical = filename
+                    prediction_inputs = request.get('inputs')
+                    prediction_input_source = 'request.inputs'
+                    if prediction_inputs is None:
+                        prediction_inputs = [row.get('input', row) for row in request['provided_training_data']]
+                        prediction_input_source = 'provided_training_data inputs; independent evaluation inputs unavailable'
+                    prediction_rows = []
+                    with torch.no_grad():
+                        for item in prediction_inputs:
+                            x = item.get('input', item)
+                            if not x['prefix']:
+                                raise ValueError('Prediction requires a nonempty prefix')
+                            logits = model(x['prefix'], x['context'])[-1]
+                            prediction_rows.append(torch.softmax(logits, dim=-1).tolist())
+                    dump(os.path.join(output_dir, 'predictions.json'), {
+                        'probabilities': prediction_rows,
+                        'inputs': prediction_inputs,
+                        'input_source': prediction_input_source,
+                        'checkpoint': filename,
+                        'trial_id': trial_id,
+                        'configuration': dict(cfg)})
+                artifacts.append({'trial_id': trial_id, 'checkpoint': filename, 'configuration': cfg})
+                trace['complete'] = local_updates == 100
+                traces.append(trace)
+                reports.append({'trial_id': trial_id, 'seed': seed, 'condition': condition,
+                    'configuration': cfg, 'initial_losses': initial, 'final_losses': final,
+                    'completed_updates': local_updates, 'complete': local_updates == 100,
+                    'boundaries': boundary_records(trace['sequences'])})
+                dump(os.path.join(output_dir, 'human_sequence_trace.json'), {'protocol_id': protocol_id, 'trials': traces})
+                dump(os.path.join(output_dir, 'training_history.json'), traces)
+                dump(os.path.join(output_dir, 'segments.json'), segments)
+                dump(os.path.join(output_dir, 'diagnostics.json'), diagnostic_rows)
+                if interrupted:
+                    break
+            if interrupted:
+                break
+        if interrupted:
+            break
+    initial_mean = {c: float(np.mean([r['initial_losses'][c] for r in reports])) if reports else None for c in ['A', 'B']}
+    final_mean = {c: float(np.mean([r['final_losses'][c] for r in reports])) if reports else None for c in ['A', 'B']}
+    report = {'program_id': PROGRAM_ID, 'initial_losses': initial_mean, 'final_losses': final_mean,
+        'aggregate_loss_note': 'Means across executed trials; inspect per-trial values and completeness before interpretation',
+        'trials': reports, 'segments': segments, 'checkpoint': canonical,
+        'prediction_artifacts': ['predictions.json'] if canonical is not None else [],
+        'checkpoint_artifacts': artifacts,
+        'completed_optimizer_updates_this_run': total_updates,
+        'budget_interrupted': interrupted,
+        'observations': 'Raw probabilities and measured losses retained; no automatic replication verdict',
+        'unavailable': ['motor reaction time', 'literal familiarization criterion', 'causal switched-versus-repeat intervention'],
+        'familiarization': 'Omitted; no extra primary exposure or pretraining',
+        'primary_analysis': 'Exclude sequence 1; absolute and signed sequence-2 minus preceding-block sequence-10 changes require matched control comparisons'}
+    dump(os.path.join(output_dir, 'report.json'), report)
+    metadata = {'program_id': PROGRAM_ID, 'effective_architecture': 'one shared tanh Elman recurrence, one shared linear four-class head; default hidden width 8',
+        'input_representation': 'four one-hot visible symbols plus one scalar contextual input: A=+gain, B=-gain, absence=0; cue maintained throughout each presentation',
+        'context_encoding_justification': 'A single centered contrast is the smallest cue distinguishing two presentation meanings; its scale is an experimental variable, not separate experts',
+        'position': 'Not directly supplied to the network; prefix history supplies temporal information',
+        'objective': 'mean next-symbol cross entropy over seven provided targets; one full-sequence BPTT update per presentation',
+        'execution_abstraction': 'Teacher-forced prediction of the next movement in a visible sequence approximates anticipatory sequence execution; it does not model visual search, force, sound, reward or motor time',
+        'initialization': 'PyTorch Linear defaults, independently seeded; initialization hashes permit verification across conditions',
+        'seeds': seeds, 'requested_configuration_defaults': defaults, 'configuration_overrides': configs,
+        'conditions': conditions, 'schedule': '10 blocks x 10 presentations; alternating order or constant context',
+        'hidden_policy': 'zero reset at each presentation and independent readout',
+        'break_policy': 'modeled 10-second interblock break, no sleep, no updates, no hidden persistence',
+        'prediction_policy': 'no gradients or fitting; reset for each requested prefix',
+        'dependencies': {'python': platform.python_version(), 'numpy': np.__version__, 'torch': torch.__version__},
+        'auxiliary_diagnostics': 'same-weight A/B gradients, activation saturation and cue-omission loss before every block; these do not independently establish mechanism',
+        'omissions': report['unavailable'], 'protocol_id': protocol_id,
+        'parent_policy': 'Fresh primary trials; parent checkpoint is not loaded. This program does not implement extension or pretraining.',
+        'requested_parent_checkpoint': request.get('parent_checkpoint'),
+        'cpu_seconds_used': time.process_time() - cpu_started,
+        'wall_seconds_used': time.monotonic() - started}
+    dump(os.path.join(output_dir, 'RESEARCH_METADATA.json'), metadata)
+    if canonical is not None:
+        dump(os.path.join(output_dir, 'prediction_config.json'), {'checkpoint': canonical})
+    return report
+
+def predict(request, checkpoint_dir):
+    filename = request.get('checkpoint_file')
+    if filename is None:
+        with open(os.path.join(checkpoint_dir, 'prediction_config.json')) as f:
+            filename = json.load(f)['checkpoint']
+    path = os.path.join(checkpoint_dir, filename)
+    if not os.path.isfile(path):
+        raise FileNotFoundError('Checkpoint FILE does not exist: ' + path)
+    try:
+        saved = torch.load(path, map_location='cpu', weights_only=False)
+    except TypeError:
+        saved = torch.load(path, map_location='cpu')
+    cfg = saved['configuration']
+    model = SRN(cfg['width'], cfg['context_gain'])
+    model.load_state_dict(saved['model'])
+    model.eval()
+    results = []
+    with torch.no_grad():
+        for item in request['inputs']:
+            x = item.get('input', item)
+            if not x['prefix']:
+                raise ValueError('Prediction requires a nonempty prefix')
+            logits = model(x['prefix'], x['context'])[-1]
+            results.append(torch.softmax(logits, dim=-1).tolist())
+    return {'probabilities': results}
