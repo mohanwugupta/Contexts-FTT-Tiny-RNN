@@ -1,0 +1,143 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-94fdafed49384865180e3d59c439d16d",
+      "comparison": "Completed sustained/onset factorial pilot against matched single-context controls.",
+      "interpretation": "Eighty schedules are reported complete. The newly supplied boundary excerpt is a signed improvement of \u22120.01685036 CE, not a disruption. Complete condition-specific learning and control comparisons remain unread. Empty diagnostic-control results represent missing evidence.",
+      "implications": "Resolve access with small, explicitly identified raw-table queries. Further training is unnecessary for this question. Neither persistent behavioral context dependence nor its proposed gradient explanation is established.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-94fdafed49384865180e3d59c439d16d",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-94fdafed49384865180e3d59c439d16d completed 80 schedules; metadata identifies cfg6 as sustained cue, scale 4, SGD learning rate 0.3.",
+          "Pooled gains contain inactive deterioration but cannot establish which settings or phases produced it.",
+          "Previous query previews omitted most requested evidence; this is an access problem."
+        ],
+        "changes": "Retrieve only ten block records for one explicitly named alternating trial, using known scalar columns.",
+        "rationale": "Starting losses and signed gains distinguish persistent selective learning from early transients, floor effects and failure to learn.",
+        "predictions": [
+          {
+            "metric": "A_gain and B_gain by active context and block",
+            "effect": "Cue-conditioned learning predicts active advantages beyond the first switch; inactive gains may be positive or negative.",
+            "basis": "Shared contextual input can change gradients despite identical targets."
+          },
+          {
+            "metric": "A_before and B_before",
+            "effect": "A meaningful persistent advantage should occur while appreciable loss headroom remains.",
+            "basis": "Floor effects can make transfer appear selectively small."
+          }
+        ],
+        "interpretation_criteria": "Inspect all ten blocks, preserving deterioration and nonpositive selectivity. Persistent active advantages with learning and headroom support this trial's behavioral selectivity; early-only effects favor transients. This single trial cannot establish replication or a causal mechanism."
+      },
+      "reason": "Obtain a small complete learning diagnosis before choosing another intervention.",
+      "outcomes": "Ten condition-specific block records with starting losses and signed gains, or explicit evidence that the requested identity is unavailable.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-94fdafed49384865180e3d59c439d16d\",\"table\":\"human_learning\",\"where\":{\"trial_id\":\"cfg6_seed3_alternating_A\"},\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\",\"initial_parameter_sha256\",\"schedule_complete\"],\"offset\":0,\"limit\":10}}"
+    },
+    {
+      "action": "defer",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-94fdafed49384865180e3d59c439d16d",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-94fdafed49384865180e3d59c439d16d contains complete schedules, but pooled summaries lack primary control-adjusted boundaries.",
+          "The supplied cfg0 boundary example decreases CE; absolute discontinuity alone does not imply disruption."
+        ],
+        "changes": "Retrieve all nine primary boundaries for cfg6_seed3_alternating_A.",
+        "rationale": "Signed and absolute sequence-2-minus-previous-sequence-10 changes must be inspected together across the schedule.",
+        "predictions": [
+          {
+            "metric": "signed and absolute boundaries, blocks 2\u201310",
+            "effect": "Persistent context dependence may produce later discontinuities, including positive signed disruptions.",
+            "basis": "A context-conditioned predictor can have different performance under the incoming cue."
+          }
+        ],
+        "interpretation_criteria": "Retain both improvement and deterioration. Compare each boundary with incoming-context single-context controls requested alongside this query. Absolute changes without excess over controls do not establish the target pattern; these published measures do not identify a causal switch cost."
+      },
+      "reason": "Recover the complete boundary series for the trial receiving the learning diagnosis.",
+      "outcomes": "Nine signed and absolute boundaries with initialization identity.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-94fdafed49384865180e3d59c439d16d\",\"table\":\"human_boundaries\",\"where\":{\"trial_id\":\"cfg6_seed3_alternating_A\"},\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"initial_parameter_sha256\",\"reset_policy\",\"schedule_complete\"],\"offset\":0,\"limit\":9}}"
+    },
+    {
+      "action": "defer",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-94fdafed49384865180e3d59c439d16d",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The diagnostic controls query returned no rows, which leaves control effects unknown.",
+          "Metadata declares matched initialization and zero hidden state at each sequence; numerical initialization matching remains unresolved."
+        ],
+        "changes": "Retrieve nine A-only primary boundaries and their initial parameter hash for the same configuration and seed.",
+        "rationale": "Ordinary learning can produce boundary changes without switching. A-only supplies the corresponding control when the alternating trial returns to A.",
+        "predictions": [
+          {
+            "metric": "A-only signed and absolute boundaries",
+            "effect": "Ordinary learning predicts boundary changes even without switching; contextual disruption predicts larger alternating discontinuities at some A returns.",
+            "basis": "Both conditions continue optimizing the same next-symbol objective."
+          },
+          {
+            "metric": "initial_parameter_sha256",
+            "effect": "Hashes should match the alternating trial.",
+            "basis": "The implementation declares initialization matching within configuration and seed."
+          }
+        ],
+        "interpretation_criteria": "Pair even-numbered transitions into A by block with the alternating trial's A returns, accounting for its actual incoming_context field. Matching hashes validate initialization control; mismatches invalidate that pairing. Total-practice matching does not itself match active-context exposure."
+      },
+      "reason": "Measure the A control directly instead of treating an empty diagnostic table as zero.",
+      "outcomes": "Nine A-only boundaries and an explicit initialization check.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-94fdafed49384865180e3d59c439d16d\",\"table\":\"human_boundaries\",\"where\":{\"trial_id\":\"cfg6_seed3_A_only\"},\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"initial_parameter_sha256\",\"reset_policy\",\"schedule_complete\"],\"offset\":0,\"limit\":9}}"
+    },
+    {
+      "action": "defer",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-94fdafed49384865180e3d59c439d16d",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-94fdafed49384865180e3d59c439d16d includes B-only schedules under the same candidate architecture.",
+          "No complete B-only boundary comparison is visible in the current evidence."
+        ],
+        "changes": "Retrieve nine B-only primary boundaries with initialization identity.",
+        "rationale": "Both incoming contexts require controls; a directional cue offset could otherwise masquerade as general switching disruption.",
+        "predictions": [
+          {
+            "metric": "Alternating versus B-only signed and absolute boundaries",
+            "effect": "Context-dependent disruption predicts excess alternating discontinuities at B entries; ordinary learning predicts comparable changes.",
+            "basis": "The conditions share targets and optimization, while only the alternating condition changes cues."
+          },
+          {
+            "metric": "initial_parameter_sha256",
+            "effect": "Hashes should match the alternating and A-only trials.",
+            "basis": "Declared matched initialization."
+          }
+        ],
+        "interpretation_criteria": "Use incoming_context to select B entries and pair by block. Examine later boundaries separately, retaining negative signed changes. Mixed directions or comparable controls weaken a general disruption claim. Any promising result requires the already saved opposite starting order, other seed, onset comparison and exposure-matched trajectories before broader conclusions."
+      },
+      "reason": "Complete the smallest two-direction boundary comparison from existing saved evidence.",
+      "outcomes": "Nine B-only boundaries, permitting descriptive control comparisons without additional training.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-94fdafed49384865180e3d59c439d16d\",\"table\":\"human_boundaries\",\"where\":{\"trial_id\":\"cfg6_seed3_B_only\"},\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"initial_parameter_sha256\",\"reset_policy\",\"schedule_complete\"],\"offset\":0,\"limit\":9}}"
+    }
+  ],
+  "reason": "The immediate obstacle is unread saved evidence. Four small exact-identity queries should provide a complete trial-level learning series and both boundary controls without repeating training. Full human replication and mechanism remain unresolved.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-0345ffc7a34d",
+    "evtbl-answer0-48a538f0c8a9",
+    "evtbl-answer1-8d8c7c08e63e",
+    "evtbl-answer2-7be04d522364",
+    "evtbl-answer3-e8d1b077d286"
+  ]
+}
