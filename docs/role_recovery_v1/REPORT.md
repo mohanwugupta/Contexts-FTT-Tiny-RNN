@@ -1,0 +1,9 @@
+# Output-limit recovery
+
+The framing call failed with provider `max_output_tokens`, not a wall timeout. The scaffolding launcher omitted `revision_protocol=anchored-patch-v1`; its existing-program revision therefore required a complete source response. The continuation enables the already implemented anchored patch path and fixes future preparation. It does not promise that provider limits never occur.
+
+Owner-directed continuation retains the unknown call and 32000-token estimate unchanged. A narrow output-limit policy permits further progress only for closed, isolated, configuration-verified execution with independently reported CPU/relay CPU and unchanged inherited200-second CPU hold. Unknown numerical work, new unknown CPU, cleanup/isolation problems, other provider failures, or modified acknowledged evidence stop progress. Each future model dispatch retains live included-quota preflight, total75/dispatch73 policy and original cumulative arm slice. No paid fallback or credit purchase.
+
+Original START, failed logs and a consistent ledger snapshot are archived. The original started metadata is retained; only wall allowance extends by recorded downtime, restoring the unused original arm admission duration (about66minutes), plus900seconds numerical drain. This is a separate infrastructure phase, not an unchanged A/B observation. Saved round14 critic/PI decisions are reused; the failed whole-source call is not replayed. The new patch role has a new ID. All original scientific jobs, accounting rows, task, labels and evaluator are preserved.
+
+Validation:39 tests passed, covering failure qualification, rejection of unsafe/other failures and new unknown CPU, evidence tamper detection, unchanged unknown usage, remaining-time preparation, original clock preservation, existing patch/percentage/recovery behavior and A/B launcher tests. Tests use synthetic/saved data; no model or training call was made by tests.

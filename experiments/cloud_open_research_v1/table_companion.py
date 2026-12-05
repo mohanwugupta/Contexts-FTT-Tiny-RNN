@@ -197,7 +197,9 @@ def _cycle(root,structured=False):
 
 
 def run(root,stop_file=None,structured=False):
- root=Path(root).resolve();start=read(root/'START.json');deadline=start['completion_grace_ends'];base=root/'research_records/evidence_tables_v1'
+ root=Path(root).resolve();start=read(root/'START.json');deadline=start['completion_grace_ends']
+ if (root/'OWNER_CONTINUATION_LAUNCH.json').exists():deadline=read(root/'OWNER_CONTINUATION.json')['completion_grace_ends']
+ base=root/'research_records/evidence_tables_v1'
  from experiments.cloud_development_search_v1.messaging import _lock
  with worker_lock(base/'dispatcher'):
   while time.time()<deadline and not (stop_file and Path(stop_file).exists()):
@@ -208,7 +210,7 @@ def run(root,stop_file=None,structured=False):
    with _lock(root):write(base/'HEARTBEAT.json',dict(at=time.time(),pid=os.getpid(),deadline=deadline,model_calls=0))
    if (root/'FINISHED.json').exists() and read(root/'state.json').get('status')=='completed':break
    time.sleep(20)
-  with _lock(root):write(base/('HANDOFF_STOPPED.json' if stop_file and Path(stop_file).exists() else 'FINISHED.json'),dict(at=time.time(),model_calls=0,training_runs=0,deadline_unchanged=True))
+  with _lock(root):write(base/('OWNER_CONTINUATION_FINISHED.json' if (root/'OWNER_CONTINUATION_LAUNCH.json').exists() else 'HANDOFF_STOPPED.json' if stop_file and Path(stop_file).exists() else 'FINISHED.json'),dict(at=time.time(),model_calls=0,training_runs=0,deadline_unchanged=True))
 
 
 if __name__=='__main__':

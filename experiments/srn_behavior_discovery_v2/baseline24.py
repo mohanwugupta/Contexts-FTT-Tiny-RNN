@@ -61,7 +61,12 @@ def can_continue(status,receipt,new_cpu_unknown):
 
 class BaselineRoles(Pilot):
  def guard(self):
-  super().guard()
+  definition=self.store.get('definition') or {}
+  if definition.get('closed_output_continuation'):
+   from experiments.cloud_open_research_v1.role_recovery import validate
+   self.store.check();validate(self.root,definition,self.store)
+   if time.time()>=self.deadline:raise RuntimeError('Authorized continuation deadline reached')
+  else:super().guard()
   if self.store.db.execute("select 1 from cpu where status!='reconciled' and id!='inherited_unknown_preflight_CPU'").fetchone():raise RuntimeError('New unknown CPU usage retained; no role dispatch')
 
 
@@ -81,9 +86,17 @@ def validate_repair_resume(root,definition,store):
  return start['deadline']
 
 
-def run(root,*,resume_prestart=False,resume_repair=False):
+def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False):
  root=Path(root).resolve();definition=read(root/'definition.json');store=open_usage_store(root/'data',definition)
- if resume_repair:
+ if resume_owner:
+  auth=read(root/'OWNER_CONTINUATION.json')
+  if auth.get('user_authorized') is not True or sha(root/'definition.json')!=auth['definition_sha256'] or store.get('started')!=auth['original_started'] or time.time()>=auth['deadline']:raise ValueError('Owner continuation invalid or expired')
+  if (root/'OWNER_CONTINUATION_LAUNCH.json').exists():raise ValueError('Owner continuation already launched')
+  deadline=auth['deadline']
+  from experiments.cloud_open_research_v1.role_recovery import reopen
+  reopen(root,definition,store)
+  write(root/'OWNER_CONTINUATION_LAUNCH.json',dict(at=time.time(),pid=os.getpid(),deadline=deadline,next_round=store.get('open_next_round')),True)
+ elif resume_repair:
   deadline=validate_repair_resume(root,definition,store)
   write(root/'REPAIR_RESUME-v1.json',dict(at=time.time(),pid=os.getpid(),deadline=deadline,next_round=store.get('open_next_round'),start_sha256=sha(root/'START.json')),True)
  elif store.get('started') is not None:
@@ -115,7 +128,13 @@ def run(root,*,resume_prestart=False,resume_repair=False):
   except Exception as error:
    allowance=store.get('weekly_allowance')
    row=store.db.execute('select status from calls where id=?',(label,)).fetchone();p=root/'calls'/(label+'-exec')/'RECEIPT.json';receipt=read(p) if p.exists() else {};unknown=store.db.execute("select 1 from cpu where status!='reconciled' and id!='inherited_unknown_preflight_CPU'").fetchone()
-   if unknown or store.db.execute("select 1 from calls where status!='reconciled'").fetchone():raise RuntimeError('Unknown role usage/CPU retained, including at deadline; no further dispatch') from error
+   if definition.get('closed_output_continuation') and row and row['status']=='unknown':
+    from experiments.cloud_open_research_v1.role_recovery import eligible_output_failure,reopen
+    if eligible_output_failure(root,label):
+     reopen(root,definition,store)
+     raise c.RecoverableRoleError('Provider output limit; failed response retained and never replayed. Use a smaller anchored change or saved-data table query; actual usage unknown and reservation retained.') from error
+   retained=set(r['id'] for r in store.db.execute("select id from calls where status!='reconciled'"))
+   if unknown or (retained and not definition.get('closed_output_continuation')):raise RuntimeError('Unknown role usage/CPU retained, including at deadline; no further dispatch') from error
    if time.time()>=deadline or allowance['last_percent']>=definition.get('stop_dispatch_percent',48) or allowance['spent']>=roles.cumulative_stop:raise BudgetError('Baseline deadline or percentage dispatch boundary reached') from error
    if can_continue(row['status'] if row else None,receipt,bool(unknown)):
     raise c.RecoverableRoleError('Known metered role response error preserved; no replay: '+type(error).__name__+': '+str(error)[:500]) from error
@@ -124,10 +143,10 @@ def run(root,*,resume_prestart=False,resume_repair=False):
  try:
   result=manager.run(root,None,call=call)
   if result['status']=='completed':store.control('stopped')
-  write(root/'FINISHED.json',dict(status=result['status'],at=time.time(),deadline=deadline,usage=store.totals(),weekly_allowance=store.get('weekly_allowance'),model='gpt-6.1-sol',thinking='medium'),True)
+  write(root/('OWNER_CONTINUATION_FINISHED.json' if resume_owner else 'FINISHED.json'),dict(status=result['status'],at=time.time(),deadline=deadline,usage=store.totals(),weekly_allowance=store.get('weekly_allowance'),model='gpt-6.1-sol',thinking='medium'),True)
   durable_backup.checkpoint(root,store,'final',definition['durable_backup']);return result
  except BaseException as error:
-  write(root/('REPAIR_BLOCKED-v1.json' if resume_repair else 'RESUME_BLOCKED.json' if resume_prestart else 'BLOCKED.json'),dict(at=time.time(),error=str(error)[:1000],usage=store.totals(),deadline=deadline,no_automatic_retry=True),True);raise
+  write(root/('OWNER_CONTINUATION_BLOCKED.json' if resume_owner else 'REPAIR_BLOCKED-v1.json' if resume_repair else 'RESUME_BLOCKED.json' if resume_prestart else 'BLOCKED.json'),dict(at=time.time(),error=str(error)[:1000],usage=store.totals(),deadline=deadline,no_automatic_retry=True),True);raise
  finally:store.close()
 
 
