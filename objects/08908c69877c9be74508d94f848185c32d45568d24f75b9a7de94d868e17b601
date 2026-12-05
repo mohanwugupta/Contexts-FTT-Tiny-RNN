@@ -1,0 +1,116 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "exp-r000003-p00",
+      "comparison": "100 planned schedules versus 58 reported complete schedules.",
+      "interpretation": "Execution produced usable schedules, but exact factorial coverage and matched initialization remain incompletely delivered.",
+      "implications": "Resolve trial membership before commissioning missing comparisons. Missing cells are not negative results.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "exp-r000003-p01",
+      "comparison": "Delivered zero-cue boundaries across alternating orders and available single-context controls.",
+      "interpretation": "Configuration 0, seed 1 shows identical alternating-order boundaries, all signed decreases of approximately 0.0115\u20130.0139 CE. Available A_only boundaries match. Nonzero-cue comparisons remain unavailable.",
+      "implications": "The zero-cue result supports ordinary shared learning. It does not resolve recurrent modulation versus contextual readout bias.",
+      "verdict": "inconclusive"
+    },
+    {
+      "experiment_id": "exp-r000003-p02",
+      "comparison": "Predicted placement-dependent selective learning versus delivered sweep evidence.",
+      "interpretation": "Configuration-specific sweep probes have not been delivered here. Pooled gains cannot distinguish settings, learning failures, or loss-headroom effects.",
+      "implications": "Retrieve compact numerical contrasts with starting losses, negative transfer, and reversed selectivity retained.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "open_learning_srn_v1",
+      "parent": "open-c2fd89e3066f8c7ba2922f1c3e77a104",
+      "cpu_seconds": 30,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "open-c2fd89e3066f8c7ba2922f1c3e77a104 reports 58 complete schedules out of 100.",
+          "exp-r000003-p00 established configuration mappings but received only partial trial membership."
+        ],
+        "changes": "Retrieve the trials array directly in one bounded page instead of repeating the broad metadata review.",
+        "rationale": "The present obstacle is evidence access. Exact membership determines which recurrent/readout comparisons require new execution.",
+        "predictions": [
+          {
+            "metric": "Completed trial membership and initial hashes",
+            "effect": "Identify observed cells and enumerate missing cells; matched conditions within seed should share initial hashes.",
+            "basis": "The program reports reseeding and common parameter shapes."
+          }
+        ],
+        "interpretation_criteria": "Return actual records, not merely an array index. Separate unavailable fields from mismatches. Do not infer behavioral success from coverage."
+      },
+      "reason": "Resolve exact coverage without repeating training.",
+      "outcomes": "A compact inventory of all completed configurations, seeds, conditions, initial hashes and checkpoint references, plus explicit missing planned cells.",
+      "request_json": "{\"artifact\":\"report.json\",\"json_path\":[\"trials\"],\"offset\":0,\"limit\":60,\"question\":\"The previous review exposed only a trial-array index. Read the actual trial records. Return a compact row for each completed trial containing trial_id, configuration_index, seed, condition, initial_parameter_sha256, schedule completion and checkpoint reference, marking unavailable fields. Enumerate missing cells against configurations 0 through 9, seeds 1 and 2, and the five required conditions. Verify initial parameter hash equality within seed wherever recorded. Do not execute a model.\",\"reanalysis_reason\":\"The previous review could not inspect actual membership; this targeted array retrieval resolves that access limitation.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "open_learning_srn_v1",
+      "parent": "open-c2fd89e3066f8c7ba2922f1c3e77a104",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000003-p01 currently delivers only zero-cue seed-1 boundaries.",
+          "The seed-0 pilot lacked persistent signed disruption despite learning."
+        ],
+        "changes": "Request compact configuration-specific boundary summaries while acknowledging continued delivery of existing raw rows.",
+        "rationale": "Compact summaries can locate informative nonzero-cue cells without waiting for every raw boundary page.",
+        "predictions": [
+          {
+            "metric": "Signed and absolute boundaries by setting, seed and condition",
+            "effect": "Recurrent modulation may yield larger discontinuities than controls; ordinary shared learning predicts comparable signed decreases.",
+            "basis": "Contextual cues alter predictions, whereas continued optimization contributes to boundaries in every condition."
+          }
+        ],
+        "interpretation_criteria": "Keep settings, seeds and conditions separate. Mean absolute changes do not establish disruption. Use minima and maxima to retain evidence of both signs; inspect individual blocks before interpreting persistence."
+      },
+      "reason": "Locate consequential behavioral contrasts using saved probabilities.",
+      "outcomes": "Compact numerical boundary summaries identifying cells requiring block-level inspection.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-c2fd89e3066f8c7ba2922f1c3e77a104\",\"table\":\"human_boundaries\",\"group_by\":[\"configuration_index\",\"seed\",\"condition\"],\"aggregates\":{\"signed\":[\"mean\",\"min\",\"max\"],\"absolute\":[\"mean\",\"min\",\"max\"]},\"limit\":100}}"
+    },
+    {
+      "action": "defer",
+      "program": "open_learning_srn_v1",
+      "parent": "open-c2fd89e3066f8c7ba2922f1c3e77a104",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The seed-0 pilot showed substantial inactive transfer.",
+          "Seed-0 B_only block 10 improved inactive A by 0.05316 CE versus active B by 0.03401 CE.",
+          "Sweep pooled gains include reversed selectivity and cannot identify a useful setting."
+        ],
+        "changes": "Retrieve learning summaries separately by configuration, seed, condition and active context, including starting losses and signed gain ranges.",
+        "rationale": "Identify whether stronger cues restrict transfer while preserving learning, or merely impair learning or encounter different loss floors.",
+        "predictions": [
+          {
+            "metric": "A/B gains and starting CE",
+            "effect": "Nonzero recurrent cues may reduce inactive transfer; zero-cue A/B gains should agree. Large cues may instead impair both.",
+            "basis": "Cue-dependent dynamics change shared gradients, while identical zero-cue inputs remove context distinctions."
+          }
+        ],
+        "interpretation_criteria": "Retain negative gains and unequal starting losses. Summaries select follow-up cells; block-level evidence remains necessary for persistence and headroom. No representation claim follows from selectivity alone."
+      },
+      "reason": "Choose the smallest subsequent intervention from numerical learning diagnoses.",
+      "outcomes": "Setting-specific learning and transfer summaries, preserving deterioration and learning failures.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-c2fd89e3066f8c7ba2922f1c3e77a104\",\"table\":\"human_learning\",\"group_by\":[\"configuration_index\",\"seed\",\"condition\",\"active_context\"],\"aggregates\":{\"A_before\":[\"mean\",\"min\",\"max\"],\"B_before\":[\"mean\",\"min\",\"max\"],\"A_gain\":[\"mean\",\"min\",\"max\"],\"B_gain\":[\"mean\",\"min\",\"max\"]},\"limit\":150}}"
+    }
+  ],
+  "reason": "The current obstacle is incomplete evidence delivery, not an established scientific impasse. Acknowledge received pages, resolve exact coverage, and obtain compact numerical diagnoses before selecting new training. Existing evidence establishes learning and a valid zero-cue control, but not human-pattern replication or a causal mechanism.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-06aaf234b139",
+    "evtbl-answer0-d1a11c176920",
+    "evtbl-answer1-cf7a3dc2fcaf",
+    "evtbl-answer2-1a675667b17f",
+    "evtbl-answer3-dc0f39acdfd3",
+    "evtbl-decision-support-91b857d8e85a"
+  ]
+}

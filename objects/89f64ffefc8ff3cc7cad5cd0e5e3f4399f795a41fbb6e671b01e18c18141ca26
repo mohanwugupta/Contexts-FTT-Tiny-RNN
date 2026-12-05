@@ -1,0 +1,22 @@
+{
+  "at": 1796497506.1588552,
+  "round": 4,
+  "role": "open_review_0",
+  "program": "open_learning_srn_v1",
+  "program_source_sha256": "74cdc39913457dd5cb80e608dd3e74c236968d0521d0298c9aa7bd2d1c014a4d",
+  "question": "The previous review exposed only a trial-array index. Read the actual trial records. Return a compact row for each completed trial containing trial_id, configuration_index, seed, condition, initial_parameter_sha256, schedule completion and checkpoint reference, marking unavailable fields. Enumerate missing cells against configurations 0 through 9, seeds 1 and 2, and the five required conditions. Verify initial parameter hash equality within seed wherever recorded. Do not execute a model.",
+  "evidence_sha256": "45e8accf1263c7f4bab0e4feda53c0ea5d7eee550ce8f8ce6b154147dfaf2a0d",
+  "evidence_complete": false,
+  "selection": {
+    "json_path": [
+      "trials"
+    ],
+    "offset": 0,
+    "limit": 60
+  },
+  "review": {
+    "assessment": "Evidence delivery remains incomplete: the requested 60-record page returned only 2 of 58 trial records (offset 0), so exact missing-cell enumeration is unavailable.\n\nVerified rows (configuration/seed/condition parsed from trial_id):\nc0_seed1_alternating_A | configuration 0 | seed 1 | alternating_A | completed | 100 updates | checkpoint catalog: c0_seed1_alternating_A.pt.\nc0_seed1_alternating_B | configuration 0 | seed 1 | alternating_B | completed | 100 updates | checkpoint catalog: c0_seed1_alternating_B.pt.\n\nBoth records contain ten measured blocks covering steps 0\u2013100. Initial parameter hashes are absent from these report records, but supplied host-recomputed boundary rows associate both trial IDs with c6adddd35aafdb5fbf9c45a412bc2bda4b33d05d8dace26b59c7276c64e7b28b. The supplied c0_seed1_A_only boundary rows record the same hash. Initialization equality is therefore verified for these three trials only; equality across other conditions, configurations and seeds remains unverified. Checkpoint filenames are catalog corroboration, not explicit references in the trial records.\n\nThe visible catalog names checkpoints for all 40 c0\u2013c3 planned cells and four c4/seed1 conditions: alternating_A, A_only, B_only and NoContext. This establishes artifact presence, without independently verifying their schedule completion. The report states 58 completed schedules overall; the other 56 trial records were not delivered. Consequently, none of the 42 missing planned cells can yet be identified exactly. The two delivered zero-cue trials have identical learning trajectories and equal active/inactive gains; this supports shared learning in those controls, without establishing contextual effects elsewhere.",
+    "next_test": "Retrieve only trial_id and status for report.json trials at offset 2 through 57 using a compact saved-data projection that omits segments and boundaries. Join those IDs against configurations 0\u20139 \u00d7 seeds 1,2 \u00d7 the five required conditions to enumerate the exact missing 42 cells. Retrieve initial_parameter_sha256 from human_sequence_trace.json trial metadata and the remaining checkpoint catalog separately. If projection is unavailable, request small pages containing the actual records, advancing by returned_items rather than requested limit. Use existing evidence before scheduling additional training.",
+    "uncertainties": "The actual completed-cell inventory beyond two trial records is unresolved. Configuration, seed and condition are inferred from their IDs; full sequence-level execution was not inspected here. Checkpoint contents, resumability and initial hash equality beyond the three supplied c0/seed1 identities remain unknown. Missing delivery does not establish missing execution or scientific failure."
+  }
+}
