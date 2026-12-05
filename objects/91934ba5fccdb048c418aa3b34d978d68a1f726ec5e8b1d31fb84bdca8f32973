@@ -1,0 +1,529 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "srn_context_clone_assay_02",
+      "parent": "open-ca5001d994358df17586ccb8e4fd60f1",
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000008-p01 reported 1320 auxiliary updates.",
+          "Primary pooled gains include broad transfer and reversals; these are not cloned-update measurements."
+        ],
+        "changes": "Recompute CE and signed gains from retained clone branch probabilities.",
+        "rationale": "Identical-state A/B update interventions distinguish update consequences from pre-existing cue-dependent prediction offsets.",
+        "predictions": [
+          {
+            "metric": "Updated-context versus other-context loss gains",
+            "effect": "Context-conditioned plasticity predicts preferential updated-context improvement in both directions; broad shared learning predicts substantial transfer.",
+            "basis": "Branches start from the same model and optimizer checkpoint."
+          },
+          {
+            "metric": "Phase and dose dependence",
+            "effect": "Selectivity may weaken, reverse or become floor-limited with practice or larger update doses.",
+            "basis": "Starting loss and finite update magnitude affect observed CE changes."
+          }
+        ],
+        "interpretation_criteria": "Retain negative gains and direction reversals. Separate configurations, phases, doses and update directions. Auxiliary selectivity does not establish separate representations or a causal human switching cost. The copied no-update branch is not an independent readout check."
+      },
+      "reason": "Read the completed discriminating intervention before proposing new training.",
+      "outcomes": "Compact numerical intervention diagnoses with adverse outcomes preserved.",
+      "request": {
+        "artifact": "clone_assays.json",
+        "analysis_task": "Using saved probabilities and targets [3,0,2,1,3,0,1], recompute before/after CE, signed loss changes and gains for every available branch. Check status, requested/completed doses, branch starting model identities and coverage. Return numerical summaries separately by configuration, before-block checkpoint, dose and A_update/B_update: sample counts, mean before A/B losses, mean A/B gains, minimum/maximum updated-minus-other gain, counts of nonpositive selectivity and negative gains. Preserve seed and condition identities for reversals and deterioration. Include all alternating-condition records at block 9 dose 1 as a compact exact row table. Identify unavailable fields and distinguish copied no-update records from independently executed readouts. No new training."
+      }
+    },
+    "program": {
+      "id": "srn_context_clone_assay_02",
+      "hypothesis": "Identical-state context-specific updates may preferentially improve the updated context. Fresh model-and-optimizer clones at selected before-block checkpoints distinguish these update effects from pre-existing cue-dependent prediction offsets without changing primary training.",
+      "alternative": "Updates may transfer broadly despite persistent cue-dependent loss offsets, or apparent selectivity may depend on loss headroom, clipping, saturation or update dose. Auxiliary intervention results do not alone establish separate representations or explain human boundary discontinuities.",
+      "source_sha256": "1e78e61b5325ade28752f91240401c528b3cda8cecc0622f99d7a54c652b5b64",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "341fe3cab81c3b69639d63c45a5761014fe41b310f2c6ec074d18fdc3a464f1a",
+      "artifact": "clone_assays.json",
+      "bytes": 1190820,
+      "complete": false,
+      "content": {
+        "enabled": true,
+        "assay_blocks": [
+          1,
+          5,
+          9
+        ],
+        "assay_update_counts": [
+          1,
+          10
+        ],
+        "records": {
+          "type": "list",
+          "items": 360,
+          "characters": 1256813,
+          "fetch_json_path": [
+            "records"
+          ]
+        },
+        "unavailable_checkpoints": [],
+        "auxiliary_optimizer_updates_this_run": 1320,
+        "limitations": [
+          "Auxiliary clone updates are additional exposure, excluded from primary traces and primary update counts.",
+          "Each branch/dose starts from the identical before-block model and optimizer state; no-update branches receive zero updates.",
+          "Signed loss change is after minus before; positive gain is before minus after. Partial doses retain their actual completed counts.",
+          "Budget guards are estimates checked before cloning and every auxiliary update; an individual operation is not preemptible.",
+          "Assays consume runtime and can reduce primary schedule coverage under tight budgets; inspect complete flags.",
+          "Uninitialized trials after a budget stop have no assay checkpoints; inspect requested conditions/seeds against retained trials.",
+          "Primary-state invariance and execution remain unvalidated here; verify paired enabled/disabled primary traces, model/optimizer/RNG states and update counts in the subsequent pilot.",
+          "Direct update effects do not establish independent representations or explain behavioral boundary changes by themselves."
+        ]
+      },
+      "page": {
+        "json_path": [],
+        "offset": 0,
+        "total_items": null,
+        "returned_items": null
+      },
+      "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 8,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Obtain the smallest complete learning slice needed to interpret the new factorial pilot.', 'experiment_id': 'exp-r000008-p02'}"
+            },
+            {
+              "action": "develop",
+              "program": "open_capacity_srn_delivery_02",
+              "source_sha256": "811c26b48632e23ef80556da54fe0c46fa0eff5ab6995c070971771448074f68",
+              "audit": "Three anchored edits; no execution or scoring performed. The original prediction_artifacts contained descriptor objects rather than directly readable probability filenames. The patch declares prediction_artifacts=['predictions.json']; that file contains probabilities as four-class rows in recorded input order, plus input identities and the selected checkpoint/configuration. report.checkpoint and prediction_config.json.checkpoint both select the first saved trial checkpoint; predict loads its configuration from that checkpoint, so later trial configurations cannot override it. Checkpoint contents, initialization, optimizer, schedule, training readouts and diagnostics remain unchanged. Export uses the selected model directly under no_grad and consumes no RNG. Existing retained .pt and prediction_config.json permit sandbox predict inference without retraining, provided the retained source is available. They alone cannot be scored by a host that neither imports source nor unpickles checkpoints: existing-job recovery requires authorized inference from that retained checkpoint and serialization of probabilities. This patch does not retroactively create that artifact. When request.inputs=",
+              "deferred_work": [
+                "Apply anchors and verify the exact base hash and syntax.",
+                "Verify the host accepts a filename list in prediction_artifacts; the supplied feedback does not specify its complete declaration schema.",
+                "For the existing completed job, export probabilities from its retained checkpoint without retraining through the authorized sandbox inference path.",
+                "Ensure independent scoring inputs are supplied through request.inputs. If absent, the exported artifact explicitly covers only provided training inputs and does not establish held-out scoring.",
+                "Verify declared files exist, exported rows match predict for identical inputs, and checkpoint/configuration selection agrees. Scientific changes and additional training are deferred."
+              ],
+              "backlog_saved": true
+            },
+            {
+              "job_id": "open-31a574e4cab46a61cf5fa0821fdda4bc",
+              "program": "srn_context_clone_assay_02",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 13.76392354,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-6a5c5eb1f37a0ee7e615035f07a4cd80",
+                "evaluation_version": "human-task-endpoint-development-v1",
+                "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+                "scores": {
+                  "ce": 0.4022597769801098,
+                  "accuracy": 0.9047619047619048,
+                  "n": 21
+                },
+                "legacy_four_context_scores": {
+                  "ce": 0.4022597769801098,
+                  "accuracy": 0.9047619047619048,
+                  "n": 21
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 0.3975446486527949,
+                    "accuracy": 0.8571428571428571,
+                    "n": 7
+                  },
+                  "B": {
+                    "ce": 0.3218019820970385,
+                    "accuracy": 1.0,
+                    "n": 7
+                  },
+                  "NoContext": {
+                    "ce": 0.4874327001904959,
+                    "accuracy": 0.8571428571428571,
+                    "n": 7
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "prediction_probabilities.json",
+                    "human_sequence_trace.json"
+                  ],
+                  "identity": "5904f40ebf8a5610b93d47c11332eb55f19cf7b88740493d4c26142b93cfee9a",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "66a2563a8763bb1433bc7b7919c60fdbf72ed269d5c9710d26be1ef2783d0ed5",
+              "human_protocol_audit": {
+                "status": "coverage_audit",
+                "source": "human_protocol_audits/open-31a574e4cab46a61cf5fa0821fdda4bc.json",
+                "sha256": "093f3629e1f80dc875be3afdd948047783a29fbbee0eba983a902b1669fb5545",
+                "trials": 20,
+                "complete_schedules": 20,
+                "full_behavioral_target_verified": false,
+                "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+              },
+              "untrusted_claims_preview": "{\"artifact_sha256\": \"85c2a4ae08c261c47e26b861a5dfd65a8c8c4e886343c7c818fd2028d3e7a311\", \"omitted\": true, \"preview\": \"{\\\"program_id\\\": \\\"srn_context_clone_assay_",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            },
+            {
+              "job_id": "open-ca5001d994358df17586ccb8e4fd60f1",
+              "program": "srn_context_clone_assay_02",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 19.570205585999997,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-0318f517f213d544d31283f472c02fd5",
+                "evaluation_version": "human-task-endpoint-development-v1",
+                "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+                "scores": {
+                  "ce": 0.4022597769801098,
+                  "accuracy": 0.9047619047619048,
+                  "n": 21
+                },
+                "legacy_four_context_scores": {
+                  "ce": 0.4022597769801098,
+                  "accuracy": 0.9047619047619048,
+                  "n": 21
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 0.3975446486527949,
+                    "accuracy": 0.8571428571428571,
+                    "n": 7
+                  },
+                  "B": {
+                    "ce": 0.3218019820970385,
+                    "accuracy": 1.0,
+                    "n": 7
+                  },
+                  "NoContext": {
+                    "ce": 0.4874327001904959,
+                    "accuracy": 0.8571428571428571,
+                    "n": 7
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "prediction_probabilities.json",
+                    "human_sequence_trace.json"
+                  ],
+                  "identity": "5904f40ebf8a5610b93d47c11332eb55f19cf7b88740493d4c26142b93cfee9a",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "c2e5ac1436ee8e6cab937bb2519d30e13419773e5e3ef2d0fa6a01d594c91b5c",
+              "human_protocol_audit": {
+                "status": "coverage_audit",
+                "source": "human_protocol_audits/open-ca5001d994358df17586ccb8e4fd60f1.json",
+                "sha256": "093f3629e1f80dc875be3afdd948047783a29fbbee0eba983a902b1669fb5545",
+                "trials": 20,
+                "complete_schedules": 20,
+                "full_behavioral_target_verified": false,
+                "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+              },
+              "untrusted_claims_preview": "{\"artifact_sha256\": \"fe101a1828989f3f67add99c87ab80d7a191e5e4ed319ba5343180f23bbb5489\", \"omitted\": true, \"preview\": \"{\\\"program_id\\\": \\\"srn_context_clone_assay_",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 7,
+      "total_rounds": 8,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Using saved probabilities and targets [3,0,2,1,3,0,1], recompute before/after CE, signed loss changes and gains for every available branch. Check status, requested/completed doses, branch starting model identities and coverage. Return numerical summaries separately by configuration, before-block checkpoint, dose and A_update/B_update: sample counts, mean before A/B losses, mean A/B gains, minimum/maximum updated-minus-other gain, counts of nonpositive selectivity and negative gains. Preserve seed and condition identities for reversals and deterioration. Include all alternating-condition records at block 9 dose 1 as a compact exact row table. Identify unavailable fields and distinguish copied no-update records from independently executed readouts. No new training.",
+      "decision_it_informs": "Read the completed discriminating intervention before proposing new training.",
+      "reanalysis_reason": null,
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-ca5001d994358df17586ccb8e4fd60f1",
+        "program": "srn_context_clone_assay_02",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"srn_context_clone_assay_02\", \"parent\": null, \"cpu_seconds\": 180, \"wall_seconds\": 240, \"research_log\": {\"prior_observations\": [\"exp-r000007-p00 identified clone_assay, assay_blocks and assay_update_counts.\", \"Source inspection reports fresh model/optimizer clones and RNG restoration, but no execution evidence.\", \"The existing no-update branch copies probabilities instead of independently executing readout.\"], \"changes\": \"Enable cloned A/B update assays at before-block checkpoints 1, 5 and 9 with doses 1 and 10; otherwise match the disabled companion.\", \"rationale\": \"Identical-state interventions distinguish context-conditioned update consequences from baseline cue-dependent prediction offsets. Two doses test whether conclusions depend on update magnitude.\", \"predictions\": [{\"metric\": \"Matched primary sequence probabilities\", \"effect\": \"Exact agreement with the disabled companion.\", \"basis\": \"Assays operate on copies and restore randomness.\"}, {\"metric\": \"Signed A/B loss gains after cloned updates\", \"effect\": \"Context-conditioned plasticity predicts preferential improvement in the updated context in both directions; broad shared learning predicts substantial transfer.\", \"basis\": \"A and B branches begin from identical model and optimizer states.\"}], \"interpretation_criteria\": \"First verify matched primary traces, initialization hashes, coverage and update counts. Inspect each seed, condition, checkpoint, dose and direction with before losses. Preserve deterioration and reversals. Floor-limited or inconsistent effects are inconclusive. Copied no-update probabilities provide no independent readout validation; full optimizer/RNG invariance remains unverified without exported diagnostics. Auxiliary effects cannot establish separate representations or causal human switching costs.\"}, \"reason\": \"Test the computational account directly while retaining the fixed primary protocol.\", \"outcomes\": \"Pending execution; clone_assays.json and matched primary artifacts.\", \"request\": {\"seed\": 1, \"seeds\": [1, 2], \"conditions\": [\"alternating_A\", \"alternating_B\", \"A_only\", \"B_only\", \"NoContext\"], \"configurations\": [{\"hidden_size\": 24, \"recurrent_gain\": 0.8, \"cue_strength\": 3.0, \"learning_rate\": 0.03, \"momentum\": 0.0, \"gradient_clip\": 5.0}, {\"hidden_size\": 24, \"recurrent_gain\": 0.8, \"cue_strength\": 3.0, \"learning_rate\": 0.3, \"momentum\": 0.0, \"gradient_clip\": 5.0}], \"clone_assay\": true, \"assay_blocks\": [1, 5, 9], \"assay_update_counts\": [1, 10], \"budget\": {\"cpu_seconds\": 180, \"wall_seconds\": 240}, \"research_design\": {\"stage\": \"pilot\", \"question\": \"Do identical-state context-specific updates produce preferential gains beyond baseline cue offsets?\"}}}",
+      "request_complete": true,
+      "artifact_count": 55,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "e787f94164c68e85e1412341036cc36772124f820d2e6a42ca71f91ac717d307",
+          "bytes": 5027
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "fe101a1828989f3f67add99c87ab80d7a191e5e4ed319ba5343180f23bbb5489",
+          "bytes": 137473
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "boundary_diagnostics.json",
+          "sha256": "9cc81bbf5709b44ff26bde4b2e1f57df7ce14bfa73a3f52510ef0314b5ac3e51",
+          "bytes": 103042
+        },
+        {
+          "name": "boundary_measures.json",
+          "sha256": "4b5007cebf02540df310e51a36118fb114fd5dfcf38c366352663ac2fdb412cc",
+          "bytes": 45965
+        },
+        {
+          "name": "cfg0_seed1_A_only/checkpoint.pt",
+          "sha256": "e824c8c0c72206a950a2a2e05b1acb5db12cd9067d8489ef60dca4a9a938df50",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg0_seed1_A_only/config.json",
+          "sha256": "6f6809b44dda9353d7e229a8225d9e05daee8f98e34faf2bfa8549e73b84f2d4",
+          "bytes": 114
+        },
+        {
+          "name": "cfg0_seed1_B_only/checkpoint.pt",
+          "sha256": "431cc8daff2114dcb651d982a3d27eab6d08eb544283e5c102611d7fb18e5e11",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg0_seed1_B_only/config.json",
+          "sha256": "6f6809b44dda9353d7e229a8225d9e05daee8f98e34faf2bfa8549e73b84f2d4",
+          "bytes": 114
+        },
+        {
+          "name": "cfg0_seed1_NoContext/checkpoint.pt",
+          "sha256": "a3304ca5b387bb7630182387586fea9e05ae6504196add50dfef05c9e3b635e7",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg0_seed1_NoContext/config.json",
+          "sha256": "6f6809b44dda9353d7e229a8225d9e05daee8f98e34faf2bfa8549e73b84f2d4",
+          "bytes": 114
+        },
+        {
+          "name": "cfg0_seed1_alternating_A/checkpoint.pt",
+          "sha256": "a72134b1e8a53f08728c133434cdfdf9aded88dbfab2a44f6bf5241f75b7c887",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg0_seed1_alternating_A/config.json",
+          "sha256": "6f6809b44dda9353d7e229a8225d9e05daee8f98e34faf2bfa8549e73b84f2d4",
+          "bytes": 114
+        },
+        {
+          "name": "cfg0_seed1_alternating_B/checkpoint.pt",
+          "sha256": "35c0d7e6fdc918a177ed8aa54f1801a7ec5eb5207baccc385ce71722b6e42ede",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg0_seed1_alternating_B/config.json",
+          "sha256": "6f6809b44dda9353d7e229a8225d9e05daee8f98e34faf2bfa8549e73b84f2d4",
+          "bytes": 114
+        },
+        {
+          "name": "cfg0_seed2_A_only/checkpoint.pt",
+          "sha256": "c6d554deee48d882c9f5bafaf085f2036e5c5891019478114ec143377a3ccff8",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg0_seed2_A_only/config.json",
+          "sha256": "6f6809b44dda9353d7e229a8225d9e05daee8f98e34faf2bfa8549e73b84f2d4",
+          "bytes": 114
+        },
+        {
+          "name": "cfg0_seed2_B_only/checkpoint.pt",
+          "sha256": "a4f0b6dd508e478e15616990c9ade82516c78b1028616894a1503d7e9e50ee3d",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg0_seed2_B_only/config.json",
+          "sha256": "6f6809b44dda9353d7e229a8225d9e05daee8f98e34faf2bfa8549e73b84f2d4",
+          "bytes": 114
+        },
+        {
+          "name": "cfg0_seed2_NoContext/checkpoint.pt",
+          "sha256": "4071bbe0a0b6877ea8bf867baabcbde13389e5b731a0ec659081d73e699ba3fe",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg0_seed2_NoContext/config.json",
+          "sha256": "6f6809b44dda9353d7e229a8225d9e05daee8f98e34faf2bfa8549e73b84f2d4",
+          "bytes": 114
+        },
+        {
+          "name": "cfg0_seed2_alternating_A/checkpoint.pt",
+          "sha256": "818392cf509a38a79e123d010d19f1584f089f1625ed77cb5d62d32edc059a6e",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg0_seed2_alternating_A/config.json",
+          "sha256": "6f6809b44dda9353d7e229a8225d9e05daee8f98e34faf2bfa8549e73b84f2d4",
+          "bytes": 114
+        },
+        {
+          "name": "cfg0_seed2_alternating_B/checkpoint.pt",
+          "sha256": "6658839ed0159761aec4c14aa5c2a14e32023e874b73f2c72bbffbd6bc3a2a91",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg0_seed2_alternating_B/config.json",
+          "sha256": "6f6809b44dda9353d7e229a8225d9e05daee8f98e34faf2bfa8549e73b84f2d4",
+          "bytes": 114
+        },
+        {
+          "name": "cfg1_seed1_A_only/checkpoint.pt",
+          "sha256": "012524bd0b507cbb313edfa8a5c21967d7ece6dbfa19541eb738969227c21a16",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg1_seed1_A_only/config.json",
+          "sha256": "3dbf1498adf7a101d19be077fe4c626e660af724f2fb9411d7f6c71efad7302a",
+          "bytes": 113
+        },
+        {
+          "name": "cfg1_seed1_B_only/checkpoint.pt",
+          "sha256": "7174f3c03bf1ab2d2e02f1a7d3ed53efa0a5c71ebfa9f13d715e48807d568130",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg1_seed1_B_only/config.json",
+          "sha256": "3dbf1498adf7a101d19be077fe4c626e660af724f2fb9411d7f6c71efad7302a",
+          "bytes": 113
+        },
+        {
+          "name": "cfg1_seed1_NoContext/checkpoint.pt",
+          "sha256": "ab790f32e86b49549c93830e06d67c1a132301a38e10d4b4fc74df6c6c7ebf83",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg1_seed1_NoContext/config.json",
+          "sha256": "3dbf1498adf7a101d19be077fe4c626e660af724f2fb9411d7f6c71efad7302a",
+          "bytes": 113
+        },
+        {
+          "name": "cfg1_seed1_alternating_A/checkpoint.pt",
+          "sha256": "b7225e5cd3a83a8605d3ea3d6f6614c25765375f28bbb2054627f91e34fa07c2",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg1_seed1_alternating_A/config.json",
+          "sha256": "3dbf1498adf7a101d19be077fe4c626e660af724f2fb9411d7f6c71efad7302a",
+          "bytes": 113
+        },
+        {
+          "name": "cfg1_seed1_alternating_B/checkpoint.pt",
+          "sha256": "9c7d379c24d1e480328c39e29c286ea850e3d7eb4a0a02af507f7f7ad0267e9e",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg1_seed1_alternating_B/config.json",
+          "sha256": "3dbf1498adf7a101d19be077fe4c626e660af724f2fb9411d7f6c71efad7302a",
+          "bytes": 113
+        },
+        {
+          "name": "cfg1_seed2_A_only/checkpoint.pt",
+          "sha256": "f2577b2022c139b678d9af253cdc5551e6035c319e49c00d9f2170816a94ec68",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg1_seed2_A_only/config.json",
+          "sha256": "3dbf1498adf7a101d19be077fe4c626e660af724f2fb9411d7f6c71efad7302a",
+          "bytes": 113
+        },
+        {
+          "name": "cfg1_seed2_B_only/checkpoint.pt",
+          "sha256": "c1de2a270e875968055f9a181d08076cd258b3e292a6f29b55cedb4dce95626f",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg1_seed2_B_only/config.json",
+          "sha256": "3dbf1498adf7a101d19be077fe4c626e660af724f2fb9411d7f6c71efad7302a",
+          "bytes": 113
+        },
+        {
+          "name": "cfg1_seed2_NoContext/checkpoint.pt",
+          "sha256": "2495bf4d44c6003dee95d8e55b75a2f780ced67ca62072f91c4dec17c71263e4",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg1_seed2_NoContext/config.json",
+          "sha256": "3dbf1498adf7a101d19be077fe4c626e660af724f2fb9411d7f6c71efad7302a",
+          "bytes": 113
+        },
+        {
+          "name": "cfg1_seed2_alternating_A/checkpoint.pt",
+          "sha256": "735ff5b5451d750468f9e217e538f91d1c0bc13198758e458122b2dbe3ec4f41",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg1_seed2_alternating_A/config.json",
+          "sha256": "3dbf1498adf7a101d19be077fe4c626e660af724f2fb9411d7f6c71efad7302a",
+          "bytes": 113
+        },
+        {
+          "name": "cfg1_seed2_alternating_B/checkpoint.pt",
+          "sha256": "83c2c52639380efefcaa8e1877f3381704c4761dcfa56ac8a9f2d7dc2d03c5b8",
+          "bytes": 20281
+        },
+        {
+          "name": "cfg1_seed2_alternating_B/config.json",
+          "sha256": "3dbf1498adf7a101d19be077fe4c626e660af724f2fb9411d7f6c71efad7302a",
+          "bytes": 113
+        },
+        {
+          "name": "checkpoint.pt",
+          "sha256": "a72134b1e8a53f08728c133434cdfdf9aded88dbfab2a44f6bf5241f75b7c887",
+          "bytes": 20281
+        },
+        {
+          "name": "clone_assays.json",
+          "sha256": "341fe3cab81c3b69639d63c45a5761014fe41b310f2c6ec074d18fdc3a464f1a",
+          "bytes": 1190820
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
