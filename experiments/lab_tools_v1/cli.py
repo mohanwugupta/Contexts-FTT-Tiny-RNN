@@ -1,0 +1,42 @@
+"""JSON command interface; no agent orchestration or implicit run creation."""
+import argparse,json,sys,sqlite3
+from jsonschema import ValidationError
+from pathlib import Path
+from . import api
+
+def main(argv=None):
+ p=argparse.ArgumentParser(prog='lab',description='Repeatable experimental tools under the existing coding-agent harness')
+ sub=p.add_subparsers(dest='command',required=True)
+ for name in ['status','logs','results','verify','report','compare','run']:
+  a=sub.add_parser(name);a.add_argument('--run',required=True)
+  if name in ['logs','results','verify']:a.add_argument('job')
+  if name in ['results','report']:a.add_argument('--out',required=name=='report')
+  if name=='logs':a.add_argument('--offset',type=int,default=0);a.add_argument('--length',type=int,default=64000)
+  if name=='report':a.add_argument('--job',action='append',dest='jobs')
+  if name=='status':a.add_argument('--job')
+  if name=='compare':
+   a.add_argument('left_job');a.add_argument('right_job');a.add_argument('--right-run');a.add_argument('--keys',required=True);a.add_argument('--out')
+  if name=='run':a.add_argument('experiment');a.add_argument('--dry-run',action='store_true')
+ a=sub.add_parser('rehearse');a.add_argument('--out',required=True);a.add_argument('--runtime-from',help='Optional existing prepared run: execute a CPU-only no-training sandbox fixture with its pinned numerical image')
+ args=p.parse_args(argv)
+ try:
+  if args.command=='status':value=api.job(args.run,args.job) if args.job else api.status(args.run)
+  elif args.command=='logs':value=api.logs(args.run,args.job,args.offset,args.length)
+  elif args.command=='results':value=api.results(args.run,args.job,args.out)
+  elif args.command=='verify':value=api.verify(args.run,args.job)
+  elif args.command=='report':
+   jobs=args.jobs
+   if jobs is None:
+    with api.database(args.run) as db:jobs=[r[0] for r in db.execute("select id from open_jobs where mode!='evaluate' order by rowid")]
+   value=api.report(args.run,jobs,args.out)
+  elif args.command=='compare':
+   value=api.compare(args.run,args.left_job,args.right_run or args.run,args.right_job,keys=args.keys.split(','))
+   if args.out:value=dict(comparison=value,export=api.export(api.output_directory(args.out,[args.run,args.right_run or args.run])/'comparison.json',value))
+  elif args.command=='run':value=api.run(args.run,json.loads(Path(args.experiment).read_text()),dry_run=args.dry_run)
+  else:
+   from .rehearsal import rehearse
+   value=rehearse(args.out,runtime_from=args.runtime_from)
+  print(json.dumps(dict(schema='lab-command-v1',command=args.command,ok=True,result=value),allow_nan=False));return 0
+ except (ValueError,OSError,RuntimeError,KeyError,TypeError,ValidationError,sqlite3.Error) as error:
+  print(json.dumps(dict(schema='lab-command-v1',command=args.command,ok=False,error=dict(type=type(error).__name__,message=str(error)))));return 1
+if __name__=='__main__':raise SystemExit(main())
