@@ -1,0 +1,150 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000001-p00",
+        "comparison": "Five-condition seed-0 pilot versus prospective execution, learning, selective-transfer and boundary predictions.",
+        "interpretation": "Host auditing supports five complete schedules. Saved endpoint probabilities demonstrate predictive learning, with CE 0.148 and accuracy 1.0. Available program-reported block examples show substantial inactive transfer, approximately 74\u201386% of active improvement, and occasional reversed selectivity. These pooled examples cannot establish condition-specific persistence or excess alternating boundaries.",
+        "implications": "The implementation is suitable for a bounded empirical sweep. Strong selective learning is not established at the pilot setting. Retrieve host-recomputed trajectories and signed boundary measurements; retain ordinary shared learning and readout bias as competing explanations.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "open_learning_srn_v1",
+        "parent": "open-20b45b76cd92c2dc79129a042b61870c",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00: five complete schedules were audited, but condition-specific trajectories have not been delivered.",
+            "The scored endpoint has CE 0.148; endpoint learning does not establish context-dependent trajectories."
+          ],
+          "changes": "Retrieve saved host-recomputed sequence measurements without training.",
+          "rationale": "Determine whether alternating trajectories remain context linked beyond the first switch and compare exposure-matched single-context learning. Analyze sequences 2\u201310 within each block.",
+          "predictions": [
+            {
+              "metric": "Condition-specific sequence CE",
+              "effect": "Context-linked trajectories may persist into later blocks; a smooth shared trajectory would weaken the proposed account.",
+              "basis": "Contextual modulation competes with ordinary shared sequence learning."
+            }
+          ],
+          "interpretation_criteria": "Retain trial, seed, condition, block and sequence identities. Separate early and later blocks and distinguish exposure matching from total presentation matching. Missing measurements remain unknown."
+        },
+        "reason": "Resolve missing trajectory evidence using retained predictions.",
+        "outcomes": "Pending saved-data retrieval; no new empirical outcome claimed.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-20b45b76cd92c2dc79129a042b61870c\",\"table\":\"human_sequences\",\"limit\":500},\"question\":\"Return host-recomputed sequence CE with trial, seed, condition, block, sequence and context identities for all five trials. Preserve sequence 1 in delivery but exclude it from primary curve interpretation; assess later persistence and exposure-matched controls.\"}"
+      },
+      {
+        "action": "defer",
+        "program": "open_learning_srn_v1",
+        "parent": "open-20b45b76cd92c2dc79129a042b61870c",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00: complete schedules exist, but host-recomputed boundary measurements are unavailable in the supplied evidence.",
+            "Absolute boundary changes can arise during ordinary single-context learning."
+          ],
+          "changes": "Retrieve all saved human boundary measurements.",
+          "rationale": "Compare alternating and single-context sequence-2 minus preceding sequence-10 discontinuities, retaining signs and both transition directions.",
+          "predictions": [
+            {
+              "metric": "Signed and absolute boundary CE change",
+              "effect": "The contextual account predicts excess alternating discontinuities and some signed increases beyond ordinary control changes; this remains untested.",
+              "basis": "Switching cues can change predictions, while ongoing learning also changes the published boundary measure."
+            }
+          ],
+          "interpretation_criteria": "Compare matched seed and block boundaries with A_only, B_only and NoContext. Examine later transitions separately. An absolute change alone is neither disruption nor a causal switching cost."
+        },
+        "reason": "Obtain the prespecified behavioral boundary evidence before interpreting replication.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-20b45b76cd92c2dc79129a042b61870c\",\"table\":\"human_boundaries\",\"limit\":100},\"question\":\"Return every boundary with trial/seed/condition, block, preceding and current context, sequence-10 CE, new-block sequence-2 CE, signed difference and absolute difference. Retain both transition directions and all single-context controls.\"}"
+      },
+      {
+        "action": "defer",
+        "program": "open_learning_srn_v1",
+        "parent": "open-20b45b76cd92c2dc79129a042b61870c",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00: pooled examples show inactive gains approximately 74\u201386% of active gains and occasional reversed selectivity.",
+            "The pooled segment scope is insufficient for alternating-condition inference."
+          ],
+          "changes": "Retrieve host-recomputed blockwise learning measurements with starting and ending losses.",
+          "rationale": "Distinguish preferential active learning from shared improvement, unequal starting loss and diminishing headroom.",
+          "predictions": [
+            {
+              "metric": "Active and inactive blockwise CE gains",
+              "effect": "Strong selectivity may be absent at this setting; later blocks may show substantial shared transfer or reversed selectivity.",
+              "basis": "Existing numerical examples are adverse to strong context-specific learning."
+            }
+          ],
+          "interpretation_criteria": "Inspect alternating trials separately from controls. Preserve inactive deterioration as a signed negative gain. Evaluate persistence against starting losses without interpreting loss floors as separation."
+        },
+        "reason": "Resolve learning selectivity and headroom using matched no-update probes.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-20b45b76cd92c2dc79129a042b61870c\",\"table\":\"human_learning\",\"limit\":100},\"question\":\"Return blockwise matched before/after A/B probe CE, signed A/B gains, active/inactive gains and trial/seed/condition/context identities. Preserve negative gains and starting losses; include controls and all ten blocks.\"}"
+      },
+      {
+        "action": "pilot",
+        "program": "open_learning_srn_v1",
+        "parent": null,
+        "cpu_seconds": 240,
+        "wall_seconds": 300,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 completed five human schedules in 6.94 reported CPU seconds using hidden_size=24, recurrent cue_scale=2 and learning_rate=0.1.",
+            "The pilot learned, but available probes show considerable inactive transfer and occasional reversed selectivity.",
+            "Readout-only contextual input and stronger cue settings have not been empirically compared in this cohort."
+          ],
+          "changes": "Run ten configurations across independent seeds 1 and 2, both alternating starting orders and all three controls. Cross cue scales 2 and 8 with learning rates 0.03 and 0.3 and recurrent/readout placement; add zero-cue recurrent controls at both rates. Keep the fixed 100-presentation primary schedule.",
+          "rationale": "This exploratory interaction sweep tests whether context-conditioned recurrent computation yields behavioral effects beyond a context-specific readout bias. Logarithmically separated rates test learning speed and headroom; cue amplitude tests modulation strength and possible saturation. Zero cue tests ordinary shared learning with the same architecture. The SRN abstracts serial expectations during visible execution, with CE as performance, not motor time.",
+          "predictions": [
+            {
+              "metric": "Active versus inactive matched-probe gains",
+              "effect": "Stronger recurrent cues may reduce transfer relative to readout cues, but saturation may instead impair learning.",
+              "basis": "Recurrent cues change hidden dynamics and shared-parameter gradients; readout cues primarily supply an additive contextual output term."
+            },
+            {
+              "metric": "Alternating boundary changes relative to controls",
+              "effect": "Recurrent modulation may produce larger persistent alternating discontinuities; similar effects under readout placement favor the simpler alternative.",
+              "basis": "Both implementations can alter predictions by context, but only recurrent placement changes hidden dynamics."
+            },
+            {
+              "metric": "Learning trajectories and remaining CE headroom",
+              "effect": "The higher rate should generally accelerate learning, potentially shortening the period over which contextual differences remain measurable; strong cues may interact adversely with rate.",
+              "basis": "Learning speed, saturation and loss floors can mimic or obscure selective learning."
+            },
+            {
+              "metric": "Zero-cue context differences",
+              "effect": "A/B probes should agree at identical weights, and alternating/control training trajectories should agree within matched initialization.",
+              "basis": "Zero cue removes the contextual signal without introducing a third task."
+            }
+          ],
+          "interpretation_criteria": "Treat this as exploratory, not confirmation. Verify complete schedules, matched initial hashes within seed, raw probabilities and checkpoints. Analyze sequences 2\u201310, signed and absolute boundaries against matched controls, both starting orders, and active/inactive gains with starting losses across early and later blocks. Strong-cue learning failures, negative transfer and null effects remain results. Prefer recurrent modulation only if its predicted behavioral and intermediate differences exceed those of readout bias while meaningful learning persists; similar readout results favor the simpler account. Missing or truncated evidence is inconclusive. Auxiliary gradient and cloned-update assays cannot independently establish a causal mechanism or separate representations."
+        },
+        "reason": "Execution is verified sufficiently to test consequential parameter interactions and a plausible computational alternative while saved-data retrieval resolves the original pilot.",
+        "outcomes": "Prospective sweep; no results claimed.",
+        "request_json": "{\"seed\":1,\"seeds\":[1,2],\"hidden_size\":24,\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"configurations\":[{\"cue_scale\":0.0,\"cue_locus\":\"recurrent\",\"learning_rate\":0.03},{\"cue_scale\":0.0,\"cue_locus\":\"recurrent\",\"learning_rate\":0.3},{\"cue_scale\":2.0,\"cue_locus\":\"recurrent\",\"learning_rate\":0.03},{\"cue_scale\":2.0,\"cue_locus\":\"recurrent\",\"learning_rate\":0.3},{\"cue_scale\":8.0,\"cue_locus\":\"recurrent\",\"learning_rate\":0.03},{\"cue_scale\":8.0,\"cue_locus\":\"recurrent\",\"learning_rate\":0.3},{\"cue_scale\":2.0,\"cue_locus\":\"readout\",\"learning_rate\":0.03},{\"cue_scale\":2.0,\"cue_locus\":\"readout\",\"learning_rate\":0.3},{\"cue_scale\":8.0,\"cue_locus\":\"readout\",\"learning_rate\":0.03},{\"cue_scale\":8.0,\"cue_locus\":\"readout\",\"learning_rate\":0.3}],\"assay_blocks\":[2,5,10],\"research_design\":{\"stage\":\"pilot\",\"question\":\"Does recurrent contextual modulation produce persistent selective learning and excess human boundary discontinuities beyond readout bias and ordinary shared learning?\"},\"decision_question\":{\"uncertainty\":\"Whether context-dependent hidden dynamics explain the behavioral pattern better than contextual output bias or ordinary learning.\",\"alternatives\":[\"Recurrent contextual modulation\",\"Readout bias with shared sequence learning\",\"Ordinary learning and loss-floor effects\"],\"diagnosis\":\"Compare complete trajectories, signed and absolute control-relative boundaries, starting-loss-aware active/inactive gains, gradient alignment and cloned-update transfer.\",\"intervention\":\"Cross cue placement, cue amplitude and learning rate with zero-cue controls, matched initialization, independent seeds and both starting orders.\",\"predictions\":\"Recurrent cues may reduce transfer and increase persistent alternating discontinuities beyond readout cues; excessive cues may impair learning.\",\"if_supported\":\"Refine informative settings and test a targeted same-weight intervention before making a mechanistic claim.\",\"if_contradicted\":\"Retain the simpler account or learning failure and use the observed interactions to choose the next diagnostic.\",\"inconclusive\":\"Retrieve missing artifacts or repair the specific output defect; do not infer absence from unavailable measurements.\"}}"
+      }
+    ],
+    "reason": "The first pilot establishes execution and predictive learning, with adverse preliminary evidence for strong selectivity. Retrieve the missing host measurements while conducting a bounded factorial test of recurrent modulation against readout bias and ordinary shared learning.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-decision-support-cbb7dbeb3c62"
+    ]
+  },
+  "usage": {
+    "input_tokens": 29665,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3200,
+    "reasoning_output_tokens": 437
+  },
+  "weekly_percent": 34,
+  "receipt": "calls/round-0002-open_pi-exec/RECEIPT.json"
+}
