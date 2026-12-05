@@ -1,0 +1,31 @@
+{
+  "context_sha256": "a14e681c18d381f17e94e12d5767bea057c2ab9ab22886be75b3a70628fb2f13",
+  "reply": {
+    "id": "open_capacity_srn_delivery_02",
+    "hypothesis": "The delivery failure can be repaired by declaring existing checkpoint filenames separately from a directly readable JSON probability artifact.",
+    "alternative": "The host may require an additional declaration convention not specified in the supplied feedback; scoring compatibility remains unverified.",
+    "base_source_sha256": "5e381bbccb16bc69594f7b640d7e97d400edc8ac7eef651ec4bdd9de0099cac9",
+    "edits": [
+      {
+        "old": "PROGRAM_ID = 'open_capacity_srn_v1'",
+        "new": "PROGRAM_ID = 'open_capacity_srn_delivery_02'"
+      },
+      {
+        "old": "                if canonical is None:\n                    canonical = filename\n                artifacts.append({'trial_id': trial_id, 'checkpoint': filename, 'configuration': cfg})",
+        "new": "                if canonical is None:\n                    canonical = filename\n                    prediction_inputs = request.get('inputs')\n                    prediction_input_source = 'request.inputs'\n                    if prediction_inputs is None:\n                        prediction_inputs = [row.get('input', row) for row in request['provided_training_data']]\n                        prediction_input_source = 'provided_training_data inputs; independent evaluation inputs unavailable'\n                    prediction_rows = []\n                    with torch.no_grad():\n                        for item in prediction_inputs:\n                            x = item.get('input', item)\n                            if not x['prefix']:\n                                raise ValueError('Prediction requires a nonempty prefix')\n                            logits = model(x['prefix'], x['context'])[-1]\n                            prediction_rows.append(torch.softmax(logits, dim=-1).tolist())\n                    dump(os.path.join(output_dir, 'predictions.json'), {\n                        'probabilities': prediction_rows,\n                        'inputs': prediction_inputs,\n                        'input_source': prediction_input_source,\n                        'checkpoint': filename,\n                        'trial_id': trial_id,\n                        'configuration': dict(cfg)})\n                artifacts.append({'trial_id': trial_id, 'checkpoint': filename, 'configuration': cfg})"
+      },
+      {
+        "old": "        'trials': reports, 'segments': segments, 'checkpoint': canonical,\n        'prediction_artifacts': artifacts, 'completed_optimizer_updates_this_run': total_updates,",
+        "new": "        'trials': reports, 'segments': segments, 'checkpoint': canonical,\n        'prediction_artifacts': ['predictions.json'] if canonical is not None else [],\n        'checkpoint_artifacts': artifacts,\n        'completed_optimizer_updates_this_run': total_updates,"
+      }
+    ],
+    "audit": "Three anchored edits; no execution or scoring performed. The original prediction_artifacts contained descriptor objects rather than directly readable probability filenames. The patch declares prediction_artifacts=['predictions.json']; that file contains probabilities as four-class rows in recorded input order, plus input identities and the selected checkpoint/configuration. report.checkpoint and prediction_config.json.checkpoint both select the first saved trial checkpoint; predict loads its configuration from that checkpoint, so later trial configurations cannot override it. Checkpoint contents, initialization, optimizer, schedule, training readouts and diagnostics remain unchanged. Export uses the selected model directly under no_grad and consumes no RNG. Existing retained .pt and prediction_config.json permit sandbox predict inference without retraining, provided the retained source is available. They alone cannot be scored by a host that neither imports source nor unpickles checkpoints: existing-job recovery requires authorized inference from that retained checkpoint and serialization of probabilities. This patch does not retroactively create that artifact. When request.inputs=",
+    "deferred_work": [
+      "Apply anchors and verify the exact base hash and syntax.",
+      "Verify the host accepts a filename list in prediction_artifacts; the supplied feedback does not specify its complete declaration schema.",
+      "For the existing completed job, export probabilities from its retained checkpoint without retraining through the authorized sandbox inference path.",
+      "Ensure independent scoring inputs are supplied through request.inputs. If absent, the exported artifact explicitly covers only provided training inputs and does not establish held-out scoring.",
+      "Verify declared files exist, exported rows match predict for identical inputs, and checkpoint/configuration selection agrees. Scientific changes and additional training are deferred."
+    ]
+  }
+}
