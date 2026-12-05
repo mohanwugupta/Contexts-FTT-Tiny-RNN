@@ -1,0 +1,102 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "exp-r000008-p02",
+      "comparison": "Recurrent configuration 2, seed 1, alternating_B: active and inactive learning across all ten blocks.",
+      "interpretation": "Active improvement exceeds inactive improvement throughout the supplied schedule. Gains are 0.09030 versus 0.04318 in block 1, 0.05580 versus 0.03724 in block 7, and 0.07157 versus 0.04232 in block 10. Final A/B losses remain 0.89209/0.94097. Together with the previously assessed opposite starting order, preferential learning persists during continued acquisition. Transfer remains substantial.",
+      "implications": "Supports persistent preferential learning in both starting orders for seed 1, but does not establish broadly restricted transfer or separate representations.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "exp-r000008-p00",
+      "comparison": "Readout configuration 1, seed 2, both alternating starting orders.",
+      "interpretation": "Both orders show strong shared improvement. In alternating_A, block-2 active/inactive gains are 0.39400/0.34746; block-10 gains are 0.001917/0.001855. In alternating_B, block 4 reverses selectivity: active gain 0.02928 versus inactive gain 0.02968. Late losses approach 0.012, limiting interpretation of attenuation.",
+      "implications": "This output-bias setting does not reproduce substantially restricted transfer. Its limitation extends across the inspected seeds, but a recurrent-placement advantage requires matched rates and learning headroom.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "exp-r000007-p00",
+      "comparison": "Recurrent configuration 3, seed 1: alternating boundaries and available single-context controls.",
+      "interpretation": "Alternating_A boundaries at blocks 5\u201310 alternate between signed decreases and increases: -0.006966, +0.001748, -0.002150, +0.001043, -0.001185 and +0.000685. Alternating_B has decreases at blocks 4\u201310. Available single-context boundaries are also decreases; early absolute control changes can exceed alternating changes. Thus repeated context-linked discontinuities do not imply consistent disruption or uniformly larger absolute boundaries.",
+      "implications": "Preserve the direction-specific and adverse outcomes. Full behavioral replication and recurrent causation remain unresolved.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "open_learning_srn_v1",
+      "parent": null,
+      "cpu_seconds": 550,
+      "wall_seconds": 750,
+      "research_log": {
+        "prior_observations": [
+          "open-c2fd89e3066f8c7ba2922f1c3e77a104: recurrent configuration 2, seed 1, shows persistent preferential improvement in both starting orders with substantial remaining loss headroom and positive transfer.",
+          "open-429c50d830a78ab12081b5548102a8e9: readout-only configurations show substantial shared learning; rapid learning also creates late loss-floor confounds.",
+          "Configuration-3 boundary evidence includes improvements, deterioration and absolute changes smaller than some single-context controls.",
+          "The implementation has executed complete schedules. The current obstacle combines incomplete delivery of existing comparisons with scientific uncertainty about cue-strength-by-learning-rate interactions. Existing evidence delivery should continue without replaying completed trials."
+        ],
+        "changes": "Run a bounded 2\u00d72\u00d72 factorial crossing cue scale 2/4, learning rate 0.03/0.1 and recurrent/readout placement, with fresh seeds 3/4 and all five conditions. Preserve the existing architecture, sequence resets, objective and 100-presentation schedule.",
+        "rationale": "Test whether stronger contextual input improves the joint behavioral match during acquisition, or merely changes initial difficulty and slows learning. Readout placement supplies a matched competing explanation. Geometrically spaced cue strengths and rates examine an interaction rather than extrapolating from one setting. This is a new parameter-and-seed experiment, not a remedy for missing saved evidence.",
+        "predictions": [
+          {
+            "metric": "Blockwise active and inactive CE gains with before-probe losses",
+            "effect": "Recurrent cues may show stronger persistent preferential improvement as cue scale increases; readout cues may retain greater transfer. Stronger cues may instead impair both contexts.",
+            "basis": "Recurrent contextual input changes nonlinear activations and shared learning gradients; readout input changes contextual output biases."
+          },
+          {
+            "metric": "Signed and absolute human boundary discontinuities relative to matched controls",
+            "effect": "A useful setting should show repeated context-linked differences beyond ordinary control learning, while preserving both signed improvements and deterioration. Increased absolute changes without signed disruption would remain a partial match.",
+            "basis": "The published boundary includes contextual prediction differences and intervening learning."
+          },
+          {
+            "metric": "Full primary trajectories excluding sequence 1",
+            "effect": "Placement and cue-strength effects may interact with learning rate. Attenuation accompanied by near-zero losses will remain floor-confounded.",
+            "basis": "Learning rate controls acquisition speed and remaining measurable headroom."
+          }
+        ],
+        "interpretation_criteria": "Match initialization hashes within each seed across all conditions and settings. Analyze both starting orders separately, all ten blocks, exposure-matched controls and losses before each measured gain. Preserve incomplete trials, learning failures, inactive deterioration and reversed selectivity. Favor recurrent modulation only provisionally if its joint behavioral advantage persists during meaningful acquisition across seeds; comparable readout behavior favors the simpler alternative. Failure of both placements motivates revisiting the predictive abstraction or cue encoding. Unequal headroom leaves attribution inconclusive; no geometry or endpoint criterion establishes separate representations."
+      },
+      "reason": "Existing evidence supports a partial behavioral effect, making a small interaction sweep informative while pending saved results continue arriving.",
+      "outcomes": "Prospective; no outcomes yet.",
+      "request_json": "{\"seed\":3,\"seeds\":[3,4],\"hidden_size\":24,\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"configurations\":[{\"cue_scale\":2.0,\"cue_locus\":\"recurrent\",\"learning_rate\":0.03},{\"cue_scale\":2.0,\"cue_locus\":\"readout\",\"learning_rate\":0.03},{\"cue_scale\":4.0,\"cue_locus\":\"recurrent\",\"learning_rate\":0.03},{\"cue_scale\":4.0,\"cue_locus\":\"readout\",\"learning_rate\":0.03},{\"cue_scale\":2.0,\"cue_locus\":\"recurrent\",\"learning_rate\":0.1},{\"cue_scale\":2.0,\"cue_locus\":\"readout\",\"learning_rate\":0.1},{\"cue_scale\":4.0,\"cue_locus\":\"recurrent\",\"learning_rate\":0.1},{\"cue_scale\":4.0,\"cue_locus\":\"readout\",\"learning_rate\":0.1}],\"assay_blocks\":[2,5,10],\"decision_question\":{\"uncertainty\":\"Can cue strength and learning rate improve the joint behavioral match beyond contextual output bias?\",\"alternatives\":[\"Context-dependent recurrent computation changes learning compatibility\",\"Contextual output bias and ordinary shared learning suffice\",\"Stronger cues mainly impair acquisition\"],\"diagnosis\":\"Persistent recurrent selectivity and substantial readout transfer are observed, but boundary sufficiency and parameter interactions remain unresolved.\",\"intervention\":\"Cross cue strength, rate and placement with fresh counterbalanced seeds and complete controls.\",\"predictions\":\"Inspect persistent signed gains, control-relative boundaries and trajectories with remaining loss headroom.\",\"if_supported\":\"Inspect retained gradient and cloned-update assays before designing a causal intervention.\",\"if_contradicted\":\"Retain output bias or shared-learning explanations; preserve failure of the joint behavioral match.\",\"inconclusive\":\"Identify whether missing schedules, learning failure or unequal headroom prevents discrimination.\"}}"
+    },
+    {
+      "action": "defer",
+      "program": "open_learning_srn_v1",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Persistent selective gains coexist with substantial positive transfer.",
+          "Signed boundaries differ by direction, and absolute discontinuities alone are insufficient.",
+          "No literature retrieval has occurred; the available library contains curated primary-source notes rather than full papers."
+        ],
+        "changes": "Retrieve one bounded reference note connecting contextual recurrent computation, gradient compatibility and transfer under identical targets.",
+        "rationale": "Review whether a neighboring computational account suggests a discriminating intermediate measurement without changing the fixed behavioral task.",
+        "predictions": [
+          {
+            "metric": "Task-relevant computational claim and falsifiable implication",
+            "effect": "A relevant note may identify a competing explanation or intervention; an irrelevant or unavailable note supplies no scientific evidence.",
+            "basis": "The present evidence distinguishes behavioral selectivity from representational independence."
+          }
+        ],
+        "interpretation_criteria": "Record the actual citation, inspected claims, model/task limitations and a falsifiable connection after retrieval. Do not claim full-paper reading or live web search."
+      },
+      "reason": "Address the conceptual review alongside empirical work without commissioning another review of unchanged numerical evidence.",
+      "outcomes": "Pending reference retrieval.",
+      "request_json": "{\"literature_query\":{\"query\":\"How can task-irrelevant context alter gradient compatibility and transfer in a shared recurrent network trained on identical targets, and what distinguishes this from contextual output bias?\",\"limit\":1,\"offset\":0}}"
+    }
+  ],
+  "reason": "The evidence supports persistent preferential learning in a restricted setting, with substantial transfer and mixed boundary directions. Continue pending evidence delivery and test a consequential placement-by-strength-by-rate interaction; full human replication remains unestablished.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-06aaf234b139",
+    "evtbl-answer0-f747661ded63",
+    "evtbl-answer1-24f278844889",
+    "evtbl-answer2-c8b8b4d138ee",
+    "evtbl-answer3-968ca123684d",
+    "evtbl-decision-support-936f05fa8607"
+  ]
+}
