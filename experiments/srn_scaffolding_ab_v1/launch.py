@@ -47,7 +47,7 @@ def task_configuration(definition):
    yield
   finally:baseline.make_prompt=original;baseline.GUIDANCE=old_guidance
 
-def prepare_arm(root,arm,resources,allocation,backup,branch,*,runtime_path=baseline.RUNTIME):
+def prepare_arm(root,arm,resources,allocation,backup,branch,*,runtime_path=baseline.RUNTIME,owner_instruction=None,closed_output_continuation=False):
  root=Path(root).resolve();root.mkdir(mode=0o700,exist_ok=False);runtime_path=Path(runtime_path);runtime=read(runtime_path)
  project=Path(__file__).resolve().parents[2]
  source=root/'source';source.mkdir()
@@ -57,6 +57,10 @@ def prepare_arm(root,arm,resources,allocation,backup,branch,*,runtime_path=basel
  d=budget_policy(resources['allowance'],allocation)
  d.update(version='cloud-development-search-v1',new_run=True,baseline_version=VERSION,experiment_protocol='open-research-v1',output_root=str(root),limits=dict(c.LIMITS,wall_seconds=7200,cpu_seconds=resources['actual_CPU_seconds']+6000+sum(x['reserved'] for x in resources['holds'])),runtime=str(runtime_path),runtime_sha256=sha(runtime_path),numerical_image=runtime['image'],dependencies='/workspace/lab-restart-assets/python-deps',source_hashes={str(p.relative_to(source)):sha(p) for p in source.rglob('*.py')},controller_hashes={str(p.relative_to(project)):sha(p) for p in (project/'experiments/cloud_development_search_v1').glob('*.py')},open_source_hashes={p.name:sha(p) for p in (project/'experiments/cloud_open_research_v1').glob('*.py')},max_rounds=1000,numerical_workers=4,storage_max_bytes=8*1024**3,evidence_throughput_version='evidence-throughput-v1',research_records_version=records.VERSION,research_cycle_version='evidence-cycle-v1',custom_role_snapshot_maintenance=True,research_scaffolding=dict(version=VERSION,arm=arm),evaluation_version='human-task-endpoint-development-v1',evaluation_file='EVALUATION.json',evaluation_output_directory='open_evaluations',open_confirmation_authorized=False,confirmation_authorized=False,evaluation_contract='Identical four-symbol targets in A/B/NoContext. Primary human schedule, complete learning curves and absolute boundaries independently recomputed; CE proxy not motor RT.',durable_backup=dict(repository=str(backup),github_config='/workspace/private-lab-github-v2',branch=branch),resource_scope='Fresh authorized2hour A/B pilot arm; inherited accounting, no prior science',role_tail_admission_buffer_seconds=120)
  d['revision_protocol']='anchored-patch-v1'
+ d['finish_active_grace_seconds']=900
+ if closed_output_continuation:
+  if not owner_instruction:raise ValueError('Owner-authorized output continuation requires instruction')
+  d['closed_output_continuation']=dict(user_authorized=True,user_instruction=owner_instruction,actual_tokens_unknown_retained=True)
  d['quota_provenance']['inherited_resources']=resources
  library=root/'research_records/literature/LIBRARY.json';library.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(Path(__file__).with_name('library.json'),library)
  d['shared_literature']=dict(file=str(library.relative_to(root)),sha256=sha(library),scope=LITERATURE['scope'])
@@ -65,7 +69,7 @@ def prepare_arm(root,arm,resources,allocation,backup,branch,*,runtime_path=basel
  write(root/'PRIOR_EVIDENCE.json',dict(interpretation='Fresh isolated scientific history. Prior usage is inherited separately; no previous programs, outcomes or task-paper recipe supplied.'),True)
  d.update(training_sha256=sha(root/'TRAINING.json'),evaluation_sha256=sha(root/'EVALUATION.json'),prior_evidence_sha256=sha(root/'PRIOR_EVIDENCE.json'))
  d['scaffolding_source_hashes']={str(p.relative_to(project)):sha(p) for p in Path(__file__).parent.glob('*') if p.suffix in ['.py','.json','.md']}
- write(root/'AUTHORIZATION.json',dict(prepared_at=time.time(),user_instruction=INSTRUCTION,window_seconds=7200,weekly_ceiling=75,dispatch_stop=73,arm_additional_percentage_points=allocation,inherited_CPU_holds_unresolved=resources['holds'],credits_or_reset_authorized=False),True)
+ write(root/'AUTHORIZATION.json',dict(prepared_at=time.time(),user_instruction=owner_instruction or INSTRUCTION,window_seconds=7200,weekly_ceiling=75,dispatch_stop=73,arm_additional_percentage_points=allocation,inherited_CPU_holds_unresolved=resources['holds'],credits_or_reset_authorized=False),True)
  write(root/'BASELINE_PROTOCOL.json',dict(version=VERSION,arm=arm,scaffolding=payload(arm),human_protocol=p,task_prompt=human.PATTERNS.replace('Investigate contextual encoding/presentation mechanisms','Investigate competing computational explanations'),paper_recipe_supplied=False,prior_scientific_outcomes_supplied=False,literature=LITERATURE),True)
  from experiments.cloud_open_research_v1.tasks import scaffolding_task
  d['task_manifest']=scaffolding_task(d).save(root)

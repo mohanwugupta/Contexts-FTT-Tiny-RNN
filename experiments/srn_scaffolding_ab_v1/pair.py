@@ -20,8 +20,9 @@ def run(pair):
    for index,arm in enumerate(config['order']):
     resources=known_resources(previous,expected)
     root=pair/arm
-    d=prepare_arm(root,arm,resources,config['allocation_per_arm'],config['backup_repository'],config['backup_branch'])
+    d=prepare_arm(root,arm,resources,config['allocation_per_arm'],config['backup_repository'],config['backup_branch'],owner_instruction=config.get('owner_instruction'),closed_output_continuation=config.get('closed_output_continuation',False))
     write(root/'research_records/pair/PILOT.json',config,True)
+    if (pair/'PRIOR_UNKNOWN_USAGE_HOLDS.json').exists():write(root/'research_records/pair/PRIOR_UNKNOWN_USAGE_HOLDS.json',read(pair/'PRIOR_UNKNOWN_USAGE_HOLDS.json'),True)
     oldpointer=Path('/workspace/CURRENT_CLOUD_OPEN_RUN.json')
     if index==0 and oldpointer.exists():write(pair/'PREVIOUS_RUN_POINTER.json',read(oldpointer),True)
     write(oldpointer,dict(at=time.time(),root=str(root),checkout=str(project),analysis_checkout=str(project),protocol='srn-scaffolding-ab-pair-v1',pair_root=str(pair),arm=arm,order=config['order'],weekly_ceiling=75,dispatch_stop=73,backup_branch=config['backup_branch'],source_commit=config['source_commit']))
