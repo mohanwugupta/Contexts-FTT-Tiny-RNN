@@ -1,0 +1,81 @@
+...F.....................................................F.F             [100%]
+=================================== FAILURES ===================================
+____ test_literature_query_reaches_existing_companion_inbox_without_models _____
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-111/test_literature_query_reaches_0')
+
+    def test_literature_query_reaches_existing_companion_inbox_without_models(tmp_path):
+     from experiments.srn_scaffolding_ab_v1.launch import prepare_arm
+     from experiments.cloud_open_research_v1.table_companion import cycle
+     from research_search.common import write,read,sha
+     runtime=tmp_path/'runtime.json';write(runtime,{'image':'sha256:'+'a'*64})
+     resources=dict(allowance=dict(spent=77,last_percent=25,reset=2000000000),actual_CPU_seconds=0,holds=[])
+     prepare_arm(tmp_path/'run','catalogue',resources,24,tmp_path/'backup','unused',runtime_path=runtime)
+     root=tmp_path/'run';before=sha(root/'data/campaign.sqlite')
+     write(root/'open_rounds/1/DECISION.json',{'plans':[dict(action='defer',reason='Inspect primary literature on context-dependent computation',request_json='{"literature_query":{"query":"context-dependent computation","limit":1}}')]})
+>    result=cycle(root)
+            ^^^^^^^^^^^
+
+tests/scaffolding_ab_v1/test_launch.py:60: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/cloud_open_research_v1/table_companion.py:105: in cycle
+    with _lock(Path(root).resolve()):return _cycle(root)
+                                            ^^^^^^^^^^^^
+experiments/cloud_open_research_v1/table_companion.py:159: in _cycle
+    if 'result' in answer:answer['exports']=export_query(root,answer['result'])
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-of-agent/pytest-111/test_literature_query_reaches_0/run')
+result = {'analysis_summary': {}, 'complete': False, 'offset': 0, 'query': {'limit': 1, 'query': 'context-dependent computation'}, ...}
+
+    def export_query(root,result):
+>    base=Path(root)/'research_records/evidence_tables_v1/query_exports'/result['identity'];base.mkdir(parents=True,exist_ok=True)
+                                                                         ^^^^^^^^^^^^^^^^^^
+E    KeyError: 'identity'
+
+experiments/cloud_open_research_v1/table_companion.py:30: KeyError
+_____ test_native_query_returns_computed_numbers_without_calling_reviewer ______
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-111/test_native_query_returns_comp0')
+
+    def test_native_query_returns_computed_numbers_without_calling_reviewer(tmp_path):
+     from experiments.cloud_open_research_v1 import evidence
+     jid,_=fixture(tmp_path,2)
+     class NeverDB:
+      def execute(self,*a,**k):raise AssertionError('Native query needs no ledger mutation')
+     class Store:db=NeverDB()
+>    result=evidence.analyze(tmp_path,Store(),dict(action='analyze',program='p',parent=jid,request={'table_query':{'table':'trials','columns':['trial_id','final_A']}}),1,0,lambda *a:pytest.fail('No model reviewer'),[])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/evidence_tables_v1/test_tables.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/cloud_open_research_v1/evidence.py:129: in analyze
+    row=store.db.execute('SELECT value FROM open_programs WHERE id=?',(plan['program'],)).fetchone()
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_tables.test_native_query_returns_computed_numbers_without_calling_reviewer.<locals>.NeverDB object at 0x7f61ff4be5a0>
+a = ('SELECT value FROM open_programs WHERE id=?', ('p',)), k = {}
+
+>   def execute(self,*a,**k):raise AssertionError('Native query needs no ledger mutation')
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: Native query needs no ledger mutation
+
+tests/evidence_tables_v1/test_tables.py:53: AssertionError
+________ test_compact_history_keeps_computed_values_and_marks_coverage _________
+
+    def test_compact_history_keeps_computed_values_and_marks_coverage():
+     from experiments.cloud_open_research_v1.manager import compact_history
+     result=dict(action='analyze',model_calls=0,review={},table_result=dict(table='trials',rows=[{'trial_id':'last','final_A':.7}],total_rows=1,offset=0,complete=True,source_identity='fixture'))
+     item=compact_history([dict(round=1,results=[result])])['recent_rounds'][0]['results'][0]
+>    assert item['table_result']['rows']==[['last',.7]] and item['table_result']['complete']
+            ^^^^^^^^^^^^^^^^^^^^
+E    KeyError: 'table_result'
+
+tests/evidence_tables_v1/test_tables.py:70: KeyError
+=========================== short test summary info ============================
+FAILED tests/scaffolding_ab_v1/test_launch.py::test_literature_query_reaches_existing_companion_inbox_without_models
+FAILED tests/evidence_tables_v1/test_tables.py::test_native_query_returns_computed_numbers_without_calling_reviewer
+FAILED tests/evidence_tables_v1/test_tables.py::test_compact_history_keeps_computed_values_and_marks_coverage
+3 failed, 57 passed in 8.87s

@@ -81,7 +81,7 @@ class Pilot:
   pre=operation('preflight',35,40)
   if not pre.get('passed'):raise RuntimeError('Preflight failed; no automatic retry: '+str(pre.get('reason')))
   window=c.weekly_window(pre['process']['quota']);p=c.weekly_usage(pre['process']['quota']);allowance=c.advance_allowance(self.store.get('weekly_allowance'),window,58);self.store.set('weekly_allowance',allowance)
-  if p>=48 or allowance['spent']>=self.cumulative_stop:raise RuntimeError('Quota dispatch boundary')
+  if p>=getattr(self,'dispatch_percent',48) or allowance['spent']>=self.cumulative_stop:raise RuntimeError('Quota dispatch boundary')
   call_id=label;self.store.reserve_call(call_id,'pilot_agent',32000,False)
   result=operation('exec',600,60)
   events=[json.loads(x) for x in result.get('stdout','').splitlines() if x.startswith('{')]

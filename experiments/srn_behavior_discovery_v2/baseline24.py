@@ -99,10 +99,11 @@ def run(root,*,resume_prestart=False,resume_repair=False):
   if time.time()>=deadline:raise ValueError('Original admission deadline expired')
   if definition.get('admission_deadline',deadline)!=deadline:raise ValueError('Inconsistent inherited deadline')
   store.set('started',window_started);store.control('running')
-  write(root/'START.json',dict(started_at=window_started,cohort_started_at=now,deadline=deadline,completion_grace_ends=deadline+900,pid=os.getpid(),scope='new cohort under inherited window' if 'resource_window_started_at' in definition else 'fresh authorized24hour baseline'),True)
+  write(root/'START.json',dict(started_at=window_started,cohort_started_at=now,deadline=deadline,completion_grace_ends=deadline+900,pid=os.getpid(),scope='new cohort under inherited window' if 'resource_window_started_at' in definition else definition.get('resource_scope','fresh authorized24hour baseline')),True)
  c.state(root,status='running',round=store.get('open_next_round') or 1,phase='starting',deadline=deadline)
- roles=BaselineRoles.__new__(BaselineRoles);roles.root=root;roles.runtime=read(definition['runtime']);roles.limits=definition['limits'];roles.store=store;roles.deadline=deadline;roles.cumulative_stop=definition['weekly_cumulative_dispatch_stop'];roles.auth=read(root/'AUTHORIZATION.json')
+ roles=BaselineRoles.__new__(BaselineRoles);roles.root=root;roles.runtime=read(definition['runtime']);roles.limits=definition['limits'];roles.store=store;roles.deadline=deadline;roles.cumulative_stop=definition['weekly_cumulative_dispatch_stop'];roles.auth=read(root/'AUTHORIZATION.json');roles.dispatch_percent=definition.get('stop_dispatch_percent',48)
  def call(role,context,number):
+  if definition.get('role_tail_admission_buffer_seconds') and deadline-time.time()<definition['role_tail_admission_buffer_seconds']:raise BudgetError('Role admission closed for active-work drain before deadline')
   engine.storage_guard(root,extra_bytes=3*(Path(roles.runtime['source'])/'codex').stat().st_size)
   label='round-%04d-%s'%(number,role);c.state(root,status='running',round=number,phase=role)
   local=dict(context)
@@ -115,7 +116,7 @@ def run(root,*,resume_prestart=False,resume_repair=False):
    allowance=store.get('weekly_allowance')
    row=store.db.execute('select status from calls where id=?',(label,)).fetchone();p=root/'calls'/(label+'-exec')/'RECEIPT.json';receipt=read(p) if p.exists() else {};unknown=store.db.execute("select 1 from cpu where status!='reconciled' and id!='inherited_unknown_preflight_CPU'").fetchone()
    if unknown or store.db.execute("select 1 from calls where status!='reconciled'").fetchone():raise RuntimeError('Unknown role usage/CPU retained, including at deadline; no further dispatch') from error
-   if time.time()>=deadline or allowance['last_percent']>=48 or allowance['spent']>=roles.cumulative_stop:raise BudgetError('Baseline deadline or percentage dispatch boundary reached') from error
+   if time.time()>=deadline or allowance['last_percent']>=definition.get('stop_dispatch_percent',48) or allowance['spent']>=roles.cumulative_stop:raise BudgetError('Baseline deadline or percentage dispatch boundary reached') from error
    if can_continue(row['status'] if row else None,receipt,bool(unknown)):
     raise c.RecoverableRoleError('Known metered role response error preserved; no replay: '+type(error).__name__+': '+str(error)[:500]) from error
    raise
