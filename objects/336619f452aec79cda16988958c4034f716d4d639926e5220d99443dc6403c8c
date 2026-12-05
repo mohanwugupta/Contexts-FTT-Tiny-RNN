@@ -1,0 +1,901 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "srn_context_initial_v1",
+      "parent": "open-38c93a2325f8dc5808f79503f1d11137",
+      "cpu_seconds": 15,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000001-p00 produced scoreable predictions, checkpoints and five complete schedules.",
+          "Initialization identity, prediction timing and effective sweep configuration remain unverified."
+        ],
+        "changes": "Audit the saved metadata, checkpoint manifest and targeted run source before reusing the implementation.",
+        "rationale": "The next crossed cue-strength \u00d7 learning-rate sweep requires verified matched initialization and pre-update measurements. This is an evidence audit, not a new scientific intervention.",
+        "predictions": [
+          {
+            "metric": "Implementation and artifact consistency",
+            "effect": "Conditions within a seed should share initial parameter hashes; sequence readouts should precede their updates; probes should not change parameters.",
+            "basis": "These are requirements of the intended comparison, not behavioral predictions."
+          }
+        ],
+        "interpretation_criteria": "Report verified facts and unavailable fields separately. Identify exact configuration keys for a bounded crossed sweep including zero cue and independent seeds. If a defect is found, propose a narrow repair without silently replaying the completed job."
+      },
+      "reason": "Verify comparison validity and obtain executable sweep settings while saved behavioral tables are retrieved.",
+      "outcomes": "A focused validity audit and configuration guidance for the next empirical batch.",
+      "request": {
+        "files": [
+          "RESEARCH_METADATA.json",
+          "checkpoint_manifest.json"
+        ],
+        "source_symbols": [
+          "run"
+        ],
+        "include_helpers": false,
+        "question": "Verify matched initial parameters across all five conditions within seed, sequence prediction timing relative to optimizer updates, no-update probes, reset and break policies, and effective configuration keys for settings/seeds/diagnostics. Inspect targeted run source and saved metadata. State any unavailable identity evidence explicitly. Recommend the smallest crossed cue-strength \u00d7 learning-rate sweep including zero cue, independent seeds and all five conditions; do not infer behavioral success from endpoint loss."
+      }
+    },
+    "program": {
+      "id": "srn_context_initial_v1",
+      "hypothesis": "A shared tanh SRN can develop context-dependent learning because a sustained contextual input changes recurrent activation and the gradients produced by otherwise identical sequence practice. Stronger contextual input may reduce transfer through saturation and gradient misalignment. The proposed crossed cue-strength/learning-rate pilot tests whether this account produces persistent trajectory differences and human-defined boundary discontinuities relative to matched single-context controls. Neither behavioral separation nor hidden-state differences establish separate representations.",
+      "alternative": "Apparent context specificity may reflect unequal starting losses, exposure, ordinary nonlinear learning, or rapid early transients, while most learning remains shared. Compare counterbalanced orders, matched single-context and absent-cue controls, signed active/inactive probe gains, remaining loss headroom, gradient alignment, and changes across blocks. The implementation makes no empirical success claim before execution.",
+      "source_sha256": "3714dbcd7f1a642c98b5d3742cc87d64a85f93508cbb83d9b8fd4bab662d4270",
+      "source_sections": {
+        "run": {
+          "source": "def run(request, output_dir):\n    os.makedirs(output_dir, exist_ok=True)\n    start_wall, start_cpu = time.monotonic(), time.process_time()\n    budget = request.get('budget', {}) or {}\n    if not isinstance(budget, dict):\n        budget = {}\n    cpu_limit = float(budget.get('cpu_seconds', budget.get('cpu', 120)))\n    wall_limit = float(budget.get('wall_seconds', budget.get('wall', 180)))\n    reserve = min(10.0, max(0.5, min(cpu_limit, wall_limit) * 0.15))\n\n    def nearly_expired():\n        return (time.process_time() - start_cpu >= max(0.1, cpu_limit - reserve)\n                or time.monotonic() - start_wall >= max(0.1, wall_limit - reserve))\n\n    protocol = request['provided_human_protocol']\n    protocol_id = protocol['id']\n    symbols, targets = extract_task(request)\n    targets_tensor = torch.tensor(targets, dtype=torch.long)\n    parent = request.get('parent_checkpoint')\n    if parent:\n        parent_file = os.path.join(str(parent), 'checkpoint.pt')\n        if os.path.isfile(parent_file):\n            raise ValueError('This initial-cohort program does not resume primary trials from trained parents; continuation requires an explicitly auxiliary revision.')\n    base_seed = request.get('seed')\n    base_seed = 0 if base_seed is None else int(base_seed)\n    seeds = [int(value) for value in request.get('seeds', [base_seed, base_seed + 1])]\n    conditions = list(request.get('conditions', CONDITIONS))\n    if any(condition not in CONDITIONS for condition in conditions):\n        raise ValueError('Unknown condition')\n    supplied_configs = request.get('configurations')\n    if supplied_configs is None:\n        strengths = request.get('cue_strengths', [0.3, 3.0])\n        rates = request.get('learning_rates', [0.03, 0.3])\n        if 'cue_strength' in request:\n            strengths = [request['cue_strength']]\n        if 'learning_rate' in request:\n            rates = [request['learning_rate']]\n        supplied_configs = [{'cue_strength': strength, 'learning_rate': rate}\n                            for strength, rate in itertools.product(strengths, rates)]\n    configurations = []\n    for supplied in supplied_configs:\n        config = {\n            'hidden_width': int(request.get('hidden_width', 16)),\n            'recurrent_gain': float(request.get('recurrent_gain', 0.8)),\n            'cue_strength': 0.3,\n            'learning_rate': 0.03,\n            'gradient_clip': float(request.get('gradient_clip', 5.0)),\n            'optimizer': 'SGD_without_momentum',\n            'updates_per_sequence': 1\n        }\n        config.update(supplied)\n        if config['optimizer'] != 'SGD_without_momentum' or config['updates_per_sequence'] != 1:\n            raise ValueError('Changing optimizer or presentation-update ratio requires an explicit implementation revision')\n        if int(config['hidden_width']) < 1 or float(config['learning_rate']) <= 0:\n            raise ValueError('Invalid width or learning rate')\n        if float(config['cue_strength']) < 0 or float(config['gradient_clip']) <= 0:\n            raise ValueError('Invalid cue strength or clipping threshold')\n        configurations.append(config)\n    if not configurations or not seeds or not conditions:\n        raise ValueError('At least one configuration, seed and condition are required')\n    diagnostics_enabled = bool(request.get('gradient_diagnostics', True))\n    checkpoint_each_trial = bool(request.get('checkpoint_each_trial', True))\n    trace = {'protocol_id': protocol_id, 'trials': []}\n    history, segments, boundaries, failures, manifest = [], [], [], [], []\n    updates = 0\n    selected = None\n    stopped_for_budget = False\n    requested_trials = len(configurations) * len(seeds) * len(conditions)\n    research_log = {\n        'prior_empirical_observations': [],\n        'status': 'Fresh cohort; no prior executions or successful settings are assumed.',\n        'intervention': 'Cross cue strength and SGD learning rate; default logarithmic coarse values are 0.3/3.0 and 0.03/0.3. Counterbalance two seeds and both alternating starting orders with three controls.',\n        'rationale': 'Cue strength affects driven tanh activation and gradients; learning rate determines how those gradients change the shared predictor. Their interaction may affect selectivity and learning failures.',\n        'predictions': 'Stronger cues may lower gradient alignment and inactive-context transfer while increasing context-specific boundary discontinuities. This prediction can fail, including through saturation that prevents useful learning.',\n        'decision_criteria': 'Compare complete non-first-sequence curves, signed gains and headroom across blocks and controls. Similar control discontinuities or exclusively first-switch effects weaken the behavioral account. Gradient changes without behavioral agreement are insufficient.',\n        'inconclusive': 'Partial protocols, loss floors, failed learning or inconsistent seeds require targeted follow-up; no missing measurement is treated as zero.',\n        'alternative': 'Shared learning plus unequal starting losses, ordinary exposure effects and transient cue responses can explain apparent separation.',\n        'causal_limit': 'The parameter sweep changes several computational properties. It does not isolate a unique causal mechanism.'\n    }\n    metadata = {\n        'program_id': PROGRAM_ID,\n        'protocol_id': protocol_id,\n        'architecture': 'One shared tanh recurrent layer and one shared four-logit linear head; no experts, gates, lookup table or position embedding.',\n        'input_representation': 'Four one-hot visible symbols plus one sustained presentation cue: A=+strength, B=-strength, NoContext=0. Position is redundant and unused.',\n        'objective': 'Mean cross entropy on the seven provided next-symbol targets; one full-sequence teacher-forced SGD update per presentation.',\n        'visible_motor_task_abstraction': 'The model predicts the upcoming movement symbol from the visible sequence prefix. Predictive uncertainty is a learning-performance analogue, not literal movement execution or reaction time; visual/audiovisual processing is reduced to a cue.',\n        'initialization': 'Input Gaussian SD 1/sqrt(5), recurrent orthogonal at recorded gain, output Gaussian SD 1/sqrt(hidden width), zero biases. The same seed regenerates identical parameters across conditions and cue strengths at fixed width/gain.',\n        'reset_policy': RESET_POLICY,\n        'break_policy': 'A modeled 10-second break after each block except the last, with no updates and no carried hidden state. No sleeping or biological time constant.',\n        'familiarization': {'status': 'omitted', 'reason': 'No motor RT exists in this SRN. No familiarization or other unreported exposure is added to the 100 primary presentations.'},\n        'primary_schedule': {'blocks': 10, 'presentations_per_block': 10, 'targets_per_presentation': 7},\n        'primary_analysis': 'Exclude sequence 1 of each block. Boundary = sequence 2 of current block minus sequence 10 of previous block, retaining signed and absolute changes and paired control measures.',\n        'seeds': seeds,\n        'configurations': configurations,\n        'conditions': conditions,\n        'versions': {'python': platform.python_version(), 'torch': torch.__version__, 'numpy': np.__version__},\n        'device': 'CPU',\n        'omissions': ['No motor timing or sensory simulation', 'No pretraining', 'No hidden-state geometry claim', 'No same-history switched-versus-repeated causal assay', 'No trained-parent continuation in this initial-cohort program'],\n        'requested_settings': request,\n        'research_log': research_log\n    }\n    write_json(os.path.join(output_dir, 'RESEARCH_METADATA.json'), metadata)\n\n    def save_outputs():\n        write_json(os.path.join(output_dir, 'human_sequence_trace.json'), trace)\n        write_json(os.path.join(output_dir, 'training_history.json'), history)\n        write_json(os.path.join(output_dir, 'segments.json'), segments)\n        write_json(os.path.join(output_dir, 'boundary_diagnostics.json'), boundaries)\n        write_json(os.path.join(output_dir, 'checkpoint_manifest.json'), manifest)\n        report = {\n            'program_id': PROGRAM_ID,\n            'initial_losses': {} if selected is None else selected['initial_losses'],\n            'final_losses': {} if selected is None else selected['final_losses'],\n            'selected_trial_id': None if selected is None else selected['trial_id'],\n            'selection_rule': 'First scheduled trial, specified prospectively; no selection by observed performance.',\n            'segments': segments,\n            'completed_optimizer_updates_this_run': updates,\n            'requested_trials': requested_trials,\n            'completed_trials': sum(trial.get('complete', False) for trial in trace['trials']),\n            'partial_or_failed_trials': failures,\n            'stopped_for_budget': stopped_for_budget,\n            'checkpoint': 'checkpoint.pt' if selected is not None else None,\n            'prediction_artifacts': ['predictions.json'] if selected is not None else [],\n            'observations': 'Raw probabilities and signed changes are saved without penalties, transformations or selective removal. Numerical results require host recomputation and assessment.',\n            'interpretation': 'Exploratory experiment only. Behavioral agreement, if present, does not establish independent representations or causal switching costs.',\n            'unavailable_measurements': ['motor reaction time', 'human familiarization criterion', 'same-history switched-versus-repeated intervention'],\n            'research_log': research_log,\n            'elapsed_cpu_seconds': time.process_time() - start_cpu,\n            'elapsed_wall_seconds': time.monotonic() - start_wall\n        }\n        write_json(os.path.join(output_dir, 'report.json'), report)\n        return report\n\n    # Conditions share initialization, objective, sequence exposures and reset policy.\n    for configuration_index, config in enumerate(configurations):\n        if stopped_for_budget:\n            break\n        for seed in seeds:\n            if stopped_for_budget:\n                break\n            for condition in conditions:\n                if nearly_expired():\n                    stopped_for_budget = True\n                    break\n                seed_all(seed)\n                model = SRN(config['hidden_width'], config['recurrent_gain'])\n                optimizer = torch.optim.SGD(model.parameters(), lr=float(config['learning_rate']))\n                trial_id = 'config_%02d_seed_%d_%s' % (configuration_index, seed, condition)\n                initial_hash = parameter_hash(model)\n                initial_probabilities, initial_losses = probe(model, symbols, targets, config['cue_strength'])\n                trial = {\n                    'trial_id': trial_id, 'seed': seed, 'condition': condition,\n                    'configuration_index': configuration_index, 'configuration': config,\n                    'initial_parameter_sha256': initial_hash, 'reset_policy': RESET_POLICY,\n                    'sequences': [], 'block_probes': [], 'diagnostics': [],\n                    'initial_losses': initial_losses, 'initial_probabilities': initial_probabilities,\n                    'complete': False\n                }\n                trace['trials'].append(trial)\n                local_updates = 0\n                current_losses = initial_losses\n                if selected is None:\n                    selected = {'trial_id': trial_id,\n                                'initial_losses': {key: initial_losses[key] for key in ('A', 'B')},\n                                'final_losses': {key: initial_losses[key] for key in ('A', 'B')}}\n                selected_trial = selected['trial_id'] == trial_id\n                status = 'running'\n                try:\n                    for block in range(1, 11):\n                        if nearly_expired():\n                            stopped_for_budget = True\n                            status = 'budget_partial'\n                            break\n                        context = active_context(condition, block)\n                        before_probabilities, before_losses = probe(model, symbols, targets, config['cue_strength'])\n                        trial['block_probes'].append({'block': block, 'when': 'before', **before_probabilities})\n                        if diagnostics_enabled:\n                            trial['diagnostics'].append({'block': block, 'when': 'before', **gradient_diagnostic(model, symbols, targets_tensor, config['cue_strength'])})\n                        block_start = local_updates\n                        for sequence in range(1, 11):\n                            # Record a no-update readout of the current predictor before fitting this exposure.\n                            probabilities = readout(model, symbols, context, config['cue_strength'])\n                            loss_value = ce_from_probabilities(probabilities, targets)\n                            trial['sequences'].append({'block': block, 'sequence': sequence,\n                                                       'context': context, 'probabilities': probabilities})\n                            optimizer.zero_grad(set_to_none=True)\n                            logits = model(symbols, context, config['cue_strength'])\n                            loss = nn.functional.cross_entropy(logits, targets_tensor)\n                            if not bool(torch.isfinite(loss)):\n                                raise FloatingPointError('Nonfinite training loss')\n                            loss.backward()\n                            gradient_norm = nn.utils.clip_grad_norm_(model.parameters(), float(config['gradient_clip']))\n                            if not bool(torch.isfinite(gradient_norm)):\n                                raise FloatingPointError('Nonfinite gradient norm')\n                            optimizer.step()\n                            local_updates += 1\n                            updates += 1\n                            history.append({'trial_id': trial_id, 'step': local_updates,\n                                            'block': block, 'sequence': sequence, 'context': context,\n                                            'predictive_loss_before_update': loss_value,\n                                            'accuracy_before_update': float(np.mean(np.argmax(probabilities, axis=1) == np.asarray(targets))),\n                                            'gradient_norm_before_clipping': float(gradient_norm)})\n                        after_probabilities, current_losses = probe(model, symbols, targets, config['cue_strength'])\n                        trial['block_probes'].append({'block': block, 'when': 'after', **after_probabilities})\n                        changes = {key: current_losses[key] - before_losses[key] for key in before_losses}\n                        inactive = ('B' if context == 'A' else 'A') if context != 'NoContext' else None\n                        segments.append({\n                            'trial_id': trial_id, 'block': block,\n                            'start_step': block_start, 'end_step': local_updates, 'active_context': context,\n                            'active_loss_gain': -changes[context],\n                            'inactive_loss_gain': None if inactive is None else -changes[inactive],\n                            'inactive_context': inactive,\n                            'before_losses': before_losses, 'after_losses': current_losses,\n                            'signed_loss_changes': changes,\n                            'absolute_loss_changes': {key: abs(value) for key, value in changes.items()},\n                            'positive_gain_means': 'loss decrease',\n                            'inactive_unavailable_reason': 'NoContext has two contextual probes rather than one inactive context' if inactive is None else None\n                        })\n                        if block > 1:\n                            previous = next(row for row in reversed(trial['sequences'])\n                                            if row['block'] == block - 1 and row['sequence'] == 10)\n                            current = next(row for row in trial['sequences']\n                                           if row['block'] == block and row['sequence'] == 2)\n                            delta = ce_from_probabilities(current['probabilities'], targets) - ce_from_probabilities(previous['probabilities'], targets)\n                            boundaries.append({'trial_id': trial_id, 'block': block,\n                                               'previous_context': previous['context'], 'current_context': context,\n                                               'signed_loss_change': delta, 'absolute_loss_change': abs(delta),\n                                               'loss_increase': max(delta, 0.0), 'loss_decrease': max(-delta, 0.0),\n                                               'definition': 'sequence2_current minus sequence10_previous; descriptive boundary, not causal switch cost'})\n                        if selected_trial:\n                            selected['final_losses'] = {key: current_losses[key] for key in ('A', 'B')}\n                            torch.save(checkpoint_payload(model, optimizer, config, seed, trial_id,\n                                       {'completed_presentations': local_updates, 'next_block': block + 1},\n                                       {'symbols': symbols, 'targets': targets}), os.path.join(output_dir, 'checkpoint.pt'))\n                    trial['complete'] = local_updates == 100\n                    if trial['complete']:\n                        status = 'complete'\n                except (FloatingPointError, RuntimeError) as error:\n                    status = 'failed'\n                    failures.append({'trial_id': trial_id, 'status': status,\n                                     'completed_updates': local_updates, 'error': str(error)})\n                if status == 'budget_partial':\n                    failures.append({'trial_id': trial_id, 'status': status, 'completed_updates': local_updates})\n                trial['status'] = status\n                trial['completed_optimizer_updates'] = local_updates\n                trial['final_losses'] = current_losses\n                checkpoint_name = trial_id + '.pt'\n                if checkpoint_each_trial or selected_trial:\n                    payload = checkpoint_payload(model, optimizer, config, seed, trial_id,\n                                                 {'completed_presentations': local_updates},\n                                                 {'symbols': symbols, 'targets': targets})\n                    if checkpoint_each_trial:\n                        torch.save(payload, os.path.join(output_dir, checkpoint_name))\n                    if selected_trial:\n                        torch.save(payload, os.path.join(output_dir, 'checkpoint.pt'))\n                        selected['final_losses'] = {key: current_losses[key] for key in ('A', 'B')}\n                manifest.append({'trial_id': trial_id, 'status': status,\n                                 'checkpoint': checkpoint_name if checkpoint_each_trial else None,\n                                 'completed_updates': local_updates,\n                                 'initial_parameter_sha256': initial_hash})\n                save_outputs()\n                if stopped_for_budget:\n                    break\n    if selected is not None:\n        inputs = request.get('inputs')\n        if inputs is None:\n            inputs = [example.get('input', example) for example in request['provided_training_data']] if isinstance(request['provided_training_data'], list) else []\n        output = predict({'inputs': inputs}, output_dir)\n        write_json(os.path.join(output_dir, 'predictions.json'), {'inputs': inputs, **output})\n    report = save_outputs()\n    return {\n        'checkpoint': 'checkpoint.pt' if selected is not None else None,\n        'prediction_artifacts': ['predictions.json'] if selected is not None else [],\n        'completed_optimizer_updates_this_run': updates,\n        'report': 'report.json',\n        'trace': 'human_sequence_trace.json',\n        'completed_trials': report['completed_trials'],\n        'requested_trials': requested_trials,\n        'stopped_for_budget': stopped_for_budget\n    }",
+          "complete": true,
+          "first_line": 201,
+          "last_line": 480
+        }
+      },
+      "source_bundle_complete": true,
+      "source_complete": true,
+      "omitted_symbols": [],
+      "source_index": [
+        {
+          "name": "write_json",
+          "characters": 222,
+          "first_line": 18,
+          "last_line": 22
+        },
+        {
+          "name": "seed_all",
+          "characters": 106,
+          "first_line": 25,
+          "last_line": 28
+        },
+        {
+          "name": "SRN",
+          "characters": 1359,
+          "first_line": 31,
+          "last_line": 58
+        },
+        {
+          "name": "parameter_hash",
+          "characters": 258,
+          "first_line": 61,
+          "last_line": 66
+        },
+        {
+          "name": "extract_task",
+          "characters": 1845,
+          "first_line": 69,
+          "last_line": 102
+        },
+        {
+          "name": "ce_from_probabilities",
+          "characters": 194,
+          "first_line": 105,
+          "last_line": 107
+        },
+        {
+          "name": "readout",
+          "characters": 143,
+          "first_line": 110,
+          "last_line": 112
+        },
+        {
+          "name": "probe",
+          "characters": 332,
+          "first_line": 115,
+          "last_line": 120
+        },
+        {
+          "name": "gradient_diagnostic",
+          "characters": 1356,
+          "first_line": 123,
+          "last_line": 144
+        },
+        {
+          "name": "active_context",
+          "characters": 282,
+          "first_line": 147,
+          "last_line": 152
+        },
+        {
+          "name": "checkpoint_payload",
+          "characters": 548,
+          "first_line": 155,
+          "last_line": 169
+        },
+        {
+          "name": "safe_load",
+          "characters": 306,
+          "first_line": 172,
+          "last_line": 179
+        },
+        {
+          "name": "predict",
+          "characters": 836,
+          "first_line": 182,
+          "last_line": 198
+        },
+        {
+          "name": "run",
+          "characters": 20409,
+          "first_line": 201,
+          "last_line": 480
+        }
+      ],
+      "coverage": "Complete returned lexical bindings only. Latest top-level definitions and direct name aliases are followed; conditional assignments, dynamic rebinding and other globals remain unverified."
+    },
+    "saved_artifact_untrusted": {
+      "kind": "artifact_bundle",
+      "sha256": "a590dea11bc845dbe0b94ffb8c6651926251bd63e2febd69766140170ea7059f",
+      "artifacts": {
+        "RESEARCH_METADATA.json": {
+          "sha256": "54651fbe7a63ea554c3e0c3645cb6de3b348ddd3a22d61802674062c2af565ea",
+          "artifact": "RESEARCH_METADATA.json",
+          "bytes": 8276,
+          "complete": true,
+          "content": {
+            "program_id": "srn_context_initial_v1",
+            "protocol_id": "9848d0eb5db3ed56f6a305625d2b8640dff7cf4439ee8475c0eb7a1eeeab9597",
+            "architecture": "One shared tanh recurrent layer and one shared four-logit linear head; no experts, gates, lookup table or position embedding.",
+            "input_representation": "Four one-hot visible symbols plus one sustained presentation cue: A=+strength, B=-strength, NoContext=0. Position is redundant and unused.",
+            "objective": "Mean cross entropy on the seven provided next-symbol targets; one full-sequence teacher-forced SGD update per presentation.",
+            "visible_motor_task_abstraction": "The model predicts the upcoming movement symbol from the visible sequence prefix. Predictive uncertainty is a learning-performance analogue, not literal movement execution or reaction time; visual/audiovisual processing is reduced to a cue.",
+            "initialization": "Input Gaussian SD 1/sqrt(5), recurrent orthogonal at recorded gain, output Gaussian SD 1/sqrt(hidden width), zero biases. The same seed regenerates identical parameters across conditions and cue strengths at fixed width/gain.",
+            "reset_policy": "zero hidden state at every sequence and every independent prefix probe",
+            "break_policy": "A modeled 10-second break after each block except the last, with no updates and no carried hidden state. No sleeping or biological time constant.",
+            "familiarization": {
+              "status": "omitted",
+              "reason": "No motor RT exists in this SRN. No familiarization or other unreported exposure is added to the 100 primary presentations."
+            },
+            "primary_schedule": {
+              "blocks": 10,
+              "presentations_per_block": 10,
+              "targets_per_presentation": 7
+            },
+            "primary_analysis": "Exclude sequence 1 of each block. Boundary = sequence 2 of current block minus sequence 10 of previous block, retaining signed and absolute changes and paired control measures.",
+            "seeds": [
+              0
+            ],
+            "configurations": [
+              {
+                "hidden_width": 16,
+                "recurrent_gain": 0.8,
+                "cue_strength": 1.0,
+                "learning_rate": 0.1,
+                "gradient_clip": 5.0,
+                "optimizer": "SGD_without_momentum",
+                "updates_per_sequence": 1
+              }
+            ],
+            "conditions": [
+              "alternating_A",
+              "alternating_B",
+              "A_only",
+              "B_only",
+              "NoContext"
+            ],
+            "versions": {
+              "python": "3.12.16",
+              "torch": "2.8.0+cpu",
+              "numpy": "2.2.6"
+            },
+            "device": "CPU",
+            "omissions": [
+              "No motor timing or sensory simulation",
+              "No pretraining",
+              "No hidden-state geometry claim",
+              "No same-history switched-versus-repeated causal assay",
+              "No trained-parent continuation in this initial-cohort program"
+            ],
+            "requested_settings": {
+              "seed": 0,
+              "seeds": [
+                0
+              ],
+              "conditions": [
+                "alternating_A",
+                "alternating_B",
+                "A_only",
+                "B_only",
+                "NoContext"
+              ],
+              "hidden_width": 16,
+              "recurrent_gain": 0.8,
+              "cue_strength": 1.0,
+              "learning_rate": 0.1,
+              "optimizer": "sgd",
+              "momentum": 0.0,
+              "settings": [
+                {
+                  "hidden_width": 16,
+                  "recurrent_gain": 0.8,
+                  "cue_strength": 1.0,
+                  "learning_rate": 0.1,
+                  "optimizer": "sgd",
+                  "momentum": 0.0
+                }
+              ],
+              "decision_question": {
+                "uncertainty": "Does the candidate execute the complete primary protocol and show context-linked learning beyond initial transients?",
+                "alternatives": [
+                  "Contextual input changes shared-network update alignment and preferential learning.",
+                  "Ordinary shared learning, initial prediction biases and unequal loss headroom explain apparent context effects."
+                ],
+                "diagnosis": "No numerical evidence is available; execution and trace completeness must first be established.",
+                "intervention": "One matched-initialization seed across both alternating orders and all three controls at a single cue-strength/learning-rate setting.",
+                "predictions": "Learning should reduce active loss; preferential gains and boundary differences may occur but must be assessed across all ten blocks against controls.",
+                "if_supported": "Run a crossed cue-strength by learning-rate pilot with independent seeds, then targeted same-weight update interventions.",
+                "if_contradicted": "Retain the null or adverse result and sweep consequential cue-strength/learning-rate interactions before rejecting the broader account.",
+                "inconclusive": "Repair missing artifacts or diagnose inadequate learning and loss floors without treating missing evidence as zero."
+              },
+              "provided_training_data": [
+                {
+                  "input": {
+                    "prefix": [
+                      2
+                    ],
+                    "position": 0,
+                    "context": "A"
+                  },
+                  "label": 3
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3
+                    ],
+                    "position": 1,
+                    "context": "A"
+                  },
+                  "label": 0
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0
+                    ],
+                    "position": 2,
+                    "context": "A"
+                  },
+                  "label": 2
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0,
+                      2
+                    ],
+                    "position": 3,
+                    "context": "A"
+                  },
+                  "label": 1
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0,
+                      2,
+                      1
+                    ],
+                    "position": 4,
+                    "context": "A"
+                  },
+                  "label": 3
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0,
+                      2,
+                      1,
+                      3
+                    ],
+                    "position": 5,
+                    "context": "A"
+                  },
+                  "label": 0
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0,
+                      2,
+                      1,
+                      3,
+                      0
+                    ],
+                    "position": 6,
+                    "context": "A"
+                  },
+                  "label": 1
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2
+                    ],
+                    "position": 0,
+                    "context": "B"
+                  },
+                  "label": 3
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3
+                    ],
+                    "position": 1,
+                    "context": "B"
+                  },
+                  "label": 0
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0
+                    ],
+                    "position": 2,
+                    "context": "B"
+                  },
+                  "label": 2
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0,
+                      2
+                    ],
+                    "position": 3,
+                    "context": "B"
+                  },
+                  "label": 1
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0,
+                      2,
+                      1
+                    ],
+                    "position": 4,
+                    "context": "B"
+                  },
+                  "label": 3
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0,
+                      2,
+                      1,
+                      3
+                    ],
+                    "position": 5,
+                    "context": "B"
+                  },
+                  "label": 0
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0,
+                      2,
+                      1,
+                      3,
+                      0
+                    ],
+                    "position": 6,
+                    "context": "B"
+                  },
+                  "label": 1
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2
+                    ],
+                    "position": 0,
+                    "context": "NoContext"
+                  },
+                  "label": 3
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3
+                    ],
+                    "position": 1,
+                    "context": "NoContext"
+                  },
+                  "label": 0
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0
+                    ],
+                    "position": 2,
+                    "context": "NoContext"
+                  },
+                  "label": 2
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0,
+                      2
+                    ],
+                    "position": 3,
+                    "context": "NoContext"
+                  },
+                  "label": 1
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0,
+                      2,
+                      1
+                    ],
+                    "position": 4,
+                    "context": "NoContext"
+                  },
+                  "label": 3
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0,
+                      2,
+                      1,
+                      3
+                    ],
+                    "position": 5,
+                    "context": "NoContext"
+                  },
+                  "label": 0
+                },
+                {
+                  "input": {
+                    "prefix": [
+                      2,
+                      3,
+                      0,
+                      2,
+                      1,
+                      3,
+                      0
+                    ],
+                    "position": 6,
+                    "context": "NoContext"
+                  },
+                  "label": 1
+                }
+              ],
+              "provided_human_protocol": {
+                "version": "human-matched-srn-v1",
+                "sequence": [
+                  2,
+                  3,
+                  0,
+                  2,
+                  1,
+                  3,
+                  0,
+                  1
+                ],
+                "blocks": 10,
+                "sequences_per_block": 10,
+                "break_seconds": 10,
+                "sequence_visible": true,
+                "conditions": {
+                  "alternating_A": [
+                    "A",
+                    "B",
+                    "A",
+                    "B",
+                    "A",
+                    "B",
+                    "A",
+                    "B",
+                    "A",
+                    "B"
+                  ],
+                  "alternating_B": [
+                    "B",
+                    "A",
+                    "B",
+                    "A",
+                    "B",
+                    "A",
+                    "B",
+                    "A",
+                    "B",
+                    "A"
+                  ],
+                  "A_only": [
+                    "A",
+                    "A",
+                    "A",
+                    "A",
+                    "A",
+                    "A",
+                    "A",
+                    "A",
+                    "A",
+                    "A"
+                  ],
+                  "B_only": [
+                    "B",
+                    "B",
+                    "B",
+                    "B",
+                    "B",
+                    "B",
+                    "B",
+                    "B",
+                    "B",
+                    "B"
+                  ],
+                  "NoContext": [
+                    "NoContext",
+                    "NoContext",
+                    "NoContext",
+                    "NoContext",
+                    "NoContext",
+                    "NoContext",
+                    "NoContext",
+                    "NoContext",
+                    "NoContext",
+                    "NoContext"
+                  ]
+                },
+                "primary_boundary": {
+                  "new_sequence": 2,
+                  "previous_sequence": 10,
+                  "absolute": true
+                },
+                "warmup_excluded_sequence": 1,
+                "performance": "teacher-forced predictive CE over7next-symbol targets; analogue, not human RT",
+                "break_policy": "modeled interval without optimizer updates; declare state/reset policy",
+                "human_familiarization": "2consecutive sequences at>=90percent accuracy and under4seconds; model analogue/omission must be documented",
+                "mechanism": "agent-chosen context representation within shared minimal SRN; no model recipe supplied",
+                "id": "9848d0eb5db3ed56f6a305625d2b8640dff7cf4439ee8475c0eb7a1eeeab9597"
+              },
+              "mode": "pilot",
+              "parent_checkpoint": "/checkpoint",
+              "budget": {
+                "cpu_seconds": 120,
+                "remaining_cpu_seconds": 115.878241,
+                "wall_seconds": 180,
+                "remaining_wall_seconds": 175.83425071200327
+              }
+            },
+            "research_log": {
+              "prior_empirical_observations": [],
+              "status": "Fresh cohort; no prior executions or successful settings are assumed.",
+              "intervention": "Cross cue strength and SGD learning rate; default logarithmic coarse values are 0.3/3.0 and 0.03/0.3. Counterbalance two seeds and both alternating starting orders with three controls.",
+              "rationale": "Cue strength affects driven tanh activation and gradients; learning rate determines how those gradients change the shared predictor. Their interaction may affect selectivity and learning failures.",
+              "predictions": "Stronger cues may lower gradient alignment and inactive-context transfer while increasing context-specific boundary discontinuities. This prediction can fail, including through saturation that prevents useful learning.",
+              "decision_criteria": "Compare complete non-first-sequence curves, signed gains and headroom across blocks and controls. Similar control discontinuities or exclusively first-switch effects weaken the behavioral account. Gradient changes without behavioral agreement are insufficient.",
+              "inconclusive": "Partial protocols, loss floors, failed learning or inconsistent seeds require targeted follow-up; no missing measurement is treated as zero.",
+              "alternative": "Shared learning plus unequal starting losses, ordinary exposure effects and transient cue responses can explain apparent separation.",
+              "causal_limit": "The parameter sweep changes several computational properties. It does not isolate a unique causal mechanism."
+            }
+          },
+          "page": {
+            "json_path": [],
+            "offset": 0,
+            "total_items": null,
+            "returned_items": null
+          },
+          "next_action": null
+        },
+        "checkpoint_manifest.json": {
+          "sha256": "8d3971697bc12ea63c126fc6046c947454ee86ade032ca56b08de0f4c1a61ad1",
+          "artifact": "checkpoint_manifest.json",
+          "bytes": 1130,
+          "complete": true,
+          "content": [
+            {
+              "trial_id": "config_00_seed_0_alternating_A",
+              "status": "complete",
+              "checkpoint": "config_00_seed_0_alternating_A.pt",
+              "completed_updates": 100,
+              "initial_parameter_sha256": "47e2e01d2d000b9f70c46fe1ddf4cb3f579228b897226bbea568c8fd88722182"
+            },
+            {
+              "trial_id": "config_00_seed_0_alternating_B",
+              "status": "complete",
+              "checkpoint": "config_00_seed_0_alternating_B.pt",
+              "completed_updates": 100,
+              "initial_parameter_sha256": "47e2e01d2d000b9f70c46fe1ddf4cb3f579228b897226bbea568c8fd88722182"
+            },
+            {
+              "trial_id": "config_00_seed_0_A_only",
+              "status": "complete",
+              "checkpoint": "config_00_seed_0_A_only.pt",
+              "completed_updates": 100,
+              "initial_parameter_sha256": "47e2e01d2d000b9f70c46fe1ddf4cb3f579228b897226bbea568c8fd88722182"
+            },
+            {
+              "trial_id": "config_00_seed_0_B_only",
+              "status": "complete",
+              "checkpoint": "config_00_seed_0_B_only.pt",
+              "completed_updates": 100,
+              "initial_parameter_sha256": "47e2e01d2d000b9f70c46fe1ddf4cb3f579228b897226bbea568c8fd88722182"
+            },
+            {
+              "trial_id": "config_00_seed_0_NoContext",
+              "status": "complete",
+              "checkpoint": "config_00_seed_0_NoContext.pt",
+              "completed_updates": 100,
+              "initial_parameter_sha256": "47e2e01d2d000b9f70c46fe1ddf4cb3f579228b897226bbea568c8fd88722182"
+            }
+          ],
+          "page": {
+            "json_path": [],
+            "offset": 0,
+            "total_items": 5,
+            "returned_items": 5
+          },
+          "next_action": null
+        }
+      },
+      "complete": true,
+      "next_action": "Use artifact plus json_path/offset/limit to retrieve indexed sections; listed files are not automatically complete"
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 1,
+          "status": null,
+          "results": [
+            {
+              "job_id": "open-38c93a2325f8dc5808f79503f1d11137",
+              "program": "srn_context_initial_v1",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 5.1812526860000006,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-603fccf9e45d3523c6ee4d1c1ff86a7c",
+                "evaluation_version": "human-task-endpoint-development-v1",
+                "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+                "scores": {
+                  "ce": 0.061375665745386755,
+                  "accuracy": 1.0,
+                  "n": 21
+                },
+                "legacy_four_context_scores": {
+                  "ce": 0.061375665745386755,
+                  "accuracy": 1.0,
+                  "n": 21
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 0.06275706756883195,
+                    "accuracy": 1.0,
+                    "n": 7
+                  },
+                  "B": {
+                    "ce": 0.06405450766595047,
+                    "accuracy": 1.0,
+                    "n": 7
+                  },
+                  "NoContext": {
+                    "ce": 0.05731542200137784,
+                    "accuracy": 1.0,
+                    "n": 7
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "predictions.json"
+                  ],
+                  "identity": "bfbf35a65b41a33a989591fc18a7c1764e8623f4f1951c273a17bfe748bebf6f",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "07f31e552c67c3704ee550b6140727ebc647b17575e7f345f629043649dba062",
+              "human_protocol_audit": {
+                "status": "coverage_audit",
+                "source": "human_protocol_audits/open-38c93a2325f8dc5808f79503f1d11137.json",
+                "sha256": "fd25817e2d78cf450d3dd56f92e6f0a7604f50d82aea5435cfdfec88db543e3e",
+                "trials": 5,
+                "complete_schedules": 5,
+                "full_behavioral_target_verified": false,
+                "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+              },
+              "untrusted_claims_preview": "{\"checkpoint\": \"checkpoint.pt\", \"completed_optimizer_updates_this_run\": 500, \"completed_trials\": 5, \"prediction_artifacts\": [\"predictions.json\"], \"report\": \"report.json\", \"requested_trials\": 5, \"stopped_for_budget\": false, \"trace\": \"human_sequence_trace.json\"}",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": [
+            {
+              "role": "open_alternative",
+              "status": "invalid_program",
+              "reason": "invalid syntax (<unknown>, line 1)"
+            }
+          ]
+        }
+      ],
+      "older_rounds_retained": 0,
+      "total_rounds": 1,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Verify matched initial parameters across all five conditions within seed, sequence prediction timing relative to optimizer updates, no-update probes, reset and break policies, and effective configuration keys for settings/seeds/diagnostics. Inspect targeted run source and saved metadata. State any unavailable identity evidence explicitly. Recommend the smallest crossed cue-strength \u00d7 learning-rate sweep including zero cue, independent seeds and all five conditions; do not infer behavioral success from endpoint loss.",
+      "decision_it_informs": "Verify comparison validity and obtain executable sweep settings while saved behavioral tables are retrieved.",
+      "reanalysis_reason": null,
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-38c93a2325f8dc5808f79503f1d11137",
+        "program": "srn_context_initial_v1",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"srn_context_initial_v1\", \"parent\": null, \"cpu_seconds\": 120, \"wall_seconds\": 180, \"research_log\": {\"prior_observations\": [\"No numerical experiments have completed in this cohort; learning, transfer and boundary effects remain unknown.\", \"The srn_context_initial_v1 source preview implements shared tanh recurrence, a shared prediction head, identical targets and contrast-coded contextual input.\", \"The open_alternative syntax failure is an implementation outcome, not evidence against a computational explanation.\"], \"changes\": \"Execute one seed and one moderate contextual-cue setting across alternating_A, alternating_B, A_only, B_only and NoContext, each using the immutable 100-presentation human protocol. Establish execution and artifact validity before expanding the parameter sweep.\", \"rationale\": \"The immediate uncertainty is whether the candidate executes and produces independently scoreable complete trajectories. One matched five-condition cohort supplies this check and initial evidence about shared learning versus preferential contextual improvement. Zero hidden-state resets exclude a carried-state explanation under this implementation.\", \"predictions\": [{\"metric\": \"Protocol and artifact completeness\", \"effect\": \"Each of five trials should contain 100 sequence predictions and 20 before/after block probes, with matched initial parameter hashes within seed and genuine final checkpoints.\", \"basis\": \"These are operational requirements of the proposed implementation, not scientific predictions.\"}, {\"metric\": \"Predictive cross-entropy across presentations\", \"effect\": \"Active-context loss should generally decrease; inactive-context gains may be smaller but can remain positive or become negative.\", \"basis\": \"Shared parameters permit transfer, while contextual input can change local update alignment. This remains untested.\"}, {\"metric\": \"Signed and absolute boundary changes relative to single-context controls\", \"effect\": \"Alternating conditions may show larger discontinuities, potentially diminishing with practice; an effect confined to the first boundary would weaken the persistence account.\", \"basis\": \"Context-dependent predictions and learning can generate discontinuities without an explicit switching penalty; ordinary learning also changes boundary measurements.\"}], \"interpretation_criteria\": \"First verify scoreable probabilities, complete schedules, initialization identity, checkpoints and update counts. Treat missing measurements as unknown and repair outputs specifically. Then retrieve host-recomputed human_sequences, human_boundaries and human_learning. Analyze sequences 2\\u201310, retain signed increases and decreases, compare boundaries with matched single-context controls, and inspect active/inactive gains alongside starting losses across all blocks. This single-setting pilot cannot establish robust human replication or a causal mechanism. If valid, follow with a crossed logarithmically spaced cue-strength \\u00d7 learning-rate sweep and independent seeds; if learning fails, diagnose that setting rather than interpreting failure as contextual separation.\"}, \"reason\": \"Obtain the first empirical execution and validate the full human-task trace before spending resources on a parameter interaction sweep.\", \"outcomes\": \"Pending execution; no behavioral or mechanistic outcome is claimed.\", \"request\": {\"seed\": 0, \"seeds\": [0], \"conditions\": [\"alternating_A\", \"alternating_B\", \"A_only\", \"B_only\", \"NoContext\"], \"hidden_width\": 16, \"recurrent_gain\": 0.8, \"cue_strength\": 1.0, \"learning_rate\": 0.1, \"optimizer\": \"sgd\", \"momentum\": 0.0, \"settings\": [{\"hidden_width\": 16, \"recurrent_gain\": 0.8, \"cue_strength\": 1.0, \"learning_rate\": 0.1, \"optimizer\": \"sgd\", \"momentum\": 0.0}], \"decision_question\": {\"uncertainty\": \"Does the candidate execute the complete primary protocol and show context-linked learning beyond initial transients?\", \"alternatives\": [\"Contextual input changes shared-network update alignment and preferential learning.\", \"Ordinary shared learning, initial prediction biases and unequal loss headroom explain apparent context effects.\"], \"diagnosis\": \"No numerical evidence is available; execution and trace completeness must first be established.\", \"intervention\": \"One matched-initialization seed across both alternating orders and all three controls at a single cue-strength/learning-rate setting.\", \"predictions\": \"Learning should reduce active loss; preferential gains and boundary differences may occur but must be assessed across all ten blocks against controls.\", \"if_supported\": \"Run a crossed cue-strength by learning-rate pilot with independent seeds, then targeted same-weight update interventions.\", \"if_contradicted\": \"Retain the null or adverse result and sweep consequential cue-strength/learning-rate interactions before rejecting the broader account.\", \"inconclusive\": \"Repair missing artifacts or diagnose inadequate learning and loss floors without treating missing evidence as zero.\"}}}",
+      "request_complete": true,
+      "artifact_count": 19,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "54651fbe7a63ea554c3e0c3645cb6de3b348ddd3a22d61802674062c2af565ea",
+          "bytes": 8276
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "92b7a81b84dac06b524285d70ad8b23fbe20b140e40665cb884db99402c6081f",
+          "bytes": 260
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "boundary_diagnostics.json",
+          "sha256": "4951c7cf622bc1133530c96aa03f550a1ed48e076969d899158578d84c311b8f",
+          "bytes": 15713
+        },
+        {
+          "name": "checkpoint.pt",
+          "sha256": "045d5871663e6878216ff2b925e1ff44c997b264ea303658620000b12424b2f7",
+          "bytes": 18361
+        },
+        {
+          "name": "checkpoint_manifest.json",
+          "sha256": "8d3971697bc12ea63c126fc6046c947454ee86ade032ca56b08de0f4c1a61ad1",
+          "bytes": 1130
+        },
+        {
+          "name": "config_00_seed_0_A_only.pt",
+          "sha256": "37b151727b9d4771e72e77ad23a3f91f61b38e9739a2601bd2dbbfa805f436f9",
+          "bytes": 18581
+        },
+        {
+          "name": "config_00_seed_0_B_only.pt",
+          "sha256": "a65385fdc840e96143f124b9fd52044ae5f4d735bcec5445958118b0d16f66bf",
+          "bytes": 18581
+        },
+        {
+          "name": "config_00_seed_0_NoContext.pt",
+          "sha256": "d2041c6c0b2f8f7208507c6f6369e255d293d84532356a882414cca57df942d9",
+          "bytes": 18617
+        },
+        {
+          "name": "config_00_seed_0_alternating_A.pt",
+          "sha256": "9bc963af1eeb5281b53a47182ef81c71a78c33760fafc5067f207d9fd83f0d12",
+          "bytes": 18665
+        },
+        {
+          "name": "config_00_seed_0_alternating_B.pt",
+          "sha256": "fe397dd92a96a910d45f1dc5c5dbfb5fb67f28a7107572a62987d00c4a15f684",
+          "bytes": 18665
+        },
+        {
+          "name": "human_sequence_trace.json",
+          "sha256": "9a6d93a7f0a9c61f6079b67a73dd54135326b40d9244e04df5a08a087c5e98ae",
+          "bytes": 533191
+        },
+        {
+          "name": "predictions.json",
+          "sha256": "d3dbabfde0412ff59476d33ea3f8844849b823ed8c755169b3cae3c90db47577",
+          "bytes": 2843
+        },
+        {
+          "name": "report.json",
+          "sha256": "e6483892cf7d51500fd169eef293dc4db97b46ffff63a7a7a7b21e52096995c6",
+          "bytes": 37447
+        },
+        {
+          "name": "segments.json",
+          "sha256": "a828ad8b0d6b98f73afd8921faa172fb347ef9e6131228bd38de44df6fe9233d",
+          "bytes": 34841
+        },
+        {
+          "name": "training_history.json",
+          "sha256": "1b57ebe70937b9984c1873ec1ed61d382c9964810988b5a26032db504a5af843",
+          "bytes": 113057
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}

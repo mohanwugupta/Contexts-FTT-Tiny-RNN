@@ -1,0 +1,25 @@
+{
+  "at": 1796430113.5238912,
+  "round": 2,
+  "role": "open_review_3",
+  "program": "srn_context_initial_v1",
+  "program_source_sha256": "3714dbcd7f1a642c98b5d3742cc87d64a85f93508cbb83d9b8fd4bab662d4270",
+  "question": "Verify matched initial parameters across all five conditions within seed, sequence prediction timing relative to optimizer updates, no-update probes, reset and break policies, and effective configuration keys for settings/seeds/diagnostics. Inspect targeted run source and saved metadata. State any unavailable identity evidence explicitly. Recommend the smallest crossed cue-strength \u00d7 learning-rate sweep including zero cue, independent seeds and all five conditions; do not infer behavioral success from endpoint loss.",
+  "evidence_sha256": "a590dea11bc845dbe0b94ffb8c6651926251bd63e2febd69766140170ea7059f",
+  "evidence_complete": true,
+  "selection": {
+    "files": [
+      "RESEARCH_METADATA.json",
+      "checkpoint_manifest.json"
+    ],
+    "source_symbols": [
+      "run"
+    ],
+    "include_helpers": false
+  },
+  "review": {
+    "assessment": "The supplied manifest records five complete trials, each with 100 updates, sharing initial parameter SHA256 47e2e01d2d000b9f70c46fe1ddf4cb3f579228b897226bbea568c8fd88722182. This supports matched initialization across the five conditions for seed 0; checkpoint contents and the hash helper were not independently inspected. In run(), sequence probabilities are recorded before that presentation\u2019s backward pass and optimizer.step(). Before/after block probes bracket exactly ten updates. No optimizer step occurs in the probe call sites or between blocks. Metadata declares zero hidden state for every sequence and independent prefix probe, with modeled 10-second breaks and no carried state. These are declarations rather than fully audited helper behavior. Familiarization is explicitly omitted without extra exposure. Effective sweep keys are configurations, or cue_strengths \u00d7 learning_rates; seeds and conditions select replication. settings, top-level optimizer and momentum are not consumed by run(), although retained in requested_settings. The pilot\u2019s effective SGD configuration is nevertheless consistent with its intended setting. Endpoint CE and complete schedules establish execution readiness, not behavioral replication.",
+    "next_test": "Reuse this implementation for a bounded crossed pilot with request keys {\"seeds\":[1,2],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"cue_strengths\":[0,0.3,3],\"learning_rates\":[0.03,0.3],\"hidden_width\":16,\"recurrent_gain\":0.8,\"gradient_diagnostics\":true,\"checkpoint_each_trial\":true}. This gives 60 trials and 6000 scheduled updates, crossing a zero-cue control with logarithmically spaced positive strengths and learning rates. At zero cue, conditions should have identical trajectories within seed/rate under the declared deterministic reset policy; differences would trigger implementation diagnosis. Before dispatch, retrieve SRN, seed_all, parameter_hash, readout, probe and gradient_diagnostic for a narrow helper audit. Retrieve existing host-recomputed human_sequences, human_boundaries and human_learning without retraining. Assess sequences 2\u201310, signed and absolute boundaries against matched controls, active/inactive gains with starting losses, and persistence across blocks. Persistent selective gains and excess boundary discontinuities would motivate a same-weight/history update intervention; effects confined to early learning or mirrored by controls would favor ordinary learning/transient explanations. Poor learning or loss floors remain inconclusive.",
+    "uncertainties": "Only run() and two saved artifacts were supplied in full. The recurrence, actual reset implementation, probability computation, probe immutability, gradient-diagnostic side effects, RNG handling, checkpoint payload and predict() semantics remain unverified because their helper bodies were omitted. Manifest hashes are recorded evidence, not independently recomputed parameter identities. Saved trace probabilities and behavioral tables were not supplied here, so no numerical claim about selectivity, signed deterioration, persistence or boundary effects is supported by this review. No causal mechanism or separate internal representations are established."
+  }
+}
