@@ -1,0 +1,414 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "open_learning_srn_v1",
+      "parent": "open-f391f618d7b4a2a76f2cc38bffd09d7c",
+      "cpu_seconds": 20,
+      "wall_seconds": 40,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000028-p01 verified the readout comparator identity.",
+          "Readout cues produce early selectivity, so block 2 alone is nondiscriminating."
+        ],
+        "changes": "Retrieve only the matched block-10 readout cloned-update object.",
+        "rationale": "Compare late directional transfer with recurrent placement while retaining starting-loss differences.",
+        "predictions": [
+          {
+            "metric": "Late readout active-minus-inactive gain",
+            "effect": "Gains may be more similar across contexts than with recurrent placement.",
+            "basis": "Readout cues leave recurrent states context invariant at fixed weights."
+          }
+        ],
+        "interpretation_criteria": "Compare both directions with the recurrent object. Comparable selectivity retains the output-bias alternative; a placement contrast supports a local computational distinction only."
+      },
+      "reason": "Obtain the matched alternative without duplicate training.",
+      "outcomes": "Pending exact comparator gains.",
+      "request": {
+        "artifact": "diagnostics.json",
+        "json_path": [
+          309,
+          "one_step_assay"
+        ],
+        "question": "Return the complete numerical object with both directional before/after losses and gains. This is the previously verified c3_seed3_alternating_A before-block-10 comparator. Do not retrain.",
+        "reanalysis_reason": "The preceding broad review truncated late numerical results; retrieve only this existing nested object."
+      }
+    },
+    "program": {
+      "id": "open_learning_srn_v1",
+      "hypothesis": "A shared SRN can acquire context-selective learning because contextual input changes recurrent activation and therefore the gradients produced by an otherwise identical sequence. Test cue strength and learning rate jointly. Evidence requires persistent selective active-versus-inactive gains, human boundary measures exceeding matched controls, and learning with remaining loss headroom. Gradient alignment and auxiliary one-step interventions provide intermediate evidence; neither endpoint loss nor hidden geometry establishes separate representations.",
+      "alternative": "Context dependence may mainly reflect a context-specific output bias superimposed on shared sequence learning, or ordinary learning differences and loss floors. Compare recurrent-context input with readout-only contextual input and zero-cue controls under identical initialization, exposure and optimization. Preserve outcomes that favor these alternatives or fail to reproduce the behavioral pattern.",
+      "source_sha256": "74cdc39913457dd5cb80e608dd3e74c236968d0521d0298c9aa7bd2d1c014a4d",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "ad4e0431fa38747e945f7e85b777c70b5b6884cdbcc7e890c0f479c6c685a625",
+      "artifact": "diagnostics.json",
+      "bytes": 659629,
+      "complete": true,
+      "content": {
+        "kind": "Auxiliary fresh-SGD one-update intervention on cloned weights",
+        "primary_weights_changed": false,
+        "results": {
+          "A": {
+            "before": {
+              "A": 0.5742827653884888,
+              "B": 0.5751344561576843,
+              "NoContext": 0.6039014458656311
+            },
+            "after": {
+              "A": 0.5660980343818665,
+              "B": 0.5670850872993469,
+              "NoContext": 0.5957478284835815
+            },
+            "loss_gains": {
+              "A": 0.008184731006622314,
+              "B": 0.008049368858337402,
+              "NoContext": 0.00815361738204956
+            }
+          },
+          "B": {
+            "before": {
+              "A": 0.5742827653884888,
+              "B": 0.5751344561576843,
+              "NoContext": 0.6039014458656311
+            },
+            "after": {
+              "A": 0.5662320256233215,
+              "B": 0.5668662786483765,
+              "NoContext": 0.5957567095756531
+            },
+            "loss_gains": {
+              "A": 0.008050739765167236,
+              "B": 0.008268177509307861,
+              "NoContext": 0.008144736289978027
+            }
+          }
+        }
+      },
+      "page": {
+        "json_path": [
+          309,
+          "one_step_assay"
+        ],
+        "offset": 0,
+        "total_items": null,
+        "returned_items": null
+      },
+      "next_action": null
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 28,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "The supplied diagnostics.json page verifies indices 201, 204 and 209 as trial c2_seed3_alternating_A, blocks 2, 5 and 10, respectively; all have when='before'. Gradient diagnostics and both cloned-update directions are available. Values below use probe order [A,B,NoContext]; gradient losses and saturation use [A,B]. Gain=before\u2212after: every listed gain is positive, so every signed loss change (after\u2212before) is its negative; no deterioration occurs in these assays.\n\nIndex 201, block 2:\ngradient_diagnostic: losses=[1.2790650129318237,1.326319694519043]; gradient_norm_A=0.4863731861114502; gradient_norm_B=0.6233834028244019; gradient_dot=0.1616884469985962; gradient_cosine=0.5332785844802856; hidden_fraction_abs_gt_0_95=[0.0476190485060215,0.1130952388048172].\none_step_assay: kind='Auxiliary fresh-SGD one-update intervention on cloned weights'; primary_weights_changed=false. Both directions start at [1.2790650129318237,1.326319694519043,1.3378978967666626]. A-update: after=[1.272040605545044,1.3215020895004272,1.3333288431167603], loss_gains=[0.007024407386779785,0.004817605018615723,0.004569053649902344]. B-update: after=[1.2742993831634521,1.3150554895401,1.3328622579574585], loss_gains=[0.004765629768371582,0.011264204978942871,0.0050356388092041016]. same_weight_loss_B_minus_A=0",
+                "next_test": "Use saved diagnostics for the matched readout-only configuration 3, seed 3, alternating_A at blocks 2, 5 and 10, verifying identities and comparing starting losses, gradient compatibility and both directional gains. Then inspect the corresponding alternating_B and seed-4 records before generalizing. Comparable selectivity under readout-only cues would weaken placement specificity; a recurrent advantage with comparable headroom would provisionally support recurrent modulation. Unequal headroom or inconsistent directions would leave that comparison inconclusive. No retraining or output repair is needed for the present records.",
+                "uncertainties": "Coverage is three assay times in one recurrent trial, not the full factorial experiment. The source audit establishes fresh SGD on separate weight clones, without cloning primary optimizer state. The observations support local update selectivity with partial transfer; they do not establish separate representations, explain control-relative human boundaries causally, or exclude contextual output bias. Saturation fractions alone do not identify a mechanism. The supplied artifact is a partial page,"
+              },
+              "evidence_id": "c9720c3f6c6191ac0bf3a18c13ab14d9db7eed319a6231745c77a0dbac18a487",
+              "evidence_sha256": "ad4e0431fa38747e945f7e85b777c70b5b6884cdbcc7e890c0f479c6c685a625",
+              "evidence_complete": false,
+              "review_reused": false
+            },
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Verified diagnostics.json indices 301, 304 and 309 identify c3_seed3_alternating_A, blocks 2, 5 and 10, all when='before'. The saved request maps configuration 3 to readout cues, cue_scale=4, learning_rate=0.03. Values below preserve saved precision. Gains equal before minus after; positive means loss decreased.\n\nIndex 301, block 2:\nGradient diagnostic: losses A=1.2722853422164917, B=1.3730523586273193; gradient_norm_A=0.5541506409645081, gradient_norm_B=1.091835856437683; gradient_dot=0.25362467765808105; gradient_cosine=0.4191855490207672; hidden_fraction_abs_gt_0_95 A=0.0, B=0.0. same_weight_loss_B_minus_A=0.10076701641082764.\nA-update assay: before {A:1.2722853422164917,B:1.3730523586273193,NoContext:1.3076778650283813}; after {A:1.2632054090499878,B:1.3654447793960571,NoContext:1.300362467765808}; loss_gains {A:0.009079933166503906,B:0.007607579231262207,NoContext:0.007315397262573242}.\nB-update assay: before {A:1.2722853422164917,B:1.3730523586273193,NoContext:1.3076778650283813}; after {A:1.264719843864441,B:1.3392304182052612,NoContext:1.2987985610961914}; loss_gains {A:0.007565498352050781,B:0.033821940422058105,NoContext:0.008879303932189941}.\n\nIndex 304, block 5:\nGradient diagnostic: losses A=1.0383766889572144, B=1.0382916927337646; gradient_norm_A=0.5387049317359924,",
+                "next_test": "Retrieve existing diagnostics.json indices 201, 204 and 209 from open-f391f618d7b4a2a76f2cc38bffd09d7c, verifying c2_seed3_alternating_A and before-block timing. Compare both directional active/inactive gains, starting losses and gradient alignment against the readout values above. Persistent recurrent selectivity alongside these nearly shared late readout gains would support local placement specificity; comparable recurrent gains would weaken that account. Use saved trajectories and matched single-context boundaries separately to assess behavioral relevance. No retraining is justified by this retrieval.",
+                "uncertainties": "Coverage is ten records of an 800-record artifact; only the three requested assays are assessed here. No requested numerical field is missing. These records omit effective configuration fields, initialization hashes and primary optimizer state; placement/settings derive from the saved request, while initialization matching requires separate verification. The supplied context contains recurrent block gains but no recurrent numerical cloned-update assays. Fresh-SGD assays differ from ten-update pr"
+              },
+              "evidence_id": "8f6b1f771aa486634570c89dd77396278ecf4c1f8001abf1ed93b1cbb6060181",
+              "evidence_sha256": "ad4e0431fa38747e945f7e85b777c70b5b6884cdbcc7e890c0f479c6c685a625",
+              "evidence_complete": false,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 27,
+      "total_rounds": 28,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Return the complete numerical object with both directional before/after losses and gains. This is the previously verified c3_seed3_alternating_A before-block-10 comparator. Do not retrain.",
+      "decision_it_informs": "Obtain the matched alternative without duplicate training.",
+      "reanalysis_reason": "The preceding broad review truncated late numerical results; retrieve only this existing nested object.",
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-f391f618d7b4a2a76f2cc38bffd09d7c",
+        "program": "open_learning_srn_v1",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"open_learning_srn_v1\", \"parent\": null, \"cpu_seconds\": 550, \"wall_seconds\": 750, \"research_log\": {\"prior_observations\": [\"open-c2fd89e3066f8c7ba2922f1c3e77a104: recurrent configuration 2, seed 1, shows persistent preferential improvement in both starting orders with substantial remaining loss headroom and positive transfer.\", \"open-429c50d830a78ab12081b5548102a8e9: readout-only configurations show substantial shared learning; rapid learning also creates late loss-floor confounds.\", \"Configuration-3 boundary evidence includes improvements, deterioration and absolute changes smaller than some single-context controls.\", \"The implementation has executed complete schedules. The current obstacle combines incomplete delivery of existing comparisons with scientific uncertainty about cue-strength-by-learning-rate interactions. Existing evidence delivery should continue without replaying completed trials.\"], \"changes\": \"Run a bounded 2\\u00d72\\u00d72 factorial crossing cue scale 2/4, learning rate 0.03/0.1 and recurrent/readout placement, with fresh seeds 3/4 and all five conditions. Preserve the existing architecture, sequence resets, objective and 100-presentation schedule.\", \"rationale\": \"Test whether stronger contextual input improves the joint behavioral match during acquisition, or merely changes initial difficulty and slows learning. Readout placement supplies a matched competing explanation. Geometrically spaced cue strengths and rates examine an interaction rather than extrapolating from one setting. This is a new parameter-and-seed experiment, not a remedy for missing saved evidence.\", \"predictions\": [{\"metric\": \"Blockwise active and inactive CE gains with before-probe losses\", \"effect\": \"Recurrent cues may show stronger persistent preferential improvement as cue scale increases; readout cues may retain greater transfer. Stronger cues may instead impair both contexts.\", \"basis\": \"Recurrent contextual input changes nonlinear activations and shared learning gradients; readout input changes contextual output biases.\"}, {\"metric\": \"Signed and absolute human boundary discontinuities relative to matched controls\", \"effect\": \"A useful setting should show repeated context-linked differences beyond ordinary control learning, while preserving both signed improvements and deterioration. Increased absolute changes without signed disruption would remain a partial match.\", \"basis\": \"The published boundary includes contextual prediction differences and intervening learning.\"}, {\"metric\": \"Full primary trajectories excluding sequence 1\", \"effect\": \"Placement and cue-strength effects may interact with learning rate. Attenuation accompanied by near-zero losses will remain floor-confounded.\", \"basis\": \"Learning rate controls acquisition speed and remaining measurable headroom.\"}], \"interpretation_criteria\": \"Match initialization hashes within each seed across all conditions and settings. Analyze both starting orders separately, all ten blocks, exposure-matched controls and losses before each measured gain. Preserve incomplete trials, learning failures, inactive deterioration and reversed selectivity. Favor recurrent modulation only provisionally if its joint behavioral advantage persists during meaningful acquisition across seeds; comparable readout behavior favors the simpler alternative. Failure of both placements motivates revisiting the predictive abstraction or cue encoding. Unequal headroom leaves attribution inconclusive; no geometry or endpoint criterion establishes separate representations.\"}, \"reason\": \"Existing evidence supports a partial behavioral effect, making a small interaction sweep informative while pending saved results continue arriving.\", \"outcomes\": \"Prospective; no outcomes yet.\", \"request\": {\"seed\": 3, \"seeds\": [3, 4], \"hidden_size\": 24, \"conditions\": [\"alternating_A\", \"alternating_B\", \"A_only\", \"B_only\", \"NoContext\"], \"configurations\": [{\"cue_scale\": 2.0, \"cue_locus\": \"recurrent\", \"learning_rate\": 0.03}, {\"cue_scale\": 2.0, \"cue_locus\": \"readout\", \"learning_rate\": 0.03}, {\"cue_scale\": 4.0, \"cue_locus\": \"recurrent\", \"learning_rate\": 0.03}, {\"cue_scale\": 4.0, \"cue_locus\": \"readout\", \"learning_rate\": 0.03}, {\"cue_scale\": 2.0, \"cue_locus\": \"recurrent\", \"learning_rate\": 0.1}, {\"cue_scale\": 2.0, \"cue_locus\": \"readout\", \"learning_rate\": 0.1}, {\"cue_scale\": 4.0, \"cue_locus\": \"recurrent\", \"learning_rate\": 0.1}, {\"cue_scale\": 4.0, \"cue_locus\": \"readout\", \"learning_rate\": 0.1}], \"assay_blocks\": [2, 5, 10], \"decision_question\": {\"uncertainty\": \"Can cue strength and learning rate improve the joint behavioral match beyond contextual output bias?\", \"alternatives\": [\"Context-dependent recurrent computation changes learning compatibility\", \"Contextual output bias and ordinary shared learning suffice\", \"Stronger cues mainly impair acquisition\"], \"diagnosis\": \"Persistent recurrent selectivity and substantial readout transfer are observed, but boundary sufficiency and parameter interactions remain unresolved.\", \"intervention\": \"Cross cue strength, rate and placement with fresh counterbalanced seeds and complete controls.\", \"predictions\": \"Inspect persistent signed gains, control-relative boundaries and trajectories with remaining loss headroom.\", \"if_supported\": \"Inspect retained gradient and cloned-update assays before designing a causal intervention.\", \"if_contradicted\": \"Retain output bias or shared-learning explanations; preserve failure of the joint behavioral match.\", \"inconclusive\": \"Identify whether missing schedules, learning failure or unequal headroom prevents discrimination.\"}}}",
+      "request_complete": true,
+      "artifact_count": 93,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "ffacdaa81d22e55f0efe957df65471576d5e8470234dced74cbf71ac19d620d2",
+          "bytes": 2992
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "2d509b12150a516fd036adb1780fb7cfd27632e85f402f128805afadf260e02a",
+          "bytes": 242
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "c0_seed3_A_only.pt",
+          "sha256": "2e97d1001d017d20b2b7fc8a922c2c6840e9b2415bca8543d2d836963ea80d22",
+          "bytes": 19829
+        },
+        {
+          "name": "c0_seed3_B_only.pt",
+          "sha256": "19d7c6fa5c0adfda561226f9a38043ecbb4e1096757efd99607bf7090df50fe0",
+          "bytes": 19829
+        },
+        {
+          "name": "c0_seed3_NoContext.pt",
+          "sha256": "445a778a170306e8ff1fc92d3e198b05b3c4c17124dd76d86a489a2ecf4e5e73",
+          "bytes": 19865
+        },
+        {
+          "name": "c0_seed3_alternating_A.pt",
+          "sha256": "400568e610bd08cefb5a897f0e7843a0949cc733ced8d52dc8e7a31e5bf8ab6f",
+          "bytes": 19977
+        },
+        {
+          "name": "c0_seed3_alternating_B.pt",
+          "sha256": "c2f49b70625e463e154ed3edf7cea6a740b7c626f9b87d726353474ec5dbcd72",
+          "bytes": 19977
+        },
+        {
+          "name": "c0_seed4_A_only.pt",
+          "sha256": "ddb60c5c3609fa31110392dcd0fe96314dc30e083c4f58338e16244d0d1f706a",
+          "bytes": 19765
+        },
+        {
+          "name": "c0_seed4_B_only.pt",
+          "sha256": "8639754215b79e34785ad0031dc12f2b3ceca40f24037f8c814488f4973c7172",
+          "bytes": 19765
+        },
+        {
+          "name": "c0_seed4_NoContext.pt",
+          "sha256": "fd5ec4d04662207a46c316c5ca916d364cb3efa43b22a1d3895c548eb593fa6c",
+          "bytes": 19801
+        },
+        {
+          "name": "c0_seed4_alternating_A.pt",
+          "sha256": "3e759877c93f15c1cd849e7f43cfee9568dafde9294a863c9fa6728d8e97e5cc",
+          "bytes": 19913
+        },
+        {
+          "name": "c0_seed4_alternating_B.pt",
+          "sha256": "9836daddb1d6691b76ba532de45ebb003719e19d82bc91a3b0b4d2aebf2d8f4f",
+          "bytes": 19913
+        },
+        {
+          "name": "c1_seed3_A_only.pt",
+          "sha256": "102173a262d4c2aa28e88f2c057cacbfe6ebc659c1c9196203d4c3d8d668f605",
+          "bytes": 19829
+        },
+        {
+          "name": "c1_seed3_B_only.pt",
+          "sha256": "8ebeb01f03663216c328bfafeed0c48e072b86fda9c5facac62ec6b8ca891a36",
+          "bytes": 19829
+        },
+        {
+          "name": "c1_seed3_NoContext.pt",
+          "sha256": "fc318fcf1fa39c0fd7f2718c7839e0d85abdd5aafadce1bf7fd38f8a9b50c341",
+          "bytes": 19865
+        },
+        {
+          "name": "c1_seed3_alternating_A.pt",
+          "sha256": "cdca13a1cc9a57c842d1869a54fcd3793361a0ff85863250d01454631469c17c",
+          "bytes": 19977
+        },
+        {
+          "name": "c1_seed3_alternating_B.pt",
+          "sha256": "440b2dea0adc0bab8e61f2bbc16b8f5695b685871c6a92fc5d755d4ef423bb8b",
+          "bytes": 19977
+        },
+        {
+          "name": "c1_seed4_A_only.pt",
+          "sha256": "957c355daa22ab632727684bcb2b331da014694bb083e8ed4662d7bcb0989213",
+          "bytes": 19765
+        },
+        {
+          "name": "c1_seed4_B_only.pt",
+          "sha256": "ea991bdc4dc4cdff62ae2cccc98fc45fc579514787444ea83001dfcb3bd90381",
+          "bytes": 19765
+        },
+        {
+          "name": "c1_seed4_NoContext.pt",
+          "sha256": "78fecbe76b182326e9a8adfa5bd4dfbe3ceee850e4ac0f413bf46eeb44b11d03",
+          "bytes": 19801
+        },
+        {
+          "name": "c1_seed4_alternating_A.pt",
+          "sha256": "1e959f91c2d5f6afccc9b1b22ce8171e27dc713ad892bc2bc987a0a71cfb89a4",
+          "bytes": 19913
+        },
+        {
+          "name": "c1_seed4_alternating_B.pt",
+          "sha256": "cefa8b323baee3999afc3e045f49288e002947727040ab5534e05d29ad69b7e1",
+          "bytes": 19913
+        },
+        {
+          "name": "c2_seed3_A_only.pt",
+          "sha256": "0f135ec76a0b8db8b3d9c37fb5bc760f0d92a3c51396247c1ba042f7315cd6b2",
+          "bytes": 19829
+        },
+        {
+          "name": "c2_seed3_B_only.pt",
+          "sha256": "55fe0f35dfc2ed94a26762a87775037970f303c958176ad02846b9b39bdad982",
+          "bytes": 19829
+        },
+        {
+          "name": "c2_seed3_NoContext.pt",
+          "sha256": "7fa0331884dc018567e2de6bc797b782c83b1b156f375b91249442cd0fb70c70",
+          "bytes": 19865
+        },
+        {
+          "name": "c2_seed3_alternating_A.pt",
+          "sha256": "c698053da69bd66a5a7079b5c148d7381d457ff97e8d47abe239d61c9c140cb1",
+          "bytes": 19977
+        },
+        {
+          "name": "c2_seed3_alternating_B.pt",
+          "sha256": "baccc6931770cc48e36c7ed375309028f5ea2395470410d7369d023aa290aad7",
+          "bytes": 19977
+        },
+        {
+          "name": "c2_seed4_A_only.pt",
+          "sha256": "1c45908f9f1bffa90457c7497179671e32d199aa2aebe37a218bff56f6d8b6a1",
+          "bytes": 19765
+        },
+        {
+          "name": "c2_seed4_B_only.pt",
+          "sha256": "144227550f264e933f76e1f03235c97d47345627a76a3617a1bca1de3c7a3709",
+          "bytes": 19765
+        },
+        {
+          "name": "c2_seed4_NoContext.pt",
+          "sha256": "e0b41a721ee6caedcb2a9b2cd2cb196344e360cf88f0f0123a1a37b9d9a73ba4",
+          "bytes": 19801
+        },
+        {
+          "name": "c2_seed4_alternating_A.pt",
+          "sha256": "1c3f5e90bf250a5ffa037ea692e05469bed1f6d1280c7c25c1b547c09a572922",
+          "bytes": 19913
+        },
+        {
+          "name": "c2_seed4_alternating_B.pt",
+          "sha256": "2b19b06ebf1015ea264e720c34fd04770b9df6d98c43315009270dc6162bdaec",
+          "bytes": 19913
+        },
+        {
+          "name": "c3_seed3_A_only.pt",
+          "sha256": "f3b46eac724b4afde90bd62fc3a2b742c26c43900029385847af6211d98da610",
+          "bytes": 19829
+        },
+        {
+          "name": "c3_seed3_B_only.pt",
+          "sha256": "ae9ceb2436fb4229e1469386d0d3a280fd3125e532e3aeb5fc3769d98b7450ec",
+          "bytes": 19829
+        },
+        {
+          "name": "c3_seed3_NoContext.pt",
+          "sha256": "5ceadb6b96f31c4d97af3e17faee6790dc291f152e30d0ebea7f78e7f71571bb",
+          "bytes": 19865
+        },
+        {
+          "name": "c3_seed3_alternating_A.pt",
+          "sha256": "6e0f6e0fa27e3d7e0b68f3a33cbd17bca5c1aac58177eff0dc152c0211bc9b7e",
+          "bytes": 19977
+        },
+        {
+          "name": "c3_seed3_alternating_B.pt",
+          "sha256": "cbc684a35efcbefd79fae5aba93950275b6e32c966eefbfcc0645b9b5d4639fd",
+          "bytes": 19977
+        },
+        {
+          "name": "c3_seed4_A_only.pt",
+          "sha256": "152ad2811ff7d546380197b76045efa29c00db02be7e3079653245aaea53eda2",
+          "bytes": 19765
+        },
+        {
+          "name": "c3_seed4_B_only.pt",
+          "sha256": "5c71568a4fc6c9f1cac7e9d9cc578fc14d218f026bf4b2f58e2f23eed4599c01",
+          "bytes": 19765
+        },
+        {
+          "name": "c3_seed4_NoContext.pt",
+          "sha256": "14a6f560fcb7038a62133c35acb3a84bbca02bde3c245f8bab1d1ca20f21ab83",
+          "bytes": 19801
+        },
+        {
+          "name": "c3_seed4_alternating_A.pt",
+          "sha256": "b6d919abc484d13714d46c66ef38a4b1ef0b8d22d5884f7b4a36b460d8bbf6e7",
+          "bytes": 19913
+        },
+        {
+          "name": "c3_seed4_alternating_B.pt",
+          "sha256": "408735ed09a3d61d8cc2eb9ebbda2710a55e087a6f2ad7d304ac89b34c8b0608",
+          "bytes": 19913
+        },
+        {
+          "name": "c4_seed3_A_only.pt",
+          "sha256": "357774fa9250cc2675d904947cc915af3a614c05ede8f8fad40a5e5f10f8eee2",
+          "bytes": 19829
+        },
+        {
+          "name": "c4_seed3_B_only.pt",
+          "sha256": "6254d501cef50def1f1268bb5d2fd52824833f7ee129d5d9d79ef74b5f933a9c",
+          "bytes": 19829
+        },
+        {
+          "name": "c4_seed3_NoContext.pt",
+          "sha256": "9449a0d5fa8fdd5856595cd74e9aa69e912ed3accd969ab6f9d93dfc6fcc900a",
+          "bytes": 19865
+        },
+        {
+          "name": "c4_seed3_alternating_A.pt",
+          "sha256": "7c8ef9c4e5e169dce41602d11f45befbd7aa213cfd8a67e0d73a84eca039bd2b",
+          "bytes": 19977
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
