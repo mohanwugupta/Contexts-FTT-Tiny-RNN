@@ -1,0 +1,121 @@
+{
+  "context_sha256": "e971f6a71817c0616179cefb58c24cb5166ddf9c07b60698a5a1d9fc372b9d79",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-398de1a8d0780c2c2f1e46e235fa4311",
+        "comparison": "Six cue-strength/learning-rate configurations, two seeds, both alternating orders and three controls.",
+        "interpretation": "The readable cfg4/seed1/alternating_A excerpt shows preferential active-context improvement with positive transfer in blocks 1\u20132. Boundaries through block 7 contain both loss increases and decreases. Later selectivity, matched control differences and initialization matching remain unresolved.",
+        "implications": "Retain the sweep and retrieve complete host measurements before selecting settings or running additional training. Endpoint learning and the available boundaries do not identify separate representations or a causal switching mechanism.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "shared_srn_context_gradient_v1",
+        "parent": "open-398de1a8d0780c2c2f1e46e235fa4311",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-398de1a8d0780c2c2f1e46e235fa4311 contains 60 completed primary trials.",
+            "Query b47d701d6682 exposed only two learning rows: active/inactive gains 0.128007/0.073325 and 0.063419/0.015283.",
+            "Review 74b58c4a6d9284528e39436e39f1fbeaf80cbb5cc15ca69168ce5c2b36da7307 identifies unread later-block measurements as the current obstacle."
+          ],
+          "changes": "Retrieve the complete learning table with explicit numerical columns and trial identities; use all rows rather than another small excerpt.",
+          "rationale": "Matched before/after probes distinguish preferential learning from cue-dependent prediction offsets. Starting losses and signed inactive gains distinguish remaining headroom, positive transfer and deterioration.",
+          "predictions": [
+            {
+              "metric": "Active minus inactive block loss gain",
+              "effect": "Cue-conditioned learning predicts preferential gains persisting beyond blocks 1\u20132, potentially attenuating with practice.",
+              "basis": "Contextual input can change the shared network's learning gradients."
+            },
+            {
+              "metric": "Zero-cue A and B probe gains",
+              "effect": "Gains should coincide when context_scale is zero.",
+              "basis": "Context then contributes no input difference."
+            }
+          ],
+          "interpretation_criteria": "Compare configurations using trial_id because setting_index is null. Separate blocks 1\u20132, 3\u20136 and 7\u201310, both seeds and both orders. Retain negative gains and starting losses. Persistent selectivity with headroom supports further testing; predominantly early selectivity favors transient offsets. Floor-limited or incomplete comparisons remain inconclusive."
+        },
+        "reason": "Resolve an evidence-access problem without repeating training.",
+        "outcomes": "Complete host-recomputed before/after learning measurements for selecting or rejecting a replication region.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-398de1a8d0780c2c2f1e46e235fa4311\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"condition\",\"seed\",\"setting_index\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":0,\"limit\":\"all\"},\"research_design\":{\"stage\":\"development\",\"question\":\"Does preferential active-context learning persist across the primary schedule with remaining loss headroom?\"}}"
+      },
+      {
+        "action": "defer",
+        "program": "shared_srn_context_gradient_v1",
+        "parent": "open-398de1a8d0780c2c2f1e46e235fa4311",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query 813e78f5bd37 exposed cfg4/seed1/alternating_A signed boundaries through block 7, including increases and decreases.",
+            "Query 9e7b29470848 retained 540 boundary rows but displayed none.",
+            "Review 15c8d89d61c00a5b5638d59ac187eb3d4b82ab50ff82fc3431481cfa7774c688 leaves five-condition initialization matching unresolved."
+          ],
+          "changes": "Retrieve all boundary rows, including initialization hashes and schedule/reset identities.",
+          "rationale": "The same table can resolve initialization matching and compare published discontinuities against ordinary learning in matched controls.",
+          "predictions": [
+            {
+              "metric": "Signed and absolute boundary changes",
+              "effect": "A persistent behavioral match predicts later alternating discontinuities exceeding matched control magnitudes, with actual positive signed disruptions present.",
+              "basis": "Absolute changes alone also capture ordinary learning improvements."
+            },
+            {
+              "metric": "Initial parameter hashes within configuration and seed",
+              "effect": "All five conditions should share one nonmissing hash.",
+              "basis": "The implementation declares matched initialization."
+            }
+          ],
+          "interpretation_criteria": "Verify five-condition coverage and identical hashes before pairing. Pair each alternating boundary with the incoming-context single-context control at the same block, configuration and seed; retain NoContext separately. Report signed increases and decreases alongside magnitudes, including later blocks. Comparable control effects weaken the behavioral match. These comparisons do not identify causal switch costs."
+        },
+        "reason": "Obtain complete control comparisons and resolve matching from saved evidence.",
+        "outcomes": "Verified or unresolved initialization matching and signed, control-paired boundary evidence across the full schedule.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-398de1a8d0780c2c2f1e46e235fa4311\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"condition\",\"seed\",\"setting_index\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"initial_parameter_sha256\",\"reset_policy\",\"schedule_complete\"],\"offset\":0,\"limit\":\"all\"},\"research_design\":{\"stage\":\"development\",\"question\":\"Do later alternating boundaries exceed matched single-context discontinuities, and are initial parameters actually matched?\"}}"
+      },
+      {
+        "action": "defer",
+        "program": "shared_srn_context_gradient_v1",
+        "parent": "open-398de1a8d0780c2c2f1e46e235fa4311",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Host endpoint predictions agree with saved endpoint CE for the exported checkpoint.",
+            "The complete 60-trial learning trajectories remain unread; endpoint validation covers only one exported model."
+          ],
+          "changes": "Retrieve the complete host-recomputed human_sequences table without projecting potentially unavailable column names.",
+          "rationale": "Full trajectories are necessary to assess context-linked curves, exposure differences and persistence. Retrieving saved measurements adds no model exposure.",
+          "predictions": [
+            {
+              "metric": "Sequence loss trajectories after excluding sequence 1 of each block",
+              "effect": "Persistent context dependence predicts context-linked trajectories across meaningful practice; ordinary shared learning predicts convergence toward shared trajectories.",
+              "basis": "Both accounts can produce successful endpoints and early cue offsets."
+            },
+            {
+              "metric": "Trajectories across conditions at zero cue strength",
+              "effect": "Matched trajectories should coincide up to numerical precision.",
+              "basis": "Inputs, initialization, targets and update schedules become identical."
+            }
+          ],
+          "interpretation_criteria": "Preserve all raw rows but exclude sequence 1 from primary curve summaries. Compare by total presentations and active-context exposure separately. Retain learning failures and order/seed differences. Select an independent-seed replication only after considering these trajectories jointly with probe gains and matched boundaries; missing or mixed evidence remains inconclusive."
+        },
+        "reason": "Complete the behavioral evidence needed to choose the next empirical intervention.",
+        "outcomes": "Full saved trajectory measurements for all configurations, seeds and controls, without additional training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-398de1a8d0780c2c2f1e46e235fa4311\",\"table\":\"human_sequences\",\"offset\":0,\"limit\":\"all\"},\"research_design\":{\"stage\":\"development\",\"question\":\"Do context-linked learning curves persist beyond early switches when compared with total-practice and exposure-matched controls?\"}}"
+      }
+    ],
+    "reason": "The current obstacle is unread saved evidence. Retrieve complete host tables once, preserve their trial identities, and use the combined numerical diagnoses to select the smallest informative replication or intervention.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-dashboard-8baf54e269af",
+      "evtbl-answer0-7f94b29f80b7",
+      "evtbl-answer1-24313c58b866",
+      "evtbl-answer2-dbe27259c3b1",
+      "evtbl-answer3-920b2a3219e3"
+    ]
+  }
+}
