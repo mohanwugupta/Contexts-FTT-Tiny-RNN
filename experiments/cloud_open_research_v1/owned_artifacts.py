@@ -29,6 +29,12 @@ def retrieve(root,state,payload):
  offset=payload.get('offset',0);limit=payload.get('limit')
  if type(offset) is not int or offset<0 or limit is not None and (type(limit) is not int or limit<=0):raise ValueError('Positive page size and nonnegative offset required')
  next_command=None
+ large_nested=(isinstance(value,(dict,str)) and len(json.dumps(value,ensure_ascii=False))>SOFT_PAGE_BYTES) or (isinstance(value,list) and any(len(json.dumps(x,ensure_ascii=False))>SOFT_PAGE_BYTES for x in value))
+ if large_nested:
+  from .prompt_transport import page as fragment_page
+  data=fragment_page(value,str(retained.relative_to(root)),sha(retained),['value'])
+  data.update(artifact=name,sha256=manifest[name],soft_target_exceeded=False)
+  return dict(data=data,source_identity=identity,retained_source=str(retained.relative_to(root)),retained_sha256=sha(retained))
  if isinstance(value,list):
   if offset>len(value):raise ValueError('Offset exceeds saved array')
   end=min(len(value),offset+(limit if limit is not None else len(value)));stop=offset;size=0

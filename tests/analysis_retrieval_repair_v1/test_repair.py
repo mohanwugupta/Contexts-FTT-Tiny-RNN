@@ -42,7 +42,9 @@ def test_large_single_object_keeps_values_instead_of_replacing_with_index(tmp_pa
  write(folder/'report.json',{'trial':value});write(folder.parent/'ARTIFACTS.json',{'report.json':sha(folder/'report.json')})
  s=o.assign(tmp_path,dict(program='p',parent='job',request={'question':'read'},reason='audit'),{})
  e=o.execute_command(tmp_path,s,dict(kind='artifact',payload_json='{"job_id":"job","artifact":"report.json","json_path":["trial"]}'),0)
- assert e['data']['content']==value and e['data']['complete'] and e['data']['soft_target_exceeded']
+ from experiments.cloud_open_research_v1.records import unseal
+ assert unseal(tmp_path/e['retained_source'])['value']==value
+ assert e['data']['representation']=='lossless-json-fragments-v1' and not e['data']['complete'] and e['data']['next_command']
 
 def test_maintenance_handoff_preserves_original_clock_budget_and_accounting(tmp_path):
  import sqlite3,time

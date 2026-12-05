@@ -31,8 +31,8 @@ def process(heartbeat,now,expected,root=None):
 
 def project(root,now=None):
  root=Path(root).resolve();now=time.time() if now is None else now
- state=_optional(root,'state.json') or {};continuation=_optional(root,'OWNER_CONTINUATION.json');start=continuation or _optional(root,'START.json') or {}
- active=state.get('status')=='running';finished=_optional(root,'OWNER_CONTINUATION_FINISHED.json' if continuation else 'FINISHED.json')
+ state=_optional(root,'state.json') or {};continuation=_optional(root,'INPUT_REPAIR_CONTINUATION.json') or _optional(root,'OWNER_CONTINUATION.json');start=continuation or _optional(root,'START.json') or {}
+ active=state.get('status')=='running';finished=_optional(root,'INPUT_REPAIR_FINISHED.json' if _optional(root,'INPUT_REPAIR_CONTINUATION.json') else 'OWNER_CONTINUATION_FINISHED.json' if continuation else 'FINISHED.json')
  controller=process(_optional(root,'HEARTBEAT.json'),now,continuation.get('controller_module','continue_framing') if continuation else 'experiments.',root)
  companion=process(_optional(root,'research_records/evidence_tables_v1/HEARTBEAT.json'),now,'table_companion',root)
  grace=start.get('completion_grace_ends');companion_expected=active and (grace is None or now<grace)

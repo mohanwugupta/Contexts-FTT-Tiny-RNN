@@ -161,7 +161,7 @@ def run(root,stop_file=None,structured=False):
    with _lock(root):write(base/'HEARTBEAT.json',dict(at=time.time(),pid=os.getpid(),deadline=deadline,model_calls=0))
    if (root/'FINISHED.json').exists() and read(root/'state.json').get('status')=='completed':break
    time.sleep(20)
-  with _lock(root):write(base/('OWNER_CONTINUATION_FINISHED.json' if (root/'OWNER_CONTINUATION_LAUNCH.json').exists() else 'HANDOFF_STOPPED.json' if stop_file and Path(stop_file).exists() else 'FINISHED.json'),dict(at=time.time(),model_calls=0,training_runs=0,deadline_unchanged=True))
+  with _lock(root):write(base/('INPUT_REPAIR_FINISHED.json' if (root/'INPUT_REPAIR_LAUNCH.json').exists() else 'OWNER_CONTINUATION_FINISHED.json' if (root/'OWNER_CONTINUATION_LAUNCH.json').exists() else 'HANDOFF_STOPPED.json' if stop_file and Path(stop_file).exists() else 'FINISHED.json'),dict(at=time.time(),model_calls=0,training_runs=0,deadline_unchanged=True))
 
 
 if __name__=='__main__':

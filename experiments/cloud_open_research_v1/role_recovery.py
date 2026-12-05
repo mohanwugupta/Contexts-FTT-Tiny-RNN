@@ -23,6 +23,11 @@ def validate(root,definition,store):
  if store.db.execute("select 1 from open_jobs where status in ('running','unknown')").fetchone():raise ValueError('Unknown numerical work blocks continuation')
  rows=[dict(r) for r in store.db.execute("select * from calls where status!='reconciled'")]
  for row in rows:
+  if row['id'] in (definition.get('input_rejection_acknowledgements') or {}):
+   from .input_rejection import validate as validate_input
+   validate_input(root,definition,row)
+   if row['status']!='unknown' or row['total'] is not None:raise ValueError('Retained input rejection usage changed')
+   continue
   if row['status']!='unknown' or row['total'] is not None or not eligible_output_failure(root,row['id']):raise ValueError('Unacknowledged unknown call blocks continuation')
   p=Path(root)/'research_records/role_recovery_v1'/('hold-'+row['id']+'.json')
   evidence=Path(root)/'calls'/(row['id']+'-exec')

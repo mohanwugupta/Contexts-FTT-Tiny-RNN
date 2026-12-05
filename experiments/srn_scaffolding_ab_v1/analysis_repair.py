@@ -67,10 +67,10 @@ def run_arm(root):
  root=Path(root);d=read(root/'definition.json')
  return run(root,resume_owner=True,task=Task.load(root,d['task_manifest']))
 
-def supervise(pair):
+def supervise(pair,*,phase_name=PHASE,phase_directory='analysis-repair-v1',resume_module='experiments.srn_scaffolding_ab_v1.analysis_repair',resume_finished='OWNER_CONTINUATION_FINISHED.json',authorization_file='OWNER_CONTINUATION.json',resources_fn=known_resources):
  from research_search.orchestration.queue import worker_lock
  from experiments.srn_human_matched_v1.launch import start_companion
- pair=Path(pair).resolve();project=Path(__file__).resolve().parents[2];config=read(pair/'PAIR.json');phase=pair/'analysis-repair-v1'
+ pair=Path(pair).resolve();project=Path(__file__).resolve().parents[2];config=read(pair/'PAIR.json');phase=pair/phase_directory
  environment=dict(os.environ,PYTHONPATH=str(project)+':'+str(project/'src'))
  with worker_lock(phase/'supervisor'):
   write(phase/'SUPERVISOR_START.json',dict(at=time.time(),pid=os.getpid(),source_checkout=str(project)),True)
@@ -79,39 +79,40 @@ def supervise(pair):
    for index,arm in enumerate(config['order']):
     root=pair/arm
     if index==0:
-     if not (root/'OWNER_CONTINUATION.json').exists():raise ValueError('Current arm handoff must be prepared')
-     command=[sys.executable,'-m','experiments.srn_scaffolding_ab_v1.analysis_repair','--run-arm',str(root)]
-     finish=root/'OWNER_CONTINUATION_FINISHED.json'
+     if not (root/authorization_file).exists():raise ValueError('Current arm handoff must be prepared')
+     command=[sys.executable,'-m',resume_module,'--run-arm',str(root)]
+     finish=root/resume_finished
     else:
-     resources=known_resources(previous,{'inherited_unknown_preflight_CPU':200})
+     resources=resources_fn(previous,{'inherited_unknown_preflight_CPU':200})
      prepare_arm(root,arm,resources,config['allocation_per_arm'],config['backup_repository'],config['backup_branch'],owner_instruction=config['owner_instruction'],closed_output_continuation=config.get('closed_output_continuation',False),window_seconds=config['arm_window_seconds'])
      write(root/'research_records/pair/ORIGINAL_PAIR.json',config,True)
      write(root/'research_records/pair/ANALYSIS_REPAIR.json',read(phase/'HANDOFF.json'),True)
+     if resources.get('acknowledged_model_usage_holds'):write(root/'research_records/pair/ACKNOWLEDGED_PRIOR_INPUT_REJECTIONS.json',resources['acknowledged_model_usage_holds'],True)
      write(root/'research_records/pair/PRIOR_UNKNOWN_USAGE_HOLDS.json',read(pair/'PRIOR_UNKNOWN_USAGE_HOLDS.json'),True)
      command=[sys.executable,'-m','experiments.srn_scaffolding_ab_v1.launch','--run-arm',str(root)];finish=root/'FINISHED.json'
-    write(Path('/workspace/CURRENT_CLOUD_OPEN_RUN.json'),dict(at=time.time(),root=str(root),checkout=str(project),analysis_checkout=str(project),pair_root=str(pair),arm=arm,order=config['order'],infrastructure_phase=PHASE,weekly_ceiling=75,dispatch_stop=73,backup_branch=config['backup_branch']))
-    with (root/'CONTROLLER-analysis-repair-v1.log').open('xb') as log:child=subprocess.Popen(command,cwd=project,env=environment,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
-    write(root/'OWNER_PROCESS_LAUNCH.json' if index==0 else root/'LAUNCH.json',dict(at=time.time(),pid=child.pid,command=command,infrastructure_phase=PHASE),True)
+    write(Path('/workspace/CURRENT_CLOUD_OPEN_RUN.json'),dict(at=time.time(),root=str(root),checkout=str(project),analysis_checkout=str(project),pair_root=str(pair),arm=arm,order=config['order'],infrastructure_phase=phase_name,weekly_ceiling=75,dispatch_stop=73,backup_branch=config['backup_branch']))
+    with (root/('CONTROLLER-'+phase_name+'.log')).open('xb') as log:child=subprocess.Popen(command,cwd=project,env=environment,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+    write(root/('INPUT_REPAIR_PROCESS_LAUNCH.json' if authorization_file=='INPUT_REPAIR_CONTINUATION.json' else 'OWNER_PROCESS_LAUNCH.json') if index==0 else root/'LAUNCH.json',dict(at=time.time(),pid=child.pid,command=command,infrastructure_phase=phase_name),True)
     companion=None
     while child.poll() is None:
      hb=read(root/'HEARTBEAT.json') if (root/'HEARTBEAT.json').exists() else {}
-     write(pair/'HEARTBEAT.json',dict(at=time.time(),pid=os.getpid(),arm=arm,controller_pid=child.pid,controller_live=live(child.pid),controller_heartbeat=hb,companion_pid=companion,companion_live=live(companion) if companion else False,phase='active',infrastructure_phase=PHASE))
+     write(pair/'HEARTBEAT.json',dict(at=time.time(),pid=os.getpid(),arm=arm,controller_pid=child.pid,controller_live=live(child.pid),controller_heartbeat=hb,companion_pid=companion,companion_live=live(companion) if companion else False,phase='active',infrastructure_phase=phase_name))
      if companion is None and hb.get('pid')==child.pid:
-      companion=start_companion(root,project,suffix='analysisrepair1')
+      companion=start_companion(root,project,suffix='nestedrepair1' if authorization_file=='INPUT_REPAIR_CONTINUATION.json' else 'analysisrepair1')
      time.sleep(5)
     if child.returncode or not finish.exists() or read(finish).get('status')!='completed':raise RuntimeError('Repaired arm failed; no replay or next-arm dispatch: '+arm)
-    resources=known_resources(root,{'inherited_unknown_preflight_CPU':200})
-    write(pair/(arm+'-COMPLETE.json'),dict(at=time.time(),root=str(root),infrastructure_phase=PHASE,finish_sha256=sha(finish),resources=resources,backup=read(root/'DURABLE_BACKUP.json')),True)
+    resources=resources_fn(root,{'inherited_unknown_preflight_CPU':200})
+    write(pair/(arm+'-COMPLETE.json'),dict(at=time.time(),root=str(root),infrastructure_phase=phase_name,finish_sha256=sha(finish),resources=resources,backup=read(root/'DURABLE_BACKUP.json')),True)
     if companion:
      while live(companion):
       if time.time()>read(root/'START.json')['completion_grace_ends']+120:raise RuntimeError('Companion has not drained')
       time.sleep(5)
     previous=root
-   write(pair/'FINISHED.json',dict(at=time.time(),status='completed',arms=config['order'],infrastructure_phase=PHASE,final_resources=resources,interpretation='Exploratory; catalogue old and repaired infrastructure phases separate'),True)
-   write(pair/'HEARTBEAT.json',dict(at=time.time(),pid=os.getpid(),phase='completed',infrastructure_phase=PHASE))
+   write(pair/'FINISHED.json',dict(at=time.time(),status='completed',arms=config['order'],infrastructure_phase=phase_name,final_resources=resources,interpretation='Exploratory; catalogue old and repaired infrastructure phases separate'),True)
+   write(pair/'HEARTBEAT.json',dict(at=time.time(),pid=os.getpid(),phase='completed',infrastructure_phase=phase_name))
   except BaseException as error:
    write(phase/'BLOCKED.json',dict(at=time.time(),error=str(error),no_automatic_retry=True),True)
-   write(pair/'HEARTBEAT.json',dict(at=time.time(),pid=os.getpid(),phase='blocked',infrastructure_phase=PHASE,error=str(error)))
+   write(pair/'HEARTBEAT.json',dict(at=time.time(),pid=os.getpid(),phase='blocked',infrastructure_phase=phase_name,error=str(error)))
    raise
 
 if __name__=='__main__':

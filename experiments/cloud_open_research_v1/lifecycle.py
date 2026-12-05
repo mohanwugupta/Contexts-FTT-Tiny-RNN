@@ -43,7 +43,7 @@ def validate_repair_resume(root,definition,store):
  return start['deadline']
 
 
-def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,task=None):
+def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,resume_input_repair=False,task=None):
  root=Path(root).resolve();definition=read(root/'definition.json')
  if definition.get('run_manifest'):
   from .manifest import validate
@@ -55,7 +55,14 @@ def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,task
  if task is None:
   from .tasks import baseline_task
   task=baseline_task()
- if resume_owner:
+ if resume_input_repair:
+  auth=read(root/'INPUT_REPAIR_CONTINUATION.json');start=read(root/'START.json')
+  if auth.get('user_authorized') is not True or sha(root/'definition.json')!=auth['definition_sha256'] or sha(root/'START.json')!=auth['START_sha256'] or store.get('started')!=start['started_at'] or auth['deadline']!=start['deadline'] or time.time()>=start['deadline']:raise ValueError('Input repair must preserve original study clock/source')
+  if (root/'INPUT_REPAIR_LAUNCH.json').exists():raise ValueError('Input repair already launched; no replay')
+  from .role_recovery import reopen
+  reopen(root,definition,store);deadline=start['deadline']
+  write(root/'INPUT_REPAIR_LAUNCH.json',dict(at=time.time(),pid=os.getpid(),deadline=deadline,next_round=store.get('open_next_round')),True)
+ elif resume_owner:
   auth=read(root/'OWNER_CONTINUATION.json')
   if auth.get('user_authorized') is not True or sha(root/'definition.json')!=auth['definition_sha256'] or store.get('started')!=auth['original_started'] or time.time()>=auth['deadline']:raise ValueError('Owner continuation invalid or expired')
   if (root/'OWNER_CONTINUATION_LAUNCH.json').exists():raise ValueError('Owner continuation already launched')
@@ -90,7 +97,9 @@ def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,task
   if role in ['open_critic','open_pi']:
    local['source_previews']=[_program_view(json.loads(row['value']),{'include_source':True,'source_limit':9000}) for row in store.db.execute('select value from open_programs order by rowid desc limit 4')]
   from experiments.cloud_development_search_v1.messaging import freeze_guidance
-  guidance=freeze_guidance(root,label,role);prompt=task.prompt(role,local,guidance)
+  guidance=freeze_guidance(root,label,role)
+  from .prompt_transport import assemble
+  prompt=assemble(root,label,task,role,local,guidance)
   try:return roles.call(label,schema_for(role),prompt,True)
   except Exception as error:
    allowance=store.get('weekly_allowance')
@@ -110,10 +119,10 @@ def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,task
  try:
   result=manager.run(root,None,call=call)
   if result['status']=='completed':store.control('stopped')
-  write(root/('OWNER_CONTINUATION_FINISHED.json' if resume_owner else 'FINISHED.json'),dict(status=result['status'],at=time.time(),deadline=deadline,usage=store.totals(),weekly_allowance=store.get('weekly_allowance'),model='gpt-6.1-sol',thinking='medium'),True)
+  write(root/('INPUT_REPAIR_FINISHED.json' if resume_input_repair else 'OWNER_CONTINUATION_FINISHED.json' if resume_owner else 'FINISHED.json'),dict(status=result['status'],at=time.time(),deadline=deadline,usage=store.totals(),weekly_allowance=store.get('weekly_allowance'),model='gpt-6.1-sol',thinking='medium'),True)
   durable_backup.checkpoint(root,store,'final',definition['durable_backup']);return result
  except BaseException as error:
-  write(root/('OWNER_CONTINUATION_BLOCKED.json' if resume_owner else 'REPAIR_BLOCKED-v1.json' if resume_repair else 'RESUME_BLOCKED.json' if resume_prestart else 'BLOCKED.json'),dict(at=time.time(),error=str(error)[:1000],usage=store.totals(),deadline=deadline,no_automatic_retry=True),True);raise
+  write(root/('INPUT_REPAIR_BLOCKED.json' if resume_input_repair else 'OWNER_CONTINUATION_BLOCKED.json' if resume_owner else 'REPAIR_BLOCKED-v1.json' if resume_repair else 'RESUME_BLOCKED.json' if resume_prestart else 'BLOCKED.json'),dict(at=time.time(),error=str(error)[:1000],usage=store.totals(),deadline=deadline,no_automatic_retry=True),True);raise
  finally:store.close()
 
 
