@@ -1,0 +1,114 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-94fdafed49384865180e3d59c439d16d",
+      "comparison": "Configuration 0, seed 3, both alternating orders versus A_only boundaries.",
+      "interpretation": "Alternating boundaries persist through block 10, but their signs depend on incoming context: A transitions increase loss and B transitions decrease it in both starting orders. Alternating_A absolute boundaries range approximately 0.0116\u20130.0241; alternating_B boundaries range 0.0193\u20130.0384. A_only boundaries are loss decreases with magnitudes approximately 0.0104\u20130.0151. Thus some alternating discontinuities exceed this control, while others overlap it. The delivered B_only and NoContext boundary pairs remain incomplete.",
+      "implications": "This partially reproduces persistent context-linked discontinuities, but does not demonstrate disruption on every return or establish a causal switching cost. Context-dependent prediction offsets remain relevant alongside the unequal active/inactive probe gains. Full control and independent-seed comparisons are still needed.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-94fdafed49384865180e3d59c439d16d",
+      "comparison": "Configuration 0, seed 3: primary probe gains and early versus late restored-weight update assays.",
+      "interpretation": "Active improvement persists through block 10 with substantial remaining loss. Inactive improvement is also substantial. The auxiliary assays closely match first-order gradient predictions, and late transfer is proportionally greater than early transfer. These observations support local cue-conditioned learning sensitivity, with weakening selectivity in the inspected assays.",
+      "implications": "Exactly shared learning plus a fixed loss offset is insufficient for the unequal probe gains. Separate representations are neither required nor established. Stronger-cue deterioration elsewhere in the sweep cannot yet be assigned to gradient conflict versus finite-step optimization effects.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-94fdafed49384865180e3d59c439d16d",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-94fdafed49384865180e3d59c439d16d: configuration 0, seed 3 has opposite signed boundary directions for incoming A and B.",
+          "Delivered A_only boundaries decrease loss; independent-seed matched boundaries remain unavailable in this turn."
+        ],
+        "changes": "Retrieve the complete configuration-0 boundary comparison for seed 4 from saved probabilities.",
+        "rationale": "Determine whether persistent discontinuities exceed ordinary learning changes across independent initialization and both starting orders.",
+        "predictions": [
+          {
+            "metric": "Signed and absolute boundaries across blocks 2\u201310",
+            "effect": "Cue-conditioned trajectories may show larger alternating absolute changes than matched controls, while retaining both improvement and deterioration.",
+            "basis": "Seed-3 alternating boundaries show persistent context-linked signs and partial overlap with A_only magnitudes."
+          }
+        ],
+        "interpretation_criteria": "Pair conditions within seed and block. Persistent excess absolute discontinuity supports partial behavioral reproduction; comparable control magnitudes weaken that claim. Preserve signed directions; missing pairs remain unknown."
+      },
+      "reason": "Complete the independent-seed control comparison without repeating training.",
+      "outcomes": "Pending saved-data delivery.",
+      "request_json": "{\"table_query\":{\"table\":\"human_boundaries\",\"job_id\":\"open-94fdafed49384865180e3d59c439d16d\",\"where\":{\"setting_index\":0,\"seed\":4},\"offset\":0,\"limit\":45}}"
+    },
+    {
+      "action": "defer",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-94fdafed49384865180e3d59c439d16d",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-94fdafed49384865180e3d59c439d16d: seed-3 configuration-0 alternating trials retain preferential active improvement through block 10.",
+          "Inactive transfer remains substantial, including approximately 75\u201378% of active improvement in the final inspected blocks."
+        ],
+        "changes": "Retrieve initialization-matched seed-4 block probes across all five conditions.",
+        "rationale": "Test whether selective learning generalizes beyond the inspected seed and distinguish selectivity from unequal remaining loss.",
+        "predictions": [
+          {
+            "metric": "Active and inactive block gains with starting losses",
+            "effect": "Preferential active improvement may persist late, accompanied by positive inactive transfer.",
+            "basis": "Seed-3 primary probes and restored-weight interventions agree on partial transfer."
+          }
+        ],
+        "interpretation_criteria": "Inspect gains alongside both starting losses, condition and block. Retain inactive deterioration and reversals of selectivity. Equal gains with headroom favor shared learning; inconsistent seed/order effects limit generality."
+      },
+      "reason": "Resolve learning generality using existing no-update probes.",
+      "outcomes": "Pending saved-data delivery.",
+      "request_json": "{\"table_query\":{\"table\":\"human_learning\",\"job_id\":\"open-94fdafed49384865180e3d59c439d16d\",\"where\":{\"setting_index\":0,\"seed\":4},\"offset\":0,\"limit\":50}}"
+    },
+    {
+      "action": "pilot",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": null,
+      "cpu_seconds": 100,
+      "wall_seconds": 130,
+      "research_log": {
+        "prior_observations": [
+          "open-94fdafed49384865180e3d59c439d16d: weak-cue inspected assays show positive transfer and close first-order agreement.",
+          "The same job's pooled report includes inactive deterioration, but pooled segments cannot safely identify the responsible configuration.",
+          "open-398de1a8d0780c2c2f1e46e235fa4311 explored cue strength crossed with learning rates 0.03 and 0.3; this pilot introduces a smaller step and intermediate cue magnitude."
+        ],
+        "changes": "Cross context scales 1 and 2 with SGD learning rates 0.01 and 0.03 in fresh seeds 5 and 6; include a zero-cue reference and all five human conditions. Preserve the shared 24-unit SRN and sequence resets.",
+        "rationale": "Test the interaction between cue conditioning and finite optimization steps. Smaller steps provide a targeted check on whether selective gains or deterioration require relatively large updates, while intermediate cues avoid relying only on weak versus strongly saturating settings.",
+        "predictions": [
+          {
+            "metric": "Actual versus first-order signed one-update loss changes",
+            "effect": "Reducing learning rate should reduce finite-step prediction errors; persistent predicted negative transfer would support local gradient conflict in those states.",
+            "basis": "First-order SGD changes depend on gradient inner products, whereas nonlinear update errors depend on step size."
+          },
+          {
+            "metric": "Late active/inactive probe gains and primary boundaries relative to controls",
+            "effect": "Cue-conditioned selectivity may remain at the smaller step, although total learning and absolute boundaries may shrink. Zero-cue conditions should share trajectories within initialization.",
+            "basis": "Context affects the shared network's learning sensitivity; reducing step size also changes progress within the fixed 100-presentation schedule."
+          }
+        ],
+        "interpretation_criteria": "Analyze each configuration, seed and order separately before summarizing. Retain all 100-presentation traces, failures, signed deterioration and control boundaries. Persistence with headroom at smaller steps supports robustness; disappearance accompanied by poor learning is inconclusive because training state differs. Auxiliary interventions do not identify human switching causality."
+      },
+      "reason": "Run a bounded discriminating interaction pilot while saved control evidence completes delivery.",
+      "outcomes": "Pending execution; exploratory rather than confirmatory.",
+      "request_json": "{\"seed\":5,\"seeds\":[5,6],\"configurations\":[{\"context_scale\":0.0,\"learning_rate\":0.03},{\"context_scale\":1.0,\"learning_rate\":0.01},{\"context_scale\":1.0,\"learning_rate\":0.03},{\"context_scale\":2.0,\"learning_rate\":0.01},{\"context_scale\":2.0,\"learning_rate\":0.03}],\"hidden_size\":24,\"cue_policy\":\"sustained\",\"optimizer\":\"SGD\",\"momentum\":0.0,\"weight_decay\":0.0,\"reset_policy\":\"zero_at_each_sequence\",\"auxiliary_update_assays\":true,\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"decision_question\":{\"uncertainty\":\"Does cue-conditioned selective learning persist at smaller optimization steps, or depend on finite-step transients?\",\"alternatives\":[\"Local cue-conditioned gradient sensitivity\",\"Finite-step nonlinear optimization effects\",\"Ordinary shared learning with context-dependent prediction offsets\"],\"intervention\":\"Cross cue magnitude with smaller SGD steps under unchanged human exposure and matched controls\",\"if_supported\":\"Retain local learning sensitivity as a computational account with explicit behavioral limitations\",\"if_contradicted\":\"Restrict the account to the settings and training states where it holds\",\"inconclusive\":\"Insufficient learning, unequal loss headroom or inconsistent seed/order effects\"}}"
+    }
+  ],
+  "reason": "Available evidence supports partial reproduction and local selective learning, with substantial transfer and direction-specific boundary changes. Complete saved control comparisons and test step-size sensitivity without imposing separate representations.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-06aaf234b139",
+    "evtbl-answer0-a60747afa824",
+    "evtbl-answer1-08aa8f793689",
+    "evtbl-answer2-9cd4641d7574",
+    "evtbl-answer3-6687683564e5"
+  ]
+}
