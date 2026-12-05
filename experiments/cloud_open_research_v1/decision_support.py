@@ -49,14 +49,8 @@ def questions(root,query_index):
 
 
 def efficiency(root):
- root=Path(root)
- with sqlite3.connect((root/'data/campaign.sqlite').as_uri()+'?mode=ro',uri=True) as db:
-  db.execute('PRAGMA query_only=ON')
-  calls=[dict(status=s,count=n,tokens=t,cached_tokens=c) for s,n,t,c in db.execute('SELECT status,count(*),sum(total),sum(cached) FROM calls GROUP BY status')]
-  jobs=[dict(mode=m,status=s,count=n) for m,s,n in db.execute('SELECT mode,status,count(*) FROM open_jobs GROUP BY mode,status')]
-  cpu=[dict(status=s,actual_seconds=a,reserved_seconds=b) for s,a,b in db.execute('SELECT status,sum(actual),sum(reserved) FROM cpu GROUP BY status')]
- tokens=sum(c['tokens'] or 0 for c in calls if c['status']=='reconciled');completed=sum(j['count'] for j in jobs if j['status']=='completed' and j['mode']!='evaluate')
- return dict(calls=calls,jobs=jobs,cpu=cpu,agent_tokens_per_completed_non_evaluation_job=tokens/completed if completed else None,API_cost_USD=None,scientifically_resolved_questions=None,notice='Descriptive usage, not a reward. Missing monetary cost is unknown. Optimizer counts are program-reported. Reservations are not actual usage; active reservations are not necessarily failures.')
+ from .status import usage
+ return usage(root)
 
 
 def update(root,data,queries):

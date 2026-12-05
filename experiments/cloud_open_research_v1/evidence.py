@@ -126,6 +126,9 @@ def _put(root,store,key,value):
 
 
 def analyze(root,store,plan,number,index,ask,history):
+ if any(k in plan.get('request',{}) for k in ['table_query','diagnostic_query','literature_query']):
+  from .evidence_service import analyze_query
+  return analyze_query(root,plan)
  row=store.db.execute('SELECT value FROM open_programs WHERE id=?',(plan['program'],)).fetchone()
  if row is None:raise ValueError('Unknown program for saved-evidence review')
  program=json.loads(row[0]);request=dict(plan['request']);source_only=False

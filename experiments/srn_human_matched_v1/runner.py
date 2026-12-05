@@ -29,7 +29,8 @@ def prepare(root,previous,backup_repository,*,runtime_path=baseline.RUNTIME):
   if db.execute("SELECT 1 FROM calls WHERE status!='reconciled'").fetchone() or db.execute("SELECT 1 FROM open_jobs WHERE status IN ('running','unknown')").fetchone():raise ValueError('Unresolved prior work/usage')
   if db.execute("SELECT 1 FROM cpu WHERE status!='reconciled' AND id!='inherited_unknown_preflight_CPU'").fetchone():raise ValueError('Unresolved prior CPU')
   actual=db.execute("SELECT coalesce(sum(actual),0) FROM cpu WHERE status='reconciled'").fetchone()[0]
- with task_configuration():d=baseline.prepare(root,checkpoint_path=previous/'FINISHED.json',runtime_path=runtime_path,backup_repository=backup_repository)
+ from experiments.cloud_open_research_v1.tasks import human_task
+ d=baseline.prepare(root,checkpoint_path=previous/'FINISHED.json',runtime_path=runtime_path,backup_repository=backup_repository,task=human_task())
  p=task.protocol();write(root/'HUMAN_PROTOCOL.json',p,True)
  d.update(baseline_version='srn-human-matched-v1',resource_window_started_at=start['started_at'],admission_deadline=start['deadline'],human_protocol_file='HUMAN_PROTOCOL.json',human_protocol_sha256=sha(root/'HUMAN_PROTOCOL.json'),evaluation_version='human-task-endpoint-development-v1',evaluation_contract='Identical four-symbol next-token targets in A/B/NoContext. Endpoint CE is a proxy; primary human boundary/learning curves are separately recomputed from complete human_sequence_trace.json. Not a quantitative RT fit.',confirmation_authorized=False)
  d['human_task_source_hashes']={p.name:sha(p) for p in Path(__file__).parent.glob('*.py')}
@@ -51,7 +52,8 @@ def run(root):
  d=read(Path(root)/'definition.json')
  for name,expected in d['human_task_source_hashes'].items():
   if sha(Path(__file__).parent/name)!=expected:raise ValueError('Pinned human-task source changed')
- with task_configuration():return baseline.run(root)
+ from experiments.cloud_open_research_v1.tasks import human_task
+ return baseline.run(root,task=human_task())
 
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('action',choices=['prepare','run']);p.add_argument('--out',required=True);p.add_argument('--previous');p.add_argument('--backup');a=p.parse_args()

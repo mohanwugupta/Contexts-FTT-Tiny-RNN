@@ -45,7 +45,10 @@ def compact_report(r):
  return out
 
 
-class Pilot:
+from experiments.cloud_open_research_v1.role_client import RoleClient
+
+class Pilot(RoleClient):
+ prompt_validator=staticmethod(safe_b_prompt)
  def __init__(self,root):
   self.root=Path(root).resolve();self.auth=read(self.root/'AUTHORIZATION.json');self.deadline=self.auth['deadline'];self.runtime=read('/workspace/lab-restart-assets/role-runtime-v4-prompt-advisory/RUNTIME.json')
   if time.time()>=self.deadline:raise RuntimeError('Authorized pilot expired')
@@ -61,39 +64,6 @@ class Pilot:
   for label in ['account-quota-preflight-corrected']:
    v=read(self.root/label/'RECEIPT.json');self.store.reserve_cpu(label,80);self.store.reconcile_cpu(label,v['CPU_seconds']+v['relay_CPU_seconds'])
   write(self.root/'LAB_PROTOCOL.json',dict(recorded_at=time.time(),deadline=self.deadline,max_coordinator_loops_per_arm=2,weekly_ceiling=50,dispatch_stop=48,cumulative_start=allowance,cumulative_dispatch_stop=self.cumulative_stop,prior_unknown_CPU_hold_seconds=80,model='gpt-6.1-sol',thinking='medium',reference_review='original fixed sweep followed by agent interpretation; not agent-originated prospective replication',recovery='answer-withheld bounded configuration search with two independent specialist proposals, critic and PI',development_seeds=[101,102],heldout_seeds=[103,104,105],heldout_controls='selected config; global scale=.02 only; context scale=.02 only; both=.02; same optimizer/schedule',holdout_not_exposed_to_agents=True,information_boundary='ephemeral roles; only schema/runtime/work mounts; tools/memories/project docs disabled; no paper/baseline/reproduction transcript in role inputs',pretraining_contamination_unverifiable=True),True)
- def guard(self):
-  self.store.check()
-  if time.time()>=self.deadline:raise RuntimeError('Authorized pilot deadline reached')
-  if self.store.db.execute("select 1 from calls where status!='reconciled'").fetchone():raise RuntimeError('Unknown call usage: no further model dispatch')
- def call(self,label,schema,prompt,withheld=False):
-  self.guard()
-  if withheld:safe_b_prompt(prompt)
-  write(self.root/'requests'/(label+'.json'),dict(label=label,schema=schema,prompt=prompt,recorded_at=time.time(),prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(),answer_withheld=withheld),True)
-  auth=refresh_auth('/workspace/private-lab-login-v2/auth.json',self.root,self.deadline)
-  def operation(mode,seconds,cpu):
-   cpu_id=label+'-'+mode;self.store.reserve_cpu(cpu_id,120)
-   before=resource.getrusage(resource.RUSAGE_CHILDREN);start=time.process_time()
-   v=launch(self.runtime,self.root/'calls'/(label+'-'+mode),mode,schema,auth=auth,prompt=prompt if mode=='exec' else '',timeout=seconds,cpu_seconds=cpu,setup_timeout=60,campaign_timeout=self.deadline-time.time(),cancel_check=lambda:time.time()>=self.deadline)
-   after=resource.getrusage(resource.RUSAGE_CHILDREN)
-   if v.get('CPU_seconds') is not None and v.get('relay_CPU_seconds') is not None:self.store.reconcile_cpu(cpu_id,v['CPU_seconds']+v['relay_CPU_seconds']+time.process_time()-start+after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime)
-   if v.get('resources_removed') is not True:raise RuntimeError('Unresolved role cleanup')
-   return v
-  pre=operation('preflight',35,40)
-  if not pre.get('passed'):raise RuntimeError('Preflight failed; no automatic retry: '+str(pre.get('reason')))
-  window=c.weekly_window(pre['process']['quota']);p=c.weekly_usage(pre['process']['quota']);allowance=c.advance_allowance(self.store.get('weekly_allowance'),window,58);self.store.set('weekly_allowance',allowance)
-  if p>=getattr(self,'dispatch_percent',48) or allowance['spent']>=self.cumulative_stop:raise RuntimeError('Quota dispatch boundary')
-  call_id=label;self.store.reserve_call(call_id,'pilot_agent',32000,False)
-  result=operation('exec',600,60)
-  events=[json.loads(x) for x in result.get('stdout','').splitlines() if x.startswith('{')]
-  checked=assess(events,result.get('returncode',1),32000,result.get('timed_out',False),enforce_reservation=False)
-  actual=checked.get('usage')
-  if actual is None:
-   complete=[e for e in events if e.get('type')=='turn.completed'];actual=complete[0].get('usage') if len(complete)==1 else None
-  self.store.reconcile_call(call_id,actual)
-  if not result.get('passed') or not checked.get('passed') or actual is None:raise RuntimeError('Role failed or actual usage unavailable; no retry: '+label)
-  reply=checked['reply'];jsonschema.validate(reply,schema)
-  write(self.root/'replies'/(label+'.json'),dict(reply=reply,usage=actual,weekly_percent=p,receipt='calls/'+label+'-exec/RECEIPT.json'),True)
-  return reply
  def reference(self):
   raw=read(self.root/'reproduction-corrected/RESULT.json')
   evidence=[dict(condition=x['condition'],seed=x['seed'],passed=x['passed'],report=compact_report(x['report']) if x.get('report') else None) for x in raw['runs']]

@@ -43,26 +43,6 @@ def open_usage_store(directory,definition):
     limits=definition['limits'] if 'limits' in definition else None
     if definition.get('usage_budget_mode') is None:
         return Store(directory,limits)
-    required=dict(usage_budget_mode='weekly_percentage',aggregate_token_cap=None,
-                  percentage_budget_owner_approved=True,weekly_baseline=58,
-                  owner_weekly_limit=95,stop_dispatch_percent=93,
-                  weekly_max_percentage_points=37,weekly_cumulative_dispatch_stop=35)
-    if definition.get('percentage_policy_version')=='weekly-total-ceiling-v2':
-        approval=definition.get('weekly_limit_owner_approval') or {}
-        previous=approval.get('inherited_allowance') or {}
-        if any(type(previous.get(k)) not in [int,float] or previous[k]<0 for k in ['spent','last_percent']):raise ValueError('Inherited quota checkpoint required')
-        if previous['last_percent']>100 or approval.get('total_weekly_ceiling')!=50 or definition.get('quota_provenance',{}).get('checkpoint')!=previous:raise ValueError('Approved total ceiling provenance required')
-        ceiling=previous['spent']+max(0,50-previous['last_percent'])
-        required.update(owner_weekly_limit=50,stop_dispatch_percent=48,weekly_max_percentage_points=ceiling,weekly_cumulative_dispatch_stop=max(0,ceiling-2))
-    if definition.get('percentage_policy_version')=='scaffolding-pair-75-v1':
-        approval=definition.get('weekly_limit_owner_approval') or {}
-        previous=approval.get('inherited_allowance') or {}
-        allocation=definition.get('arm_additional_percentage_points')
-        if any(type(previous.get(k)) not in [int,float] or previous[k]<0 for k in ['spent','last_percent']):raise ValueError('Inherited quota checkpoint required')
-        if approval.get('total_weekly_ceiling')!=75 or not approval.get('user_instruction') or previous['last_percent']>100 or definition.get('quota_provenance',{}).get('checkpoint')!=previous:raise ValueError('Approved75percent total policy required')
-        if type(allocation) not in [int,float] or not math.isfinite(allocation) or allocation<0 or allocation>max(0,73-previous['last_percent']):raise ValueError('Arm slice exceeds remaining study allowance')
-        ceiling=previous['spent']+max(0,75-previous['last_percent'])
-        required.update(owner_weekly_limit=75,stop_dispatch_percent=73,weekly_max_percentage_points=ceiling,weekly_cumulative_dispatch_stop=min(max(0,ceiling-2),previous['spent']+allocation))
-    if any(key not in definition or definition[key]!=value for key,value in required.items()):
-        raise ValueError('Explicit owner-approved percentage budget policy required')
+    from .resource_policy import ResourcePolicy
+    ResourcePolicy.from_definition(definition)
     return PercentageUsageStore(directory,limits)

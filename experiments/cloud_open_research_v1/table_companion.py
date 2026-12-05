@@ -1,48 +1,18 @@
 """Live inbox adapter for saved-data tables; no model, training or ledger writes."""
-import argparse,json,os,sqlite3,time,shutil,contextlib,csv,io,tempfile,hashlib
+import argparse,json,os,time,contextlib
 from pathlib import Path
 from research_search.common import read,write,sha
 from research_search.orchestration.queue import worker_lock
 from .contract import digest
 from . import records
-from .evidence_tables import build,query,save,VERSION,TABLES
+from .evidence_tables import VERSION
 
-_CACHE={}
-QUERY_VERSION='saved-query-v4'
-
-
-def cached(root,path):
- p=root/path;fingerprint=(p.stat().st_mtime_ns,p.stat().st_size)
- old=_CACHE.get(str(p))
- if old and old[0]==fingerprint:value=old[1]
- else:
-  value=records.unseal(p);_CACHE[str(p)]=(fingerprint,value)
- for name,expected in value['sources'].items():
-  folder=root/'open_attempts'/value['job_id']/'artifacts';source=folder/name
-  if source.is_symlink() or not source.resolve().is_relative_to(folder.resolve()) or sha(source)!=expected:raise ValueError('Source artifact hash changed after extraction')
- return value
+from .evidence_service import cached,export_query,execute_query,QUERY_VERSION
 
 
 QUERY_HELP='Read-only query tool: emit action="defer", request_json={"table_query":{"job_id":"<saved job id>","table":"trials","columns":["trial_id","seed","final_A","final_B"],"limit":8}}. This means a JSON OBJECT STRING in the normal plan. The analysis companion returns computed data in a later inbox packet without a reviewer/model or training call. Tables:trials,blocks,phases,switches,controls,interventions. Use where=[{"field":"seed","op":"eq","value":0}],group_by and aggregates=[{"field":"final_A","op":"mean","as_name":"mean_A"}],offset/limit. Existing analyze reviews still work but are unnecessary for arithmetic. Full CSV/JSON and provenance remain saved.'
 
 
-def export_query(root,result):
- base=Path(root)/'research_records/evidence_tables_v1/query_exports'/result['identity'];base.mkdir(parents=True,exist_ok=True)
- path=base/'RESULT.json'
- if not path.exists():records.seal(path,result)
- else:records.unseal(path)
- csv_path=base/'ROWS.csv'
- if not csv_path.exists():
-  fields=list(dict.fromkeys(k for r in result['rows'] for k in r));buffer=io.StringIO();writer=csv.DictWriter(buffer,fieldnames=fields);writer.writeheader()
-  for r in result['rows']:writer.writerow({k:json.dumps(v,separators=(',',':')) if isinstance(v,(dict,list)) else v for k,v in r.items()})
-  payload=buffer.getvalue().encode();fd,temporary=tempfile.mkstemp(prefix='.pending-',dir=base)
-  try:
-   with os.fdopen(fd,'wb') as f:f.write(payload);f.flush();os.fsync(f.fileno())
-   try:os.link(temporary,csv_path)
-   except FileExistsError:
-    if sha(csv_path)!=hashlib.sha256(payload).hexdigest():raise ValueError('Immutable query CSV changed')
-  finally:Path(temporary).unlink(missing_ok=True)
- return dict(json=str(path.relative_to(root)),csv=str(csv_path.relative_to(root)),rows=len(result['rows']),json_sha256=sha(path),csv_sha256=sha(csv_path))
 
 
 def packed(result,budget=1200):
@@ -107,23 +77,8 @@ def cycle(root,structured=False):
 
 def _cycle(root,structured=False):
  root=Path(root).resolve();base=root/'research_records/evidence_tables_v1';base.mkdir(parents=True,exist_ok=True);started=time.process_time();old=read(base/'COMPANION.json') if (base/'COMPANION.json').exists() else dict(jobs={},queries={},errors={});jobs=dict(old.get('jobs',{}));queries=dict(old.get('queries',{}));errors=dict(old.get('errors',{}));data={}
- with sqlite3.connect((root/'data/campaign.sqlite').as_uri()+'?mode=ro',uri=True) as db:
-  db.row_factory=sqlite3.Row;rows=[dict(r) for r in db.execute("select id,program,mode,status from open_jobs where status in ('completed','failed') and mode!='evaluate' order by rowid")]
- for row in rows:
-  jid=row['id'];manifest=root/'open_attempts'/jid/'ARTIFACTS.json';identity=sha(manifest) if manifest.exists() else 'unavailable'
-  prior=jobs.get(jid)
-  if prior and prior['manifest_sha256']==identity and prior.get('extractor_version')==VERSION:
-   data[jid]=cached(root,prior['table_record']);continue
-  try:
-   if not manifest.exists():
-    if row['status']!='failed':raise ValueError('Completed job lacks artifact manifest')
-    # Retain the execution failure explicitly; no fabricated measurements.
-    value=dict(version=VERSION,identity=digest(dict(job_id=jid,status='failed',manifest=None)),job_id=jid,program=row['program'],tables={k:[] for k in TABLES},sources={},warnings=['Failed job: no published JSON measurements'],coverage=dict(trials=0),provenance='Execution failure is retained, not a scientific falsification.')
-    value['tables']['trials']=[dict(job_id=jid,trial_id='unavailable',program=row['program'],status='failed',final_A=None,final_B=None,measurement_status='no_published_artifacts',source={})]
-   else:value=build(root,jid,program=row['program'],status=row['status'])
-   path=save(root,value);data[jid]=value;errors.pop(jid,None);jobs[jid]=dict(manifest_sha256=identity,table_record=str(path.relative_to(root)),identity=value['identity'],extractor_version=VERSION,trials=len(value['tables']['trials']),status=row['status'])
-  except (ValueError,OSError,KeyError,TypeError,RecursionError) as e:
-   errors[jid]=dict(error_type=type(e).__name__,error=str(e),manifest_sha256=identity);records.seal(base/'extraction_errors'/(digest(dict(job_id=jid,error=errors[jid]))+'.json'),dict(job_id=jid,error=errors[jid]));continue
+ from .evidence_service import refresh
+ data,jobs,errors=refresh(root,jobs,errors)
  for p in sorted((root/'open_rounds').glob('*/DECISION.json'),key=lambda p:int(p.parent.name)):
   decision=read(p)
   for index,plan in enumerate(decision.get('plans',[])):
@@ -144,14 +99,7 @@ def _cycle(root,structured=False):
     continue
 
    try:
-    if not literature and jid not in data:raise ValueError('Query must select a completed saved job with available tables')
-    if literature:
-     from experiments.srn_scaffolding_ab_v1.literature import search
-     result=search(root,spec)
-    elif diagnostic:
-     from .decision_support import diagnostic_query
-     result=diagnostic_query(data[jid],spec)
-    else:result=query(data[jid],spec)
+    result=execute_query(root,data,request,plan.get('parent'))
     answer=dict(query_id=key,decision=str(p.relative_to(root)),decision_sha256=sha(p),plan_index=index,experiment_id='exp-r%06d-p%02d'%(int(p.parent.name),index),job_id=jid,result=result,model_calls=0,numerical_jobs=0,ledger_mode='ro',at=time.time())
    except (ValueError,TypeError,KeyError,RecursionError,OverflowError) as error:answer=dict(query_id=key,decision=str(p.relative_to(root)),job_id=jid,error=str(error),model_calls=0,numerical_jobs=0,at=time.time())
    answer['engine_version']=QUERY_VERSION
@@ -160,14 +108,17 @@ def _cycle(root,structured=False):
    answer_path=base/'query_results'/(key+'-'+QUERY_VERSION+'.json')
    records.seal(answer_path,answer);queries[key]=dict(path=str(answer_path.relative_to(root)),job_id=jid,at=answer['at'],engine_version=QUERY_VERSION)
 
- backlog=_backlog(root);backid=digest(backlog);records.seal(base/'question_memory'/(backid+'.json'),dict(reviews=backlog,interpretations_separate_from_observations=True))
+ consolidated=read(root/'definition.json').get('infrastructure_version')=='consolidated-lab-v1'
+ structured=structured or consolidated
+ backlog=[] if consolidated else _backlog(root);backid=digest(backlog);records.seal(base/'question_memory'/(backid+'.json'),dict(reviews=backlog,interpretations_separate_from_observations=True))
  # Keep the entire adapter payload below the existing6000character inbox
  # budget, leaving space for owner guidance. Serve every plan in a4plan batch.
  texts={'dashboard':'SAVED DATA ACCESS v2: no row/dimension count caps. Omit limit or use null/all for full results. JSON/CSV exports and full-result statistics are retained; inbox previews can be paged. Group by explicit setting_index/config_* metadata, seed and condition. Available jobs '+json.dumps([dict(job_id=k,trials=len(v['tables']['trials'])) for k,v in data.items()],separators=(',',':'))+'. For arithmetic use defer request_json.table_query with job_id/table/columns/where/group_by/aggregates/offset/limit. Results retain source identities; missing is unknown.'}
  if len(texts['dashboard'])>900:texts['dashboard']='SAVED DATA ACCESS v2: no row/dimension count caps; limit=null or all returns all rows. Full JSON/CSV exports/statistics retained; previews page by offset. Human tables retain explicit setting_index, config_*, seed, condition for grouping. Complete job index and CSV/JSON tables in research_records/evidence_tables_v1/COMPANION.json. Use defer request_json.table_query with job_id/table/columns/where/group_by/aggregates/offset/limit. Missing is unknown.'
  try:
   from .decision_support import update
-  support=update(root,data,queries);texts['decision-support']=support['message']
+  support=update(root,data,queries)
+  texts['decision-support']='Question/evidence memory is supplied once in research_memory. Complete computed diagnoses and sources: '+support['source'] if consolidated else support['message']
  except Exception as error:
   # Optional analyses cannot take down the existing query service/controller.
   write(base/'DECISION_SUPPORT_ERROR.json',dict(at=time.time(),error_type=type(error).__name__,error=str(error)[:1000]))

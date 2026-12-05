@@ -20,15 +20,18 @@ def prepare(root):
   with sqlite3.connect(archive/'campaign.sqlite') as saved:store.db.backup(saved)
   before={t:[dict(r) for r in store.db.execute('select * from '+t)] for t in ['calls','cpu','open_jobs']}
   if store.get('open_next_round')!=14 or len([r for r in before['calls'] if r['status']=='unknown'])!=1:raise ValueError('Saved interruption changed')
-  remaining=start['deadline']-blocked['at']
-  if not 0<remaining<7200:raise ValueError('Invalid unused original admission time')
-  now=time.time();deadline=now+remaining
+  from experiments.cloud_open_research_v1.recovery_state import remaining_window
+  now=time.time();window=remaining_window(start,blocked['at'],now)
+  remaining=window['remaining_admission_seconds'];deadline=window['deadline']
   original_limits=copy.deepcopy(d['limits']);d['limits']['wall_seconds']=deadline-store.get('started')
   d['revision_protocol']='anchored-patch-v1';d['finish_active_grace_seconds']=900
   d['closed_output_continuation']=dict(user_authorized=True,user_instruction=INSTRUCTION,actual_tokens_unknown_retained=True)
   project=Path(__file__).resolve().parents[2]
   d['open_source_hashes']={p.name:sha(p) for p in (project/'experiments/cloud_open_research_v1').glob('*.py')}
   d['scaffolding_source_hashes']={str(p.relative_to(project)):sha(p) for p in Path(__file__).parent.glob('*') if p.suffix in ['.py','.json','.md']}
+  if d.get('run_manifest'):
+   from experiments.cloud_open_research_v1.manifest import save as save_manifest
+   d['run_manifest']=save_manifest(root,d,filename='RUN_MANIFEST-owner-continuation-v1.json')
   role_recovery.validate(root,d,store)
   auth=dict(at=now,user_authorized=True,user_instruction=INSTRUCTION,original_started=store.get('started'),original_deadline=start['deadline'],original_limits=original_limits,remaining_admission_seconds=remaining,deadline=deadline,completion_grace_ends=deadline+900,next_round=14,original_start_sha256=sha(root/'START.json'),infrastructure_phase='owner-role-recovery-v1',comparison_scope='Continuation uses new patch routing and repaired delivery; not pooled as unchanged A/B treatment',definition_sha256=None)
   write(root/'definition.json',d);auth['definition_sha256']=sha(root/'definition.json');write(root/'OWNER_CONTINUATION.json',auth,True)
@@ -43,7 +46,8 @@ def prepare(root):
 
 def run(root):
  root=Path(root);d=read(root/'definition.json')
- with task_configuration(d):return baseline24.run(root,resume_owner=True)
+ from experiments.cloud_open_research_v1.tasks import scaffolding_task
+ return baseline24.run(root,resume_owner=True,task=scaffolding_task(d))
 
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('action',choices=['prepare','run']);p.add_argument('--root',required=True);a=p.parse_args()

@@ -92,6 +92,10 @@ def compact_history(history,max_chars=22000):
    if result.get('action')=='analyze':
     review=result.get('review',{})
     item=dict(action='analyze',review={k:str(review.get(k,''))[:n] for k,n in [('assessment',1300),('next_test',900),('uncertainties',500)]})
+    if result.get('table_result') is not None:
+     from .evidence_service import preview
+     item['table_result']=preview(result['table_result'])
+     item['model_calls']=result.get('model_calls',0)
     item.update({k:result[k] for k in ['evidence_id','evidence_sha256','evidence_complete','review_reused','review_origin_round','requested_focus_not_reassessed'] if k in result})
    elif result.get('action')=='develop':item={k:result.get(k) for k in ['action','program','source_sha256','audit','deferred_work','backlog_saved']}
    else:
@@ -203,19 +207,25 @@ def run(out,auth,*,call=None,execute=None):
     store.check();engine.storage_guard(root)
     if time.time()>=deadline or (root/'STOP_REQUESTED').exists():
      c.state(root,status='completed',round=number,phase='admission_closed');break
-    context=dict(empirical_flow=empirical_flow.summarize(history),prior_evidence=prior_view(read(root/'PRIOR_EVIDENCE.json')),review_memory=evidence.memory(store),history=compact_history(history),programs=[summarize_program(r) for r in store.db.execute('SELECT * FROM open_programs ORDER BY rowid DESC LIMIT 12')],A_B_training=read(root/'TRAINING.json'),evaluation_contract=definition.get('evaluation_contract','Four-symbol probabilities on matched A/B/C/NoContext and, when enabled by the pinned evaluation version, Mixed=[0.5,0.5,0] prefixes. Mixed uses the actual cue through the model; it is not an average of predictions. NoContext=[0,0,0]. Host labels are not provided. Common evaluation is development-only.'),evaluation_version=definition.get('evaluation_version','four-context-development-v1'),remaining_wall_seconds=max(0,deadline-time.time()),research_logging=dict(pending_assessments=records.pending(root),instruction='Use the same existing critic/PI turn to compare sealed predictions with observations; missing evidence is inconclusive. No new scientific acceptance gate.'))
+    context=dict(empirical_flow=empirical_flow.summarize(history) if definition.get('infrastructure_version')!='consolidated-lab-v1' else None,prior_evidence=prior_view(read(root/'PRIOR_EVIDENCE.json')),review_memory=evidence.memory(store) if definition.get('infrastructure_version')!='consolidated-lab-v1' else None,history=compact_history(history),programs=[summarize_program(r) for r in store.db.execute('SELECT * FROM open_programs ORDER BY rowid DESC LIMIT 12')],A_B_training=read(root/'TRAINING.json'),evaluation_contract=definition.get('evaluation_contract','Four-symbol probabilities on matched A/B/C/NoContext and, when enabled by the pinned evaluation version, Mixed=[0.5,0.5,0] prefixes. Mixed uses the actual cue through the model; it is not an average of predictions. NoContext=[0,0,0]. Host labels are not provided. Common evaluation is development-only.'),evaluation_version=definition.get('evaluation_version','four-context-development-v1'),remaining_wall_seconds=max(0,deadline-time.time()),research_logging=dict(pending_assessments=records.pending(root),instruction='Use the same existing critic/PI turn to compare sealed predictions with observations; missing evidence is inconclusive. No new scientific acceptance gate.'))
     input_path=root/'open_rounds'/str(number)/'INPUT.json'
     if definition.get('evidence_throughput_version'):
      # Replace overlapping long previews with bounded linked summaries rather
      # than appending another full copy of the same evidence to every turn.
      context['history']=compact_history(history,max_chars=8000)
-     context['review_memory']=evidence.memory(store,max_chars=4000)
-     context['evidence_brief']=productivity.brief(history)
+     if definition.get('infrastructure_version')!='consolidated-lab-v1':
+      context['review_memory']=evidence.memory(store,max_chars=4000)
+      context['evidence_brief']=productivity.brief(history)
      context['research_efficiency']=productivity.metrics(store,history,root)
     if definition.get('research_cycle_version')==research_cycle.VERSION:
      board=research_cycle.build(root,store,history)
-     context['evidence_board']=research_cycle.context(board)
+     if definition.get('infrastructure_version')!='consolidated-lab-v1':context['evidence_board']=research_cycle.context(board)
      context['research_cycle']=dict(version=research_cycle.VERSION,stages=research_cycle.STAGES,policy='advisory; no automatic retry, promotion or changed admission',full_board='research_cycle/rounds',confirmation_authorized=False)
+    if definition.get('infrastructure_version')=='consolidated-lab-v1':
+     from .memory import packet
+     context['research_memory']=packet(root,store,history,board if definition.get('research_cycle_version')==research_cycle.VERSION else None)
+     for duplicate in ['review_memory','evidence_brief','evidence_board','empirical_flow']:
+      context.pop(duplicate,None)
     from experiments.srn_scaffolding_ab_v1.protocol import context as scaffolding_context
     scaffold=scaffolding_context(definition,history)
     if scaffold is not None:context['research_scaffolding']=scaffold

@@ -4,7 +4,7 @@ from pathlib import Path
 from research_search.common import read,write,sha
 
 DIRS={'human_protocol_audits','source','requests','replies','open_programs','open_rounds','open_evaluations','open_evaluations_v2','analysis_reviews','communication','research_records','research_cycle'}
-ROOT_FILES={'HUMAN_PROTOCOL.json','AUTHORIZATION.json','BASELINE_PROTOCOL.json','START.json','FINISHED.json','BLOCKED.json','definition.json','state.json','TRAINING.json','EVALUATION.json','EVALUATION_MIXED_v2.json','PRIOR_EVIDENCE.json','FRESH_RESTART.json','PRIOR_UNKNOWN_USAGE_HOLDS.json','DURABLE_BACKUP.json','TIMEOUT_RECOVERY_ACK.json','EVIDENCE_BOARD.json'}
+ROOT_FILES={'RUN_MANIFEST-owner-continuation-v1.json','TASK.json','RUN_MANIFEST.json','OWNER_CONTINUATION.json','OWNER_CONTINUATION_LAUNCH.json','OWNER_PROCESS_LAUNCH.json','OWNER_CONTINUATION_BLOCKED.json','OWNER_CONTINUATION_FINISHED.json','HUMAN_PROTOCOL.json','AUTHORIZATION.json','BASELINE_PROTOCOL.json','START.json','FINISHED.json','BLOCKED.json','definition.json','state.json','TRAINING.json','EVALUATION.json','EVALUATION_MIXED_v2.json','PRIOR_EVIDENCE.json','FRESH_RESTART.json','PRIOR_UNKNOWN_USAGE_HOLDS.json','DURABLE_BACKUP.json','TIMEOUT_RECOVERY_ACK.json','EVIDENCE_BOARD.json'}
 
 def selected_files(root):
  root=Path(root).resolve();paths=[]

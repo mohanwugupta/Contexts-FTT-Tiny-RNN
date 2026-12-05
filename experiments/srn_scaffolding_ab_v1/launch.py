@@ -13,9 +13,8 @@ INSTRUCTION="Okay, yeah, go ahead and let's start with that AB pair. And let's c
 LITERATURE=dict(scope='shared_bounded_reference_library',instruction='On-demand host retrieval, same library in both arms: use action=defer, request_json={"literature_query":{"query":"your scientific question","limit":1,"offset":0}}. Select source_id to read a particular note; offset pages results. Results retain citations, source identity and reading level. This library contains curator notes grounded in primary abstracts/pages, not full papers or live web search. No fresh web search or full-paper reading may be claimed. You may record unanswered retrieval needs. No target paper or previous lab outcomes are included.')
 
 def budget_policy(previous,allocation):
- if type(allocation) not in (int,float) or not math.isfinite(allocation) or not 0<=allocation<=max(0,73-previous['last_percent']):raise ValueError('Arm allocation exceeds total75percent ceiling')
- ceiling=previous['spent']+max(0,75-previous['last_percent'])
- return dict(usage_budget_mode='weekly_percentage',aggregate_token_cap=None,percentage_budget_owner_approved=True,weekly_baseline=58,percentage_policy_version='scaffolding-pair-75-v1',owner_weekly_limit=75,stop_dispatch_percent=73,weekly_max_percentage_points=ceiling,weekly_cumulative_dispatch_stop=min(max(0,ceiling-2),previous['spent']+allocation),arm_additional_percentage_points=allocation,weekly_limit_owner_approval=dict(total_weekly_ceiling=75,inherited_allowance=previous,user_instruction=INSTRUCTION,scope='Total weekly usage including other activity; not75percent per arm'),quota_provenance=dict(checkpoint=previous,no_allowance_reset=True))
+ from experiments.cloud_development_search_v1.resource_policy import ResourcePolicy
+ return ResourcePolicy.pair(previous,allocation,INSTRUCTION).definition()
 
 def known_resources(root,expected_holds=None):
  root=Path(root).resolve()
@@ -68,6 +67,11 @@ def prepare_arm(root,arm,resources,allocation,backup,branch,*,runtime_path=basel
  d['scaffolding_source_hashes']={str(p.relative_to(project)):sha(p) for p in Path(__file__).parent.glob('*') if p.suffix in ['.py','.json','.md']}
  write(root/'AUTHORIZATION.json',dict(prepared_at=time.time(),user_instruction=INSTRUCTION,window_seconds=7200,weekly_ceiling=75,dispatch_stop=73,arm_additional_percentage_points=allocation,inherited_CPU_holds_unresolved=resources['holds'],credits_or_reset_authorized=False),True)
  write(root/'BASELINE_PROTOCOL.json',dict(version=VERSION,arm=arm,scaffolding=payload(arm),human_protocol=p,task_prompt=human.PATTERNS.replace('Investigate contextual encoding/presentation mechanisms','Investigate competing computational explanations'),paper_recipe_supplied=False,prior_scientific_outcomes_supplied=False,literature=LITERATURE),True)
+ from experiments.cloud_open_research_v1.tasks import scaffolding_task
+ d['task_manifest']=scaffolding_task(d).save(root)
+ d['infrastructure_version']='consolidated-lab-v1'
+ from experiments.cloud_open_research_v1.manifest import save as save_manifest
+ d['run_manifest']=save_manifest(root,d)
  write(root/'definition.json',d,True)
  store=open_usage_store(root/'data',d)
  try:
@@ -84,7 +88,9 @@ def run_arm(root):
  root=Path(root);d=read(root/'definition.json');project=Path(__file__).resolve().parents[2]
  for name,h in d['scaffolding_source_hashes'].items():
   if sha(project/name)!=h:raise ValueError('Pinned A/B source changed')
- with task_configuration(d):return baseline.run(root)
+ from experiments.cloud_open_research_v1.tasks import Task,scaffolding_task
+ task=Task.load(root,d['task_manifest']) if d.get('task_manifest') else scaffolding_task(d)
+ return baseline.run(root,task=task)
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--run-arm');a=p.parse_args()

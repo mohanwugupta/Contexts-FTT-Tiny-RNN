@@ -8,10 +8,10 @@ def eligible_output_failure(root,label):
  p=Path(root)/'calls'/(label+'-exec')
  try:
   r=read(p/'RECEIPT.json')
-  if not (r.get('mode')=='exec' and r.get('failure_stage')=='execution' and r.get('resources_removed') is True and r.get('effective_configuration_verified') is True and r.get('isolation',{}).get('passed') is True and not r.get('timed_out') and not r.get('cancelled')):return False
-  if any(type(r.get(k)) not in [int,float] or not math.isfinite(r[k]) or r[k]<0 for k in ['CPU_seconds','relay_CPU_seconds']):return False
   events=[json.loads(s) for s in (p/'stage/output/events.jsonl').read_text().splitlines()]
-  return any(e.get('type')=='turn.failed' and 'max_output_tokens' in e.get('error',{}).get('message','') for e in events)
+  from .recovery_state import classify
+  failure=classify(r,events)
+  return r.get('mode')=='exec' and r.get('failure_stage')=='execution' and failure.kind=='output_limit' and failure.recoverable(False)
  except (OSError,ValueError,KeyError,TypeError):return False
 
 def validate(root,definition,store):
