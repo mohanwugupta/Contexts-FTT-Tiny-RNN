@@ -1,0 +1,138 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+        "comparison": "Host-recomputed block-1 probes for config_00_seed_3_alternating_A.",
+        "interpretation": "A loss decreased by 0.149747 nats and B loss decreased by 0.089637 nats. Active-context preference was 0.060110 nats, with positive transfer to B.",
+        "implications": "Supports early context-sensitive learning in this trial. Persistence, seed consistency and boundary differences relative to controls remain unresolved.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "865cacd5b39d",
+        "comparison": "Empty intervention index versus the retained auxiliary_update_assays.json artifact.",
+        "interpretation": "The empty index cannot establish that recorded interventions failed or produced null effects.",
+        "implications": "Inspect the existing assay records and executed isolation checks before interpreting local update specificity.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_context_assay_v2",
+        "parent": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Query e59e9c962bce verified early preferential A learning with positive B transfer.",
+            "The companion reports 600 available learning rows; previous previews exposed only one row.",
+            "Pooled report summaries contain reversals and cannot establish configuration-specific persistence."
+          ],
+          "changes": "Retrieve the complete host-recomputed learning table with explicit scalar columns and no row limit.",
+          "rationale": "The current obstacle is unread evidence. Complete block-level probes can distinguish sustained preferential learning from early transients, unequal starting losses and loss floors without additional training.",
+          "predictions": [
+            {
+              "metric": "Active gain minus inactive gain across blocks",
+              "effect": "Persistent local specificity predicts preferential active gains beyond the first switch; broadly shared learning predicts convergence or frequent reversals.",
+              "basis": "Competing accounts of the observed early partial transfer."
+            },
+            {
+              "metric": "Inactive signed loss change and starting loss",
+              "effect": "May show improvement, deterioration or convergence; retain every direction and remaining loss headroom.",
+              "basis": "Positive active selectivity alone does not distinguish reduced transfer from interference."
+            }
+          ],
+          "interpretation_criteria": "Compare within configuration, seed and condition throughout all ten blocks. Retain negative gains and single-context controls. Late convergence weakens persistence; missing configuration metadata remains unknown rather than being pooled away."
+        },
+        "reason": "Resolve persistence and transfer using all existing primary probe measurements.",
+        "outcomes": "Complete learning rows for numerical comparison in the next assessment; no new model exposure.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-6ae89dc4a4973eeb7ed7d35be72dd4cc\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"setting_index\",\"initial_parameter_sha256\",\"reset_policy\",\"schedule_complete\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":0,\"limit\":null}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_context_assay_v2",
+        "parent": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Review 344133489e9115b7bb1102dc2e1dd985b5cf8882c6bf9650963c2baec75f6f10 found one early alternating boundary of approximately +0.058585 nats.",
+            "Review 691971b9d2254b6b7c28cb38d32fb1920370fa25546208fb687a27b9552465a9 found a constant-A boundary of approximately -0.0283 nats, with matching then unverified.",
+            "Query 872b57f2bd31 reports 540 available host-recomputed boundaries but returned no rows."
+          ],
+          "changes": "Retrieve every saved boundary with explicit scalar columns and no row limit.",
+          "rationale": "Signed and absolute boundary changes must be compared with initialization-matched controls and later returns before claiming the broader behavioral pattern.",
+          "predictions": [
+            {
+              "metric": "Absolute sequence-2 minus preceding sequence-10 loss",
+              "effect": "A broader behavioral match predicts larger alternating discontinuities than matched control changes across multiple boundaries.",
+              "basis": "The prespecified human boundary measure includes ordinary learning changes."
+            },
+            {
+              "metric": "Signed boundary loss change",
+              "effect": "Returning-context disruption predicts positive changes on later returns; negative changes indicate improvement and must remain visible.",
+              "basis": "An absolute discontinuity alone does not establish worsening."
+            }
+          ],
+          "interpretation_criteria": "Pair controls using configuration, seed, initialization hash and block. Assess both starting orders and later boundaries. Comparable control magnitudes or predominantly negative alternating changes weaken the disruption account. These comparisons remain behavioral, not causal switched-versus-repeat interventions."
+        },
+        "reason": "Complete the primary boundary comparison from retained host-scored probabilities.",
+        "outcomes": "All signed and absolute boundaries, including controls and later returns.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-6ae89dc4a4973eeb7ed7d35be72dd4cc\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"setting_index\",\"initial_parameter_sha256\",\"reset_policy\",\"schedule_complete\",\"block\",\"incoming_context\",\"signed\",\"absolute\"],\"offset\":0,\"limit\":null}}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_context_assay_v2",
+        "parent": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+        "cpu_seconds": 30,
+        "wall_seconds": 45,
+        "research_log": {
+          "prior_observations": [
+            "Review 3765da3de21cca66d9d6d9b07a0bc9bdf886ec8d6840cb52ea25cd2d4816b784 verified the assay artifact exists but did not inspect its records.",
+            "The report declares 360 auxiliary updates separately from 6000 primary updates.",
+            "The implementation contains isolation checks, but their executed outcomes are unread.",
+            "Host learning and boundary tables expose null setting_index values, requiring configuration identities from saved metadata."
+          ],
+          "changes": "Read the saved assay artifact and metadata; compute compact numerical summaries while retaining failures and trial identities.",
+          "rationale": "Reciprocal updates from identical cloned states can test local context sensitivity against broadly shared learning. Recovering existing records is cheaper and more informative than repeating the training.",
+          "predictions": [
+            {
+              "metric": "Reciprocal A/B update gain matrices at initialization and after blocks 5 and 9",
+              "effect": "Persistent local specificity predicts preferential own-context gains for both update directions; broadly shared learning predicts similar cross-context gains.",
+              "basis": "Branches share starting parameters and optimizer history."
+            },
+            {
+              "metric": "Executed primary-state isolation checks",
+              "effect": "All primary parameters, optimizer state, gradients and RNG states should remain unchanged by auxiliary assays.",
+              "basis": "Auxiliary interventions must not alter the primary 100-presentation schedule."
+            }
+          ],
+          "interpretation_criteria": "Interpret only completed, isolated branches. Report failures and unavailable checks explicitly. Preserve signed negative gains and starting losses. Reciprocal specificity would support local update sensitivity, without identifying saturation as its cause or establishing separate representations."
+        },
+        "reason": "Recover the already executed discriminating assay and configuration mapping instead of commissioning another run.",
+        "outcomes": "Configuration map, assay completeness and isolation audit, and numerical reciprocal-transfer summaries with adverse outcomes retained.",
+        "request_json": "{\"files\":[\"auxiliary_update_assays.json\",\"report.json\",\"RESEARCH_METADATA.json\"],\"question\":\"Resolve the unread saved-assay evidence and configuration identities; do not merely return the artifact catalog.\",\"analysis_task\":\"Inspect the actual JSON roots and record paths. From available metadata return trial_id-to-effective-configuration mappings, including cue_strength, learning_rate, hidden_width, recurrent_gain and seed; mark unavailable fields. Enumerate assay statuses, branch failures, completed update counts and every executed primary-state isolation check. For complete isolated A/B branches compute before-minus-after gains and signed after-minus-before changes for both probe contexts, retaining starting losses. Summarize by effective configuration, seed, condition and assay block (initialization, 5, 9), with reciprocal own-minus-other gain differences and adverse outcomes. Preserve source identities and identify exact missing paths if any requested quantity cannot be recovered. Process the complete saved artifacts rather than a single-record preview.\",\"reanalysis_reason\":\"The preceding review inspected the catalog and assay function but not the saved assay records, executed checks or numerical effects.\"}"
+      }
+    ],
+    "reason": "The immediate uncertainty is unread evidence, not demonstrated execution failure. Full-result access now permits completing the primary behavioral comparisons and evaluating an already executed alternative-account assay without duplicating training.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-dashboard-6597bcba685a",
+      "evtbl-answer0-0110b35a7c2f",
+      "evtbl-answer1-eff473b1f3d3",
+      "evtbl-answer2-fe7bd1914e56",
+      "evtbl-answer3-1697de2ce6a5"
+    ]
+  },
+  "usage": {
+    "input_tokens": 39984,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2330,
+    "reasoning_output_tokens": 132
+  },
+  "weekly_percent": 27,
+  "receipt": "calls/round-0024-open_pi-exec/RECEIPT.json"
+}
