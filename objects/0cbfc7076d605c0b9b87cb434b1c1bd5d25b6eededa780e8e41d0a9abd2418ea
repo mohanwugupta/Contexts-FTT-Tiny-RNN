@@ -1,0 +1,231 @@
+{
+  "round": 8,
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "srn_context_assay_v2",
+      "parent": null,
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "open-328afdc8ef668eda1a9a2f77a860969d completed 60 schedules in approximately 39 CPU seconds.",
+          "Its setting-4 boundary excerpt shows recurring increases on entering B and decreases on returning to A.",
+          "srn_context_assay_v2 implements cloned A/B update assays but has no empirical execution evidence."
+        ],
+        "changes": "Interface pilot of the revised implementation: one configuration, seed 1, both alternating orders and all three controls. Retain its auxiliary assays at initialization and after blocks 5 and 9, separately from primary exposure.",
+        "rationale": "The obstacle combines unread behavioral evidence with an unverified assay implementation. A small execution can verify actual assay output and isolation while measuring reciprocal update effects under the configuration with observed contextual boundaries.",
+        "predictions": [
+          {
+            "metric": "Primary-state isolation checks",
+            "effect": "Primary weights, optimizer and RNG states should remain identical before and after auxiliary branches.",
+            "basis": "Assays operate on cloned states; any primary-state change invalidates their isolation."
+          },
+          {
+            "metric": "A/B probe gains after cloned A and B updates",
+            "effect": "Locally context-sensitive learning predicts reciprocal preferential gains for the practiced context; broadly shared learning predicts substantial gains in both contexts.",
+            "basis": "Each branch starts with identical weights and optimizer history and changes only the presentation cue during its update."
+          },
+          {
+            "metric": "Assay gains after blocks 5 and 9",
+            "effect": "Persistent update specificity should remain observable when both contexts retain loss headroom.",
+            "basis": "These measurements distinguish persistence from an initialization-only effect."
+          }
+        ],
+        "interpretation_criteria": "First verify complete schedules, actual assay availability and recorded isolation checks. Missing assays trigger a targeted implementation repair. Preserve negative gains, reversed selectivity and failed trials. Reciprocal effects support local update specificity, not saturation causality or separate representations. Tiny or floor-limited effects remain inconclusive. This interface pilot does not establish population reliability."
+      },
+      "reason": "Empirically verify the revised assay with a small complete human-schedule pilot before batching it.",
+      "outcomes": "Pending execution; no new empirical outcome claimed.",
+      "request_json": "{\"seed\":1,\"seeds\":[1],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"settings\":[{\"hidden_width\":16,\"recurrent_gain\":0.8,\"cue_strength\":3.0,\"learning_rate\":0.03,\"optimizer\":\"sgd\",\"momentum\":0.0}],\"gradient_diagnostics\":true,\"checkpoint_each_trial\":true,\"decision_question\":{\"uncertainty\":\"Does the new assay run without changing primary training, and are local updates reciprocally context selective?\",\"alternatives\":[\"Context-sensitive local learning\",\"Broadly shared learning with contextual prediction biases and unequal headroom\"],\"diagnosis\":\"Existing setting-4 boundaries are directional; assay execution and late reciprocal update effects are unknown.\",\"intervention\":\"Cloned ordinary A versus B updates at initialization and after blocks 5 and 9, separate from the fixed primary schedule.\",\"predictions\":\"Isolation checks pass; context-sensitive learning predicts reciprocal preferential gains when headroom remains.\",\"if_supported\":\"Batch counterbalanced seeds and the crossed cue-strength/learning-rate settings.\",\"if_contradicted\":\"Retain shared-learning or asymmetric-update explanations and inspect their behavioral correspondence.\",\"inconclusive\":\"Repair missing measurements or distinguish negligible headroom from absent specificity before interpreting.\"},\"research_design\":{\"stage\":\"interface_check\",\"question\":\"Are auxiliary update assays isolated and informative under the complete primary protocol?\"}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_context_initial_v1",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-328afdc8ef668eda1a9a2f77a860969d retains 60 complete trial schedules.",
+          "Earlier boundary retrieval returned only four rows, leaving controls and late blocks unread."
+        ],
+        "changes": "Retrieve the complete host-recomputed human_boundaries table without column selection, offsets or row limits.",
+        "rationale": "Resolve control-relative persistence using existing predictions rather than repeating training or pooling settings.",
+        "predictions": [
+          {
+            "metric": "Signed and absolute boundary CE changes by trial and block",
+            "effect": "Persistent contextual disruption predicts excess absolute changes relative to matched controls, with signed increases explicitly distinguished from improvements.",
+            "basis": "Single-context controls experience the same block timing and ordinary learning."
+          }
+        ],
+        "interpretation_criteria": "Recover setting identity from trial_id where setting_index is null. Compare within seed, setting and block across both starting orders and controls. Retain every signed direction. Published boundary measures do not identify a causal switched-versus-repeat cost."
+      },
+      "reason": "Repair incomplete boundary access with a full saved-data retrieval.",
+      "outcomes": "Pending retrieval.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-328afdc8ef668eda1a9a2f77a860969d\",\"table\":\"human_boundaries\",\"limit\":null},\"research_design\":{\"stage\":\"pilot\",\"question\":\"Do contextual boundary discontinuities persist beyond early practice relative to matched controls?\"}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_context_initial_v1",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-328afdc8ef668eda1a9a2f77a860969d pooled segment summaries include preferential gains, reversed selectivity and inactive deterioration.",
+          "A previous selected-column learning query failed with Invalid columns."
+        ],
+        "changes": "Retrieve the complete human_learning table without guessed columns or pagination.",
+        "rationale": "Setting-resolved matched probe gains and starting losses are needed to distinguish selective learning from shared improvement, initial asymmetry and loss floors.",
+        "predictions": [
+          {
+            "metric": "Active and inactive loss gains across blocks",
+            "effect": "Persistent specificity predicts preferential active gains beyond early blocks; shared learning predicts substantial inactive improvement. Negative inactive gains indicate deterioration.",
+            "basis": "Matched before/after probes measure changes in both contexts under identical training history."
+          }
+        ],
+        "interpretation_criteria": "Inspect configuration, seed, condition, block and starting losses before aggregation. Preserve inactive improvements and deterioration. Missing headroom measurements remain unknown. Relate selectivity to full behavioral trajectories before selecting a setting."
+      },
+      "reason": "Recover existing learning evidence and avoid another invalid-column query.",
+      "outcomes": "Pending retrieval.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-328afdc8ef668eda1a9a2f77a860969d\",\"table\":\"human_learning\",\"limit\":null},\"research_design\":{\"stage\":\"pilot\",\"question\":\"Does preferential active-context improvement persist with remaining loss headroom?\"}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Repair incomplete boundary access with a full saved-data retrieval.",
+      "experiment_id": "exp-r000008-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Recover existing learning evidence and avoid another invalid-column query.",
+      "experiment_id": "exp-r000008-p02"
+    },
+    {
+      "untrusted_claims": {
+        "checkpoint": "checkpoint.pt",
+        "prediction_artifacts": [
+          "predictions.json"
+        ],
+        "completed_optimizer_updates_this_run": 2000,
+        "completed_auxiliary_optimizer_updates_this_run": 0,
+        "auxiliary_update_assays": "auxiliary_update_assays.json",
+        "report": "report.json",
+        "trace": "human_sequence_trace.json",
+        "completed_trials": 20,
+        "requested_trials": 20,
+        "stopped_for_budget": false
+      },
+      "untrusted_log_tails": {
+        "STDOUT.log": "",
+        "STDERR.log": ""
+      },
+      "artifact_files": [
+        "config_00_seed_1_A_only.pt",
+        "config_01_seed_1_alternating_B.pt",
+        "config_03_seed_1_B_only.pt",
+        "config_02_seed_1_alternating_A.pt",
+        "config_03_seed_1_alternating_B.pt",
+        "config_02_seed_1_alternating_B.pt",
+        "checkpoint.pt",
+        "ISOLATION.json",
+        "segments.json",
+        "RESEARCH_METADATA.json",
+        "config_01_seed_1_alternating_A.pt",
+        "RETURN.json",
+        "STDERR.log",
+        "checkpoint_manifest.json",
+        "config_01_seed_1_B_only.pt",
+        "config_02_seed_1_NoContext.pt",
+        "config_00_seed_1_alternating_A.pt",
+        "report.json",
+        "allowed.txt",
+        "human_sequence_trace.json",
+        "config_03_seed_1_A_only.pt",
+        "config_02_seed_1_A_only.pt",
+        "STDOUT.log",
+        "config_00_seed_1_NoContext.pt",
+        "config_00_seed_1_B_only.pt",
+        "config_01_seed_1_A_only.pt",
+        "config_01_seed_1_NoContext.pt",
+        "config_03_seed_1_NoContext.pt",
+        "config_02_seed_1_B_only.pt",
+        "auxiliary_update_assays.json",
+        "training_history.json",
+        "config_03_seed_1_alternating_A.pt",
+        "boundary_diagnostics.json",
+        "predictions.json",
+        "config_00_seed_1_alternating_B.pt"
+      ],
+      "job_id": "open-fe4ee14e5320865acbc72edd0ffd695e",
+      "program": "srn_context_assay_v2",
+      "mode": "pilot",
+      "passed": true,
+      "CPU_seconds": 12.027878120999999,
+      "optimizer_updates": null,
+      "artifact_manifest_sha256": "c88f92139ad72a8114d39856633ff9beeaf1375025081777c18b2e2938210a56",
+      "status": "development_only",
+      "source_sha256": "2d0946464b7551f02a24919a6bf44f0db1ab1786b49b61bf6d411533b272fd1d",
+      "program_manifest_sha256": "c1e95039b5893fe8f155813832737b053be9ba4936185c13d0a42f253fa669aa",
+      "human_protocol_audit": {
+        "status": "coverage_audit",
+        "source": "human_protocol_audits/open-fe4ee14e5320865acbc72edd0ffd695e.json",
+        "sha256": "72ab0abdb5a243ce501a22f72a196bd2049128c4edbc33070ac24fc2ce93754c",
+        "trials": 20,
+        "complete_schedules": 20,
+        "full_behavioral_target_verified": false,
+        "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+      },
+      "evaluation": {
+        "status": "development_only",
+        "evaluation_job": "open-838d238537c1a545c21d048bb28b9282",
+        "evaluation_version": "human-task-endpoint-development-v1",
+        "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+        "scores": {
+          "ce": 0.44009033957438703,
+          "accuracy": 1.0,
+          "n": 21
+        },
+        "legacy_four_context_scores": {
+          "ce": 0.44009033957438703,
+          "accuracy": 1.0,
+          "n": 21
+        },
+        "by_context": {
+          "A": {
+            "ce": 0.45242567864749805,
+            "accuracy": 1.0,
+            "n": 7
+          },
+          "B": {
+            "ce": 0.4329287374473129,
+            "accuracy": 1.0,
+            "n": 7
+          },
+          "NoContext": {
+            "ce": 0.4349166026283502,
+            "accuracy": 1.0,
+            "n": 7
+          }
+        },
+        "prediction_readiness": {
+          "ready": true,
+          "files": [
+            "predictions.json"
+          ],
+          "identity": "a749af1657daccf13b2888a849d134924113cc5046cdbfe11101c4adcb0b4247",
+          "provenance": "program declaration checked against saved files; semantics remain unverified"
+        },
+        "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+        "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+        "optimizer_updates": "unverified",
+        "confirmation": false
+      },
+      "experiment_id": "exp-r000008-p00"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}

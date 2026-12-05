@@ -1,0 +1,112 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-328afdc8ef668eda1a9a2f77a860969d",
+      "comparison": "Setting 4: cue strength 3, learning rate 0.03, seed 1, alternating_A.",
+      "interpretation": "Entering B increased CE by 0.327839 at block 2 and 0.192634 at block 4. Returning to A decreased CE by 0.016604 and 0.050046 at blocks 3 and 5. Context-linked discontinuities therefore recur beyond the first switch, but their direction differs. Controls, opposite starting order and late-block evidence remain unresolved.",
+      "implications": "Preserve this directional asymmetry. Neither complete behavioral replication nor context-specific learning updates are established. Empty diagnostic query results are missing evidence.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "srn_context_assay_v2",
+      "parent": null,
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "open-328afdc8ef668eda1a9a2f77a860969d completed 60 schedules in approximately 39 CPU seconds.",
+          "Its setting-4 boundary excerpt shows recurring increases on entering B and decreases on returning to A.",
+          "srn_context_assay_v2 implements cloned A/B update assays but has no empirical execution evidence."
+        ],
+        "changes": "Interface pilot of the revised implementation: one configuration, seed 1, both alternating orders and all three controls. Retain its auxiliary assays at initialization and after blocks 5 and 9, separately from primary exposure.",
+        "rationale": "The obstacle combines unread behavioral evidence with an unverified assay implementation. A small execution can verify actual assay output and isolation while measuring reciprocal update effects under the configuration with observed contextual boundaries.",
+        "predictions": [
+          {
+            "metric": "Primary-state isolation checks",
+            "effect": "Primary weights, optimizer and RNG states should remain identical before and after auxiliary branches.",
+            "basis": "Assays operate on cloned states; any primary-state change invalidates their isolation."
+          },
+          {
+            "metric": "A/B probe gains after cloned A and B updates",
+            "effect": "Locally context-sensitive learning predicts reciprocal preferential gains for the practiced context; broadly shared learning predicts substantial gains in both contexts.",
+            "basis": "Each branch starts with identical weights and optimizer history and changes only the presentation cue during its update."
+          },
+          {
+            "metric": "Assay gains after blocks 5 and 9",
+            "effect": "Persistent update specificity should remain observable when both contexts retain loss headroom.",
+            "basis": "These measurements distinguish persistence from an initialization-only effect."
+          }
+        ],
+        "interpretation_criteria": "First verify complete schedules, actual assay availability and recorded isolation checks. Missing assays trigger a targeted implementation repair. Preserve negative gains, reversed selectivity and failed trials. Reciprocal effects support local update specificity, not saturation causality or separate representations. Tiny or floor-limited effects remain inconclusive. This interface pilot does not establish population reliability."
+      },
+      "reason": "Empirically verify the revised assay with a small complete human-schedule pilot before batching it.",
+      "outcomes": "Pending execution; no new empirical outcome claimed.",
+      "request_json": "{\"seed\":1,\"seeds\":[1],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"settings\":[{\"hidden_width\":16,\"recurrent_gain\":0.8,\"cue_strength\":3.0,\"learning_rate\":0.03,\"optimizer\":\"sgd\",\"momentum\":0.0}],\"gradient_diagnostics\":true,\"checkpoint_each_trial\":true,\"decision_question\":{\"uncertainty\":\"Does the new assay run without changing primary training, and are local updates reciprocally context selective?\",\"alternatives\":[\"Context-sensitive local learning\",\"Broadly shared learning with contextual prediction biases and unequal headroom\"],\"diagnosis\":\"Existing setting-4 boundaries are directional; assay execution and late reciprocal update effects are unknown.\",\"intervention\":\"Cloned ordinary A versus B updates at initialization and after blocks 5 and 9, separate from the fixed primary schedule.\",\"predictions\":\"Isolation checks pass; context-sensitive learning predicts reciprocal preferential gains when headroom remains.\",\"if_supported\":\"Batch counterbalanced seeds and the crossed cue-strength/learning-rate settings.\",\"if_contradicted\":\"Retain shared-learning or asymmetric-update explanations and inspect their behavioral correspondence.\",\"inconclusive\":\"Repair missing measurements or distinguish negligible headroom from absent specificity before interpreting.\"},\"research_design\":{\"stage\":\"interface_check\",\"question\":\"Are auxiliary update assays isolated and informative under the complete primary protocol?\"}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_context_initial_v1",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-328afdc8ef668eda1a9a2f77a860969d retains 60 complete trial schedules.",
+          "Earlier boundary retrieval returned only four rows, leaving controls and late blocks unread."
+        ],
+        "changes": "Retrieve the complete host-recomputed human_boundaries table without column selection, offsets or row limits.",
+        "rationale": "Resolve control-relative persistence using existing predictions rather than repeating training or pooling settings.",
+        "predictions": [
+          {
+            "metric": "Signed and absolute boundary CE changes by trial and block",
+            "effect": "Persistent contextual disruption predicts excess absolute changes relative to matched controls, with signed increases explicitly distinguished from improvements.",
+            "basis": "Single-context controls experience the same block timing and ordinary learning."
+          }
+        ],
+        "interpretation_criteria": "Recover setting identity from trial_id where setting_index is null. Compare within seed, setting and block across both starting orders and controls. Retain every signed direction. Published boundary measures do not identify a causal switched-versus-repeat cost."
+      },
+      "reason": "Repair incomplete boundary access with a full saved-data retrieval.",
+      "outcomes": "Pending retrieval.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-328afdc8ef668eda1a9a2f77a860969d\",\"table\":\"human_boundaries\",\"limit\":null},\"research_design\":{\"stage\":\"pilot\",\"question\":\"Do contextual boundary discontinuities persist beyond early practice relative to matched controls?\"}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_context_initial_v1",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-328afdc8ef668eda1a9a2f77a860969d pooled segment summaries include preferential gains, reversed selectivity and inactive deterioration.",
+          "A previous selected-column learning query failed with Invalid columns."
+        ],
+        "changes": "Retrieve the complete human_learning table without guessed columns or pagination.",
+        "rationale": "Setting-resolved matched probe gains and starting losses are needed to distinguish selective learning from shared improvement, initial asymmetry and loss floors.",
+        "predictions": [
+          {
+            "metric": "Active and inactive loss gains across blocks",
+            "effect": "Persistent specificity predicts preferential active gains beyond early blocks; shared learning predicts substantial inactive improvement. Negative inactive gains indicate deterioration.",
+            "basis": "Matched before/after probes measure changes in both contexts under identical training history."
+          }
+        ],
+        "interpretation_criteria": "Inspect configuration, seed, condition, block and starting losses before aggregation. Preserve inactive improvements and deterioration. Missing headroom measurements remain unknown. Relate selectivity to full behavioral trajectories before selecting a setting."
+      },
+      "reason": "Recover existing learning evidence and avoid another invalid-column query.",
+      "outcomes": "Pending retrieval.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-328afdc8ef668eda1a9a2f77a860969d\",\"table\":\"human_learning\",\"limit\":null},\"research_design\":{\"stage\":\"pilot\",\"question\":\"Does preferential active-context improvement persist with remaining loss headroom?\"}}"
+    }
+  ],
+  "reason": "Execute the new assay on a small complete schedule while repairing access to existing setting-resolved evidence. Current observations support directional contextual discontinuities only; competing learning accounts remain unresolved.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-3274fb0e7795",
+    "evtbl-answer0-ee2f88b319de",
+    "evtbl-answer1-12074cef2673",
+    "evtbl-answer2-4a0a2cfc11b0",
+    "evtbl-answer3-acac1c54670b"
+  ]
+}
