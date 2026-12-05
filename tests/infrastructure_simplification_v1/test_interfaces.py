@@ -34,7 +34,11 @@ def test_prompt_bytes_match_frozen_pre_refactor_roles():
   task=scaffolding_task({'research_scaffolding':{'version':'srn-scaffolding-ab-v1','arm':arm}})
   for role,identity in roles.items():
    prompt=task.prompt(role,{'sample_saved_evidence':{'signed':-.125,'missing':None}},[])
-   assert hashlib.sha256(prompt.encode()).hexdigest()==identity
+   # Owner-authorized absolute-primary reporting instruction is the only
+   # intentional change to this frozen pre-refactor prompt comparison.
+   from experiments.srn_human_matched_v1.protocol import TRANSITION_GUIDANCE
+   normalized=prompt.replace('\n'+TRANSITION_GUIDANCE,'')
+   assert hashlib.sha256(normalized.encode()).hexdigest()==identity
 
 def test_manifest_pins_task_and_quota_without_running(tmp_path):
  from experiments.srn_scaffolding_ab_v1.launch import prepare_arm

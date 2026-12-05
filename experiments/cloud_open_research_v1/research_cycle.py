@@ -93,7 +93,7 @@ def _training_boundaries(report):
  groups={}
  for e in report.get('signed_boundary_events',[]) if isinstance(report.get('signed_boundary_events',[]),list) else []:
   if isinstance(e,dict) and _number(e.get('signed_boundary_change')):groups.setdefault(str(e.get('direction','unknown')),[]).append(e['signed_boundary_change'])
- return {k:dict(n=len(v),mean_signed_change=sum(v)/len(v),min_signed_change=min(v),max_signed_change=max(v),positive_fraction=sum(x>0 for x in v)/len(v),frozen_switch_control=False,scope='training-boundary differences; not frozen switched-versus-repeat') for k,v in groups.items()}
+ return {k:dict(n=len(v),primary_metric='mean_absolute_change',mean_absolute_change=sum(abs(x) for x in v)/len(v),min_absolute_change=min(abs(x) for x in v),max_absolute_change=max(abs(x) for x in v),mean_signed_change=sum(v)/len(v),min_signed_change=min(v),max_signed_change=max(v),positive_fraction=sum(x>0 for x in v)/len(v),signed_role='diagnostic only',frozen_switch_control=False,scope='training-boundary magnitudes; signed direction diagnostic, not frozen switched-versus-repeat') for k,v in groups.items()}
 
 
 def _host_scores(root,jid,warnings):

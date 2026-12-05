@@ -10,6 +10,9 @@ from .evidence_tables import stats,number
 VERSION='question-decision-support-v1'
 GUIDANCE='''ADVISORY QUESTION -> DIAGNOSIS -> DECISION: State uncertainty/competing accounts; inspect numerical diagnoses; name the smallest targeted intervention, predicted metric changes, decisions if supported/contradicted, and inconclusive outcome. Optional request_json.decision_question fields: uncertainty,alternatives,diagnosis,intervention,predictions,if_supported,if_contradicted,inconclusive. Preserve prospective research_log. For zero-model/zero-training saved-data analysis use action=defer, request_json={"diagnostic_query":{"job_id":"<id>","section":"losses","columns":["trial_id","gain_A","gain_B"],"limit":8}}. Sections:losses,learning_by_phase,learning_by_block,switching,controls,interventions; where/group_by/aggregates/offset work as table queries. If evidence suffices, record a decision; otherwise justify a cheap discriminating test. Advisory only, no stop rule. Counts are not rewards; arithmetic is not interpretation. Targets/budgets/deadlines unchanged.'''
 
+from experiments.srn_human_matched_v1.protocol import TRANSITION_GUIDANCE
+GUIDANCE+='\n'+TRANSITION_GUIDANCE
+
 
 
 def diagnose(data):
@@ -95,7 +98,7 @@ def diagnostic_query(data,spec):
  report=diagnose(data);section=spec.get('section','losses')
  if section not in ['losses','learning_by_phase','learning_by_block','switching','controls','interventions']:raise ValueError('Unknown diagnostic section')
  rows=report[section]
- if section=='switching':rows=[dict(r,**{'signed_'+k:v for k,v in r['signed'].items()}) for r in rows]
+ if section=='switching':rows=[dict(r,**{'absolute_'+k:v for k,v in r['absolute'].items()},**{'signed_'+k:v for k,v in r['signed'].items()}) for r in rows]
  synthetic=dict(data,tables={k:rows if k=='trials' else [] for k in TABLES})
  request={k:v for k,v in spec.items() if k not in ['job_id','section']};request['table']='trials'
  result=query(synthetic,request);result['table']='diagnostic:'+section;return result
