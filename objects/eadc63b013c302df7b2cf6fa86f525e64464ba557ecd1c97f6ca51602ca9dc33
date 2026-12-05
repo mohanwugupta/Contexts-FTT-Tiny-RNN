@@ -1,0 +1,85 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-ccfe2318880a7085ef383f56042226e3",
+      "comparison": "Configuration 1, learning rate 0.01, seeds 5/6, both alternating orders and matched single-context controls.",
+      "interpretation": "Previously delivered late probes show active gains exceeding inactive gains in all 12 alternating blocks 8\u201310, with substantial transfer and remaining loss headroom. Newly delivered boundaries persist late: seed 5 alternating absolute changes are 0.02308\u20130.03434 versus 0.00597\u20130.00665 in controls; seed 6 alternating changes are 0.00420\u20130.01259 versus 0.00331\u20130.00357 in supplied A_only/B_only controls. Every supplied incoming-B alternating boundary increases loss, while every incoming-A boundary decreases it.",
+      "implications": "Persistent preferential learning weakens first-switch-only and large-step-only explanations. Boundary signs retain a context-offset contribution and do not demonstrate disruption on every return. Substantial transfer limits the match to strongly context-specific human learning. These measurements do not establish separate representations or a causal switching mechanism.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": null,
+      "cpu_seconds": 90,
+      "wall_seconds": 120,
+      "research_log": {
+        "prior_observations": [
+          "open-ccfe2318880a7085ef383f56042226e3: configuration 1 retains late active preference at learning rate 0.01, but inactive gains remain approximately 65\u201388% of active gains.",
+          "evtbl-answer3-909d79373b70: late alternating boundaries exceed supplied controls, but their signs consistently track incoming context.",
+          "open-94fdafed49384865180e3d59c439d16d: pooled excerpts include inactive deterioration; their incomplete configuration attribution prevents selecting a reliable region."
+        ],
+        "changes": "Cross context scales 2 and 4 with SGD learning rates 0.01 and 0.03, using independent seeds 7/8, both alternating orders and all three controls. Retain the existing architecture, sequence resets and complete 100-presentation schedules.",
+        "rationale": "The unresolved scientific question is whether stronger cue conditioning reduces transfer while preserving meaningful learning, or merely produces saturation, offsets or deterioration. A small factorial experiment estimates the cue-strength/step-size interaction and independently checks persistence. Outstanding saved-data deliveries continue separately.",
+        "predictions": [
+          {
+            "metric": "Matched active and inactive block CE gains",
+            "effect": "Stronger cues may increase active preference and reduce positive transfer across middle and late blocks.",
+            "basis": "Cue-conditioned gradients can differ within a shared nonlinear SRN."
+          },
+          {
+            "metric": "Learning progress and initial/boundary activation diagnostics",
+            "effect": "If stronger cues principally saturate the SRN, both learning progress and active gains will shrink despite remaining loss headroom.",
+            "basis": "Strong contextual input can reduce tanh sensitivity."
+          },
+          {
+            "metric": "Signed and absolute sequence-2 minus preceding-sequence-10 boundaries",
+            "effect": "Offsets may preserve context-linked signs even when absolute discontinuities exceed controls.",
+            "basis": "The smaller-step cohort shows incoming-B increases and incoming-A decreases."
+          }
+        ],
+        "interpretation_criteria": "Compare each configuration, seed and order separately, excluding sequence 1 from analyzed curves. Require actual learning alongside persistent active preference; retain inactive improvements and deterioration explicitly. Compare absolute boundaries with matched controls and inspect both signed directions. Stronger selectivity with learning supports further study of cue-conditioned learning; absent selectivity despite learning weakens that extension. Poor learning, inconsistent seed/order effects or floor-limited gains are inconclusive. Auxiliary update assays support only local computational statements."
+      },
+      "reason": "Test a consequential parameter interaction and independent seeds while retaining the fixed human task.",
+      "outcomes": "Prospective exploratory replication; preserve every trace, configuration, checkpoint and adverse result.",
+      "request_json": "{\"seed\":7,\"seeds\":[7,8],\"configurations\":[{\"context_scale\":2.0,\"learning_rate\":0.01},{\"context_scale\":2.0,\"learning_rate\":0.03},{\"context_scale\":4.0,\"learning_rate\":0.01},{\"context_scale\":4.0,\"learning_rate\":0.03}],\"hidden_size\":24,\"cue_policy\":\"sustained\",\"optimizer\":\"SGD\",\"momentum\":0.0,\"weight_decay\":0.0,\"reset_policy\":\"zero_at_each_sequence\",\"auxiliary_update_assays\":true,\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"decision_question\":{\"uncertainty\":\"Can stronger contextual conditioning reduce transfer while preserving meaningful learning?\",\"alternatives\":[\"Cue-conditioned selective learning\",\"Cue saturation or prediction offsets with largely shared learning\"],\"diagnosis\":\"Smaller-step context-scale-1 learning remains preferential but transfer is substantial; late boundary signs track context identity.\",\"intervention\":\"Cross context scale 2/4 with learning rate 0.01/0.03 in independent seeds and matched controls.\",\"if_supported\":\"Inspect persistent gains and local update assays before extending the computational account.\",\"if_contradicted\":\"Reject stronger cue strength as a sufficient route to the behavioral match in this region.\",\"inconclusive\":\"Preserve learning failures and inconsistent effects without calling them separation.\"}}"
+    },
+    {
+      "action": "defer",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": null,
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-ccfe2318880a7085ef383f56042226e3: persistent selective probe gains coexist with substantial transfer and identity-linked signed boundaries."
+        ],
+        "changes": "Retrieve one bounded reference-library note concerning context-conditioned gradient interference in shared recurrent networks.",
+        "rationale": "Review a neighboring computational explanation while experiments proceed. This is curator-note retrieval, not a live search or full-paper review; no source has yet been inspected.",
+        "predictions": [
+          {
+            "metric": "Reference relevance",
+            "effect": "A relevant note may distinguish local gradient interference from claims about separate representations.",
+            "basis": "The current behavioral and auxiliary measurements constrain different explanatory levels."
+          }
+        ],
+        "interpretation_criteria": "Record the returned citation, inspected claims and model/task limitations. Treat theoretical connections as hypotheses; failure to retrieve a relevant source supplies no empirical evidence."
+      },
+      "reason": "Address the conceptual review without delaying the bounded empirical test.",
+      "outcomes": "Requested literature context; no literature-based conclusion yet.",
+      "request_json": "{\"literature_query\":{\"query\":\"Context-conditioned gradient alignment and interference in shared recurrent neural networks: when selective transfer can arise without separate representations, and limitations of local gradient predictions\",\"limit\":1,\"offset\":0}}"
+    }
+  ],
+  "reason": "Evidence supports persistent preferential learning and late control-relative absolute boundaries in one smaller-step setting, with substantial transfer and context-linked boundary signs. Continue outstanding evidence delivery and test whether stronger cues improve the behavioral match without suppressing learning.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-06aaf234b139",
+    "evtbl-answer0-5eb791c29a09",
+    "evtbl-answer1-dfef8c6cde12",
+    "evtbl-answer2-392e8e853402",
+    "evtbl-answer3-909d79373b70"
+  ]
+}
