@@ -5,9 +5,19 @@ from pathlib import Path
 from research_search.common import read,sha,write
 from .contract import ID,digest
 from . import records
-VERSION='saved-evidence-tables-v2'
+VERSION='saved-evidence-tables-v3'
 TABLES=['trials','blocks','phases','switches','controls','interventions','human_sequences','human_boundaries','human_learning']
 MAX_BYTES=64*1024**2
+
+
+def setting_metadata(item):
+ fields={k:item[k] for k in ['setting_index','configuration_index','configuration_id'] if item.get(k) is not None}
+ result=dict(fields)
+ if not fields:return dict(setting_index=None,setting_index_status='not_reported',setting_index_source=None)
+ if any(type(v) not in [int,float,str,bool] for v in fields.values()):return dict(result,setting_index=None,setting_index_status='non_scalar_index',setting_index_source=None)
+ if len({digest(v) for v in fields.values()})!=1:return dict(result,setting_index=None,setting_index_status='conflicting_explicit_fields',setting_index_source=None)
+ source=next(iter(fields))
+ return dict(result,setting_index=fields[source],setting_index_status='explicit',setting_index_source=source)
 
 
 def number(v):return type(v) in (int,float) and math.isfinite(v)
@@ -126,7 +136,7 @@ def build(root,jid,*,program=None,status='unknown'):
    explicit=metadata.get(trial['trial_id'],[])
    if len(explicit)==1:
     item=explicit[0];spec=item.get('model_spec',{})
-    base.update(setting_index=item.get('setting_index'),initial_parameter_sha256=item.get('initial_parameter_sha256'),reset_policy=item.get('reset_policy'))
+    base.update(setting_metadata(item));base.update(initial_parameter_sha256=item.get('initial_parameter_sha256'),reset_policy=item.get('reset_policy'))
     if isinstance(spec,dict):base.update({'config_'+str(k):v for k,v in spec.items() if type(v) in [str,int,float,bool,type(None)]})
    for row in trial['analyzed_sequences']:tables['human_sequences'].append(dict(base,**row))
    for row in trial['boundaries']:tables['human_boundaries'].append(dict(base,**row))
@@ -134,7 +144,7 @@ def build(root,jid,*,program=None,status='unknown'):
     tables['human_learning'].append(dict(base,block=row['block'],active_context=row['active_context'],A_before=row['loss_before']['A'],B_before=row['loss_before']['B'],A_after=row['loss_after']['A'],B_after=row['loss_after']['B'],A_gain=row['gains']['A'],B_gain=row['gains']['B']))
    if trial['errors'] or trial['probe_errors']:warnings.append('Human trace incomplete for '+str(trial['trial_id']))
  identity=digest(dict(version=VERSION,job_id=jid,sources=reader.sources,program=program,status=status))
- return dict(version=VERSION,identity=identity,job_id=jid,program=program,tables=tables,sources=reader.sources,warnings=sorted(set(warnings)),coverage=dict(trials=len(tables['trials']),source_bytes=reader.used,unrecognized_auxiliary_fields_not_inferred=True),provenance='Host arithmetic over hash-verified program-reported JSON; no training/model/checkpoint execution. Blocks are repeated observations, not independent seeds. Same-weight contrasts and history interventions are distinct; missing values remain null.')
+ return dict(version=VERSION,identity=identity,job_id=jid,program=program,tables=tables,sources=reader.sources,warnings=sorted(set(warnings)),coverage=dict(trials=len(tables['trials']),human_trials=len(metadata) if 'human_sequence_trace.json' in reader.manifest else 0,human_sequence_rows=len(tables['human_sequences']),human_learning_rows=len(tables['human_learning']),human_boundary_rows=len(tables['human_boundaries']),source_bytes=reader.used,unrecognized_auxiliary_fields_not_inferred=True),provenance='Host arithmetic over hash-verified program-reported JSON; no training/model/checkpoint execution. Blocks are repeated observations, not independent seeds. Same-weight contrasts and history interventions are distinct; missing values remain null.')
 
 
 def query(data,request):
@@ -142,10 +152,10 @@ def query(data,request):
  if not isinstance(request,dict) or set(request)-allowed:raise ValueError('Only bounded declarative table queries are supported')
  table=request.get('table','trials')
  if table not in TABLES:raise ValueError('Unknown evidence table')
- rows=data['tables'][table];fields={k for r in rows for k in r};where=request.get('where',[])
+ rows=data['tables'][table];source_table_rows=len(rows);filter_diagnostics=[];fields={k for r in rows for k in r};where=request.get('where',[])
  if where is None:where=[]
  if isinstance(where,dict):
-  where=[where] if set(where)=={'field','op','value'} else [dict(field=k,op='eq',value=v) for k,v in where.items()]
+  where=[where] if set(where)=={'field','op','value'} else [dict(field=k,op='in' if isinstance(v,list) and all(not isinstance(r.get(k),(list,dict)) for r in rows) else 'eq',value=v) for k,v in where.items()]
  if not isinstance(where,list):raise ValueError('Filters must be a list')
  for condition in where:
   if not isinstance(condition,dict) or set(condition)!={'field','op','value'} or condition['field'] not in fields:raise ValueError('Invalid filter')
@@ -159,7 +169,9 @@ def query(data,request):
    if op=='in':return x in value
    if not number(x) or not number(value):return False
    return {'lt':x<value,'lte':x<=value,'gt':x>value,'gte':x>=value}[op]
-  rows=[r for r in rows if matches(r)]
+  before=rows;rows=[r for r in rows if matches(r)]
+  available=sorted({json.dumps(r.get(field),sort_keys=True) for r in before}) if not rows else []
+  filter_diagnostics.append(dict(field=field,op=op,value=value,source_rows=len(before),matching_rows=len(rows),available_values=[json.loads(v) for v in available[:8]],available_value_count=len(available),available_values_complete=len(available)<=8))
  group=request.get('group_by');aggs=request.get('aggregates')
  if isinstance(group,str):group=[group]
  if isinstance(aggs,dict):aggs=[aggs]
@@ -191,7 +203,7 @@ def query(data,request):
  if columns is not None:selected=[{k:r.get(k) for k in columns} for r in selected]
  total=len(rows);size_limited=False
  summary=dict(rows_analyzed=len(selected),numeric={k:stats([r.get(k) for r in selected]) for k in sorted({k for r in selected for k,v in r.items() if number(v)})},scope='Descriptive arithmetic over the complete requested result, not independent-seed inference or scientific acceptance')
- return dict(version=VERSION,identity=digest(dict(source=data['identity'],query=request)),source_identity=data['identity'],table=table,rows=selected,total_rows=total,offset=offset,returned_rows=len(selected),next_offset=offset+len(selected) if offset+len(selected)<total else None,complete=offset==0 and len(selected)==total,size_limited=size_limited,source_coverage=data.get('coverage'),analysis_summary=summary,provenance=data['provenance'])
+ return dict(version=VERSION,identity=digest(dict(source=data['identity'],query=request)),source_identity=data['identity'],query=request,normalized_where=where,source_table_rows=source_table_rows,filter_diagnostics=filter_diagnostics,table=table,rows=selected,total_rows=total,offset=offset,returned_rows=len(selected),next_offset=offset+len(selected) if offset+len(selected)<total else None,complete=offset==0 and len(selected)==total,size_limited=size_limited,source_coverage=data.get('coverage'),analysis_summary=summary,provenance=data['provenance'])
 
 
 def save(root,data):

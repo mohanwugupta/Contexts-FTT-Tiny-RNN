@@ -1,0 +1,36 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+__ test_list_filter_shorthand_means_membership_but_explicit_eq_stays_literal ___
+
+    def test_list_filter_shorthand_means_membership_but_explicit_eq_stays_literal():
+     d=dict(identity='source',coverage={},provenance='fixture',tables={t:[] for t in TABLES})
+     d['tables']['human_learning']=[dict(setting_index=0,seed=3,condition=c,loss=.4) for c in ['alternating_A','alternating_B','A_only']]
+     r=query(d,{'table':'human_learning','where':{'condition':['alternating_A','alternating_B']}})
+>    assert len(r['rows'])==2 and r['normalized_where'][0]['op']=='in'
+E    assert (0 == 2)
+E     +  where 0 = len([])
+
+tests/evidence_delivery_v1/test_query_feedback.py:10: AssertionError
+__ test_empty_filtered_result_reports_available_data_without_relaxing_filter ___
+
+    def test_empty_filtered_result_reports_available_data_without_relaxing_filter():
+     d=dict(identity='source',coverage={},provenance='fixture',tables={t:[] for t in TABLES})
+     d['tables']['human_learning']=[dict(seed=3,condition='A_only',loss=.4)]
+     r=query(d,{'table':'human_learning','where':{'seed':99}})
+>    assert r['rows']==[] and r['source_table_rows']==1
+                              ^^^^^^^^^^^^^^^^^^^^^^
+E    KeyError: 'source_table_rows'
+
+tests/evidence_delivery_v1/test_query_feedback.py:18: KeyError
+___ test_explicit_configuration_index_alias_preserves_original_and_conflicts ___
+
+    def test_explicit_configuration_index_alias_preserves_original_and_conflicts():
+>    from experiments.cloud_open_research_v1.evidence_tables import setting_metadata
+E    ImportError: cannot import name 'setting_metadata' from 'experiments.cloud_open_research_v1.evidence_tables' (/workspace/srn-evidence-delivery-code-v1/experiments/cloud_open_research_v1/evidence_tables.py)
+
+tests/evidence_delivery_v1/test_query_feedback.py:23: ImportError
+=========================== short test summary info ============================
+FAILED tests/evidence_delivery_v1/test_query_feedback.py::test_list_filter_shorthand_means_membership_but_explicit_eq_stays_literal
+FAILED tests/evidence_delivery_v1/test_query_feedback.py::test_empty_filtered_result_reports_available_data_without_relaxing_filter
+FAILED tests/evidence_delivery_v1/test_query_feedback.py::test_explicit_configuration_index_alias_preserves_original_and_conflicts
+3 failed in 0.06s

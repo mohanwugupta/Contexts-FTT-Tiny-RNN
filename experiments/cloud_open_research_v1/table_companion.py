@@ -8,7 +8,7 @@ from . import records
 from .evidence_tables import build,query,save,VERSION,TABLES
 
 _CACHE={}
-QUERY_VERSION='saved-query-v3'
+QUERY_VERSION='saved-query-v4'
 
 
 def cached(root,path):
@@ -73,8 +73,8 @@ def publish(root,texts,*,already_locked=False):
  """Version active companion messages; preserve retired content and role packets."""
  from experiments.cloud_development_search_v1.messaging import _lock,_atomic
  journal=Path(root)/'research_records/evidence_tables_v1/messages_retired';journal.mkdir(parents=True,exist_ok=True)
- desired={'evtbl-'+name+'-'+digest(text)[:12]:text for name,text in texts.items()}
- if any(len(v)>3000 for v in desired.values()):raise ValueError('Companion inbox packet exceeds bound')
+ desired={'evtbl-'+name+'-'+digest(value)[:12]:(dict(value) if isinstance(value,dict) else dict(text=value)) for name,value in texts.items()}
+ if any(not isinstance(v.get('text'),str) or len(v['text'])>3000 for v in desired.values()):raise ValueError('Companion text heading exceeds bound; scientific payloads are separate')
  with (contextlib.nullcontext(Path(root)/'communication') if already_locked else _lock(root)) as folder:
   messages=folder/'messages';messages.mkdir(exist_ok=True)
   for path in messages.glob('evtbl-*.json'):
@@ -84,9 +84,9 @@ def publish(root,texts,*,already_locked=False):
      if sha(path)!=sha(archived):raise ValueError('Retired message identity changed')
      path.unlink()
     else:os.replace(path,archived)
-  for identity,text in desired.items():
+  for identity,body in desired.items():
    path=messages/(identity+'.json')
-   if not path.exists():_atomic(path,dict(id=identity,at=time.time(),text=text,target='all',request_report=False,kind='guidance',persistent=True))
+   if not path.exists():_atomic(path,dict(id=identity,at=time.time(),target='all',request_report=False,kind='guidance',persistent=True,**{k:v for k,v in body.items() if k in ['text','structured_evidence','delivery_page_id']}))
  return list(desired)
 
 
@@ -98,14 +98,14 @@ def _backlog(root):
  return rows
 
 
-def cycle(root):
+def cycle(root,structured=False):
  from experiments.cloud_development_search_v1.messaging import _lock
  # Synchronize all companion file publication, including atomic temporaries,
  # with the already-deployed scientific backup lock.
- with _lock(Path(root).resolve()):return _cycle(root)
+ with _lock(Path(root).resolve()):return _cycle(root,structured)
 
 
-def _cycle(root):
+def _cycle(root,structured=False):
  root=Path(root).resolve();base=root/'research_records/evidence_tables_v1';base.mkdir(parents=True,exist_ok=True);started=time.process_time();old=read(base/'COMPANION.json') if (base/'COMPANION.json').exists() else dict(jobs={},queries={},errors={});jobs=dict(old.get('jobs',{}));queries=dict(old.get('queries',{}));errors=dict(old.get('errors',{}));data={}
  with sqlite3.connect((root/'data/campaign.sqlite').as_uri()+'?mode=ro',uri=True) as db:
   db.row_factory=sqlite3.Row;rows=[dict(r) for r in db.execute("select id,program,mode,status from open_jobs where status in ('completed','failed') and mode!='evaluate' order by rowid")]
@@ -172,25 +172,36 @@ def _cycle(root):
   # Optional analyses cannot take down the existing query service/controller.
   write(base/'DECISION_SUPPORT_ERROR.json',dict(at=time.time(),error_type=type(error).__name__,error=str(error)[:1000]))
   support={'source':None,'error_type':type(error).__name__}
- for index,(key,entry) in enumerate(sorted(queries.items(),key=lambda item:item[1]['at'])[-4:]):
-  answer=records.unseal(root/entry['path']);text='COMPUTED QUERY '+key[:12]+': '
-  text+=packed(answer['result'],max(220,(5000-sum(map(len,texts.values()))-(4-index)*260)//(4-index))) if 'result' in answer else 'Explicit error: '+answer['error'][:250]
-  text+=' Full result '+entry['path']+'. Page via columns/offset.'
-  texts['answer'+str(index)]=text
- if sum(map(len,texts.values()))>5000:
-  # Large presentation is ordinary, not a scientific/service failure.
-  texts={k:(v if k.startswith('answer') else v[:500]+' Full guidance/index retained in research_records/decision_support_v1/CURRENT.json.') for k,v in texts.items()}
+ delivery=None
+ if structured:
+  try:
+   from .structured_delivery import deliver
+   delivery=deliver(root,queries)
+   texts['dashboard']='SAVED EVIDENCE DELIVERY v1: requested numerical results are included in structured_evidence, not abbreviated text previews. Columns and rows retain exact values, nested data, trial/seed identities when requested, signs and coverage. Large slices continue after explicit PI transport acknowledgement, without a new query or model reviewer. Dataset coverage is distinct from slice delivery. Full hash-verified JSON/CSV exports remain available; existing table/diagnostic/literature queries and scientific criteria are unchanged.'
+   texts.update(delivery['messages'])
+  except Exception as error:
+   write(base/'EVIDENCE_DELIVERY_ERROR.json',dict(at=time.time(),error_type=type(error).__name__,error=str(error)[:1000],original_results_preserved=True))
+   delivery=dict(error_type=type(error).__name__)
+ if not structured or delivery is None or 'error_type' in delivery:
+  for index,(key,entry) in enumerate(sorted(queries.items(),key=lambda item:item[1]['at'])[-4:]):
+   answer=records.unseal(root/entry['path']);text='COMPUTED QUERY '+key[:12]+': '
+   text+=packed(answer['result'],max(220,(5000-sum(map(len,texts.values()))-(4-index)*260)//(4-index))) if 'result' in answer else 'Explicit error: '+answer['error'][:250]
+   text+=' Full result '+entry['path']+'. Page via columns/offset.'
+   texts['answer'+str(index)]=text
+  if sum(map(len,texts.values()))>5000:
+   # Large presentation is ordinary, not a scientific/service failure.
+   texts={k:(v if k.startswith('answer') else v[:500]+' Full guidance/index retained in research_records/decision_support_v1/CURRENT.json.') for k,v in texts.items()}
  messages=publish(root,texts,already_locked=True)
- state=dict(version=VERSION,at=time.time(),pid=os.getpid(),jobs=jobs,queries=queries,errors=errors,queries_completed=len(queries),model_calls=0,training_runs=0,numerical_jobs=0,ledger_access='sqlite mode=ro only',iteration_CPU_seconds=time.process_time()-started,question_memory=str((base/'question_memory'/(backid+'.json')).relative_to(root)),question_count=len(backlog),decision_support=support,active_message_ids=messages,query_engine_version=QUERY_VERSION,original_artifacts_changed=False)
+ state=dict(version=VERSION,at=time.time(),pid=os.getpid(),jobs=jobs,queries=queries,errors=errors,queries_completed=len(queries),model_calls=0,training_runs=0,numerical_jobs=0,ledger_access='sqlite mode=ro only',iteration_CPU_seconds=time.process_time()-started,question_memory=str((base/'question_memory'/(backid+'.json')).relative_to(root)),question_count=len(backlog),decision_support=support,active_message_ids=messages,query_engine_version=QUERY_VERSION,original_artifacts_changed=False,evidence_delivery={k:v for k,v in (delivery or {}).items() if k!='messages'})
  write(base/'COMPANION.json',state);return state
 
 
-def run(root,stop_file=None):
+def run(root,stop_file=None,structured=False):
  root=Path(root).resolve();start=read(root/'START.json');deadline=start['completion_grace_ends'];base=root/'research_records/evidence_tables_v1'
  from experiments.cloud_development_search_v1.messaging import _lock
  with worker_lock(base/'dispatcher'):
   while time.time()<deadline and not (stop_file and Path(stop_file).exists()):
-   try:state=cycle(root)
+   try:state=cycle(root,structured)
    except Exception as error:
     with _lock(root):write(base/'COMPANION_ERROR.json',dict(at=time.time(),error_type=type(error).__name__,error=str(error)[:1000],model_calls=0,ledger_access='ro'))
     raise
@@ -201,4 +212,4 @@ def run(root,stop_file=None):
 
 
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('--run',required=True);p.add_argument('--once',action='store_true');p.add_argument('--stop-file');a=p.parse_args();cycle(a.run) if a.once else run(a.run,a.stop_file)
+ p=argparse.ArgumentParser();p.add_argument('--run',required=True);p.add_argument('--once',action='store_true');p.add_argument('--stop-file');p.add_argument('--structured',action='store_true');a=p.parse_args();cycle(a.run,a.structured) if a.once else run(a.run,a.stop_file,a.structured)
