@@ -1,0 +1,152 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000007-p00",
+        "comparison": "Readout-only cohort against prospective recurrent-versus-readout predictions.",
+        "interpretation": "All 20 schedules completed. Reported pooled gains include substantial inactive improvement and reversed selectivity. Matched configuration-specific measurements have not yet been delivered, so the placement prediction remains unresolved.",
+        "implications": "Retrieve saved block probes and boundaries before additional training. Endpoint CE does not distinguish the competing accounts.",
+        "verdict": "inconclusive"
+      },
+      {
+        "experiment_id": "exp-r000005-p01",
+        "comparison": "Configuration-3 alternating boundaries against matched single-context boundaries.",
+        "interpretation": "Seed-1 alternating_A shows positive changes through block 10, shrinking from 0.0983196 at block 2 to 0.000685219 at block 10. Other counterbalanced trials show predominantly negative changes. At block 2, single-context absolute decreases exceed the alternating_A absolute increase.",
+        "implications": "Some context-linked discontinuities persist beyond the first switch, but reliable counterbalanced disruption and excess absolute boundaries remain unestablished. These measures do not identify a causal switching mechanism.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "exp-r000003-p02",
+        "comparison": "Zero-cue equality prediction against delivered configuration-0 block probes.",
+        "interpretation": "A/B losses and gains agree while learning continues, including seed-2 alternating_B blocks 4\u201310.",
+        "implications": "The shared-learning control functions with remaining headroom. It does not establish selective learning with nonzero cues.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "open_learning_srn_v1",
+        "parent": "open-429c50d830a78ab12081b5548102a8e9",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-429c50d830a78ab12081b5548102a8e9 completed 20 readout-only schedules.",
+            "Its pooled summaries contain substantial inactive transfer and reversed selectivity; pooling prevents placement attribution."
+          ],
+          "changes": "Retrieve compact host-recomputed readout block probes without executing a model.",
+          "rationale": "Starting losses and signed gains distinguish restricted transfer from ordinary shared learning and loss floors.",
+          "predictions": [
+            {
+              "metric": "Active and inactive gains by configuration, seed and block",
+              "effect": "The recurrent-modulation account predicts weaker persistent selectivity with readout-only cues; comparable selectivity retains the output-bias alternative.",
+              "basis": "Readout cues alter contextual biases without directly changing recurrent states at fixed weights."
+            }
+          ],
+          "interpretation_criteria": "Match readout configurations 0/1 to recurrent configurations 2/3 respectively. Keep conditions and seeds separate, inspect blocks 5\u201310, retain negative gains, and compare starting headroom. Unequal headroom or missing measurements leaves attribution inconclusive."
+        },
+        "reason": "Resolve the completed experiment's selective-learning prediction using saved probabilities.",
+        "outcomes": "Pending numerical retrieval; no new training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-429c50d830a78ab12081b5548102a8e9\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"configuration_index\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\",\"initial_parameter_sha256\",\"schedule_complete\"],\"limit\":200}}"
+      },
+      {
+        "action": "defer",
+        "program": "open_learning_srn_v1",
+        "parent": "open-429c50d830a78ab12081b5548102a8e9",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-c2fd89e3066f8c7ba2922f1c3e77a104 configuration 3 has positive and negative boundaries depending on seed and starting order.",
+            "exp-r000005-p01 shows that absolute alternating changes need not exceed single-context decreases."
+          ],
+          "changes": "Retrieve signed and absolute boundaries for the completed readout cohort.",
+          "rationale": "A contextual output bias could explain discontinuities without context-dependent recurrent computation.",
+          "predictions": [
+            {
+              "metric": "Signed and absolute sequence-2 minus preceding sequence-10 CE",
+              "effect": "Comparable readout discontinuities would retain output bias as sufficient for those effects; persistent recurrent advantages would motivate intermediate interventions.",
+              "basis": "Both cue placement and ordinary intervening learning contribute to the published boundary."
+            }
+          ],
+          "interpretation_criteria": "Compare both starting orders with A_only, B_only and NoContext within seed, rate and block. Preserve decreases and increases. Absolute changes alone cannot establish disruption; inconsistent effects remain adverse evidence."
+        },
+        "reason": "Test the simpler alternative against the required human boundary measure.",
+        "outcomes": "Pending saved-data comparison.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-429c50d830a78ab12081b5548102a8e9\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"configuration_index\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"initial_parameter_sha256\",\"schedule_complete\"],\"limit\":180}}"
+      },
+      {
+        "action": "defer",
+        "program": "open_learning_srn_v1",
+        "parent": "open-c2fd89e3066f8c7ba2922f1c3e77a104",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The completed inventory establishes recurrent configuration 2 at cue scale 2 and learning rate 0.03 for both seeds and all five conditions.",
+            "Configuration-3 probes already have a pending saved-data delivery; configuration-2 matched numerical contrasts remain needed."
+          ],
+          "changes": "Retrieve configuration-2 block probes as the slower-learning recurrent comparator.",
+          "rationale": "The placement-by-rate interaction requires a comparison with substantial remaining loss headroom, rather than relying on rapidly converged endpoints.",
+          "predictions": [
+            {
+              "metric": "Late-block active-minus-inactive gains and starting losses",
+              "effect": "Recurrent modulation may retain preferential active improvement at the slower rate; equal or reversed gains would weaken that account.",
+              "basis": "Cue-dependent activations can change gradient compatibility, while identical targets favor shared transfer."
+            }
+          ],
+          "interpretation_criteria": "Compare with readout configuration 0 using actual initialization hashes, seed, condition and block. Preserve inactive deterioration and substantial positive transfer. A persistent difference motivates examination of existing local-update assays; absent differences retain shared-learning explanations."
+        },
+        "reason": "Supply the missing matched comparator without repeating completed training.",
+        "outcomes": "Pending numerical retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-c2fd89e3066f8c7ba2922f1c3e77a104\",\"table\":\"human_learning\",\"where\":{\"configuration_index\":2},\"columns\":[\"trial_id\",\"configuration_index\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\",\"initial_parameter_sha256\",\"schedule_complete\"],\"limit\":100}}"
+      },
+      {
+        "action": "analyze",
+        "program": "open_learning_srn_v1",
+        "parent": "open-429c50d830a78ab12081b5548102a8e9",
+        "cpu_seconds": 20,
+        "wall_seconds": 30,
+        "research_log": {
+          "prior_observations": [
+            "Executed-source preview uses torch.tanh, whereas evaluation metadata says linear activation scope.",
+            "The preview's gradient_diagnostic saturation calculation appears to place recurrent input outside tanh, unlike SRN.forward."
+          ],
+          "changes": "Audit retained source and architecture metadata, focusing on forward computation and diagnostic-state reconstruction.",
+          "rationale": "Resolve reporting and measurement validity before interpreting mechanistic diagnostics. The apparent diagnostic discrepancy need not invalidate primary prediction traces.",
+          "predictions": [
+            {
+              "metric": "Agreement between forward dynamics, diagnostic reconstruction and metadata",
+              "effect": "The audit may identify a metadata discrepancy and an invalid saturation assay while leaving gradient and primary probability computations intact.",
+              "basis": "The supplied preview explicitly shows different parentheses in the two hidden-state calculations."
+            }
+          ],
+          "interpretation_criteria": "Identify exact executed expressions and metadata provenance. Mark affected measurements unavailable for interpretation if reconstruction differs. Do not rerun training or silently repair retained outcomes; propose a narrow repair only if the diagnosis is verified."
+        },
+        "reason": "Resolve a specific architecture-reporting discrepancy and possible auxiliary measurement error.",
+        "outcomes": "Pending source audit; no scientific mechanism verdict.",
+        "request_json": "{\"files\":[\"RESEARCH_METADATA.json\",\"config.json\"],\"source_symbols\":[\"SRN\",\"gradient_diagnostic\",\"run\"],\"include_helpers\":false,\"question\":\"Verify the retained executed activation and contextual cue placement against architecture metadata and the evaluator's linear-scope label. Compare gradient_diagnostic hidden-state reconstruction with SRN.forward, especially tanh parentheses. Identify exactly which diagnostic fields are affected, whether gradients use the actual forward, and whether primary sequence probabilities are implicated. Return anchored source evidence and distinguish unavailable evaluator provenance from a verified source defect.\",\"reanalysis_reason\":\"Newly identified activation-label discrepancy and apparent saturation-reconstruction mismatch; earlier reviews addressed coverage rather than these computations.\"}"
+      }
+    ],
+    "reason": "The obstacle is missing matched numerical evidence and a specific diagnostic-validity question. Completed schedules provide the needed comparisons; retrieve and audit them before selecting further training. Full human-pattern reproduction remains unestablished.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-answer0-33ae2f800dcf",
+      "evtbl-answer1-fefa9eb83fc9",
+      "evtbl-answer2-150a48e62340",
+      "evtbl-answer3-34edd948e95e",
+      "evtbl-decision-support-871bab1e9cee"
+    ]
+  },
+  "usage": {
+    "input_tokens": 64682,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2508,
+    "reasoning_output_tokens": 206
+  },
+  "weekly_percent": 34,
+  "receipt": "calls/round-0008-open_pi-exec/RECEIPT.json"
+}

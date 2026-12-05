@@ -1,0 +1,575 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "open_learning_srn_v1",
+      "parent": "open-429c50d830a78ab12081b5548102a8e9",
+      "cpu_seconds": 20,
+      "wall_seconds": 30,
+      "research_log": {
+        "prior_observations": [
+          "Executed-source preview uses torch.tanh, whereas evaluation metadata says linear activation scope.",
+          "The preview's gradient_diagnostic saturation calculation appears to place recurrent input outside tanh, unlike SRN.forward."
+        ],
+        "changes": "Audit retained source and architecture metadata, focusing on forward computation and diagnostic-state reconstruction.",
+        "rationale": "Resolve reporting and measurement validity before interpreting mechanistic diagnostics. The apparent diagnostic discrepancy need not invalidate primary prediction traces.",
+        "predictions": [
+          {
+            "metric": "Agreement between forward dynamics, diagnostic reconstruction and metadata",
+            "effect": "The audit may identify a metadata discrepancy and an invalid saturation assay while leaving gradient and primary probability computations intact.",
+            "basis": "The supplied preview explicitly shows different parentheses in the two hidden-state calculations."
+          }
+        ],
+        "interpretation_criteria": "Identify exact executed expressions and metadata provenance. Mark affected measurements unavailable for interpretation if reconstruction differs. Do not rerun training or silently repair retained outcomes; propose a narrow repair only if the diagnosis is verified."
+      },
+      "reason": "Resolve a specific architecture-reporting discrepancy and possible auxiliary measurement error.",
+      "outcomes": "Pending source audit; no scientific mechanism verdict.",
+      "request": {
+        "files": [
+          "RESEARCH_METADATA.json",
+          "config.json"
+        ],
+        "source_symbols": [
+          "SRN",
+          "gradient_diagnostic",
+          "run"
+        ],
+        "include_helpers": false,
+        "question": "Verify the retained executed activation and contextual cue placement against architecture metadata and the evaluator's linear-scope label. Compare gradient_diagnostic hidden-state reconstruction with SRN.forward, especially tanh parentheses. Identify exactly which diagnostic fields are affected, whether gradients use the actual forward, and whether primary sequence probabilities are implicated. Return anchored source evidence and distinguish unavailable evaluator provenance from a verified source defect.",
+        "reanalysis_reason": "Newly identified activation-label discrepancy and apparent saturation-reconstruction mismatch; earlier reviews addressed coverage rather than these computations."
+      }
+    },
+    "program": {
+      "id": "open_learning_srn_v1",
+      "hypothesis": "A shared SRN can acquire context-selective learning because contextual input changes recurrent activation and therefore the gradients produced by an otherwise identical sequence. Test cue strength and learning rate jointly. Evidence requires persistent selective active-versus-inactive gains, human boundary measures exceeding matched controls, and learning with remaining loss headroom. Gradient alignment and auxiliary one-step interventions provide intermediate evidence; neither endpoint loss nor hidden geometry establishes separate representations.",
+      "alternative": "Context dependence may mainly reflect a context-specific output bias superimposed on shared sequence learning, or ordinary learning differences and loss floors. Compare recurrent-context input with readout-only contextual input and zero-cue controls under identical initialization, exposure and optimization. Preserve outcomes that favor these alternatives or fail to reproduce the behavioral pattern.",
+      "source_sha256": "74cdc39913457dd5cb80e608dd3e74c236968d0521d0298c9aa7bd2d1c014a4d",
+      "source_sections": {
+        "SRN": {
+          "source": "class SRN(nn.Module):\n    def __init__(self, hidden_size=24, cue_scale=2.0, cue_locus='recurrent'):\n        super().__init__()\n        self.hidden_size = int(hidden_size)\n        self.cue_scale = float(cue_scale)\n        self.cue_locus = cue_locus\n        self.input = nn.Linear(6, self.hidden_size)\n        self.recurrent = nn.Linear(self.hidden_size, self.hidden_size, bias=False)\n        self.output = nn.Linear(self.hidden_size + 2, 4)\n\n    def cue(self, context):\n        values = {'A': [1., 0.], 'B': [0., 1.], 'NoContext': [0., 0.]}\n        if context not in values:\n            raise ValueError('Unknown context: ' + str(context))\n        return self.input.weight.new_tensor(values[context]) * self.cue_scale\n\n    def forward(self, symbols, context):\n        h = self.input.weight.new_zeros(self.hidden_size)\n        cue = self.cue(context)\n        zeros = torch.zeros_like(cue)\n        recurrent_cue = cue if self.cue_locus == 'recurrent' else zeros\n        output_cue = cue if self.cue_locus == 'readout' else zeros\n        outputs = []\n        for symbol in symbols:\n            x = F.one_hot(torch.tensor(int(symbol)), 4).to(h.dtype)\n            h = torch.tanh(self.input(torch.cat((x, recurrent_cue))) + self.recurrent(h))\n            outputs.append(self.output(torch.cat((h, output_cue))))\n        return torch.stack(outputs)",
+          "complete": true,
+          "first_line": 9,
+          "last_line": 36
+        },
+        "gradient_diagnostic": {
+          "source": "def gradient_diagnostic(model, symbols, targets):\n    gradients = []\n    losses = {}\n    saturation = {}\n    for context in ('A', 'B'):\n        model.zero_grad(set_to_none=True)\n        logits = model(symbols, context)\n        loss = F.cross_entropy(logits, targets)\n        loss.backward()\n        gradients.append(torch.cat([p.grad.detach().reshape(-1) for p in model.parameters()]))\n        losses[context] = float(loss.detach())\n        with torch.no_grad():\n            h = model.input.weight.new_zeros(model.hidden_size)\n            cue = model.cue(context)\n            if model.cue_locus != 'recurrent':\n                cue = torch.zeros_like(cue)\n            states = []\n            for symbol in symbols:\n                x = F.one_hot(torch.tensor(int(symbol)), 4).to(h.dtype)\n                h = torch.tanh(model.input(torch.cat((x, cue))) + model.recurrent(h))\n                states.append(h)\n            states = torch.stack(states)\n            saturation[context] = float((states.abs() > .95).float().mean())\n    a, b = gradients\n    na, nb = float(a.norm()), float(b.norm())\n    cosine = float(torch.dot(a, b) / (a.norm() * b.norm())) if na > 0 and nb > 0 else None\n    model.zero_grad(set_to_none=True)\n    return {'losses': losses, 'gradient_norm_A': na, 'gradient_norm_B': nb,\n            'gradient_dot': float(torch.dot(a, b)), 'gradient_cosine': cosine,\n            'hidden_fraction_abs_gt_0_95': saturation,\n            'interpretation': 'Local shared-parameter gradient compatibility; not evidence of independent representations.'}",
+          "complete": true,
+          "first_line": 101,
+          "last_line": 131
+        },
+        "run": {
+          "source": "def run(request, output_dir):\n    os.makedirs(output_dir, exist_ok=True)\n    started_wall, started_cpu = time.monotonic(), time.process_time()\n    budget = request.get('budget', {}) or {}\n    cpu_limit = float(budget.get('cpu_seconds', request.get('cpu_seconds', 550)))\n    wall_limit = float(budget.get('wall_seconds', request.get('wall_seconds', 850)))\n    reserve = min(10., max(2., .08 * min(cpu_limit, wall_limit)))\n    def near_limit():\n        return (time.process_time() - started_cpu >= cpu_limit - reserve or\n                time.monotonic() - started_wall >= wall_limit - reserve)\n    protocol = request['provided_human_protocol']\n    protocol_id = protocol['id']\n    symbols, targets = task_data(request)\n    base_seed = request.get('seed')\n    base_seed = 0 if base_seed is None else int(base_seed)\n    seeds = [int(x) for x in request.get('seeds', [base_seed, base_seed + 1])]\n    conditions = request.get('conditions', ['alternating_A', 'alternating_B', 'A_only', 'B_only', 'NoContext'])\n    allowed = {'alternating_A', 'alternating_B', 'A_only', 'B_only', 'NoContext'}\n    if not set(conditions).issubset(allowed):\n        raise ValueError('Unknown condition')\n    default_configs = [\n        {'cue_scale': 2., 'cue_locus': 'recurrent', 'learning_rate': .1},\n        {'cue_scale': 0., 'cue_locus': 'recurrent', 'learning_rate': .1},\n        {'cue_scale': 2., 'cue_locus': 'readout', 'learning_rate': .1}]\n    if 'configurations' in request:\n        configs = request['configurations']\n    elif 'cue_scales' in request or 'learning_rates' in request or 'cue_loci' in request:\n        configs = [dict(cue_scale=s, learning_rate=lr, cue_locus=locus)\n                   for s, lr, locus in itertools.product(request.get('cue_scales', [0., .5, 2., 8.]),\n                                                        request.get('learning_rates', [.01, .1, 1.]),\n                                                        request.get('cue_loci', ['recurrent', 'readout']))]\n    else:\n        configs = default_configs\n    hidden_size = int(request.get('hidden_size', 24))\n    assay_blocks = set(request.get('assay_blocks', [2, 5, 10]))\n    parent = request.get('parent_checkpoint')\n    parent_file = os.path.join(parent, 'model.pt') if parent else None\n    load_parent = bool(parent_file and os.path.isfile(parent_file))\n    if load_parent and not request.get('auxiliary', False):\n        raise ValueError('Warm starts require auxiliary=true; primary human trials start fresh')\n    trace = {'protocol_id': protocol_id, 'trials': []}\n    history, diagnostics, summaries, all_segments = [], [], [], []\n    updates, auxiliary_updates = 0, 0\n    selected_trial = None\n    stop = False\n    metadata = {\n        'program_id': PROGRAM_ID, 'architecture': 'Shared tanh Elman SRN; one shared four-class linear prediction head',\n        'input_representation': 'Four-dimensional one-hot current symbol plus two fixed orthogonal contextual cue coordinates. NoContext is zero cue. No position input; position is represented by recurrent history.',\n        'context_loci': {'recurrent': 'Cue enters shared recurrent dynamics at every symbol; readout cue is zero.',\n                         'readout': 'Recurrent cue is zero; cue enters shared linear head. Same parameter shapes and initialization.'},\n        'objective': 'Mean seven-target categorical cross-entropy; one full-sequence SGD update per presentation',\n        'optimizer': 'SGD without momentum, weight decay or clipping',\n        'hidden_size': hidden_size, 'configurations': configs, 'seeds': seeds, 'conditions': conditions,\n        'initialization': 'Torch default Linear initialization, reseeded identically for each condition/configuration within seed',\n        'reset_policy': 'Zero hidden state for every sequence, prefix prediction and no-update probe',\n        'break_policy': 'Ten-second scheduled break after each block, represented as metadata only; no updates or hidden-state evolution during break',\n        'primary_schedule': {'blocks': 10, 'presentations_per_block': 10, 'targets_per_presentation': 7},\n        'curve_analysis': 'Exclude sequence 1 of each block. Primary absolute and signed boundary uses sequence 2 minus preceding sequence 10.',\n        'familiarization': {'status': 'omitted', 'reason': 'No motor RT model; no familiarization exposure added to primary 100 presentations.'},\n        'task_abstraction': 'Prediction abstracts acquired anticipation of the visible movement order. Cross-entropy measures uncertainty about the next movement, not literal motor execution time or milliseconds.',\n        'auxiliary': bool(request.get('auxiliary', False)), 'parent_loaded': load_parent,\n        'assays': 'Gradient diagnostics are readouts. Cloned one-step SGD assays are auxiliary exposures that never alter primary weights.',\n        'versions': {'python': __import__('sys').version, 'torch': torch.__version__, 'numpy': np.__version__},\n        'omissions': ['No motor execution or reaction-time model', 'No claim of biological optimizer time constant',\n                      'No representational-independence criterion', 'No familiarization criterion emulation'],\n        'interpretation_limits': 'Observed boundaries combine learning and context differences; auxiliary assays are distinct from published boundary measures.'}\n    dump(os.path.join(output_dir, 'RESEARCH_METADATA.json'), metadata)\n    report = {'initial_losses': {'A': None, 'B': None}, 'final_losses': {'A': None, 'B': None},\n              'segments': [], 'trials': [], 'status': 'running',\n              'unavailable_measurements': ['Literal motor RT', 'Human familiarization speed criterion'],\n              'observations': 'No empirical success is assumed; probabilities are authoritative.'}\n    def persist():\n        report['segments'] = all_segments\n        report['trials'] = summaries\n        report['completed_optimizer_updates_this_run'] = updates\n        report['auxiliary_cloned_optimizer_updates'] = auxiliary_updates\n        dump(os.path.join(output_dir, 'human_sequence_trace.json'), trace)\n        dump(os.path.join(output_dir, 'training_history.json'), history)\n        dump(os.path.join(output_dir, 'diagnostics.json'), diagnostics)\n        dump(os.path.join(output_dir, 'report.json'), report)\n    persist()\n    for config_index, candidate in enumerate(configs):\n        config = {'hidden_size': int(candidate.get('hidden_size', hidden_size)),\n                  'cue_scale': float(candidate.get('cue_scale', request.get('cue_scale', 2.))),\n                  'cue_locus': candidate.get('cue_locus', request.get('cue_locus', 'recurrent')),\n                  'learning_rate': float(candidate.get('learning_rate', request.get('learning_rate', .1)))}\n        if config['cue_locus'] not in ('recurrent', 'readout'):\n            raise ValueError('cue_locus must be recurrent or readout')\n        for seed in seeds:\n            for condition in conditions:\n                if near_limit():\n                    stop = True\n                    break\n                seed_all(seed)\n                model = SRN(config['hidden_size'], config['cue_scale'], config['cue_locus'])\n                optimizer = torch.optim.SGD(model.parameters(), lr=config['learning_rate'])\n                if load_parent:\n                    saved = torch.load(parent_file, map_location='cpu', weights_only=False)\n                    model.load_state_dict(saved['state_dict'])\n                trial_id = 'c%d_seed%d_%s' % (config_index, seed, condition)\n                initial_hash = parameter_hash(model)\n                trial = {'trial_id': trial_id, 'seed': seed, 'condition': condition,\n                         'configuration_index': config_index, 'configuration': config,\n                         'initial_parameter_sha256': initial_hash,\n                         'reset_policy': metadata['reset_policy'], 'sequences': [], 'block_probes': [],\n                         'status': 'running', 'scheduled_break_seconds': 10}\n                trace['trials'].append(trial)\n                _, initial = probe(model, symbols, targets)\n                summary = {'trial_id': trial_id, 'initial_losses': initial, 'final_losses': None,\n                           'segments': [], 'boundaries': [], 'status': 'running', 'updates': 0}\n                summaries.append(summary)\n                if selected_trial is None:\n                    selected_trial = trial_id\n                    report['initial_losses'] = {c: initial[c] for c in ('A', 'B')}\n                    report['prediction_trial_id'] = trial_id\n                previous_tenth_loss = None\n                local_step = 0\n                for block in range(1, 11):\n                    if near_limit():\n                        stop = True\n                        break\n                    context = schedule_context(condition, block)\n                    inactive = 'B' if context == 'A' else ('A' if context == 'B' else None)\n                    probs_before, before = probe(model, symbols, targets)\n                    trial['block_probes'].append({'block': block, 'when': 'before', **probs_before})\n                    diag = {'trial_id': trial_id, 'block': block, 'when': 'before',\n                            'same_weight_loss_B_minus_A': before['B'] - before['A'],\n                            'gradient_diagnostic': gradient_diagnostic(model, symbols, targets)}\n                    if block in assay_blocks and not near_limit():\n                        diag['one_step_assay'] = one_step_assay(model, symbols, targets, config['learning_rate'])\n                        auxiliary_updates += 2\n                    else:\n                        diag['one_step_assay'] = {'status': 'unavailable', 'reason': 'Not scheduled or budget reserve'}\n                    diagnostics.append(diag)\n                    start_step = local_step\n                    for sequence in range(1, 11):\n                        optimizer.zero_grad(set_to_none=True)\n                        logits = model(symbols, context)\n                        loss = F.cross_entropy(logits, targets)\n                        probabilities = logits.detach().softmax(-1).tolist()\n                        loss_value = float(loss.detach())\n                        trial['sequences'].append({'block': block, 'sequence': sequence, 'context': context,\n                                                   'probabilities': probabilities})\n                        history.append({'trial_id': trial_id, 'step': local_step, 'block': block,\n                                        'sequence': sequence, 'context': context, 'loss': loss_value,\n                                        'accuracy': float((logits.detach().argmax(-1) == targets).float().mean()),\n                                        'primary_curve_included': sequence != 1, 'readout': 'before this presentation update'})\n                        if sequence == 2 and previous_tenth_loss is not None:\n                            signed = loss_value - previous_tenth_loss\n                            summary['boundaries'].append({'block': block, 'signed_loss_change': signed,\n                                                          'absolute_loss_change': abs(signed),\n                                                          'loss_increase': max(0., signed),\n                                                          'loss_decrease': max(0., -signed),\n                                                          'definition': 'sequence2 minus preceding sequence10'})\n                        if sequence == 10:\n                            previous_tenth_loss = loss_value\n                        loss.backward()\n                        optimizer.step()\n                        updates += 1\n                        local_step += 1\n                    probs_after, after = probe(model, symbols, targets)\n                    trial['block_probes'].append({'block': block, 'when': 'after', **probs_after})\n                    gains = {c: before[c] - after[c] for c in before}\n                    segment = {'trial_id': trial_id, 'block': block, 'start_step': start_step,\n                               'end_step': local_step, 'active_context': context,\n                               'active_loss_gain': gains[context],\n                               'inactive_loss_gain': gains[inactive] if inactive else None,\n                               'inactive_context': inactive, 'before_losses': before, 'after_losses': after,\n                               'loss_gains': gains, 'signed_loss_changes': {c: -gains[c] for c in gains},\n                               'absolute_loss_changes': {c: abs(gains[c]) for c in gains},\n                               'loss_increases': {c: max(0., -gains[c]) for c in gains},\n                               'loss_decreases': {c: max(0., gains[c]) for c in gains}}\n                    summary['segments'].append(segment)\n                    all_segments.append(segment)\n                    summary['updates'] = local_step\n                    summary['final_losses'] = after\n                    if trial_id == selected_trial:\n                        report['final_losses'] = {c: after[c] for c in ('A', 'B')}\n                    checkpoint(os.path.join(output_dir, trial_id + '.pt'), model, optimizer, config,\n                               {'block': block, 'sequence': 10, 'completed_presentations': local_step}, seed)\n                    if trial_id == selected_trial:\n                        checkpoint(os.path.join(output_dir, 'model.pt'), model, optimizer, config,\n                                   {'block': block, 'sequence': 10, 'completed_presentations': local_step}, seed)\n                        dump(os.path.join(output_dir, 'config.json'), config)\n                    persist()\n                trial['status'] = 'completed' if local_step == 100 else 'budget_incomplete'\n                summary['status'] = trial['status']\n                persist()\n                if stop:\n                    break\n            if stop:\n                break\n        if stop:\n            break\n    report['status'] = 'budget_incomplete' if stop else 'completed'\n    report['planned_trial_count'] = len(configs) * len(seeds) * len(conditions)\n    report['completed_trial_count'] = sum(t['status'] == 'completed' for t in trace['trials'])\n    report['elapsed_cpu_seconds'] = time.process_time() - started_cpu\n    report['elapsed_wall_seconds'] = time.monotonic() - started_wall\n    report['coverage_note'] = 'Only completed five-condition seed/configuration sets support full protocol comparisons. These runs are exploratory.'\n    if selected_trial is not None and os.path.isfile(os.path.join(output_dir, 'model.pt')):\n        saved = torch.load(os.path.join(output_dir, 'model.pt'), map_location='cpu', weights_only=False)\n        cfg = saved['config']\n        selected_model = SRN(cfg['hidden_size'], cfg['cue_scale'], cfg['cue_locus'])\n        selected_model.load_state_dict(saved['state_dict'])\n        predictions = []\n        with torch.no_grad():\n            for row in request.get('inputs', []):\n                inp = row.get('input', row)\n                predictions.append(selected_model(inp['prefix'], inp.get('context', 'NoContext'))[-1].softmax(-1).tolist())\n        dump(os.path.join(output_dir, 'predictions.json'), {'probabilities': predictions})\n    persist()\n    return {'checkpoint': 'model.pt' if selected_trial else None,\n            'prediction_artifacts': ['predictions.json'] if selected_trial else [],\n            'completed_optimizer_updates_this_run': updates,\n            'report': 'report.json', 'trace': 'human_sequence_trace.json',\n            'status': report['status'], 'program_id': PROGRAM_ID}",
+          "complete": true,
+          "first_line": 165,
+          "last_line": 381
+        }
+      },
+      "source_bundle_complete": true,
+      "source_complete": true,
+      "omitted_symbols": [],
+      "source_index": [
+        {
+          "name": "SRN",
+          "characters": 1339,
+          "first_line": 9,
+          "last_line": 36
+        },
+        {
+          "name": "seed_all",
+          "characters": 104,
+          "first_line": 39,
+          "last_line": 42
+        },
+        {
+          "name": "dump",
+          "characters": 94,
+          "first_line": 45,
+          "last_line": 47
+        },
+        {
+          "name": "parameter_hash",
+          "characters": 216,
+          "first_line": 50,
+          "last_line": 55
+        },
+        {
+          "name": "task_data",
+          "characters": 1616,
+          "first_line": 58,
+          "last_line": 88
+        },
+        {
+          "name": "probe",
+          "characters": 315,
+          "first_line": 92,
+          "last_line": 98
+        },
+        {
+          "name": "gradient_diagnostic",
+          "characters": 1553,
+          "first_line": 101,
+          "last_line": 131
+        },
+        {
+          "name": "one_step_assay",
+          "characters": 731,
+          "first_line": 134,
+          "last_line": 147
+        },
+        {
+          "name": "schedule_context",
+          "characters": 284,
+          "first_line": 150,
+          "last_line": 155
+        },
+        {
+          "name": "checkpoint",
+          "characters": 376,
+          "first_line": 158,
+          "last_line": 162
+        },
+        {
+          "name": "run",
+          "characters": 15649,
+          "first_line": 165,
+          "last_line": 381
+        },
+        {
+          "name": "predict",
+          "characters": 881,
+          "first_line": 384,
+          "last_line": 402
+        }
+      ],
+      "coverage": "Complete returned lexical bindings only. Latest top-level definitions and direct name aliases are followed; conditional assignments, dynamic rebinding and other globals remain unverified."
+    },
+    "saved_artifact_untrusted": {
+      "kind": "artifact_bundle",
+      "sha256": "9f324d36832667d5e46080d702eab36fa76c8fb76c4ebd2a946fc948dd2225d7",
+      "artifacts": {
+        "RESEARCH_METADATA.json": {
+          "sha256": "c388c6d6eff1713e32f4513005bb350d42e0bb856f689b8ec48a00ee54986b94",
+          "artifact": "RESEARCH_METADATA.json",
+          "bytes": 2585,
+          "complete": true,
+          "content": {
+            "program_id": "open_learning_srn_v1",
+            "architecture": "Shared tanh Elman SRN; one shared four-class linear prediction head",
+            "input_representation": "Four-dimensional one-hot current symbol plus two fixed orthogonal contextual cue coordinates. NoContext is zero cue. No position input; position is represented by recurrent history.",
+            "context_loci": {
+              "recurrent": "Cue enters shared recurrent dynamics at every symbol; readout cue is zero.",
+              "readout": "Recurrent cue is zero; cue enters shared linear head. Same parameter shapes and initialization."
+            },
+            "objective": "Mean seven-target categorical cross-entropy; one full-sequence SGD update per presentation",
+            "optimizer": "SGD without momentum, weight decay or clipping",
+            "hidden_size": 24,
+            "configurations": [
+              {
+                "cue_scale": 2.0,
+                "cue_locus": "readout",
+                "learning_rate": 0.03
+              },
+              {
+                "cue_scale": 2.0,
+                "cue_locus": "readout",
+                "learning_rate": 0.3
+              }
+            ],
+            "seeds": [
+              1,
+              2
+            ],
+            "conditions": [
+              "alternating_A",
+              "alternating_B",
+              "A_only",
+              "B_only",
+              "NoContext"
+            ],
+            "initialization": "Torch default Linear initialization, reseeded identically for each condition/configuration within seed",
+            "reset_policy": "Zero hidden state for every sequence, prefix prediction and no-update probe",
+            "break_policy": "Ten-second scheduled break after each block, represented as metadata only; no updates or hidden-state evolution during break",
+            "primary_schedule": {
+              "blocks": 10,
+              "presentations_per_block": 10,
+              "targets_per_presentation": 7
+            },
+            "curve_analysis": "Exclude sequence 1 of each block. Primary absolute and signed boundary uses sequence 2 minus preceding sequence 10.",
+            "familiarization": {
+              "status": "omitted",
+              "reason": "No motor RT model; no familiarization exposure added to primary 100 presentations."
+            },
+            "task_abstraction": "Prediction abstracts acquired anticipation of the visible movement order. Cross-entropy measures uncertainty about the next movement, not literal motor execution time or milliseconds.",
+            "auxiliary": false,
+            "parent_loaded": false,
+            "assays": "Gradient diagnostics are readouts. Cloned one-step SGD assays are auxiliary exposures that never alter primary weights.",
+            "versions": {
+              "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+              "torch": "2.8.0+cpu",
+              "numpy": "2.2.6"
+            },
+            "omissions": [
+              "No motor execution or reaction-time model",
+              "No claim of biological optimizer time constant",
+              "No representational-independence criterion",
+              "No familiarization criterion emulation"
+            ],
+            "interpretation_limits": "Observed boundaries combine learning and context differences; auxiliary assays are distinct from published boundary measures."
+          },
+          "page": {
+            "json_path": [],
+            "offset": 0,
+            "total_items": null,
+            "returned_items": null
+          },
+          "next_action": null
+        },
+        "config.json": {
+          "sha256": "c24cf5b6398612e3a39a071cb62c3aabe54d5bcb202e5b6262fbaf7997dc6d92",
+          "artifact": "config.json",
+          "bytes": 84,
+          "complete": true,
+          "content": {
+            "hidden_size": 24,
+            "cue_scale": 2.0,
+            "cue_locus": "readout",
+            "learning_rate": 0.03
+          },
+          "page": {
+            "json_path": [],
+            "offset": 0,
+            "total_items": null,
+            "returned_items": null
+          },
+          "next_action": null
+        }
+      },
+      "complete": true,
+      "next_action": "Use artifact plus json_path/offset/limit to retrieve indexed sections; listed files are not automatically complete"
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 4,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Evidence delivery remains incomplete: the requested 60-record page returned only 2 of 58 trial records (offset 0), so exact missing-cell enumeration is unavailable.\n\nVerified rows (configuration/seed/condition parsed from trial_id):\nc0_seed1_alternating_A | configuration 0 | seed 1 | alternating_A | completed | 100 updates | checkpoint catalog: c0_seed1_alternating_A.pt.\nc0_seed1_alternating_B | configuration 0 | seed 1 | alternating_B | completed | 100 updates | checkpoint catalog: c0_seed1_alternating_B.pt.\n\nBoth records contain ten measured blocks covering steps 0\u2013100. Initial parameter hashes are absent from these report records, but supplied host-recomputed boundary rows associate both trial IDs with c6adddd35aafdb5fbf9c45a412bc2bda4b33d05d8dace26b59c7276c64e7b28b. The supplied c0_seed1_A_only boundary rows record the same hash. Initialization equality is therefore verified for these three trials only; equality across other conditions, configurations and seeds remains unverified. Checkpoint filenames are catalog corroboration, not explicit references in the trial records.\n\nThe visible catalog names checkpoints for all 40 c0\u2013c3 planned cells and four c4/seed1 conditions: alternating_A, A_only, B_only and NoContext. This establishes artifact presence, without independently ver",
+                "next_test": "Retrieve only trial_id and status for report.json trials at offset 2 through 57 using a compact saved-data projection that omits segments and boundaries. Join those IDs against configurations 0\u20139 \u00d7 seeds 1,2 \u00d7 the five required conditions to enumerate the exact missing 42 cells. Retrieve initial_parameter_sha256 from human_sequence_trace.json trial metadata and the remaining checkpoint catalog separately. If projection is unavailable, request small pages containing the actual records, advancing by returned_items rather than requested limit. Use existing evidence before scheduling additional training.",
+                "uncertainties": "The actual completed-cell inventory beyond two trial records is unresolved. Configuration, seed and condition are inferred from their IDs; full sequence-level execution was not inspected here. Checkpoint contents, resumability and initial hash equality beyond the three supplied c0/seed1 identities remain unknown. Missing delivery does not establish missing execution or scientific failure."
+              },
+              "evidence_id": "e3d6abe49acde080643fa4c8304cd3fd1dbcae6482cc2805afee36c36b0ef8ab",
+              "evidence_sha256": "45e8accf1263c7f4bab0e4feda53c0ea5d7eee550ce8f8ce6b154147dfaf2a0d",
+              "evidence_complete": false,
+              "review_reused": false
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Locate consequential behavioral contrasts using saved probabilities.', 'experiment_id': 'exp-r000004-p01'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Choose the smallest subsequent intervention from numerical learning diagnoses.', 'experiment_id': 'exp-r000004-p02'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 5,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Resolve existing comparison coverage without additional training.', 'experiment_id': 'exp-r000005-p00'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Replace the rejected aggregate request with a bounded numerical contrast.', 'experiment_id': 'exp-r000005-p01'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Determine whether any boundary effect accompanies persistent selective learning.', 'experiment_id': 'exp-r000005-p02'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 6,
+          "status": null,
+          "results": [],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 7,
+          "status": null,
+          "results": [
+            {
+              "job_id": "open-429c50d830a78ab12081b5548102a8e9",
+              "program": "open_learning_srn_v1",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 36.394660862,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-6c13cb60ce0a7ffd072d979835455d6f",
+                "evaluation_version": "human-task-endpoint-development-v1",
+                "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+                "scores": {
+                  "ce": 0.8006985894977728,
+                  "accuracy": 0.9047619047619048,
+                  "n": 21
+                },
+                "legacy_four_context_scores": {
+                  "ce": 0.8006985894977728,
+                  "accuracy": 0.9047619047619048,
+                  "n": 21
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 0.8016175618782689,
+                    "accuracy": 0.8571428571428571,
+                    "n": 7
+                  },
+                  "B": {
+                    "ce": 0.7993604737133312,
+                    "accuracy": 0.8571428571428571,
+                    "n": 7
+                  },
+                  "NoContext": {
+                    "ce": 0.8011177329017182,
+                    "accuracy": 1.0,
+                    "n": 7
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "predictions.json"
+                  ],
+                  "identity": "d8109ff7593cac4e98c60eec3d8f567f5ba55e865ba5b0dce8f66c82cc5e927d",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "3572e2ce908cc8b470b97559181e1380ece4ccb3f603bbe5a8cbfa31491acfac",
+              "human_protocol_audit": {
+                "status": "coverage_audit",
+                "source": "human_protocol_audits/open-429c50d830a78ab12081b5548102a8e9.json",
+                "sha256": "4695e982de9f0e50909f7244f56454f4b8030a333652cda345b878b857fdd99e",
+                "trials": 20,
+                "complete_schedules": 20,
+                "full_behavioral_target_verified": false,
+                "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+              },
+              "untrusted_claims_preview": "{\"checkpoint\": \"model.pt\", \"completed_optimizer_updates_this_run\": 2000, \"prediction_artifacts\": [\"predictions.json\"], \"program_id\": \"open_learning_srn_v1\", \"re",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 3,
+      "total_rounds": 7,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Verify the retained executed activation and contextual cue placement against architecture metadata and the evaluator's linear-scope label. Compare gradient_diagnostic hidden-state reconstruction with SRN.forward, especially tanh parentheses. Identify exactly which diagnostic fields are affected, whether gradients use the actual forward, and whether primary sequence probabilities are implicated. Return anchored source evidence and distinguish unavailable evaluator provenance from a verified source defect.",
+      "decision_it_informs": "Resolve a specific architecture-reporting discrepancy and possible auxiliary measurement error.",
+      "reanalysis_reason": "Newly identified activation-label discrepancy and apparent saturation-reconstruction mismatch; earlier reviews addressed coverage rather than these computations.",
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-429c50d830a78ab12081b5548102a8e9",
+        "program": "open_learning_srn_v1",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"open_learning_srn_v1\", \"parent\": null, \"cpu_seconds\": 180, \"wall_seconds\": 240, \"research_log\": {\"prior_observations\": [\"open-c2fd89e3066f8c7ba2922f1c3e77a104: delivered inventory verifies complete recurrent-cue configurations 2 and 3 at cue_scale=2, learning rates 0.03 and 0.3, both seeds and all five conditions.\", \"exp-r000005-p00: all readout-only configurations are absent from the completed inventory.\", \"open-20b45b76cd92c2dc79129a042b61870c: the seed-0 pilot learned, but substantial inactive transfer and reversed selectivity occurred; full behavioral reproduction remains unestablished.\", \"exp-r000003-p02: delivered zero-cue probes show equal A/B gains and continuing shared learning.\"], \"changes\": \"Execute the missing cue_scale=2 readout-only comparison at both existing learning rates, seeds 1 and 2, and all five conditions. Use fresh initialization matched by seed to the existing recurrent trials. Each trial retains the immutable 100-presentation schedule, sequence resets, modeled breaks without updates, raw probabilities, block probes and checkpoints.\", \"rationale\": \"The inventory resolves the access obstacle for comparison coverage. A contextual output bias is a plausible simpler explanation that has not been executed. Twenty schedules provide a matched placement-by-learning-rate comparison without rerunning existing recurrent cells or waiting for unrelated table pages. Existing boundary and learning query deliveries should continue through acknowledgement.\", \"predictions\": [{\"metric\": \"Blockwise active and inactive CE gains with starting losses\", \"effect\": \"If recurrent modulation contributes beyond output bias, readout-only cues should show weaker persistent selectivity at comparable learning and headroom. Comparable selectivity would retain the output-bias account.\", \"basis\": \"Readout cues change contextual output biases while leaving recurrent states independent of the current context at fixed weights.\"}, {\"metric\": \"Signed and absolute boundaries relative to single-context controls\", \"effect\": \"Recurrent modulation may produce larger persistent control-relative discontinuities than readout-only cues. Readout cues may nevertheless reproduce discontinuities through contextual biases.\", \"basis\": \"The published boundary combines contextual prediction differences with ordinary intervening learning; both components must remain visible.\"}, {\"metric\": \"Learning-rate interaction and late-block trajectories\", \"effect\": \"Placement effects may differ between rates 0.03 and 0.3; rapid convergence may shrink apparent context dependence through loss floors.\", \"basis\": \"Optimization rate affects both adaptation and remaining loss headroom.\"}], \"interpretation_criteria\": \"Compare each new setting with existing recurrent configurations 2 or 3 using matching seed, condition, block and initialization hash. Exclude sequence 1 from primary curves. Inspect blocks 5\\u201310 as well as early blocks, preserving inactive deterioration, reversed selectivity, signed boundary decreases and learning failures. Comparable readout behavior favors the simpler account; recurrent advantages motivate a targeted intermediate intervention rather than a representation claim. Missing schedules or unequal learning headroom leave the comparison inconclusive.\"}, \"reason\": \"Run the smallest missing factorial comparison that tests the contextual-output alternative while existing saved-data delivery continues.\", \"outcomes\": \"Prospective: obtain 20 complete readout-only schedules and matched artifacts; no behavioral or mechanistic success is assumed.\", \"request\": {\"seed\": 1, \"seeds\": [1, 2], \"hidden_size\": 24, \"conditions\": [\"alternating_A\", \"alternating_B\", \"A_only\", \"B_only\", \"NoContext\"], \"configurations\": [{\"cue_scale\": 2.0, \"cue_locus\": \"readout\", \"learning_rate\": 0.03}, {\"cue_scale\": 2.0, \"cue_locus\": \"readout\", \"learning_rate\": 0.3}], \"assay_blocks\": [2, 5, 10], \"decision_question\": {\"uncertainty\": \"Does contextual output bias reproduce the trajectory, selective-learning and boundary patterns obtained with recurrent contextual input?\", \"alternatives\": [\"Context-dependent recurrent computation changes learning compatibility\", \"Contextual output bias and ordinary shared learning suffice\"], \"diagnosis\": \"Existing recurrent comparisons are complete and initialization-matched; the delivered inventory establishes that readout-only cells have not executed. Nonzero-cue numerical query delivery remains pending.\", \"intervention\": \"Place the same scale-2 contextual cue at the shared readout, crossing learning rates 0.03 and 0.3 with seeds 1 and 2 and all five human conditions.\", \"predictions\": \"Compare signed active/inactive gains, starting CE, full trajectories and signed/absolute control-relative boundaries, particularly blocks 5\\u201310.\", \"if_supported\": \"If recurrent placement has persistent behavioral advantages with comparable learning headroom, retrieve existing gradient and cloned-update diagnostics before designing a causal intervention.\", \"if_contradicted\": \"If readout placement produces comparable behavior, retain contextual output bias as the simpler sufficient account.\", \"inconclusive\": \"Incomplete schedules, learning failure or unequal loss floors prevent placement attribution; retain all outcomes and identify the specific missing contrast.\"}}}",
+      "request_complete": true,
+      "artifact_count": 33,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "c388c6d6eff1713e32f4513005bb350d42e0bb856f689b8ec48a00ee54986b94",
+          "bytes": 2585
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "8dcdfdae6451298247862a2619a741426c42171ab1956534ce79c858838ed0a2",
+          "bytes": 242
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "c0_seed1_A_only.pt",
+          "sha256": "ecf5190012298187022af82ac65f06cf6abdedebea7678a68739e503b009654c",
+          "bytes": 19829
+        },
+        {
+          "name": "c0_seed1_B_only.pt",
+          "sha256": "061f854333ad961d76f29b247e08451f34dfb7e5bea1c2a2e125f9b2aa47e1d6",
+          "bytes": 19829
+        },
+        {
+          "name": "c0_seed1_NoContext.pt",
+          "sha256": "efc0f67af0fd0387930f5e7e4665c29bf5905db7c173b1aa181726ab97944a70",
+          "bytes": 19865
+        },
+        {
+          "name": "c0_seed1_alternating_A.pt",
+          "sha256": "caa1087a01bb4f11e0ddbed6fc1d7d16fee0dccb6bb9688bc290899007e249d4",
+          "bytes": 19977
+        },
+        {
+          "name": "c0_seed1_alternating_B.pt",
+          "sha256": "60a1a0ff3c0fd12e5af3348439882fb1bf283d210b68ff471aab3067a7fc3479",
+          "bytes": 19977
+        },
+        {
+          "name": "c0_seed2_A_only.pt",
+          "sha256": "1a92cf72dba304062c48a67267684170d9611f38eebba7c97039a2df9af8fb80",
+          "bytes": 19765
+        },
+        {
+          "name": "c0_seed2_B_only.pt",
+          "sha256": "6b6cdccb007d72bc098cb649fa62c7894e3ac336c1f22d7dfbbe1b7518257498",
+          "bytes": 19765
+        },
+        {
+          "name": "c0_seed2_NoContext.pt",
+          "sha256": "c9aacc131d277e34171be47a68bb30ed29409be708ca03062f6a4b20d383d7f5",
+          "bytes": 19801
+        },
+        {
+          "name": "c0_seed2_alternating_A.pt",
+          "sha256": "ef3884950ba8b28edc4229c04a4bf083eebc636b4c393806780f0023f3386f23",
+          "bytes": 19913
+        },
+        {
+          "name": "c0_seed2_alternating_B.pt",
+          "sha256": "b8b6c5a1726bec885789d053d6d82148bc878af81eb7e05e91aa4f1147bdec47",
+          "bytes": 19913
+        },
+        {
+          "name": "c1_seed1_A_only.pt",
+          "sha256": "39999b6927755e30c3bfab8662572123726153eb6f1ad54122fbcf50a6d94fac",
+          "bytes": 19829
+        },
+        {
+          "name": "c1_seed1_B_only.pt",
+          "sha256": "f0f9d9acd80bfbbe64cd84772b5e6eaac42c44f94d0338bebe9fa29113aff308",
+          "bytes": 19829
+        },
+        {
+          "name": "c1_seed1_NoContext.pt",
+          "sha256": "a06eb799c376ee925b0e43cb788e8dae3fac42e05df8510078a72cefb2d3fb2b",
+          "bytes": 19865
+        },
+        {
+          "name": "c1_seed1_alternating_A.pt",
+          "sha256": "58a475dba0f53cf8b68b1fa58009eb32cef8cc757467eca6a08de56e60b264f0",
+          "bytes": 19977
+        },
+        {
+          "name": "c1_seed1_alternating_B.pt",
+          "sha256": "66c9e26c53387747e0eb4c1645e6ba7352a1d8e9d6ece1a2d4087bb81b0c8eed",
+          "bytes": 19977
+        },
+        {
+          "name": "c1_seed2_A_only.pt",
+          "sha256": "fcd7bf7893d0d8fee74bad4c46624b1a5c0c3f84b88cbb2738ed8cfb8fe47091",
+          "bytes": 19765
+        },
+        {
+          "name": "c1_seed2_B_only.pt",
+          "sha256": "814d5f844df494b952dd1d612c6e7d781e968df50b418db372a76e49a21d3ab7",
+          "bytes": 19765
+        },
+        {
+          "name": "c1_seed2_NoContext.pt",
+          "sha256": "c90dfc62e2f37f406b50be16b38b1f2d5a2dffd01e41ff9a951661eb2687d711",
+          "bytes": 19801
+        },
+        {
+          "name": "c1_seed2_alternating_A.pt",
+          "sha256": "a8a432be35131b217a80746602b7d76199e1e4a31e76ed211760659e553bc81b",
+          "bytes": 19913
+        },
+        {
+          "name": "c1_seed2_alternating_B.pt",
+          "sha256": "6a7e76ad73505efa81b9c676e45509f32ab8e098eeb19bccab7cf0c611c12017",
+          "bytes": 19913
+        },
+        {
+          "name": "config.json",
+          "sha256": "c24cf5b6398612e3a39a071cb62c3aabe54d5bcb202e5b6262fbaf7997dc6d92",
+          "bytes": 84
+        },
+        {
+          "name": "diagnostics.json",
+          "sha256": "e5dc69700d5c45e2bcc13b81cafc500332feef9fefcc63225fb0bd400553740b",
+          "bytes": 164964
+        },
+        {
+          "name": "human_sequence_trace.json",
+          "sha256": "7f00c6365a5e03377ffc2c17125dd1cdca9d5910d4d867e707a65937f08d7d6e",
+          "bytes": 2089101
+        },
+        {
+          "name": "model.pt",
+          "sha256": "1e46daac0cd1348ac5f6548d17c73270fa7d5e33469c87db357836af7ce8a42f",
+          "bytes": 19453
+        },
+        {
+          "name": "predictions.json",
+          "sha256": "edf5bce24888910ee212afc6fdbb991ee062ce9abc67037ae81ee8148d894051",
+          "bytes": 21
+        },
+        {
+          "name": "report.json",
+          "sha256": "3309b4d912aeeeb90c8c6fae0c4d4e2482197cf70251c1062e82d3279a9bf81b",
+          "bytes": 412753
+        },
+        {
+          "name": "training_history.json",
+          "sha256": "95dcc97afa46a39f78db1f63810157d27594620c167e259e354f06284807d1a3",
+          "bytes": 447801
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}

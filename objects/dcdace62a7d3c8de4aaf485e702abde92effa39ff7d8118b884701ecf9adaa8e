@@ -1,0 +1,27 @@
+{
+  "at": 1796498104.6060224,
+  "round": 8,
+  "role": "open_review_3",
+  "program": "open_learning_srn_v1",
+  "program_source_sha256": "74cdc39913457dd5cb80e608dd3e74c236968d0521d0298c9aa7bd2d1c014a4d",
+  "question": "Verify the retained executed activation and contextual cue placement against architecture metadata and the evaluator's linear-scope label. Compare gradient_diagnostic hidden-state reconstruction with SRN.forward, especially tanh parentheses. Identify exactly which diagnostic fields are affected, whether gradients use the actual forward, and whether primary sequence probabilities are implicated. Return anchored source evidence and distinguish unavailable evaluator provenance from a verified source defect.",
+  "evidence_sha256": "9f324d36832667d5e46080d702eab36fa76c8fb76c4ebd2a946fc948dd2225d7",
+  "evidence_complete": true,
+  "selection": {
+    "files": [
+      "RESEARCH_METADATA.json",
+      "config.json"
+    ],
+    "source_symbols": [
+      "SRN",
+      "gradient_diagnostic",
+      "run"
+    ],
+    "include_helpers": false
+  },
+  "review": {
+    "assessment": "The retained source and saved architecture metadata agree: this is a nonlinear tanh Elman SRN with a shared linear prediction head. SRN.forward (lines 9\u201336) computes h = torch.tanh(self.input(torch.cat((x, recurrent_cue))) + self.recurrent(h)). Both input and recurrent contributions are inside tanh. gradient_diagnostic (lines 101\u2013131) reconstructs exactly the same expression, using cue instead of recurrent_cue and zeroing it for readout-only configurations. The suspected parentheses defect is absent from the supplied retained source.\n\nGradients use logits = model(symbols, context), followed by cross_entropy and backward. Thus losses, gradient norms, dot product and cosine use the actual forward computation. The hidden_fraction_abs_gt_0_95 field uses matching reconstructed states; this audit identifies no affected diagnostic fields. For readout-only cues, reconstructed A/B hidden states are identical at fixed weights by construction, while output probabilities and gradients may differ.\n\nrun records primary sequence probabilities directly from model(symbols, context) before each presentation update; no diagnostic reconstruction enters those probabilities. RESEARCH_METADATA.json explicitly describes tanh dynamics, and config.json selects readout placement with cue_scale=2 and learning_rate=0.03 for the exported model. These agree with the source. The evaluator\u2019s 'linear required by instructions' label conflicts with the supplied task, which permits selecting SRN implementation details. It is an evaluator annotation discrepancy, not evidence that execution was linear.",
+    "next_test": "Request a targeted provenance review or correction of the evaluator\u2019s activation_scope annotation, preserving the retained source and outcomes. No model patch or training rerun is justified by this audit. Continue the saved-data comparison of recurrent versus readout cue placement using matched seeds, trajectories, signed active/inactive gains, loss headroom and control-relative boundaries.",
+    "uncertainties": "Evaluator implementation and the origin of its linear-scope requirement were not supplied, so the cause and downstream consequences of that annotation remain unknown. This source audit does not independently validate saved diagnostic values, checkpoint contents or behavioral replication; no numerical diagnostic artifact was inspected."
+  }
+}
