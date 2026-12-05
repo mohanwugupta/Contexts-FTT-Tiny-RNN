@@ -1,0 +1,50 @@
+{
+  "round": 27,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "open_learning_srn_v1",
+      "parent": "open-f391f618d7b4a2a76f2cc38bffd09d7c",
+      "cpu_seconds": 30,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000026-p00 inspected report.json trials[20]; its segments contain training-block probes, but the supplied record contains no auxiliary assays.",
+          "exp-r000025-p02 could not inspect actual gradient or cloned-update measurements.",
+          "exp-r000024-p00 and exp-r000024-p01 support a persistent behavioral placement contrast in seed 4, alternating_B; they do not identify its mechanism."
+        ],
+        "changes": "Audit the report's top-level structure and the source statements that save gradient_diagnostic and one_step_assay results, rather than requesting another trial page.",
+        "rationale": "The exact assay container is unknown. A bounded saving-path audit can distinguish a retrieval problem from an actual artifact omission without duplicating primary training.",
+        "predictions": [
+          {
+            "metric": "Assay artifact provenance and availability",
+            "effect": "The saving code will identify an exact container or establish that the computed assays were omitted from retained artifacts.",
+            "basis": "The source defines both assay functions and the program reports auxiliary updates, but neither establishes where numerical records were saved."
+          }
+        ],
+        "interpretation_criteria": "Report verified saving paths, timing and field names. If records exist, identify a bounded retrieval path for c2_seed3_alternating_A at blocks 2,5,10. If omitted, state the omission explicitly. Do not treat missing assays as zero effects or rerun primary training."
+      },
+      "reason": "Resolve the precise access failure while previously computed boundary and trajectory pages continue delivery.",
+      "outcomes": "An exact assay retrieval path or a documented saving omission; no new behavioral or causal conclusion.",
+      "request_json": "{\"artifact\":\"report.json\",\"include_source\":true,\"source_symbols\":[\"run\",\"gradient_diagnostic\",\"one_step_assay\"],\"include_helpers\":false,\"question\":\"New provenance question following exp-r000026-p00: inspect report.json top-level keys and the source statements that store and serialize gradient_diagnostic and one_step_assay results. Identify the exact artifact/container paths, record identities, before/after-block timing, and saved field names. The previously inspected trials[20] contains segments but no assays; do not repeat that trial-page analysis. If numerical assay records are available in the supplied artifact, return only the records for c2_seed3_alternating_A at blocks 2,5,10. Otherwise provide the exact bounded json_path for retrieval, or explicitly document that saving was omitted. Distinguish source intent from verified artifact contents. Do not execute or retrain.\",\"reanalysis_reason\":\"Prior reviews inspected trial segments but did not inspect the top-level assay container or serialization statements; this audit resolves a different, specific provenance uncertainty.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "The access problem is resolved at the source level: assays are saved in diagnostics.json, separately from report.json. run() appends one diagnostic record before each block, then persist() serializes the diagnostics list. The supplied report\u2019s top-level keys contain no assay container; their absence from trials[20] is therefore expected.\n\nEach diagnostic record contains trial_id, block, when='before', same_weight_loss_B_minus_A, gradient_diagnostic and one_step_assay. Gradient fields are losses, gradient_norm_A, gradient_norm_B, gradient_dot, gradient_cosine and hidden_fraction_abs_gt_0_95. Cloned-update measurements are under one_step_assay.results.A/B, each containing before, after and loss_gains keyed by probe context. Positive gain means loss decreased; negative gain means deterioration.\n\nMeasurements occur before the block\u2019s ten primary updates. Each directional assay starts from a separate deep copy of the same primary weights and takes one fresh SGD update at the configured learning rate. It does not clone primary optimizer state or alter primary weights. These are auxiliary local interventions, distinct from training-block gains and human boundary measures.\n\nNo numerical diagnostics.json records were supplied. Serialization is established by the source; the saved file\u2019s contents remain unverified.",
+        "next_test": "For completed job open-f391f618d7b4a2a76f2cc38bffd09d7c, retrieve artifact diagnostics.json with json_path=[], offset=200, limit=10. Under the supplied execution order, indices 201, 204 and 209 should identify c2_seed3_alternating_A at blocks 2, 5 and 10. Verify trial_id, block and when before using them; these indices are source-derived, not inspected artifact identities. Return their full gradient_diagnostic and one_step_assay objects, preserving directional gains and starting losses. No retraining or code repair is currently justified.",
+        "uncertainties": "The requested numerical assays, their availability statuses and artifact hash remain unavailable. The report\u2019s aggregate 480 auxiliary updates does not verify these particular records. No gradient compatibility, placement-specific mechanism or representational independence can yet be concluded."
+      },
+      "review_reused": false,
+      "evidence_id": "777a4e3190881f1cff6dd48269c19827844bf280890304a999944d8bd4100f9a",
+      "evidence_sha256": "98133371d2d8d16a872db055a46ab4584f73374a284cd42a543d1231d777deb4",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000027-p00"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
