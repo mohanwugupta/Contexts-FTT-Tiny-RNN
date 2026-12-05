@@ -1,0 +1,106 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-94fdafed49384865180e3d59c439d16d",
+      "comparison": "Configuration 0, seed 3, both alternating starting orders across ten blocks.",
+      "interpretation": "Active gains exceed inactive gains throughout the supplied alternating schedules, including block 10, while losses retain headroom. Transfer remains substantial: final active/inactive gains are 0.070738/0.055520 for alternating_A and 0.073526/0.055158 for alternating_B. Visible late boundaries include both deterioration (+0.012882) and improvement (\u22120.024065 and \u22120.023334). Matched control boundaries remain unavailable in the delivered evidence.",
+      "implications": "Persistent selective learning supports cue-conditioned update sensitivity over an account with identical context gains. Complete behavioral reproduction, control-relative discontinuities and independent-seed generality remain unresolved. These observations do not establish separate representations.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-94fdafed49384865180e3d59c439d16d",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-94fdafed49384865180e3d59c439d16d: configuration 0 seed 3 has persistent selective improvement in both starting orders.",
+          "Delivered sequence predictions show late boundaries with both signed directions; matched single-context boundary comparisons are missing."
+        ],
+        "changes": "Retrieve all nine boundaries for each of the five conditions in configuration 0, seed 3.",
+        "rationale": "The immediate obstacle is missing saved evidence. Comparing initialization-matched controls distinguishes ordinary learning changes from excess discontinuities under alternating contexts.",
+        "predictions": [
+          {
+            "metric": "Absolute boundary changes relative to matched controls",
+            "effect": "Alternating conditions may show larger changes across later boundaries.",
+            "basis": "Context-conditioned prediction differences can persist despite positive cross-context transfer."
+          },
+          {
+            "metric": "Signed boundary changes",
+            "effect": "Both increases and decreases may occur.",
+            "basis": "The supplied late alternating_A trajectory already contains both directions."
+          }
+        ],
+        "interpretation_criteria": "Compare every boundary by block and condition, preserving signs and initialization identity. Consistently larger alternating magnitudes would support the behavioral discontinuity pattern; comparable controls would weaken it. Absolute changes alone do not identify a switching mechanism."
+      },
+      "reason": "Resolve the primary control comparison from existing probabilities before commissioning further training.",
+      "outcomes": "Host-recomputed signed and absolute boundaries for 45 matched boundaries.",
+      "request_json": "{\"table_query\":{\"table\":\"human_boundaries\",\"job_id\":\"open-94fdafed49384865180e3d59c439d16d\",\"where\":{\"setting_index\":0,\"seed\":3},\"offset\":0,\"limit\":45}}"
+    },
+    {
+      "action": "defer",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-94fdafed49384865180e3d59c439d16d",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-94fdafed49384865180e3d59c439d16d includes independent seeds 3 and 4 with both starting orders and three controls.",
+          "Seed-3 boundary behavior alone cannot establish cross-seed generality."
+        ],
+        "changes": "Retrieve the corresponding configuration-0 boundary comparison for seed 4.",
+        "rationale": "An independent seed tests whether the boundary pattern depends on an accidental initial context offset.",
+        "predictions": [
+          {
+            "metric": "Control-relative absolute boundaries across blocks",
+            "effect": "A general context-dependent trajectory account predicts excess alternating discontinuities in the independent seed as well.",
+            "basis": "A robust account should survive counterbalanced order and initialization."
+          }
+        ],
+        "interpretation_criteria": "Pair alternating and control boundaries within seed and block. Agreement across seeds extends generality; conflicting signs or magnitudes constrain the account. Missing rows remain unknown."
+      },
+      "reason": "Test independent-seed generality without duplicating training.",
+      "outcomes": "A second complete matched boundary comparison.",
+      "request_json": "{\"table_query\":{\"table\":\"human_boundaries\",\"job_id\":\"open-94fdafed49384865180e3d59c439d16d\",\"where\":{\"setting_index\":0,\"seed\":4},\"offset\":0,\"limit\":45}}"
+    },
+    {
+      "action": "defer",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-94fdafed49384865180e3d59c439d16d",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Configuration 0 seed 3 shows preferential active improvement through block 10 in both starting orders, with substantial inactive improvement.",
+          "Delivered seed-4 NoContext probes improve in both cued readouts, but these do not establish selective learning during alternating training."
+        ],
+        "changes": "Retrieve seed-4 configuration-0 alternating block probes for both starting orders.",
+        "rationale": "This directly tests independent-seed persistence and loss headroom using matched before/after measurements.",
+        "predictions": [
+          {
+            "metric": "Active minus inactive block gain",
+            "effect": "Positive differences may persist into later blocks while both contexts improve.",
+            "basis": "Seed-3 trajectories and restored-weight assays support partially shared, cue-conditioned update sensitivity."
+          }
+        ],
+        "interpretation_criteria": "Inspect starting losses and signed gains in each block. Persistent selective gains with headroom extend the account; near-equal gains favor increasingly shared learning. Retain reversed selectivity and deterioration explicitly; do not infer separation from poor learning."
+      },
+      "reason": "Complete the independent-seed learning comparison using saved measurements.",
+      "outcomes": "Twenty block-level A/B before/after loss records.",
+      "request_json": "{\"table_query\":{\"table\":\"human_learning\",\"job_id\":\"open-94fdafed49384865180e3d59c439d16d\",\"where\":{\"setting_index\":0,\"seed\":4,\"condition\":[\"alternating_A\",\"alternating_B\"]},\"offset\":0,\"limit\":20}}"
+    }
+  ],
+  "reason": "The implementation has already produced empirical schedules. The current decision depends on unread control and independent-seed measurements, so targeted saved-data retrieval is more informative than another training run.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-06aaf234b139",
+    "evtbl-answer0-18acbeb79a02",
+    "evtbl-answer1-ff352b959800",
+    "evtbl-answer2-8253700e8514",
+    "evtbl-answer3-27ee1e91c142"
+  ]
+}
