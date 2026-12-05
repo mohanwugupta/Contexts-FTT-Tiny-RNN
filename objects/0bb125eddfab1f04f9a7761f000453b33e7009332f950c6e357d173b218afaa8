@@ -1,0 +1,127 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+      "comparison": "Matched active/inactive probes in blocks 1\u20134, configuration 0, seed 3, alternating_A.",
+      "interpretation": "Active gains were approximately 0.150, 0.151, 0.136 and 0.134 nats; inactive gains were 0.090, 0.087, 0.087 and 0.084. This supports early context preference with substantial positive transfer. Later persistence and control-relative boundaries remain unknown.",
+      "implications": "Complete independence is inconsistent with these observations. Recover condition-resolved measurements before selecting another training intervention or claiming human-pattern reproduction.",
+      "verdict": "partially_supported"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_context_assay_v2",
+      "parent": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 1628f95fb32862e1707b357ef2d758c7cbd9eba9893d3aaa8ad2c4ce12a346dc exposes positive active and inactive gains in the first four blocks.",
+          "Query f3a01a95defb identifies 600 saved block-diagnostic rows, but only one was displayed."
+        ],
+        "changes": "Retrieve all existing block diagnostics without filters, projections or a row limit.",
+        "rationale": "The immediate obstacle is unread evidence. Configuration-resolved later gains distinguish persistent preference from an early transient without additional exposure.",
+        "predictions": [
+          {
+            "metric": "Late active_gain minus inactive_gain and both starting losses",
+            "effect": "Persistent specificity predicts positive differences beyond early blocks while meaningful loss remains; shared convergence predicts shrinking or reversed differences.",
+            "basis": "Competing accounts of the already observed early preference."
+          }
+        ],
+        "interpretation_criteria": "Separate settings, seeds and conditions using trial identities. Retain deterioration and reversed selectivity. Missing identities or rows remain inconclusive; do not pool them into a mechanism claim."
+      },
+      "reason": "Resolve persistence across all saved trials before commissioning training.",
+      "outcomes": "Full block-level evidence for choosing a parameter region or rejecting persistence.",
+      "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-6ae89dc4a4973eeb7ed7d35be72dd4cc\",\"section\":\"learning_by_block\",\"limit\":null}}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_context_assay_v2",
+      "parent": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+      "cpu_seconds": 10,
+      "wall_seconds": 20,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 2f4d9830a09c9ac3dd78183f67c269716358b9853b1462d37b49883f7867247f validates actual first-block probability leaves.",
+          "The companion human_sequences table returned zero rows despite accessible raw records."
+        ],
+        "changes": "Retrieve exactly three sequence records spanning the first boundary of trial 0.",
+        "rationale": "Sequence 10 of block 1 and sequence 2 of block 2 suffice to compute the prespecified first signed and absolute boundary.",
+        "predictions": [
+          {
+            "metric": "CE(block 2, sequence 2) minus CE(block 1, sequence 10)",
+            "effect": "A positive value would document an early loss increase; a negative value would document improvement despite the switch.",
+            "basis": "The published boundary definition requires signed arithmetic before taking its absolute value."
+          }
+        ],
+        "interpretation_criteria": "Compute CE against [3,0,2,1,3,0,1]. Report the signed difference and its absolute value. This boundary alone cannot establish an excess over ordinary learning or a causal switch cost."
+      },
+      "reason": "Recover the missing primary boundary directly from saved probabilities.",
+      "outcomes": "An auditable first alternating boundary with no new training.",
+      "request_json": "{\"artifact\":\"human_sequence_trace.json\",\"json_path\":[\"trials\",0,\"sequences\"],\"offset\":9,\"limit\":3,\"question\":\"Expose all probability leaves for these three records. Compute each record's mean CE using targets [3,0,2,1,3,0,1], then signed and absolute block-2 sequence-2 minus block-1 sequence-10 change. Preserve actual block, sequence and context identifiers.\",\"reanalysis_reason\":\"Previous reviews exposed only block 1; the cross-boundary probability records have not been assessed.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_context_assay_v2",
+      "parent": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+      "cpu_seconds": 10,
+      "wall_seconds": 20,
+      "research_log": {
+        "prior_observations": [
+          "The requested condition order was alternating_A, alternating_B, A_only, B_only, NoContext.",
+          "Actual trial-2 identity and its raw boundary have not been verified."
+        ],
+        "changes": "Retrieve the corresponding three boundary records from trial 2, the expected A-only control.",
+        "rationale": "A matched single-context boundary is needed to interpret an alternating boundary relative to ordinary learning.",
+        "predictions": [
+          {
+            "metric": "Single-context signed and absolute first boundary",
+            "effect": "Ordinary learning can produce a nonzero absolute boundary, including a signed decrease.",
+            "basis": "Two optimizer updates separate the prescribed sequence-10 and next-block sequence-2 observations."
+          }
+        ],
+        "interpretation_criteria": "Verify constant A context in the exposed records and use saved trial metadata to establish seed/configuration/initialization matching if available. Do not assume identity from array position. Report unavailable matching explicitly."
+      },
+      "reason": "Obtain the smallest saved control comparison for the recovered alternating boundary.",
+      "outcomes": "A control boundary, or a precise identification gap requiring retrieval rather than retraining.",
+      "request_json": "{\"artifact\":\"human_sequence_trace.json\",\"json_path\":[\"trials\",2,\"sequences\"],\"offset\":9,\"limit\":3,\"question\":\"Expose complete probability leaves and actual identifiers. Compute mean CE against [3,0,2,1,3,0,1] and signed/absolute block-2 sequence-2 minus block-1 sequence-10 change. Check whether records support the expected constant-A control; establish matching only from available saved metadata and mark unavailable identity checks.\",\"reanalysis_reason\":\"No raw matched single-context boundary has been inspected; this is a distinct control comparison.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_context_assay_v2",
+      "parent": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Saved summaries report 360 auxiliary optimizer updates for this job.",
+          "Early block preference does not distinguish local update specificity from unequal starting losses."
+        ],
+        "changes": "Retrieve all saved intervention diagnostics without filters or row limits.",
+        "rationale": "Reciprocal cloned updates at matched weights and optimizer history test local learning specificity separately from published behavioral boundaries.",
+        "predictions": [
+          {
+            "metric": "Reciprocal A-update and B-update gains at initialization and later checkpoints",
+            "effect": "Local specificity predicts that each update preferentially improves its own context; asymmetry or broadly shared gains weaken that account.",
+            "basis": "Matched cloned branches remove differences in pre-update weights and history."
+          }
+        ],
+        "interpretation_criteria": "Require branch matching and primary-trajectory isolation evidence. Retain starting losses, negative gains and failed assays. Reciprocal preference supports a local update property, not saturation causality or separate representations."
+      },
+      "reason": "Recover an already executed discriminating assay before designing another intervention.",
+      "outcomes": "Evidence to distinguish persistent reciprocal specificity from asymmetric shared learning, with missing isolation checks retained as uncertainty.",
+      "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-6ae89dc4a4973eeb7ed7d35be72dd4cc\",\"section\":\"interventions\",\"limit\":null}}"
+    }
+  ],
+  "reason": "The present bottleneck is evidence access. Retrieve complete saved block and intervention diagnoses and a minimal raw alternating/control boundary pair. These measurements determine whether further training should refine persistent context sensitivity or investigate ordinary shared learning and initial asymmetry.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-6597bcba685a",
+    "evtbl-answer0-afa4418dc6fb",
+    "evtbl-answer1-8b20d851efee",
+    "evtbl-answer2-964561db07db",
+    "evtbl-answer3-457c4c3aa518"
+  ]
+}

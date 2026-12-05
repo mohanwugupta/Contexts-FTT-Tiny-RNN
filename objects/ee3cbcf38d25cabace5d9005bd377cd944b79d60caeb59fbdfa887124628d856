@@ -1,0 +1,531 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "srn_context_assay_v2",
+      "parent": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+      "cpu_seconds": 10,
+      "wall_seconds": 20,
+      "research_log": {
+        "prior_observations": [
+          "Evidence 2f4d9830a09c9ac3dd78183f67c269716358b9853b1462d37b49883f7867247f validates actual first-block probability leaves.",
+          "The companion human_sequences table returned zero rows despite accessible raw records."
+        ],
+        "changes": "Retrieve exactly three sequence records spanning the first boundary of trial 0.",
+        "rationale": "Sequence 10 of block 1 and sequence 2 of block 2 suffice to compute the prespecified first signed and absolute boundary.",
+        "predictions": [
+          {
+            "metric": "CE(block 2, sequence 2) minus CE(block 1, sequence 10)",
+            "effect": "A positive value would document an early loss increase; a negative value would document improvement despite the switch.",
+            "basis": "The published boundary definition requires signed arithmetic before taking its absolute value."
+          }
+        ],
+        "interpretation_criteria": "Compute CE against [3,0,2,1,3,0,1]. Report the signed difference and its absolute value. This boundary alone cannot establish an excess over ordinary learning or a causal switch cost."
+      },
+      "reason": "Recover the missing primary boundary directly from saved probabilities.",
+      "outcomes": "An auditable first alternating boundary with no new training.",
+      "request": {
+        "artifact": "human_sequence_trace.json",
+        "json_path": [
+          "trials",
+          0,
+          "sequences"
+        ],
+        "offset": 9,
+        "limit": 3,
+        "question": "Expose all probability leaves for these three records. Compute each record's mean CE using targets [3,0,2,1,3,0,1], then signed and absolute block-2 sequence-2 minus block-1 sequence-10 change. Preserve actual block, sequence and context identifiers.",
+        "reanalysis_reason": "Previous reviews exposed only block 1; the cross-boundary probability records have not been assessed."
+      }
+    },
+    "program": {
+      "id": "srn_context_assay_v2",
+      "hypothesis": "If local learning is context specific within the shared SRN, one ordinary A update and one ordinary B update from identical cloned states should preferentially improve their respective contexts. Auxiliary assays at initialization and after blocks 5 and 9 test persistence without changing primary exposure.",
+      "alternative": "Learning may remain broadly shared, with apparent selectivity arising from unequal starting losses, prediction biases, loss floors or transient dynamics. Reciprocal update assays distinguish local update effects but do not identify saturation as their cause or establish separate representations. No new empirical outcome is claimed by this implementation revision.",
+      "source_sha256": "2d0946464b7551f02a24919a6bf44f0db1ab1786b49b61bf6d411533b272fd1d",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "e16fec17bc1ad44133e13610f88fbd8ce6c6cd0b06e2239090c1a977346b0a7c",
+      "artifact": "human_sequence_trace.json",
+      "bytes": 6330933,
+      "complete": false,
+      "content": [
+        {
+          "block": 1,
+          "sequence": 10,
+          "context": "A",
+          "probabilities": [
+            [
+              0.41673073172569275,
+              0.25060606002807617,
+              0.150750994682312,
+              0.18191218376159668
+            ],
+            [
+              0.38224953413009644,
+              0.14752089977264404,
+              0.17022059857845306,
+              0.3000090420246124
+            ],
+            [
+              0.2073083221912384,
+              0.2766302525997162,
+              0.3040544092655182,
+              0.21200703084468842
+            ],
+            [
+              0.34307152032852173,
+              0.32123231887817383,
+              0.14054614305496216,
+              0.19515007734298706
+            ],
+            [
+              0.22732827067375183,
+              0.3761613070964813,
+              0.23713518679141998,
+              0.15937519073486328
+            ],
+            [
+              0.4812198877334595,
+              0.09843827784061432,
+              0.14311544597148895,
+              0.27722638845443726
+            ],
+            [
+              0.1625126302242279,
+              0.3295145630836487,
+              0.26203182339668274,
+              0.24594102799892426
+            ]
+          ]
+        },
+        {
+          "block": 2,
+          "sequence": 1,
+          "context": "B",
+          "probabilities": [
+            [
+              0.2430676519870758,
+              0.44359469413757324,
+              0.13873927295207977,
+              0.17459842562675476
+            ],
+            [
+              0.23688273131847382,
+              0.27655813097953796,
+              0.24370872974395752,
+              0.2428504228591919
+            ],
+            [
+              0.1532580852508545,
+              0.3368031680583954,
+              0.3502322733402252,
+              0.1597064584493637
+            ],
+            [
+              0.27904975414276123,
+              0.3529902994632721,
+              0.20769530534744263,
+              0.16026462614536285
+            ],
+            [
+              0.11912242323160172,
+              0.44830557703971863,
+              0.2999168634414673,
+              0.1326550543308258
+            ],
+            [
+              0.3508013188838959,
+              0.13609328866004944,
+              0.259694904088974,
+              0.25341060757637024
+            ],
+            [
+              0.10696657747030258,
+              0.4266505241394043,
+              0.3143106698989868,
+              0.15207229554653168
+            ]
+          ]
+        },
+        {
+          "block": 2,
+          "sequence": 2,
+          "context": "B",
+          "probabilities": [
+            [
+              0.24366395175457,
+              0.44168224930763245,
+              0.13713490962982178,
+              0.17751890420913696
+            ],
+            [
+              0.2431076616048813,
+              0.270841121673584,
+              0.23912601172924042,
+              0.2469252198934555
+            ],
+            [
+              0.15493206679821014,
+              0.3346211314201355,
+              0.34950709342956543,
+              0.16093969345092773
+            ],
+            [
+              0.27822408080101013,
+              0.35544902086257935,
+              0.20457696914672852,
+              0.1617499589920044
+            ],
+            [
+              0.1213279739022255,
+              0.4453198313713074,
+              0.2955063283443451,
+              0.13784590363502502
+            ],
+            [
+              0.35882994532585144,
+              0.13214680552482605,
+              0.2554037272930145,
+              0.25361955165863037
+            ],
+            [
+              0.1078825443983078,
+              0.42949289083480835,
+              0.3090296983718872,
+              0.15359480679035187
+            ]
+          ]
+        }
+      ],
+      "page": {
+        "json_path": [
+          "trials",
+          0,
+          "sequences"
+        ],
+        "offset": 9,
+        "total_items": 100,
+        "returned_items": 3
+      },
+      "next_action": null
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 21,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Recover all already-computed block measurements before commissioning more training.', 'experiment_id': 'exp-r000021-p00'}"
+            },
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "The deeper retrieval exposes actual probabilities for trial 0, block 1, sequences 1\u201310, all context A. Their (block, sequence) identifiers are unique within this page. Each record contains seven four-class rows with finite, positive probabilities consistent with normalization to floating-point precision. Using targets [3,0,2,1,3,0,1], mean CE per sequence is approximately [1.374,1.358,1.342,1.327,1.312,1.297,1.282,1.267,1.253,1.239] nats. The block mean excluding sequence 1 is approximately 1.297 nats. Loss decreases monotonically across this block; sequence 10 minus sequence 1 is approximately \u22120.136 nats. Thus raw sequence data are accessible despite empty companion human tables; this page does not indicate a recording failure.",
+                "next_test": "Retrieve trials[0].sequences at offset 10, limit 10, and trials[0].block_probes at offset 0, limit 4. Reconstruct block 2, its signed and absolute sequence-2-versus-prior-sequence-10 boundary, and matched before/after active and inactive gains. Then retrieve the corresponding single-context control boundary. Continue saved-data analysis rather than rerunning training.",
+                "uncertainties": "Coverage is only the first ten of 100 records in one trial. Block probes, later persistence, controls, other settings and seeds remain unassessed. The artifact remains partially retrieved, but the supplied page contains actual probability leaves. Numerical CE values are approximate; the calculation tool was unavailable. First-block learning alone establishes neither context-dependent behavioral replication nor a representational mechanism."
+              },
+              "evidence_id": "2f4d9830a09c9ac3dd78183f67c269716358b9853b1462d37b49883f7867247f",
+              "evidence_sha256": "e16fec17bc1ad44133e13610f88fbd8ce6c6cd0b06e2239090c1a977346b0a7c",
+              "evidence_complete": false,
+              "review_reused": false
+            },
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Only blocks 1\u20134 are exposed: eight before/after records, each containing seven four-class rows per context. Using CE against [3,0,2,1,3,0,1], approximate results are listed as start loss; signed after-minus-before change; absolute change; gain (before-minus-after).\nBlock 1, active A: A=(1.3742,\u22120.1497,0.1497,+0.1497); B=(1.4032,\u22120.0896,0.0896,+0.0896).\nBlock 2, active B: A=(1.2244,\u22120.0871,0.0871,+0.0871); B=(1.3136,\u22120.1515,0.1515,+0.1515).\nBlock 3, active A: A=(1.1373,\u22120.1364,0.1364,+0.1364); B=(1.1621,\u22120.0866,0.0866,+0.0866).\nBlock 4, active B: A=(1.0009,\u22120.0840,0.0840,+0.0840); B=(1.0756,\u22120.1342,0.1342,+0.1342).\nAll four blocks show preferential active-context improvement alongside substantial positive transfer; none shows deterioration. Inactive gains are approximately 60%, 58%, 63% and 63% of active gains. Visible successive before probes repeat the preceding after probes. These observations support early update specificity, but do not establish separate representations or explain its cause.",
+                "next_test": "Retrieve the existing human_sequence_trace.json at json_path=[\"trials\",0,\"block_probes\"], offset=8, limit=8, followed by offset=16, limit=4. Compute the same quantities for blocks 5\u201310, retaining starting losses and negative gains. Persistent late preference with remaining loss headroom would extend the early finding; convergence or reversal would weaken persistence. No additional training is needed to resolve this access gap.",
+                "uncertainties": "The page explicitly returns 8 of 20 records despite the requested limit of 20. Missing paths are trials[0].block_probes[8] through [19], covering blocks 5\u201310. Thus the requested ten-block validation remains incomplete. Numerical values above are approximate; automated arithmetic was unavailable. Sequence trajectories, published boundary discontinuities, matched controls and cross-seed robustness are outside this supplied page. No full human-pattern replication or causal mechanism follows."
+              },
+              "evidence_id": "1628f95fb32862e1707b357ef2d758c7cbd9eba9893d3aaa8ad2c4ce12a346dc",
+              "evidence_sha256": "e16fec17bc1ad44133e13610f88fbd8ce6c6cd0b06e2239090c1a977346b0a7c",
+              "evidence_complete": false,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 20,
+      "total_rounds": 21,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Expose all probability leaves for these three records. Compute each record's mean CE using targets [3,0,2,1,3,0,1], then signed and absolute block-2 sequence-2 minus block-1 sequence-10 change. Preserve actual block, sequence and context identifiers.",
+      "decision_it_informs": "Recover the missing primary boundary directly from saved probabilities.",
+      "reanalysis_reason": "Previous reviews exposed only block 1; the cross-boundary probability records have not been assessed.",
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+        "program": "srn_context_assay_v2",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"srn_context_assay_v2\", \"parent\": null, \"cpu_seconds\": 120, \"wall_seconds\": 180, \"research_log\": {\"prior_observations\": [\"open-33d1bcda0a38b195b69bc2c10ddcbe13 demonstrates late local specificity at cue_strength=3 and learning_rate=0.03 for seed 1.\", \"open-38c93a2325f8dc5808f79503f1d11137 learned successfully but showed substantial transfer and nonpositive preference in 13 of 40 pooled A/B blocks.\", \"The completed coarse sweep has not yet resolved setting-specific persistence.\"], \"changes\": \"Run a small crossed refinement of contextual strength and learning rate across three fresh seeds, both alternating orders and all controls, retaining auxiliary reciprocal-update assays.\", \"rationale\": \"Existing execution is valid and a late effect has been observed, so an inexpensive independent batch can test robustness while saved evidence is recovered. Crossing variables avoids attributing an interaction to either variable alone.\", \"predictions\": [{\"metric\": \"Blockwise active and inactive CE gains\", \"effect\": \"Cue strength 3 should tend toward stronger local preference than strength 1; higher learning rate may accelerate shared learning and reduce late context dependence.\", \"basis\": \"Contextual drive changes nonlinear activation and gradients; update magnitude changes progression through learning.\"}, {\"metric\": \"Late reciprocal auxiliary gains\", \"effect\": \"The strong-cue slow-learning setting should retain practiced-context preference across additional seeds if the observed state is representative.\", \"basis\": \"The seed-1 late assay provides a specific prospective replication target.\"}, {\"metric\": \"Control-relative signed and absolute boundaries\", \"effect\": \"Behavioral reproduction requires alternating discontinuities beyond ordinary single-context learning changes across meaningful practice.\", \"basis\": \"Endpoint prediction and auxiliary specificity alone do not establish the primary behavioral pattern.\"}], \"interpretation_criteria\": \"Analyze each setting and seed separately before summaries. Preserve failures, cross-context deterioration and reversed effects. Robust late preference supports generality of local specificity; inconsistent seeds weaken it. Compare primary trajectories and boundaries with controls before claiming human-pattern reproduction. This intervention does not uniquely identify saturation or separate representations.\"}, \"reason\": \"Test cross-seed robustness and a consequential parameter interaction with a bounded exploratory batch.\", \"outcomes\": \"Pending exploratory results; no confirmation or mechanism claim.\", \"request\": {\"seed\": 3, \"seeds\": [3, 4, 5], \"conditions\": [\"alternating_A\", \"alternating_B\", \"A_only\", \"B_only\", \"NoContext\"], \"configurations\": [{\"hidden_width\": 16, \"recurrent_gain\": 0.8, \"cue_strength\": 1.0, \"learning_rate\": 0.03}, {\"hidden_width\": 16, \"recurrent_gain\": 0.8, \"cue_strength\": 1.0, \"learning_rate\": 0.1}, {\"hidden_width\": 16, \"recurrent_gain\": 0.8, \"cue_strength\": 3.0, \"learning_rate\": 0.03}, {\"hidden_width\": 16, \"recurrent_gain\": 0.8, \"cue_strength\": 3.0, \"learning_rate\": 0.1}], \"auxiliary_update_assays\": true, \"gradient_diagnostics\": true, \"checkpoint_each_trial\": true, \"decision_question\": {\"uncertainty\": \"Is persistent local specificity robust across seeds and coupled to the primary behavioral trajectories?\", \"alternatives\": [\"Persistent context-sensitive shared-network updates\", \"Mostly shared learning with seed-specific prediction biases and transient differences\"], \"intervention\": \"Cross cue strength with learning rate under identical primary exposure and matched initialization across conditions within each setting and seed.\", \"if_supported\": \"Retain robust regimes and design an intervention on the proposed intermediate computation.\", \"if_contradicted\": \"Retain adverse regimes and reconsider generality and encoding assumptions.\", \"inconclusive\": \"Distinguish missing measurements, weak learning and near-floor effects before another intervention.\"}}}",
+      "request_complete": true,
+      "artifact_count": 75,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "331b02067de0cc18ed598817ef4884c7e58c8a0c5ddb95d8e0f936100c09d78e",
+          "bytes": 9888
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "d48297912a68701bf5de7f6f0ca8d8f2a1f5d7b22d7ac40487d3efd04eb033a2",
+          "bytes": 377
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "auxiliary_update_assays.json",
+          "sha256": "42a05d2483d132794dda04b79e7d5e709e380be5de7006a05e2d5244a7446cb9",
+          "bytes": 1870912
+        },
+        {
+          "name": "boundary_diagnostics.json",
+          "sha256": "fac4d44d4e99790e00e954960de45e5918aed18538ecd99182c68606e9dd9be5",
+          "bytes": 187973
+        },
+        {
+          "name": "checkpoint.pt",
+          "sha256": "f640caecd930b8a8ba22fbf59c2dd97edd90be3df41d8e8ee8afb8284204b86d",
+          "bytes": 18425
+        },
+        {
+          "name": "checkpoint_manifest.json",
+          "sha256": "b05ab90ef067f104c6c51334340f85cd301fa9831ddf306887ae117b5c48e60d",
+          "bytes": 19069
+        },
+        {
+          "name": "config_00_seed_3_A_only.pt",
+          "sha256": "9eac00d00724b26c8071fe18837506e002649c0eafea583d3d434e0921542a1f",
+          "bytes": 18645
+        },
+        {
+          "name": "config_00_seed_3_B_only.pt",
+          "sha256": "67e527a6133b25b0514992a9d050df048dfc80c5d0204b5d7fcc9be361ddf500",
+          "bytes": 18645
+        },
+        {
+          "name": "config_00_seed_3_NoContext.pt",
+          "sha256": "ad60c93aa065d08654c070ddf51d8b1e61f17d9dd670c229f1e98c410b9f6967",
+          "bytes": 18681
+        },
+        {
+          "name": "config_00_seed_3_alternating_A.pt",
+          "sha256": "b650c5476a2eee3e10d9169aabaafdee17b9de466f2f79fcf3cdd07c7aeefc82",
+          "bytes": 18729
+        },
+        {
+          "name": "config_00_seed_3_alternating_B.pt",
+          "sha256": "bc157ec5ea96375d0201a8670bc21e9e747e65eba66b2877a4f61b40a9c70afe",
+          "bytes": 18729
+        },
+        {
+          "name": "config_00_seed_4_A_only.pt",
+          "sha256": "f10f39ae79ae2c537424060630d3b0637cfbbc5170b76553bc9bea34fcbb7771",
+          "bytes": 18645
+        },
+        {
+          "name": "config_00_seed_4_B_only.pt",
+          "sha256": "b3ac749197577a7d0bc9cf7a95446c9e9d66ea7488ba04545e04854d2a869c6a",
+          "bytes": 18645
+        },
+        {
+          "name": "config_00_seed_4_NoContext.pt",
+          "sha256": "616309d950586e8487bd7c6135ad80d81eebbe1044ec161e48915e5161a9492a",
+          "bytes": 18681
+        },
+        {
+          "name": "config_00_seed_4_alternating_A.pt",
+          "sha256": "1af047fbd4db1f3906342d3530a1d40d0499becbf1c9682f2e80b994d3dc5db2",
+          "bytes": 18729
+        },
+        {
+          "name": "config_00_seed_4_alternating_B.pt",
+          "sha256": "a098761620b3c51adcea91b9a8eb70f5478248ae51f52f33adda1d1b053c6e60",
+          "bytes": 18729
+        },
+        {
+          "name": "config_00_seed_5_A_only.pt",
+          "sha256": "d515b486aad54411d10e0785baf3ad1ae7a45a8cc62a5de83a6e3d795650481c",
+          "bytes": 18645
+        },
+        {
+          "name": "config_00_seed_5_B_only.pt",
+          "sha256": "17b3af2b4f8e78edfac7aac930e0e92e97d467577685823b4d76af545826b0aa",
+          "bytes": 18645
+        },
+        {
+          "name": "config_00_seed_5_NoContext.pt",
+          "sha256": "70b3667aa1119e6d54dd0f9f7ca66f5dfea505dd26e7ccc139d0aba41fa3c923",
+          "bytes": 18745
+        },
+        {
+          "name": "config_00_seed_5_alternating_A.pt",
+          "sha256": "17f615d7527b077a1b73415fb0acec15957512aeebf4871e42674fd7a4892529",
+          "bytes": 18793
+        },
+        {
+          "name": "config_00_seed_5_alternating_B.pt",
+          "sha256": "5b04144162286962227e0e55a1b2a82199abcc8f2c74b1f85574380b55d5caa6",
+          "bytes": 18793
+        },
+        {
+          "name": "config_01_seed_3_A_only.pt",
+          "sha256": "70b89061c5d81b8b9c0bfedb1a8d1fac115d2f09d618bed3a2c6edf873a60f0c",
+          "bytes": 18645
+        },
+        {
+          "name": "config_01_seed_3_B_only.pt",
+          "sha256": "76a8444a24a7d568e10d9eb8da07f673b84c757a3d2bcca79b2d155565afb946",
+          "bytes": 18645
+        },
+        {
+          "name": "config_01_seed_3_NoContext.pt",
+          "sha256": "5fe8179af95906901799517e403d89a01ed9c1063ec7a05a84a9292a294d1db4",
+          "bytes": 18681
+        },
+        {
+          "name": "config_01_seed_3_alternating_A.pt",
+          "sha256": "634df9f5d592e5f91bb4cc0c64dad5ba920ed79e661aefd76deb23920f53d93a",
+          "bytes": 18729
+        },
+        {
+          "name": "config_01_seed_3_alternating_B.pt",
+          "sha256": "9a4f1d506227e3261e9bcb19e00b51e590f371b6ee4c6e117d6b7a9a936b2db8",
+          "bytes": 18729
+        },
+        {
+          "name": "config_01_seed_4_A_only.pt",
+          "sha256": "a13acdcdd4c1e8ec139da10d6c001e37e6e5b49c70a5f0129c94f6a01bf061a7",
+          "bytes": 18645
+        },
+        {
+          "name": "config_01_seed_4_B_only.pt",
+          "sha256": "a1406436b55ab966985e3e386ac475f2408671f6df5995b9da405c89256e55cf",
+          "bytes": 18645
+        },
+        {
+          "name": "config_01_seed_4_NoContext.pt",
+          "sha256": "47b3ef358fe45775755416afb859083591217ac541ad549d2eb5d8f9dd06c3f8",
+          "bytes": 18681
+        },
+        {
+          "name": "config_01_seed_4_alternating_A.pt",
+          "sha256": "0e140098a66c80501e3d1fe0697a235e118660fb28bbbef27c1b3c4bfc9e8981",
+          "bytes": 18729
+        },
+        {
+          "name": "config_01_seed_4_alternating_B.pt",
+          "sha256": "3d8d1ef69139f8190c9730fc68a1658df43ba87fd8b2e66f1d31e4d06e632757",
+          "bytes": 18729
+        },
+        {
+          "name": "config_01_seed_5_A_only.pt",
+          "sha256": "b00adbc22574cd8e8e46036d934c29f921e12f82ec54c908b20e667afc7e3163",
+          "bytes": 18645
+        },
+        {
+          "name": "config_01_seed_5_B_only.pt",
+          "sha256": "c85d51d478fec708530208b21e8ed38408afe811116358b21b6609333bdc0233",
+          "bytes": 18645
+        },
+        {
+          "name": "config_01_seed_5_NoContext.pt",
+          "sha256": "1458e1d4c3c1a35e09fc35acec01b6b90396e3235ea4ffa5a149663fc5736329",
+          "bytes": 18745
+        },
+        {
+          "name": "config_01_seed_5_alternating_A.pt",
+          "sha256": "a8611b282c22fdd9e9a5ae923ceb9ff327be551aad7b15a395362d754e5ef0e6",
+          "bytes": 18793
+        },
+        {
+          "name": "config_01_seed_5_alternating_B.pt",
+          "sha256": "fdfcaffdcbcab4af8fc8b8038e111bcf54497ebeeedf125ed090810ed23fd41a",
+          "bytes": 18793
+        },
+        {
+          "name": "config_02_seed_3_A_only.pt",
+          "sha256": "1ebb789c2e47f79eb540b5867be41acace64805044b49c8ee45ac6ecffe843fe",
+          "bytes": 18645
+        },
+        {
+          "name": "config_02_seed_3_B_only.pt",
+          "sha256": "98756fcf46edddb88d9ed339e169f3c076a78d616cdca4b8a8c2d7f843197832",
+          "bytes": 18645
+        },
+        {
+          "name": "config_02_seed_3_NoContext.pt",
+          "sha256": "58dadca0b1ffbc2097a6d6cb3975f0491f57e1f59ee79055a2357fb6241ca81d",
+          "bytes": 18681
+        },
+        {
+          "name": "config_02_seed_3_alternating_A.pt",
+          "sha256": "dc9c2322747354aca10e30a101806e42926f587da38513325c21c278f1ab347a",
+          "bytes": 18729
+        },
+        {
+          "name": "config_02_seed_3_alternating_B.pt",
+          "sha256": "2fc1c067834cc5eea8eaa995769bf1764c14afaeca0e1e7423c3d717c44f2418",
+          "bytes": 18729
+        },
+        {
+          "name": "config_02_seed_4_A_only.pt",
+          "sha256": "b1b6755bf1a7ad8e4ce16f7e8fe760c1ee89f8b7b0cc51b154fb25fffe51c0b4",
+          "bytes": 18645
+        },
+        {
+          "name": "config_02_seed_4_B_only.pt",
+          "sha256": "18dc8bf04c00fa0c0a50b9e5e50879b6d57e8aa2aebfe755474896cc783bb946",
+          "bytes": 18645
+        },
+        {
+          "name": "config_02_seed_4_NoContext.pt",
+          "sha256": "f42432005f7ce2561e5f9c33be1f782e7032509cdc50f871fa2e6d3a3a4c68cd",
+          "bytes": 18681
+        },
+        {
+          "name": "config_02_seed_4_alternating_A.pt",
+          "sha256": "fcc2ed709f656b17231efb8847f747942cab9fd6ae6df6c9d78bb1b22973815d",
+          "bytes": 18729
+        },
+        {
+          "name": "config_02_seed_4_alternating_B.pt",
+          "sha256": "86804c4d9de2db5a77213cc2f01b8bd80a9a22e1e2d62aae26fc3d8f44ade638",
+          "bytes": 18729
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
