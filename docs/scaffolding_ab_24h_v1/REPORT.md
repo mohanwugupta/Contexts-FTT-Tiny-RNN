@@ -1,0 +1,7 @@
+# Twenty-four-hour scaffolding A/B pair
+
+Owner authorizes a fresh pair with 24 hours per arm and a shared75% total weekly ceiling. The existing sequential supervisor is reused, with a newly randomized order, equal additional-percentage-point allocations based on live included quota,73% dispatch stop and900second numerical completion grace. The second arm starts its own24hour window when admitted, after the first completes and its usage/cleanup are checked. Quota or a PI completion decision may stop an arm earlier.
+
+Preparation now accepts an explicit authorized duration. CPU and round capacities scale from the tested2hour pilot to24hours (72000additional meteredCPUseconds per arm); containment, per-operation limits, cumulative accounting and inherited unknown holds remain intact. Both arms use the same human protocol, absolute-before-averaging transition metric, persistent analysis owner, structured evidence, research memory and source-linked literature-note library. Catalogue alone receives the lever catalogue. No past outcomes or paper model recipe enter agent histories. One lab per arm is exploratory, not a replicated comparison.
+
+RED records the unsupported duration argument. GREEN records56passing tests, including correct24hour time/CPU/authorization/prompt plus existing budget, ownership, delivery, recovery and absolute-metric tests. No training or model calls are part of those tests. Prior cohorts, ledgers and source pins remain untouched.

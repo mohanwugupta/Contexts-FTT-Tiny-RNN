@@ -58,4 +58,6 @@ def scaffolding_task(definition):
  from experiments.srn_scaffolding_ab_v1.protocol import context
  from experiments.srn_scaffolding_ab_v1.launch import LITERATURE
  task=human_task(scaffolding=True)
+ hours=definition.get('limits',{}).get('wall_seconds',7200)/3600
+ if hours!=2:task=replace(task,guidance=task.guidance.replace('a new owner-authorized two-hour pilot window.',f'a new owner-authorized {hours:g}-hour study window.'))
  return replace(task,name='scaffolding-'+definition['research_scaffolding']['arm'],scaffolding_json=json.dumps(context(definition,[])),literature_json=json.dumps(LITERATURE))

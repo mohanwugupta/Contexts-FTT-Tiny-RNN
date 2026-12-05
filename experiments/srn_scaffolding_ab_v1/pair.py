@@ -20,7 +20,7 @@ def run(pair):
    for index,arm in enumerate(config['order']):
     resources=known_resources(previous,expected)
     root=pair/arm
-    d=prepare_arm(root,arm,resources,config['allocation_per_arm'],config['backup_repository'],config['backup_branch'],owner_instruction=config.get('owner_instruction'),closed_output_continuation=config.get('closed_output_continuation',False))
+    d=prepare_arm(root,arm,resources,config['allocation_per_arm'],config['backup_repository'],config['backup_branch'],owner_instruction=config.get('owner_instruction'),closed_output_continuation=config.get('closed_output_continuation',False),window_seconds=config.get('arm_window_seconds',7200))
     write(root/'research_records/pair/PILOT.json',config,True)
     if (pair/'PRIOR_UNKNOWN_USAGE_HOLDS.json').exists():write(root/'research_records/pair/PRIOR_UNKNOWN_USAGE_HOLDS.json',read(pair/'PRIOR_UNKNOWN_USAGE_HOLDS.json'),True)
     oldpointer=Path('/workspace/CURRENT_CLOUD_OPEN_RUN.json')
