@@ -1,0 +1,134 @@
+{
+  "round": 18,
+  "plans": [
+    {
+      "action": "defer",
+      "program": "open_learning_srn_v1",
+      "parent": "open-f391f618d7b4a2a76f2cc38bffd09d7c",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000015-p00 completed 80 schedules; paired behavioral evidence remains undelivered.",
+          "Metadata review f8bb73de5ff831422249535914bc43a8db65e233031e04789a29b80b921e6102 maps configuration 2 to recurrent cues, scale 4, learning rate 0.03."
+        ],
+        "changes": "Retrieve ten blockwise learning measurements for one recurrent arm; perform no training.",
+        "rationale": "A compact acquisition-phase contrast can distinguish persistent preferential learning from broadly shared improvement without waiting for large historical slices.",
+        "predictions": [
+          {
+            "metric": "Active-minus-inactive CE gain with starting losses",
+            "effect": "Recurrent modulation predicts persistent preferential improvement; broad transfer or reversed selectivity would weaken this setting's account.",
+            "basis": "Context changes shared recurrent activations and therefore may change update compatibility."
+          }
+        ],
+        "interpretation_criteria": "Inspect every block, especially blocks 3\u201310, retaining inactive deterioration and reversed selectivity. Compare with configuration 3 at matched seed/order. Unequal loss headroom remains a limitation; this slice alone cannot establish replication."
+      },
+      "reason": "Resolve the evidence-access obstacle with a bounded numerical slice.",
+      "outcomes": "Obtain recurrent-arm starting losses, signed gains and initialization identity.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-f391f618d7b4a2a76f2cc38bffd09d7c\",\"table\":\"human_learning\",\"where\":{\"configuration_index\":2,\"seed\":3,\"condition\":\"alternating_A\"},\"columns\":[\"trial_id\",\"block\",\"active_context\",\"A_before\",\"A_gain\",\"B_before\",\"B_gain\",\"initial_parameter_sha256\",\"schedule_complete\"],\"limit\":10}}"
+    },
+    {
+      "action": "defer",
+      "program": "open_learning_srn_v1",
+      "parent": "open-f391f618d7b4a2a76f2cc38bffd09d7c",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Earlier readout configuration 1 showed substantial transfer and negative alternating boundaries.",
+          "Metadata review f8bb73de5ff831422249535914bc43a8db65e233031e04789a29b80b921e6102 maps configuration 3 to readout cues, scale 4, learning rate 0.03."
+        ],
+        "changes": "Retrieve the matched readout arm's ten blockwise probes.",
+        "rationale": "Output bias is a plausible simpler explanation requiring a matched comparison at the same cue strength and rate.",
+        "predictions": [
+          {
+            "metric": "Active and inactive CE gains",
+            "effect": "The recurrent account predicts less persistent selectivity here than in configuration 2. Comparable selectivity retains output bias as an explanation.",
+            "basis": "Readout cues affect contextual output biases while recurrent computation at fixed weights is context independent."
+          }
+        ],
+        "interpretation_criteria": "Verify matching initial parameter hashes, retain signed negative gains, and compare blockwise starting losses before interpreting gain differences. Comparable behavior contradicts a placement-specific advantage; absent acquisition or unequal headroom leaves attribution inconclusive."
+      },
+      "reason": "Supply the minimal matched alternative comparison.",
+      "outcomes": "Determine whether preferential learning exceeds that produced by contextual output bias.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-f391f618d7b4a2a76f2cc38bffd09d7c\",\"table\":\"human_learning\",\"where\":{\"configuration_index\":3,\"seed\":3,\"condition\":\"alternating_A\"},\"columns\":[\"trial_id\",\"block\",\"active_context\",\"A_before\",\"A_gain\",\"B_before\",\"B_gain\",\"initial_parameter_sha256\",\"schedule_complete\"],\"limit\":10}}"
+    },
+    {
+      "action": "defer",
+      "program": "open_learning_srn_v1",
+      "parent": "open-f391f618d7b4a2a76f2cc38bffd09d7c",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Older recurrent evidence shows persistent but directionally asymmetric boundary changes.",
+          "Readout configuration 1's absolute boundaries largely reflect ordinary loss decreases."
+        ],
+        "changes": "Retrieve configuration 2 boundaries for seed 3, both starting orders and all controls.",
+        "rationale": "Preferential learning must accompany a control-relative boundary pattern to improve the joint behavioral match.",
+        "predictions": [
+          {
+            "metric": "Signed and absolute sequence-2 minus preceding sequence-10 CE",
+            "effect": "A useful recurrent setting should exhibit repeated context-linked discontinuities beyond ordinary control changes; increases and decreases may remain asymmetric.",
+            "basis": "The published boundary combines contextual differences and intervening learning."
+          }
+        ],
+        "interpretation_criteria": "Compare each alternating boundary against A_only, B_only and NoContext within configuration and seed. Preserve both signs and adverse comparisons. Jointly inspect learning probes; absolute excess alone establishes neither disruption nor a causal switching cost."
+      },
+      "reason": "Test boundary sufficiency using existing host-recomputed measurements.",
+      "outcomes": "Identify persistent, directional and control-relative boundary behavior.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-f391f618d7b4a2a76f2cc38bffd09d7c\",\"table\":\"human_boundaries\",\"where\":{\"configuration_index\":2,\"seed\":3},\"columns\":[\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"initial_parameter_sha256\",\"schedule_complete\"],\"limit\":45}}"
+    },
+    {
+      "action": "defer",
+      "program": "open_learning_srn_v1",
+      "parent": "open-f391f618d7b4a2a76f2cc38bffd09d7c",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000010-p01 fails to reproduce deterioration for readout scale 2 at its tested rate.",
+          "Stronger readout cues in the fresh factorial remain numerically unresolved."
+        ],
+        "changes": "Retrieve configuration 3 boundaries with matching orders and controls.",
+        "rationale": "The adverse earlier readout result cannot establish failure at a different cue strength.",
+        "predictions": [
+          {
+            "metric": "Control-relative signed and absolute boundaries",
+            "effect": "Comparable persistent readout discontinuities would retain the output-bias alternative. Shared decreases close to controls would weaken its behavioral sufficiency at this setting.",
+            "basis": "Contextual output biases can change predictions without context-dependent recurrent states."
+          }
+        ],
+        "interpretation_criteria": "Pair with configuration 2 by seed, boundary and condition. Require learning and boundary evidence jointly before provisionally favoring recurrent modulation. This initial seed contrast requires subsequent seed-4 and trajectory checks; no separate-representation claim follows."
+      },
+      "reason": "Complete the bounded placement contrast without another model review or training run.",
+      "outcomes": "Decide whether this parameter cell discriminates the accounts or requires a specific further saved-data slice.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-f391f618d7b4a2a76f2cc38bffd09d7c\",\"table\":\"human_boundaries\",\"where\":{\"configuration_index\":3,\"seed\":3},\"columns\":[\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"initial_parameter_sha256\",\"schedule_complete\"],\"limit\":45}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Resolve the evidence-access obstacle with a bounded numerical slice.",
+      "experiment_id": "exp-r000018-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Supply the minimal matched alternative comparison.",
+      "experiment_id": "exp-r000018-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Test boundary sufficiency using existing host-recomputed measurements.",
+      "experiment_id": "exp-r000018-p02"
+    },
+    {
+      "action": "defer",
+      "reason": "Complete the bounded placement contrast without another model review or training run.",
+      "experiment_id": "exp-r000018-p03"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
