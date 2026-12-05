@@ -1,0 +1,113 @@
+{
+  "round": 16,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "open_learning_srn_v1",
+      "parent": "open-f391f618d7b4a2a76f2cc38bffd09d7c",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-f391f618d7b4a2a76f2cc38bffd09d7c completed 80 primary schedules.",
+          "Its pooled summaries do not identify the placement-by-strength-by-rate interaction."
+        ],
+        "changes": "Read the saved configuration and metadata only; perform no training.",
+        "rationale": "Establish the exact configuration-index mapping before interpreting factorial contrasts.",
+        "predictions": [
+          {
+            "metric": "Configuration-index mapping and effective learning procedure",
+            "effect": "Eight configurations should identify the two cue strengths, two rates and two placements.",
+            "basis": "The prospective request specified a 2\u00d72\u00d72 factorial."
+          }
+        ],
+        "interpretation_criteria": "Report actual saved settings, optimizer, reset and break policies, initialization policy and omissions. Missing fields remain unavailable; do not infer them from index order."
+      },
+      "reason": "Resolve configuration provenance for the completed factorial.",
+      "outcomes": "Exact mapping needed to pair recurrent and readout results.",
+      "request_json": "{\"files\":[\"config.json\",\"RESEARCH_METADATA.json\"],\"question\":\"Extract the exact configuration_index-to-settings mapping for all eight configurations, seeds, optimizer, hidden reset and modeled break policies, and initialization-matching policy. Identify omissions. Do not review behavioral success or request a rerun.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "open_learning_srn_v1",
+      "parent": "open-f391f618d7b4a2a76f2cc38bffd09d7c",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Earlier recurrent configuration 2 showed persistent preferential improvement with positive transfer.",
+          "Earlier readout settings showed substantial transfer and some reversed late selectivity.",
+          "The new factorial's stratified measurements have not yet been delivered."
+        ],
+        "changes": "Retrieve all ten matched block probes for each factorial configuration in seed 3, alternating_A.",
+        "rationale": "A bounded first contrast can distinguish persistent selectivity from early transients, learning impairment and loss-floor effects without repeating training.",
+        "predictions": [
+          {
+            "metric": "Active and inactive CE gains with before-probe losses",
+            "effect": "Recurrent placement may retain stronger preferential improvement than readout placement; stronger cues may instead impair acquisition.",
+            "basis": "Recurrent cues alter nonlinear shared-state computation; readout cues supply contextual output biases."
+          }
+        ],
+        "interpretation_criteria": "Pair configurations by saved strength and rate, verify initialization hashes, preserve negative gains and reversed selectivity, and inspect all blocks with their starting losses. This seed/order is diagnostic; broader claims require seed 4 and the opposite order."
+      },
+      "reason": "Test the sealed factorial prediction using existing probabilities.",
+      "outcomes": "Identify informative contrasts and headroom confounds before choosing another intervention.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-f391f618d7b4a2a76f2cc38bffd09d7c\",\"table\":\"human_learning\",\"where\":{\"seed\":3,\"condition\":\"alternating_A\"},\"columns\":[\"configuration_index\",\"block\",\"active_context\",\"A_before\",\"A_gain\",\"B_before\",\"B_gain\",\"initial_parameter_sha256\",\"schedule_complete\"],\"limit\":80}}"
+    },
+    {
+      "action": "defer",
+      "program": "open_learning_srn_v1",
+      "parent": "open-f391f618d7b4a2a76f2cc38bffd09d7c",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Earlier alternating boundaries contained both signed improvements and deterioration.",
+          "Some absolute alternating changes were smaller than single-context learning changes.",
+          "The new factorial completed both starting orders and all three controls."
+        ],
+        "changes": "Retrieve seed-3 boundaries across all configurations and conditions with a compact column projection.",
+        "rationale": "The primary boundary measure must be compared with matched controls before interpreting larger absolute changes as behavioral disruption.",
+        "predictions": [
+          {
+            "metric": "Signed and absolute sequence-2 minus preceding sequence-10 CE",
+            "effect": "A stronger joint match would include repeated positive alternating changes and control-relative absolute discontinuities during acquisition. Comparable readout results would retain the simpler explanation.",
+            "basis": "The published boundary combines contextual prediction differences with intervening learning."
+          }
+        ],
+        "interpretation_criteria": "Compare each alternating order with A_only, B_only and NoContext within configuration and boundary. Preserve both signs and adverse comparisons. Join with learning headroom; do not interpret this boundary as a same-weight causal switching assay."
+      },
+      "reason": "Determine whether preferential learning accompanies the required control-relative boundary pattern.",
+      "outcomes": "Separate partial reproduction from a joint behavioral match without new exposure.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-f391f618d7b4a2a76f2cc38bffd09d7c\",\"table\":\"human_boundaries\",\"where\":{\"seed\":3},\"columns\":[\"configuration_index\",\"condition\",\"block\",\"signed\",\"absolute\",\"schedule_complete\"],\"limit\":360}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "RESEARCH_METADATA.json lists eight configurations in zero-based order: 0=recurrent, cue 2, LR 0.03; 1=readout, cue 2, LR 0.03; 2=recurrent, cue 4, LR 0.03; 3=readout, cue 4, LR 0.03; 4=recurrent, cue 2, LR 0.1; 5=readout, cue 2, LR 0.1; 6=recurrent, cue 4, LR 0.1; 7=readout, cue 4, LR 0.1. All use hidden size 24 and seeds 3/4, with alternating_A, alternating_B, A_only, B_only and NoContext. The shared tanh Elman SRN uses four-symbol one-hot inputs and two fixed orthogonal cue coordinates; NoContext has zero cue. Recurrent placement supplies cues to recurrent dynamics at every symbol; readout placement supplies cues only to the shared linear head, retaining identical parameter shapes. Training uses mean seven-target cross-entropy and one full-sequence SGD update per presentation, without momentum, weight decay or clipping. Hidden state resets to zero for every sequence, prefix prediction and probe. Ten-second block breaks are metadata only, with no updates or hidden evolution. Initialization uses default Torch Linear initialization, identically reseeded across conditions and configurations within seed. Each primary schedule comprises 10 blocks of 10 presentations.",
+        "next_test": "Use this mapping to pair configurations 0/1, 2/3, 4/5 and 6/7 in the existing saved behavioral measurements, retaining seed, starting order and controls. No rerun is needed to resolve configuration provenance.",
+        "uncertainties": "The mapping follows the complete metadata configuration array; these two files alone do not independently verify configuration indices or initialization hashes in individual traces. config.json records only configuration 0, not the entire factorial. Familiarization, motor execution and reaction-time modeling are explicitly omitted; no biological optimizer time constant or representational-independence criterion is supplied. Source execution, checkpoint contents and behavioral success were outside this review."
+      },
+      "review_reused": false,
+      "evidence_id": "f8bb73de5ff831422249535914bc43a8db65e233031e04789a29b80b921e6102",
+      "evidence_sha256": "ba92276b89e92f53e60676d53c8f13318e1e5bb0a9538bba307bb02edd6f314d",
+      "evidence_complete": true,
+      "experiment_id": "exp-r000016-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Test the sealed factorial prediction using existing probabilities.",
+      "experiment_id": "exp-r000016-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Determine whether preferential learning accompanies the required control-relative boundary pattern.",
+      "experiment_id": "exp-r000016-p02"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
