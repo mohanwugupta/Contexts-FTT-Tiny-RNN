@@ -1,0 +1,29 @@
+{
+  "at": 1796437296.1784241,
+  "round": 2,
+  "role": "open_review_2",
+  "program": "shared_srn_context_gradient_v1",
+  "program_source_sha256": "4fa6e6487e02509fad21bb08b469cac7c8e96226b6c278af9c4dc9896ba67f15",
+  "question": "Verify matched initialization within seed, prediction/update ordering, no-update probes, exact restoration after virtual assays, checkpoint and reset/break policies, and declared familiarization omission. Numerically compare saved virtual-step signed changes with first-order predictions by condition and block; distinguish initial from later measurements. Identify unavailable evidence explicitly.",
+  "evidence_sha256": "edb076494c1fe3304e1b37dea378fbf67ddf2132e6965be93e5d2a52d4682702",
+  "evidence_complete": false,
+  "selection": {
+    "files": [
+      "diagnostics.json",
+      "RESEARCH_METADATA.json",
+      "report.json"
+    ],
+    "source_symbols": [
+      "run",
+      "diagnostics",
+      "save_checkpoint",
+      "predict"
+    ],
+    "include_helpers": true
+  },
+  "review": {
+    "assessment": "Source audit supports valid measurement ordering: each sequence\u2019s probabilities and loss are recorded before its optimizer update; A/B probes use no_grad and reset hidden state. Every sequence and probe starts from zero hidden state. Breaks add no updates or state persistence. Familiarization is explicitly omitted without extra exposure. The saved report records five complete schedules and 500 updates; host coverage independently reports five complete schedules and scoreable predictions. Initialization is reseeded before each condition, supporting matched parameters by construction, but the supplied report omits per-trial hashes, so actual hash equality remains unverified. Virtual assays compute both context perturbations from the same cloned parameters and restore parameters with copy_ in finally; they do not touch optimizer state. Exact restoration is supported by source logic, but no before/after hash assertion is saved. Checkpoints include model, optimizer, RNG states, configuration and data cursor; predict loads a checkpoint file and performs no fitting. One interface issue: run reads 'configurations', whereas the pilot supplied 'settings'. Pilot values happen to equal defaults, but future sweeps using 'settings' would silently fail to vary parameters. No numerical comparison of virtual-step changes against first-order forecasts is possible from the supplied diagnostics index: its measurement values were not returned. Endpoint CE does not resolve the proposed account.",
+    "next_test": "Retrieve diagnostics.json for all five trial entries, specifically initial and boundaries measurements, and report.json trial initialization hashes. Compare actual signed virtual-step changes with first-order predictions separately for each perturbation/context, condition and block, retaining sign disagreements and initial-versus-later differences. These are raw SGD assays; for this pilot they match the declared plain-SGD update rule. Use absolute forecast errors and retain losses to assess headroom. Retrieve host-recomputed human_learning and human_boundaries for behavioral interpretation. Do not rerun training to repair unread evidence. For subsequent factorial trials, pass 'configurations' explicitly and verify effective metadata before interpreting cue-scale by learning-rate effects.",
+    "uncertainties": "Diagnostics and per-trial report contents are indexed but unavailable in the supplied evidence; gradient alignment, forecast agreement, signed transfer, persistence and boundary differences therefore remain unknown. Source inspection cannot independently verify checkpoint contents or runtime restoration identity. Only seed 0 and one effective setting were executed. Local forecast agreement would support a local gradient description, not establish a full-trajectory causal mechanism or separate representations; disagreement could reflect finite-step curvature. Behavioral reproduction remains unassessed pending trajectory and control measurements."
+  }
+}
