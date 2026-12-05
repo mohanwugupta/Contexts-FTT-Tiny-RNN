@@ -1,0 +1,298 @@
+{
+  "round": 7,
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "srn_context_finite_update_v3",
+      "parent": null,
+      "cpu_seconds": 45,
+      "wall_seconds": 75,
+      "research_log": {
+        "prior_observations": [
+          "open-e22b3ad5c53c919e3a92e715e5691c88: cue strength 3 and learning rate 0.15 produced persistent partial selectivity in seeds 1 and 2.",
+          "open-fe4c160b156b000c5d2604c2b6ae4ebc: seed 4 lacked consistent late excess boundaries over controls at the same setting.",
+          "exp-r000006-p02: v3 finite-update assay has no verified compilation or execution."
+        ],
+        "changes": "Enable auxiliary initial and pre-block 2, 6 and 10 cloned-update snapshots. Run seeds 1 and 4, both alternating orders and all three controls at cue strength 3 and learning rate 0.15.",
+        "rationale": "The remaining scientific uncertainty concerns selective update effects versus pre-existing contextual prediction offsets. Identical model and optimizer snapshots permit a direct finite-update comparison. This bounded pilot also verifies the new implementation.",
+        "predictions": [
+          {
+            "metric": "Execution and isolation",
+            "effect": "Complete primary schedules and auxiliary branches; preservation checks pass and no-update probabilities equal baseline probabilities.",
+            "basis": "Auxiliary branches clone model and optimizer state and restore RNG state."
+          },
+          {
+            "metric": "Signed finite-update gain matrix",
+            "effect": "The selective-update account predicts larger A gain after an A update than after a B update, and larger B gain after a B update than after an A update, at informative early and late snapshots.",
+            "basis": "Training context can alter update effects within shared parameters, beyond baseline cue-dependent difficulty."
+          },
+          {
+            "metric": "Seed dependence",
+            "effect": "Seed 4 may retain differential update effects despite weak controlled primary boundaries, or may show weaker selectivity.",
+            "basis": "Primary boundary magnitude combines prediction offsets and ongoing learning; its relationship to finite-update selectivity remains unresolved."
+          }
+        ],
+        "interpretation_criteria": "First establish compilation and runtime success, complete traces, common branch starting hashes and optimizer fingerprints, no-update equality, and preservation checks. Inspect raw baseline/post-update probabilities and signed gains, retaining deterioration and reversals. Compare update branches within each probed context to hold starting loss fixed. Small effects near floors remain inconclusive. These auxiliary interventions do not identify a causal primary switching cost or independent representations."
+      },
+      "reason": "Verify the implementation while obtaining the smallest direct test of selective updates against a prediction-offset alternative.",
+      "outcomes": "Pending execution; no assay measurements or isolation results are established.",
+      "request_json": "{\"seed\":1,\"seeds\":[1,4],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hidden_size\":16,\"context_strength\":3.0,\"learning_rate\":0.15,\"optimizer\":\"sgd\",\"momentum\":0.0,\"weight_decay\":0.0,\"diagnostic_every_blocks\":1,\"finite_update_assay\":{\"enabled\":true,\"initial\":true,\"snapshot_blocks\":[2,6,10]},\"budget\":{\"cpu_seconds\":45,\"wall_seconds\":75},\"decision_question\":{\"uncertainty\":\"Do identical-weight contextual updates have differential effects beyond pre-existing cue offsets?\",\"alternatives\":[\"Context-sensitive update dynamics within shared parameters\",\"Prediction offsets with comparable update effects\",\"Mixed dynamics constrained by starting losses and headroom\"],\"diagnosis\":\"Inspect baseline offsets, signed branch gain matrices, no-update equality and primary-state preservation at initial, early, middle and late snapshots.\",\"intervention\":\"Clone identical model and optimizer snapshots; apply no update, one A update or one B update, then probe A and B with identical resets.\",\"predictions\":\"Selective dynamics predict a context-dependent gain matrix at some early and late snapshots; the offset account predicts comparable branch effects despite baseline differences.\",\"if_supported\":\"Quantify persistence and relate finite-update effects descriptively to the unchanged primary trajectories across settings and seeds.\",\"if_contradicted\":\"Weaken selective-update dynamics at these settings and retain prediction offsets and ordinary learning as alternatives.\",\"inconclusive\":\"Repair specific execution or artifact omissions; retain near-floor and mixed effects without a mechanism claim.\"}}"
+    },
+    {
+      "action": "pilot",
+      "program": "srn_context_finite_update_v3",
+      "parent": null,
+      "cpu_seconds": 45,
+      "wall_seconds": 75,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000006-p02: assay isolation is proposed but unverified.",
+          "open-e22b3ad5c53c919e3a92e715e5691c88 and open-fe4c160b156b000c5d2604c2b6ae4ebc: primary behavior depends on initialization."
+        ],
+        "changes": "Run the identical v3 configurations, seeds and primary schedules with the finite-update assay disabled.",
+        "rationale": "A matched disabled run directly checks whether auxiliary computation changes primary predictions or final parameters. Existing runs do not provide this exact v3 comparison.",
+        "predictions": [
+          {
+            "metric": "Primary sequence and probe probabilities",
+            "effect": "Exact equality with the assay-enabled pilot for every matched trial and readout.",
+            "basis": "The assay should preserve primary parameters, optimizer state, gradients, RNG and exposure."
+          },
+          {
+            "metric": "Final parameter hashes and primary update counts",
+            "effect": "Matched final hashes and 100 primary updates per completed trial; auxiliary updates appear only in the enabled run's separate accounting.",
+            "basis": "The primary learning procedure is identical across the paired requests."
+          }
+        ],
+        "interpretation_criteria": "Compare all primary probability rows and final parameter hashes by configuration, seed and condition, rather than whole checkpoint-file hashes or endpoints alone. Require complete schedules for the intended identity comparison. Any mismatch requires diagnosis before scientific use of the assay; it is not evidence against context-sensitive learning."
+      },
+      "reason": "Provide the direct assay-disabled comparator needed to verify isolation.",
+      "outcomes": "Pending execution and paired artifact comparison.",
+      "request_json": "{\"seed\":1,\"seeds\":[1,4],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hidden_size\":16,\"context_strength\":3.0,\"learning_rate\":0.15,\"optimizer\":\"sgd\",\"momentum\":0.0,\"weight_decay\":0.0,\"diagnostic_every_blocks\":1,\"finite_update_assay\":false,\"budget\":{\"cpu_seconds\":45,\"wall_seconds\":75}}"
+    }
+  ],
+  "results": [
+    {
+      "untrusted_claims": {
+        "checkpoint": "checkpoint.pt",
+        "prediction_artifacts": [
+          "predictions.json"
+        ],
+        "report": "report.json",
+        "human_sequence_trace": "human_sequence_trace.json",
+        "completed_optimizer_updates_this_run": 1000,
+        "completed_trials": 10,
+        "requested_trials": 10,
+        "budget_exhausted": false,
+        "status": "complete"
+      },
+      "untrusted_log_tails": {
+        "STDOUT.log": "",
+        "STDERR.log": ""
+      },
+      "artifact_files": [
+        "config_000_seed_1_alternating_B.pt",
+        "checkpoint.pt",
+        "ISOLATION.json",
+        "segments.json",
+        "RESEARCH_METADATA.json",
+        "config_000_seed_1_B_only.pt",
+        "config_000_seed_4_alternating_A.pt",
+        "RETURN.json",
+        "STDERR.log",
+        "config_000_seed_4_A_only.pt",
+        "config_000_seed_4_B_only.pt",
+        "config_000_seed_1_NoContext.pt",
+        "report.json",
+        "allowed.txt",
+        "human_sequence_trace.json",
+        "STDOUT.log",
+        "config_000_seed_1_alternating_A.pt",
+        "config_000_seed_4_NoContext.pt",
+        "finite_update_assay.json",
+        "config_000_seed_4_alternating_B.pt",
+        "training_history.json",
+        "config_000_seed_1_A_only.pt",
+        "predictions.json",
+        "diagnostics.json"
+      ],
+      "job_id": "open-84dded585ef4b719760427c6e46b9e6c",
+      "program": "srn_context_finite_update_v3",
+      "mode": "pilot",
+      "passed": true,
+      "CPU_seconds": 11.178068378,
+      "optimizer_updates": null,
+      "artifact_manifest_sha256": "bdf261b52fcf09d61d915ace100646a90792589e2daec2034fcadd79bf7105c1",
+      "status": "development_only",
+      "source_sha256": "83428ce9727f75a65f36dd98f6d000fc1a9aacf9ad1415e4b56c33808eed791d",
+      "program_manifest_sha256": "8899e578329104c7a41e008dc6bdd4c29b36af161d74ba9016089b51b624e6d6",
+      "human_protocol_audit": {
+        "status": "coverage_audit",
+        "source": "human_protocol_audits/open-84dded585ef4b719760427c6e46b9e6c.json",
+        "sha256": "80229f1eb0e6705e733b91acc3bce4468d2a05267c40ea390ff3f8af41ebb627",
+        "trials": 10,
+        "complete_schedules": 10,
+        "full_behavioral_target_verified": false,
+        "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+      },
+      "evaluation": {
+        "status": "development_only",
+        "evaluation_job": "open-f7ac6ed44e4c408f484e5cd34c42e250",
+        "evaluation_version": "human-task-endpoint-development-v1",
+        "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+        "scores": {
+          "ce": 0.08432741676921149,
+          "accuracy": 1.0,
+          "n": 21
+        },
+        "legacy_four_context_scores": {
+          "ce": 0.08432741676921149,
+          "accuracy": 1.0,
+          "n": 21
+        },
+        "by_context": {
+          "A": {
+            "ce": 0.04955517837862442,
+            "accuracy": 1.0,
+            "n": 7
+          },
+          "B": {
+            "ce": 0.07019797171310067,
+            "accuracy": 1.0,
+            "n": 7
+          },
+          "NoContext": {
+            "ce": 0.13322910021590936,
+            "accuracy": 1.0,
+            "n": 7
+          }
+        },
+        "prediction_readiness": {
+          "ready": true,
+          "files": [
+            "predictions.json"
+          ],
+          "identity": "34e58d733f133b000d246f4aa1f9f964f79d91c80cc090f26343a4fdd067db33",
+          "provenance": "program declaration checked against saved files; semantics remain unverified"
+        },
+        "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+        "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+        "optimizer_updates": "unverified",
+        "confirmation": false
+      },
+      "experiment_id": "exp-r000007-p00"
+    },
+    {
+      "untrusted_claims": {
+        "checkpoint": "checkpoint.pt",
+        "prediction_artifacts": [
+          "predictions.json"
+        ],
+        "report": "report.json",
+        "human_sequence_trace": "human_sequence_trace.json",
+        "completed_optimizer_updates_this_run": 1000,
+        "completed_trials": 10,
+        "requested_trials": 10,
+        "budget_exhausted": false,
+        "status": "complete"
+      },
+      "untrusted_log_tails": {
+        "STDOUT.log": "",
+        "STDERR.log": ""
+      },
+      "artifact_files": [
+        "config_000_seed_1_alternating_B.pt",
+        "checkpoint.pt",
+        "ISOLATION.json",
+        "segments.json",
+        "RESEARCH_METADATA.json",
+        "config_000_seed_1_B_only.pt",
+        "config_000_seed_4_alternating_A.pt",
+        "RETURN.json",
+        "STDERR.log",
+        "config_000_seed_4_A_only.pt",
+        "config_000_seed_4_B_only.pt",
+        "config_000_seed_1_NoContext.pt",
+        "report.json",
+        "allowed.txt",
+        "human_sequence_trace.json",
+        "STDOUT.log",
+        "config_000_seed_1_alternating_A.pt",
+        "config_000_seed_4_NoContext.pt",
+        "finite_update_assay.json",
+        "config_000_seed_4_alternating_B.pt",
+        "training_history.json",
+        "config_000_seed_1_A_only.pt",
+        "predictions.json",
+        "diagnostics.json"
+      ],
+      "job_id": "open-c9a6f724fed5163276ecbdb6348ae50d",
+      "program": "srn_context_finite_update_v3",
+      "mode": "pilot",
+      "passed": true,
+      "CPU_seconds": 10.126420177,
+      "optimizer_updates": null,
+      "artifact_manifest_sha256": "ce88eabc05acb251e6fd5613ad2377717be165b12c8d5118134d91c8a477c868",
+      "status": "development_only",
+      "source_sha256": "83428ce9727f75a65f36dd98f6d000fc1a9aacf9ad1415e4b56c33808eed791d",
+      "program_manifest_sha256": "8899e578329104c7a41e008dc6bdd4c29b36af161d74ba9016089b51b624e6d6",
+      "human_protocol_audit": {
+        "status": "coverage_audit",
+        "source": "human_protocol_audits/open-c9a6f724fed5163276ecbdb6348ae50d.json",
+        "sha256": "80229f1eb0e6705e733b91acc3bce4468d2a05267c40ea390ff3f8af41ebb627",
+        "trials": 10,
+        "complete_schedules": 10,
+        "full_behavioral_target_verified": false,
+        "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+      },
+      "evaluation": {
+        "status": "development_only",
+        "evaluation_job": "open-cae040232aea32c486aa75df042b8208",
+        "evaluation_version": "human-task-endpoint-development-v1",
+        "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+        "scores": {
+          "ce": 0.08432741676921149,
+          "accuracy": 1.0,
+          "n": 21
+        },
+        "legacy_four_context_scores": {
+          "ce": 0.08432741676921149,
+          "accuracy": 1.0,
+          "n": 21
+        },
+        "by_context": {
+          "A": {
+            "ce": 0.04955517837862442,
+            "accuracy": 1.0,
+            "n": 7
+          },
+          "B": {
+            "ce": 0.07019797171310067,
+            "accuracy": 1.0,
+            "n": 7
+          },
+          "NoContext": {
+            "ce": 0.13322910021590936,
+            "accuracy": 1.0,
+            "n": 7
+          }
+        },
+        "prediction_readiness": {
+          "ready": true,
+          "files": [
+            "predictions.json"
+          ],
+          "identity": "34e58d733f133b000d246f4aa1f9f964f79d91c80cc090f26343a4fdd067db33",
+          "provenance": "program declaration checked against saved files; semantics remain unverified"
+        },
+        "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+        "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+        "optimizer_updates": "unverified",
+        "confirmation": false
+      },
+      "experiment_id": "exp-r000007-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}

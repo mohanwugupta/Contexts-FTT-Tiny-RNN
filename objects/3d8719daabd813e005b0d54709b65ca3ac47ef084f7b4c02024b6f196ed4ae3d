@@ -1,0 +1,105 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "exp-r000006-p00",
+      "comparison": "Factorial trajectories, absolute boundaries and signed learning gains against matched controls.",
+      "interpretation": "Partial behavioral reproduction persists beyond the first switch. Configuration 007 shows late absolute boundary means of 0.04303/0.03372 and 0.02197/0.01713 across seeds and starting orders, exceeding matched controls. Active gains remain larger than inactive gains, with positive transfer. Other settings yield null, reversed or growing context effects.",
+      "implications": "Retain parameter dependence and adverse outcomes. Use host-recomputed sequence-2 versus preceding sequence-10 boundaries consistently; earlier program summaries differ numerically. Neither these discontinuities nor gradient diagnostics establish separate representations.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "exp-r000006-p01",
+      "comparison": "Fresh-seed refinement against predicted generalization across initialization and controls.",
+      "interpretation": "Generalization is mixed. At cue strength 3 and learning rate 0.15, seed 3 retains late excess absolute boundaries, whereas seed 4 comparisons disappear or reverse despite ongoing learning. Robust excess over every control is unsupported.",
+      "implications": "Preserve seed 4 as an adverse result. Test the update account in both a previously informative initialization and an initialization with weak controlled boundary effects.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "exp-r000006-p02",
+      "comparison": "Finite-update discrimination and isolation predictions against the developed v3 implementation.",
+      "interpretation": "Source development supplies no runtime evidence. Compilation, branch completion, optimizer cloning and preservation checks remain unverified.",
+      "implications": "Run bounded assay-enabled and assay-disabled pilots before interpreting finite-update gains. Implementation failure would not falsify the scientific account.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "srn_context_finite_update_v3",
+      "parent": null,
+      "cpu_seconds": 45,
+      "wall_seconds": 75,
+      "research_log": {
+        "prior_observations": [
+          "open-e22b3ad5c53c919e3a92e715e5691c88: cue strength 3 and learning rate 0.15 produced persistent partial selectivity in seeds 1 and 2.",
+          "open-fe4c160b156b000c5d2604c2b6ae4ebc: seed 4 lacked consistent late excess boundaries over controls at the same setting.",
+          "exp-r000006-p02: v3 finite-update assay has no verified compilation or execution."
+        ],
+        "changes": "Enable auxiliary initial and pre-block 2, 6 and 10 cloned-update snapshots. Run seeds 1 and 4, both alternating orders and all three controls at cue strength 3 and learning rate 0.15.",
+        "rationale": "The remaining scientific uncertainty concerns selective update effects versus pre-existing contextual prediction offsets. Identical model and optimizer snapshots permit a direct finite-update comparison. This bounded pilot also verifies the new implementation.",
+        "predictions": [
+          {
+            "metric": "Execution and isolation",
+            "effect": "Complete primary schedules and auxiliary branches; preservation checks pass and no-update probabilities equal baseline probabilities.",
+            "basis": "Auxiliary branches clone model and optimizer state and restore RNG state."
+          },
+          {
+            "metric": "Signed finite-update gain matrix",
+            "effect": "The selective-update account predicts larger A gain after an A update than after a B update, and larger B gain after a B update than after an A update, at informative early and late snapshots.",
+            "basis": "Training context can alter update effects within shared parameters, beyond baseline cue-dependent difficulty."
+          },
+          {
+            "metric": "Seed dependence",
+            "effect": "Seed 4 may retain differential update effects despite weak controlled primary boundaries, or may show weaker selectivity.",
+            "basis": "Primary boundary magnitude combines prediction offsets and ongoing learning; its relationship to finite-update selectivity remains unresolved."
+          }
+        ],
+        "interpretation_criteria": "First establish compilation and runtime success, complete traces, common branch starting hashes and optimizer fingerprints, no-update equality, and preservation checks. Inspect raw baseline/post-update probabilities and signed gains, retaining deterioration and reversals. Compare update branches within each probed context to hold starting loss fixed. Small effects near floors remain inconclusive. These auxiliary interventions do not identify a causal primary switching cost or independent representations."
+      },
+      "reason": "Verify the implementation while obtaining the smallest direct test of selective updates against a prediction-offset alternative.",
+      "outcomes": "Pending execution; no assay measurements or isolation results are established.",
+      "request_json": "{\"seed\":1,\"seeds\":[1,4],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hidden_size\":16,\"context_strength\":3.0,\"learning_rate\":0.15,\"optimizer\":\"sgd\",\"momentum\":0.0,\"weight_decay\":0.0,\"diagnostic_every_blocks\":1,\"finite_update_assay\":{\"enabled\":true,\"initial\":true,\"snapshot_blocks\":[2,6,10]},\"budget\":{\"cpu_seconds\":45,\"wall_seconds\":75},\"decision_question\":{\"uncertainty\":\"Do identical-weight contextual updates have differential effects beyond pre-existing cue offsets?\",\"alternatives\":[\"Context-sensitive update dynamics within shared parameters\",\"Prediction offsets with comparable update effects\",\"Mixed dynamics constrained by starting losses and headroom\"],\"diagnosis\":\"Inspect baseline offsets, signed branch gain matrices, no-update equality and primary-state preservation at initial, early, middle and late snapshots.\",\"intervention\":\"Clone identical model and optimizer snapshots; apply no update, one A update or one B update, then probe A and B with identical resets.\",\"predictions\":\"Selective dynamics predict a context-dependent gain matrix at some early and late snapshots; the offset account predicts comparable branch effects despite baseline differences.\",\"if_supported\":\"Quantify persistence and relate finite-update effects descriptively to the unchanged primary trajectories across settings and seeds.\",\"if_contradicted\":\"Weaken selective-update dynamics at these settings and retain prediction offsets and ordinary learning as alternatives.\",\"inconclusive\":\"Repair specific execution or artifact omissions; retain near-floor and mixed effects without a mechanism claim.\"}}"
+    },
+    {
+      "action": "pilot",
+      "program": "srn_context_finite_update_v3",
+      "parent": null,
+      "cpu_seconds": 45,
+      "wall_seconds": 75,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000006-p02: assay isolation is proposed but unverified.",
+          "open-e22b3ad5c53c919e3a92e715e5691c88 and open-fe4c160b156b000c5d2604c2b6ae4ebc: primary behavior depends on initialization."
+        ],
+        "changes": "Run the identical v3 configurations, seeds and primary schedules with the finite-update assay disabled.",
+        "rationale": "A matched disabled run directly checks whether auxiliary computation changes primary predictions or final parameters. Existing runs do not provide this exact v3 comparison.",
+        "predictions": [
+          {
+            "metric": "Primary sequence and probe probabilities",
+            "effect": "Exact equality with the assay-enabled pilot for every matched trial and readout.",
+            "basis": "The assay should preserve primary parameters, optimizer state, gradients, RNG and exposure."
+          },
+          {
+            "metric": "Final parameter hashes and primary update counts",
+            "effect": "Matched final hashes and 100 primary updates per completed trial; auxiliary updates appear only in the enabled run's separate accounting.",
+            "basis": "The primary learning procedure is identical across the paired requests."
+          }
+        ],
+        "interpretation_criteria": "Compare all primary probability rows and final parameter hashes by configuration, seed and condition, rather than whole checkpoint-file hashes or endpoints alone. Require complete schedules for the intended identity comparison. Any mismatch requires diagnosis before scientific use of the assay; it is not evidence against context-sensitive learning."
+      },
+      "reason": "Provide the direct assay-disabled comparator needed to verify isolation.",
+      "outcomes": "Pending execution and paired artifact comparison.",
+      "request_json": "{\"seed\":1,\"seeds\":[1,4],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hidden_size\":16,\"context_strength\":3.0,\"learning_rate\":0.15,\"optimizer\":\"sgd\",\"momentum\":0.0,\"weight_decay\":0.0,\"diagnostic_every_blocks\":1,\"finite_update_assay\":false,\"budget\":{\"cpu_seconds\":45,\"wall_seconds\":75}}"
+    }
+  ],
+  "reason": "Saved evidence supports conditional behavioral reproduction but leaves selective updates versus contextual prediction offsets unresolved. Proceed to paired runtime and isolation pilots; further broad training or repeated trajectory retrieval is unnecessary for this decision.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-06aaf234b139",
+    "owner-analysis-repair-resumed-v1",
+    "evtbl-answer0-2ed3ca82b9e1",
+    "evtbl-answer1-3b5476bd7b79",
+    "evtbl-answer2-2af933fd5ac3",
+    "evtbl-decision-support-b7b4ccec5fbf"
+  ]
+}
