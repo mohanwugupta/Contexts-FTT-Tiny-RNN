@@ -1,0 +1,119 @@
+{
+  "round": 5,
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_context_initial_v1",
+      "parent": "open-328afdc8ef668eda1a9a2f77a860969d",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-328afdc8ef668eda1a9a2f77a860969d completed 60 schedules.",
+          "Query 06e54cef147d retained 600 human_learning rows but displayed none.",
+          "Pooled gains include equal transfer, preferential gains, reversed selectivity and inactive deterioration."
+        ],
+        "changes": "Retrieve every host-recomputed block-learning row with an unrestricted result limit; no model execution.",
+        "rationale": "The immediate obstacle is unread evidence. Configuration-specific starting losses and signed transfer distinguish persistent preferential learning from shared improvement and loss-floor effects.",
+        "predictions": [
+          {
+            "metric": "Active and inactive block loss gains",
+            "effect": "Context-sensitive learning predicts preferential active gains beyond early blocks; ordinary shared learning predicts substantial transfer or inconsistent preference.",
+            "basis": "Both contexts are probed at identical before/after weights."
+          }
+        ],
+        "interpretation_criteria": "Recover setting from config_XX in trial_id if setting_index is absent. Inspect both seeds and alternating orders separately, conditional on starting losses. Negative gains mean deterioration. Near-floor or inconsistent effects remain inconclusive."
+      },
+      "reason": "Retrieve the complete existing learning evidence without repeating training.",
+      "outcomes": "Expected output is all 600 identified block rows, not a preview or catalog.",
+      "request_json": "{\"research_design\":{\"stage\":\"development\",\"question\":\"Does preferential active-context learning persist beyond early blocks with remaining loss headroom?\"},\"table_query\":{\"job_id\":\"open-328afdc8ef668eda1a9a2f77a860969d\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"setting_index\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\",\"initial_parameter_sha256\",\"schedule_complete\"],\"offset\":0,\"limit\":null}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_context_initial_v1",
+      "parent": "open-328afdc8ef668eda1a9a2f77a860969d",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query 2110c63f0e95 retained 540 boundary rows.",
+          "Its two displayed signed changes were -0.04582068 and -0.03472910, both loss decreases.",
+          "Control-relative boundary comparisons have not been inspected."
+        ],
+        "changes": "Retrieve all saved signed and absolute human boundary measurements without a row cap.",
+        "rationale": "Absolute changes alone cannot distinguish disrupted performance from ordinary learning. Matched single-context boundaries supply the required behavioral comparison.",
+        "predictions": [
+          {
+            "metric": "Sequence-2 minus preceding sequence-10 signed and absolute CE",
+            "effect": "Persistent context dependence predicts excess alternating discontinuities across later boundaries; disruption specifically predicts positive signed changes.",
+            "basis": "Matched controls retain updates, breaks and block boundaries while removing context alternation."
+          }
+        ],
+        "interpretation_criteria": "Pair each alternating boundary with A_only, B_only and NoContext at identical setting, seed and block. Retain incoming A/B directions, positive and negative changes, and later-block results. These comparisons do not identify a causal switching mechanism."
+      },
+      "reason": "Resolve the mandatory boundary comparison from retained probabilities.",
+      "outcomes": "Expected output is all 540 boundary rows with trial identities and signed changes.",
+      "request_json": "{\"research_design\":{\"stage\":\"development\",\"question\":\"Are alternating boundary discontinuities larger than matched controls, and do they represent loss increases?\"},\"table_query\":{\"job_id\":\"open-328afdc8ef668eda1a9a2f77a860969d\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"setting_index\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\",\"schedule_complete\"],\"offset\":0,\"limit\":null}}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_context_initial_v1",
+      "parent": "open-328afdc8ef668eda1a9a2f77a860969d",
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "Review d936a2bc4f4b61f61b43890680c9a62ed9784d08d6004504e1f8284541e0222b established the six-setting mapping but lacked numerical diagnostics.",
+          "Settings 0\u20135 are respectively (cue, learning rate)=(0,0.03),(0,0.3),(0.3,0.03),(0.3,0.3),(3,0.03),(3,0.3).",
+          "Helpers use a shared tanh SRN, contrast-coded cues and zero hidden-state resets for every sequence and probe."
+        ],
+        "changes": "Perform numerical analysis of retained raw traces and boundary diagnostics, with compact complete summaries by setting, seed, condition and phase.",
+        "rationale": "Select a subsequent intervention using trajectories and local diagnostics together. Strong cues could reduce transfer through context-sensitive updates, or merely impair sequence learning and create prediction biases.",
+        "predictions": [
+          {
+            "metric": "Zero-cue trajectories across conditions",
+            "effect": "Trajectories should coincide within seed and learning rate.",
+            "basis": "Effective inputs, initialization, updates and resets are identical without the contextual cue."
+          },
+          {
+            "metric": "Gradient alignment, saturation and phase-specific learning",
+            "effect": "Strong cues may reduce alignment and increase saturation; these diagnostics support further testing only if meaningful sequence learning and persistent behavioral effects coexist.",
+            "basis": "Context shifts the operating point of the shared nonlinear recurrence."
+          }
+        ],
+        "interpretation_criteria": "Report actual numerical values and adverse settings. Compare sequences 2\u201310, separate blocks 1\u20132, 3\u20136 and 7\u201310, and inspect individual blocks for persistence. Missing measurements remain unavailable. Correlations do not establish saturation as causal or separate representations."
+      },
+      "reason": "Convert retained traces into a decision about the smallest informative next intervention.",
+      "outcomes": "A numerical setting-by-setting account, an explicit list of missing measurements, and a targeted next-test recommendation.",
+      "request_json": "{\"files\":[\"human_sequence_trace.json\",\"boundary_diagnostics.json\",\"RESEARCH_METADATA.json\"],\"question\":\"Which settings show meaningful learning with persistent context-linked trajectories, and do gradient diagnostics distinguish context-sensitive updates from shared learning with prediction biases?\",\"reanalysis_reason\":\"The earlier review lacked the actual diagnostic values and complete trajectories; this requests numerical analysis of those retained artifacts rather than repeating the source review.\",\"analysis_task\":\"Inspect actual artifact contents, paging indexed JSON where necessary. Recover setting identity from trial_id if absent. For each setting and seed, verify initial hash matching and zero-cue trajectory equality across all five conditions. Compute CE from recorded probabilities using the provided seven labels. Exclude sequence 1 from primary curves. Report block means and early/middle/late means for both alternating orders and controls; include exposure-matched comparisons at equal numbers of presentations in each context. Quantify signed and absolute boundaries paired with all controls. Extract initial and block-indexed gradient cosine, dot product, A/B gradient norms, saturation and tanh derivative; report field definitions and unavailable values explicitly. Give compact numerical summaries plus exceptions, retaining failures and deterioration. Identify whether any positive-cue regime warrants a cloned same-weight/optimizer one-A-update versus one-B-update assay at a middle or late boundary with remaining headroom. Verify intermediate checkpoint availability before recommending reuse. If no regime qualifies, identify the specific behavioral failure and propose a consequential crossed refinement rather than interpreting nonlearning as separation. Do not infer causal saturation or independent representations from these observations.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Retrieve the complete existing learning evidence without repeating training.",
+      "experiment_id": "exp-r000005-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Resolve the mandatory boundary comparison from retained probabilities.",
+      "experiment_id": "exp-r000005-p01"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "No positive-cue setting can yet be identified as reproducing persistent contextual learning from the supplied excerpts. Metadata establishes the six crossed settings and 60 complete schedules, but supplies no setting-resolved trajectories or gradient measurements. The eight visible boundaries all concern setting 0, seed 1, alternating_A: signed changes are negative, ranging from \u22120.045821 at block 2 to \u22120.014198 at block 9. Their absolute magnitudes therefore describe improvements, not performance disruptions. They neither demonstrate contextual specificity nor establish equality with controls. The earlier endpoint result is insufficient to rank settings. Gradient-dependent learning and shared learning with contextual prediction biases remain unresolved alternatives; neither independent representations nor causal saturation is established.",
+        "next_test": "Repair evidence access before adding training. Retrieve host-recomputed human_sequences, human_boundaries and human_learning results for all six settings, both seeds and all conditions, recovering setting identity from trial_id where setting_index is null. Summarize sequences 2\u201310 by block and phase; compare signed and absolute boundaries with matched controls, and active/inactive probe gains with their starting losses. Retrieve one complete trace trial and the report structure to locate any recorded gradient diagnostics; the displayed boundary_diagnostics records contain behavioral boundaries only. Inspect checkpoint_manifest.json for intermediate states. If a positive-cue regime retains learning and contextual effects into middle/late blocks, clone an identical boundary state into one-A-update and one-B-update branches and probe both contexts before/after. Reciprocal practice-specific gains would support locally context-sensitive updates; broadly shared gains would weaken that account. Tiny, unstable or floor-limited changes remain inconclusive. If intermediate states were not saved, use a new instrumented run rather than treating final checkpoints as historical states.",
+        "uncertainties": "The supplied trace is an index, not accessible trial contents. Complete block/phase losses, exposure-matched comparisons, initial parameter hashes, control-relative boundaries, deterioration and zero-cue trajectory equality are unverified. No gradient cosine, dot product, norm, saturation or tanh-derivative values or definitions are supplied. Metadata requesting gradient diagnostics does not prove they were recorded. The catalog shows final trial checkpoints but does not establish intermediate checkpoint availability or optimizer contents. Consequently, persistence, meaningful learning in positive-cue regimes, and the discriminating value of gradient diagnostics remain unknown."
+      },
+      "review_reused": false,
+      "evidence_id": "2e0e8ea5ffc9951345ba7dafa1cc0fe2d6ec8c9b9d15d51c3f5ad3b5e902e1f7",
+      "evidence_sha256": "ea68268c1a3c79521c8b98432665c1b42edaacdd8aeb0fce91a204b93fd7b422",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000005-p02"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
