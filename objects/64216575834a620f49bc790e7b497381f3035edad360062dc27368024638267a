@@ -1,0 +1,131 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000012-p00",
+        "comparison": "Block-9 active versus inactive learning in the capacity sweep.",
+        "interpretation": "The compact answer is saved, but its numerical contents are absent from the supplied evidence. Persistence remains unknown.",
+        "implications": "Do not repeat training or treat missing gains as zero.",
+        "verdict": "inconclusive"
+      },
+      {
+        "experiment_id": "exp-r000012-p01",
+        "comparison": "Late alternating boundaries versus matched controls.",
+        "interpretation": "The requested matched rows are unavailable here. Supplied decreases from another job cannot resolve this comparison.",
+        "implications": "Retain signed decreases and increases; absolute discontinuities alone cannot establish disruption.",
+        "verdict": "inconclusive"
+      },
+      {
+        "experiment_id": "exp-r000012-p02",
+        "comparison": "Cue-strength \u00d7 learning-rate predictions versus the completed interaction pilot.",
+        "interpretation": "All 60 schedules completed and prediction delivery succeeded. Reported examples include equal transfer, active preference, inactive deterioration and reversed preference. Configuration-specific interactions and control-relative boundaries remain unassessed.",
+        "implications": "Analyze saved measurements by setting, seed and condition before selecting another intervention. Endpoint scoring covers one declared artifact, not all trials.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "analyze",
+        "program": "open_capacity_srn_delivery_02",
+        "parent": "open-b8fc1bba65c7152184b93cdcbe0f4127",
+        "cpu_seconds": 30,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000012-p02 completed 60 schedules, but pooled gains obscure setting-specific outcomes.",
+            "The endpoint evaluator includes a 'linear required' annotation despite the supplied source using torch.tanh."
+          ],
+          "changes": "Read only the saved report and metadata; obtain the exact configuration mapping and declared implementation.",
+          "rationale": "Resolve configuration identity and evaluator provenance before interpreting numerical comparisons.",
+          "predictions": [
+            {
+              "metric": "Configuration coverage",
+              "effect": "Six configurations, two seeds and five conditions should be identifiable.",
+              "basis": "The completed request and coverage audit specify 60 trials."
+            },
+            {
+              "metric": "Effective activation",
+              "effect": "Program metadata should describe a tanh SRN; evaluator annotation provenance may remain unavailable.",
+              "basis": "The retained forward method explicitly calls torch.tanh."
+            }
+          ],
+          "interpretation_criteria": "Return actual configuration values and reported omissions. Distinguish source/metadata evidence from evaluator provenance; do not infer that a linear model executed."
+        },
+        "reason": "Repair interpretation prerequisites without new training.",
+        "outcomes": "Exact configuration mapping, reported architecture and accounting; unresolved annotation provenance explicitly marked.",
+        "request_json": "{\"files\":[\"report.json\",\"RESEARCH_METADATA.json\"],\"question\":\"Return the exact configuration-index mapping, seed/condition coverage, reported update counts, acquisition failures and familiarization/reset/break omissions. Identify declared activation and input encoding. Explain whether these artifacts establish provenance for the evaluator annotation 'linear required'; mark unavailable provenance explicitly. Do not substitute pooled losses for configuration-specific outcomes.\"}"
+      },
+      {
+        "action": "defer",
+        "program": "open_capacity_srn_delivery_02",
+        "parent": "open-b8fc1bba65c7152184b93cdcbe0f4127",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000012-p02 contains active preference, equal transfer, deterioration and reversals in pooled examples.",
+            "exp-r000011-p02 supports selective cloned updates locally at a late checkpoint, without establishing primary cohort behavior."
+          ],
+          "changes": "Retrieve late matched before/after probes for every interaction setting, both seeds and alternating orders.",
+          "rationale": "Determine whether selective improvement persists with remaining loss headroom and whether its direction depends on cue strength and update size.",
+          "predictions": [
+            {
+              "metric": "Block-9 active and inactive gains",
+              "effect": "Zero-cue gains should be equal; nonzero cues may produce preference, broad transfer or reversals.",
+              "basis": "Absent contextual input makes A/B computations identical; contextual drive can alter shared gradients."
+            }
+          ],
+          "interpretation_criteria": "Inspect starting losses and both signed gains within each setting, seed and order. Preserve negative gains. Acquisition failure or negligible headroom cannot establish selective skill learning."
+        },
+        "reason": "Resolve the interaction using a bounded saved-data slice.",
+        "outcomes": "Twenty-four late learning records spanning all six settings, both seeds and both alternating orders.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-b8fc1bba65c7152184b93cdcbe0f4127\",\"table\":\"human_learning\",\"where\":{\"block\":9,\"condition\":[\"alternating_A\",\"alternating_B\"]},\"columns\":[\"configuration_id\",\"seed\",\"condition\",\"active_context\",\"A_before\",\"A_gain\",\"B_before\",\"B_gain\",\"schedule_complete\"],\"limit\":24}}"
+      },
+      {
+        "action": "defer",
+        "program": "open_capacity_srn_delivery_02",
+        "parent": "open-b8fc1bba65c7152184b93cdcbe0f4127",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Supplied open-50629a0193b7708a5e0113d9300c7352 configuration-2/seed-1 late alternating boundaries are negative, as are its single-context boundaries.",
+            "exp-r000012-p02 primary boundary predictions remain unassessed."
+          ],
+          "changes": "Retrieve block-9 signed and absolute boundaries for all six new settings and all five conditions at seed 5.",
+          "rationale": "Test whether late contextual discontinuities reflect deterioration relative to matched ordinary learning changes. Inspect seed 6 and complete trajectories after locating informative settings.",
+          "predictions": [
+            {
+              "metric": "Matched signed and absolute boundaries",
+              "effect": "Zero-cue conditions should agree. Context-conditioned disruption could produce positive alternating changes; ordinary shared learning predicts decreases resembling controls.",
+              "basis": "Initialization, exposure count, sequence targets and sequence-reset policies are matched."
+            }
+          ],
+          "interpretation_criteria": "Compare within configuration and seed. Report both directions and absolute magnitudes. Positive alternating changes would motivate trajectory and second-seed inspection; matched decreases favor ordinary learning locally. Neither result identifies separate representations or a causal switching cost."
+        },
+        "reason": "Obtain a compact control-relative primary behavioral comparison before further training.",
+        "outcomes": "Thirty matched late boundary records, retaining improvements and deterioration.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-b8fc1bba65c7152184b93cdcbe0f4127\",\"table\":\"human_boundaries\",\"where\":{\"seed\":5,\"block\":9},\"columns\":[\"configuration_id\",\"seed\",\"condition\",\"incoming_context\",\"signed\",\"absolute\",\"schedule_complete\"],\"limit\":30}}"
+      }
+    ],
+    "reason": "The immediate obstacle is unread configuration-specific evidence, not failed execution. Use retained data to distinguish persistent context-conditioned learning from ordinary learning and loss-headroom effects before spending another training budget.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-answer0-82e1f56cce58",
+      "evtbl-answer1-8bfc93ff0a80",
+      "evtbl-answer2-b899744f155c",
+      "evtbl-answer3-2746ed9d5b3f",
+      "evtbl-decision-support-363c3e1a1eb0"
+    ]
+  },
+  "usage": {
+    "input_tokens": 64425,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2068,
+    "reasoning_output_tokens": 305
+  },
+  "weekly_percent": 32,
+  "receipt": "calls/round-0013-open_pi-exec/RECEIPT.json"
+}

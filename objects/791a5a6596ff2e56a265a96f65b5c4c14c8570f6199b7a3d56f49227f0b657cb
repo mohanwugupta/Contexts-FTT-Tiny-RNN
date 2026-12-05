@@ -1,0 +1,116 @@
+{
+  "round": 13,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "open_capacity_srn_delivery_02",
+      "parent": "open-b8fc1bba65c7152184b93cdcbe0f4127",
+      "cpu_seconds": 30,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000012-p02 completed 60 schedules, but pooled gains obscure setting-specific outcomes.",
+          "The endpoint evaluator includes a 'linear required' annotation despite the supplied source using torch.tanh."
+        ],
+        "changes": "Read only the saved report and metadata; obtain the exact configuration mapping and declared implementation.",
+        "rationale": "Resolve configuration identity and evaluator provenance before interpreting numerical comparisons.",
+        "predictions": [
+          {
+            "metric": "Configuration coverage",
+            "effect": "Six configurations, two seeds and five conditions should be identifiable.",
+            "basis": "The completed request and coverage audit specify 60 trials."
+          },
+          {
+            "metric": "Effective activation",
+            "effect": "Program metadata should describe a tanh SRN; evaluator annotation provenance may remain unavailable.",
+            "basis": "The retained forward method explicitly calls torch.tanh."
+          }
+        ],
+        "interpretation_criteria": "Return actual configuration values and reported omissions. Distinguish source/metadata evidence from evaluator provenance; do not infer that a linear model executed."
+      },
+      "reason": "Repair interpretation prerequisites without new training.",
+      "outcomes": "Exact configuration mapping, reported architecture and accounting; unresolved annotation provenance explicitly marked.",
+      "request_json": "{\"files\":[\"report.json\",\"RESEARCH_METADATA.json\"],\"question\":\"Return the exact configuration-index mapping, seed/condition coverage, reported update counts, acquisition failures and familiarization/reset/break omissions. Identify declared activation and input encoding. Explain whether these artifacts establish provenance for the evaluator annotation 'linear required'; mark unavailable provenance explicitly. Do not substitute pooled losses for configuration-specific outcomes.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "open_capacity_srn_delivery_02",
+      "parent": "open-b8fc1bba65c7152184b93cdcbe0f4127",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000012-p02 contains active preference, equal transfer, deterioration and reversals in pooled examples.",
+          "exp-r000011-p02 supports selective cloned updates locally at a late checkpoint, without establishing primary cohort behavior."
+        ],
+        "changes": "Retrieve late matched before/after probes for every interaction setting, both seeds and alternating orders.",
+        "rationale": "Determine whether selective improvement persists with remaining loss headroom and whether its direction depends on cue strength and update size.",
+        "predictions": [
+          {
+            "metric": "Block-9 active and inactive gains",
+            "effect": "Zero-cue gains should be equal; nonzero cues may produce preference, broad transfer or reversals.",
+            "basis": "Absent contextual input makes A/B computations identical; contextual drive can alter shared gradients."
+          }
+        ],
+        "interpretation_criteria": "Inspect starting losses and both signed gains within each setting, seed and order. Preserve negative gains. Acquisition failure or negligible headroom cannot establish selective skill learning."
+      },
+      "reason": "Resolve the interaction using a bounded saved-data slice.",
+      "outcomes": "Twenty-four late learning records spanning all six settings, both seeds and both alternating orders.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-b8fc1bba65c7152184b93cdcbe0f4127\",\"table\":\"human_learning\",\"where\":{\"block\":9,\"condition\":[\"alternating_A\",\"alternating_B\"]},\"columns\":[\"configuration_id\",\"seed\",\"condition\",\"active_context\",\"A_before\",\"A_gain\",\"B_before\",\"B_gain\",\"schedule_complete\"],\"limit\":24}}"
+    },
+    {
+      "action": "defer",
+      "program": "open_capacity_srn_delivery_02",
+      "parent": "open-b8fc1bba65c7152184b93cdcbe0f4127",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Supplied open-50629a0193b7708a5e0113d9300c7352 configuration-2/seed-1 late alternating boundaries are negative, as are its single-context boundaries.",
+          "exp-r000012-p02 primary boundary predictions remain unassessed."
+        ],
+        "changes": "Retrieve block-9 signed and absolute boundaries for all six new settings and all five conditions at seed 5.",
+        "rationale": "Test whether late contextual discontinuities reflect deterioration relative to matched ordinary learning changes. Inspect seed 6 and complete trajectories after locating informative settings.",
+        "predictions": [
+          {
+            "metric": "Matched signed and absolute boundaries",
+            "effect": "Zero-cue conditions should agree. Context-conditioned disruption could produce positive alternating changes; ordinary shared learning predicts decreases resembling controls.",
+            "basis": "Initialization, exposure count, sequence targets and sequence-reset policies are matched."
+          }
+        ],
+        "interpretation_criteria": "Compare within configuration and seed. Report both directions and absolute magnitudes. Positive alternating changes would motivate trajectory and second-seed inspection; matched decreases favor ordinary learning locally. Neither result identifies separate representations or a causal switching cost."
+      },
+      "reason": "Obtain a compact control-relative primary behavioral comparison before further training.",
+      "outcomes": "Thirty matched late boundary records, retaining improvements and deterioration.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-b8fc1bba65c7152184b93cdcbe0f4127\",\"table\":\"human_boundaries\",\"where\":{\"seed\":5,\"block\":9},\"columns\":[\"configuration_id\",\"seed\",\"condition\",\"incoming_context\",\"signed\",\"absolute\",\"schedule_complete\"],\"limit\":30}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Metadata declares configurations 0\u20135 in this order: (width=8, context_gain=0, lr=.03), (8,0,.3), (8,1,.03), (8,1,.3), (8,3,.03), (8,3,.3). Common settings are SGD, momentum=0, weight_decay=0 and clip_norm=5. Seeds are 5 and 6; conditions are alternating_A, alternating_B, A_only, B_only and NoContext, giving 60 planned trials. The host coverage audit records 60 complete 100-presentation schedules. The report declares 6,000 optimizer updates and budget_interrupted=false; update accounting is not independently verified.\n\nThe declared model is one shared tanh Elman recurrence with a shared linear four-class prediction head. Inputs combine four one-hot symbols with a sustained scalar cue: A=+context_gain, B=\u2212context_gain, absent cue=0. Position is represented through prefix history. Training uses mean cross entropy over seven next-symbol targets and one full-sequence BPTT update per presentation.\n\nHidden state resets to zero at every presentation and independent probe. Interblock breaks represent 10 seconds, with no sleep, updates or hidden persistence. Familiarization and literal motor reaction time are omitted; no extra familiarization exposure or pretraining is reported. A causal switched-versus-repeat intervention is also unavailable.\n\nThe evaluator\u2019s 'linear required' annotation has no established provenance in these artifacts. A linear output head does not make a tanh recurrence linear. Metadata supports the declared tanh architecture; the supplied context also reports a prior source inspection finding torch.tanh. Neither establishes why the evaluator emitted that annotation.",
+        "next_test": "Retrieve the indexed report.trials records for all 60 trials, preserving configuration, seed, condition, initialization hash, initial/final A/B losses and completion/update fields. Use these to identify acquisition failures and verify matched initialization. Then inspect host-recomputed configuration-specific trajectories, signed and absolute boundaries paired with controls, and active/inactive block gains. No retraining is needed to repair this evidence gap.",
+        "uncertainties": "The report is only partially supplied: its 60 trial records and 600 segments are indexed but unread. Therefore acquisition failures, per-trial update counts, initialization identity and configuration-specific behavioral outcomes cannot be determined here. Complete schedule coverage does not establish successful learning or reproduction of the human pattern. Pooled initial/final losses and the endpoint score cannot resolve those questions. Evaluator annotation provenance remains unavailable."
+      },
+      "review_reused": false,
+      "evidence_id": "69b23979c2fb0f006bbdae8f257aab01b4ca9b73f846badc430684f956dd12f1",
+      "evidence_sha256": "4021b961c7ebda49adee56be6f8ac0d8e7eecd2153d4c092e35b0e5631117380",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000013-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Resolve the interaction using a bounded saved-data slice.",
+      "experiment_id": "exp-r000013-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Obtain a compact control-relative primary behavioral comparison before further training.",
+      "experiment_id": "exp-r000013-p02"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
