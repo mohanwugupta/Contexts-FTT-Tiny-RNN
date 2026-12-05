@@ -1,0 +1,82 @@
+{
+  "round": 20,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_context_assay_v2",
+      "parent": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+      "cpu_seconds": 30,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "Review f3bbbbbbbbfb11b2e4b69a0ba83b599af9c7ec32dc7f2459d4f25d9e26b613b2 received a catalogue rather than raw trial records.",
+          "Host queries d56c87ea9707, cdaad43dcb76 and b41b506a3ecf returned zero human-task rows.",
+          "The current local inspection attempt returned 'code-mode host is disabled'; no additional records were inspected."
+        ],
+        "changes": "Retrieve exactly one complete raw trial through its nested JSON path instead of requesting the trace catalogue.",
+        "rationale": "Determine whether the obstacle is indexing, missing recording, or malformed probabilities before changing the scientific implementation.",
+        "predictions": [
+          {
+            "metric": "Raw trial completeness",
+            "effect": "If indexing is the obstacle, the selected trial will contain 100 sequence records and 20 block probes despite empty companion tables.",
+            "basis": "The saved catalogue reports 60 trials but does not expose their contents."
+          }
+        ],
+        "interpretation_criteria": "Complete records support an indexing diagnosis. Missing or malformed records motivate a narrow recording repair. A truncated retrieval remains an access limitation; do not interpret it as a scientific null."
+      },
+      "reason": "Recover an independently checkable primary trial without adding exposure.",
+      "outcomes": "Establish recording completeness and recover within-trial trajectories, signed boundaries, absolute boundaries and transfer; control-relative interpretation remains pending.",
+      "request_json": "{\"artifact\":\"human_sequence_trace.json\",\"json_path\":[\"trials\",0],\"question\":\"Read this complete trial object, not a catalogue. Report actual trial_id, configuration, seed, condition, initial parameter hash and reset policy. Validate 100 unique sequence records, ten blocks of ten, seven normalized four-class rows per sequence, and 20 paired before/after A/B probes. Recompute CE against targets [3,0,2,1,3,0,1]. Return compact numerical tables: ten block means excluding sequence 1; nine signed and absolute sequence-2 minus previous sequence-10 boundaries; ten before/after A/B losses and signed gains. Preserve deterioration. If content is unavailable or truncated, identify the exact missing nested path and do not substitute catalogue metadata or prior summaries.\",\"reanalysis_reason\":\"Previous review received only an index; this request selects a single raw trial directly.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_context_assay_v2",
+      "parent": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "The latest job reports 60 completed trials across configurations, seeds and five conditions.",
+          "Pooled segment summaries contain both preferential active improvement and nonpositive selectivity; they cannot resolve configuration-specific persistence.",
+          "The owner provides a separate saved-data diagnostic interface with learning_by_block records."
+        ],
+        "changes": "Query the complete block-level diagnostic section without filters, grouping or a row limit.",
+        "rationale": "Avoid the previous invalid filter and determine whether numerical block diagnoses remain accessible independently of empty human tables.",
+        "predictions": [
+          {
+            "metric": "Block-level evidence coverage",
+            "effect": "Available records should expose trial identities, starting losses and active/inactive gains, permitting late-block comparisons without pooling settings.",
+            "basis": "Owner guidance states that complete per-job block diagnoses are retained."
+          }
+        ],
+        "interpretation_criteria": "Use recovered rows to assess persistence separately by configuration, seed and condition. Retain negative gains and loss headroom. Empty or incomplete diagnostics remain unknown and inform access repair rather than a model verdict."
+      },
+      "reason": "Recover existing numerical evidence through the alternative documented interface.",
+      "outcomes": "Identify which settings retain selective learning late in the primary schedule and which show shared, reversed or negligible gains.",
+      "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-6ae89dc4a4973eeb7ed7d35be72dd4cc\",\"section\":\"learning_by_block\",\"limit\":null}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "The supplied object still indexes nested arrays rather than exposing their contents. It identifies config_00_seed_3_alternating_A, seed 3, configuration 0: hidden width 16, recurrent gain 0.8, cue strength 1, learning rate 0.03, gradient clipping 5, SGD without momentum, one update per sequence. Initial parameter SHA256 is 56e7a33943ed6a34aeea648a207c2e2793545f892b20845c8485c16223ff5690. Hidden state resets at every sequence and independent prefix probe. The index reports 100 sequences, 20 block probes and 100 optimizer updates, but their raw records are unavailable here. Reported initial A/B losses are 1.374152158/1.403245531; final losses are 0.484354049/0.495286693. These endpoint summaries do not establish the requested trajectories or discontinuities. I cannot validate unique records, block schedules, normalized probabilities or paired probes, or recompute the requested numerical tables. The outer complete=false remains consequential despite the nested trial status complete=true.",
+        "next_test": "Retrieve human_sequence_trace.json at json_path=[\"trials\",0,\"sequences\"], offset=0, limit=10, then page through all 100 records; retrieve json_path=[\"trials\",0,\"block_probes\"] in similarly bounded pages. Use the exposed probabilities to validate records and recompute CE against [3,0,2,1,3,0,1], block means over sequences 2\u201310, signed and absolute boundaries, and before-minus-after A/B gains. Complete raw records alongside empty companion tables would support an indexing problem; malformed or missing raw records would motivate a recording repair. Do not repeat training to resolve this access gap.",
+        "uncertainties": "The exact missing contents are trials[0].sequences and trials[0].block_probes. Their reported lengths are metadata, not validated measurements. Control matching, cross-seed robustness, deterioration, transfer and persistence remain unassessed in this review. No scientific null, human-pattern replication or representational mechanism follows from the available evidence."
+      },
+      "review_reused": false,
+      "evidence_id": "fc4c010edf00d194c5368d529b5373fb701d47606f20aac02a232073ffd1f6cc",
+      "evidence_sha256": "e16fec17bc1ad44133e13610f88fbd8ce6c6cd0b06e2239090c1a977346b0a7c",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000020-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Recover existing numerical evidence through the alternative documented interface.",
+      "experiment_id": "exp-r000020-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
