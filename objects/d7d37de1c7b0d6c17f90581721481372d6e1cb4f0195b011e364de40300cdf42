@@ -1,0 +1,513 @@
+{
+  "context": {
+    "prior_program": {
+      "id": "srn_context_gradient_v1",
+      "hypothesis": "A continuously presented context cue can change activation and gradient overlap within one shared tanh SRN. Context-specific learning may emerge when updates that improve the active context transfer weakly to the other context. This account predicts cue-strength-dependent active/inactive gain differences while both contexts retain loss headroom. Test cue strength jointly with learning rate, using matched initialization across all five human conditions. Gradient alignment and same-weight context differences are auxiliary diagnostics, not evidence of independent representations. The implementation uses teacher-forced prediction as an abstraction of anticipating successive actions in a visible sequence; it does not model movement execution or reaction time.",
+      "alternative": "Apparent context dependence may primarily reflect ordinary learning-rate-dependent changes, unequal exposure, initial context difficulty, and loss floors. This predicts comparable absolute boundary changes in single-context controls, or selective gains that disappear after accounting for starting losses and exposure. Sweep context strength, including zero, jointly with learning rate; inspect full trajectories, signed transfer, early/late absolute boundaries, and matched controls. Persistence across blocks with remaining headroom favors the context-sensitive learning account; effects confined to initial switches or floors remain inconclusive. No empirical outcomes are claimed before execution.",
+      "source": "import os\nimport json\nimport math\nimport time\nimport copy\nimport random\nimport hashlib\nimport itertools\nimport platform\nimport numpy as np\nimport torch\nfrom torch import nn\n\nPROGRAM_ID = 'srn_context_gradient_v1'\nCONDITIONS = ['alternating_A', 'alternating_B', 'A_only', 'B_only', 'NoContext']\nDEFAULTS = dict(hidden_size=16, context_strength=1.0, input_scale=0.4,\n                recurrent_gain=0.8, output_scale=0.15, learning_rate=0.05,\n                optimizer='sgd', momentum=0.0, weight_decay=0.0,\n                gradient_clip=5.0, diagnostic_every_blocks=1)\n\n\ndef seed_all(seed):\n    random.seed(seed)\n    np.random.seed(seed % (2**32))\n    torch.manual_seed(seed)\n\n\ndef dump(path, value):\n    with open(path, 'w', encoding='utf-8') as f:\n        json.dump(value, f, allow_nan=False, separators=(',', ':'))\n\n\ndef scalar(x):\n    x = float(x)\n    return x if math.isfinite(x) else None\n\n\nclass SRN(nn.Module):\n    def __init__(self, cfg):\n        super().__init__()\n        self.cfg = dict(cfg)\n        h = int(cfg['hidden_size'])\n        self.input = nn.Linear(6, h)\n        self.recurrent = nn.Linear(h, h, bias=False)\n        self.head = nn.Linear(h, 4)\n        with torch.no_grad():\n            nn.init.normal_(self.input.weight, std=float(cfg['input_scale']))\n            nn.init.zeros_(self.input.bias)\n            nn.init.orthogonal_(self.recurrent.weight)\n            self.recurrent.weight.mul_(float(cfg['recurrent_gain']))\n            nn.init.normal_(self.head.weight, std=float(cfg['output_scale']))\n            nn.init.zeros_(self.head.bias)\n\n    def forward(self, symbols, context, return_hidden=False):\n        h = self.input.weight.new_zeros(int(self.cfg['hidden_size']))\n        cue = self.input.weight.new_zeros(2)\n        strength = float(self.cfg['context_strength'])\n        if context == 'A':\n            cue[0] = strength\n        elif context == 'B':\n            cue[1] = strength\n        elif context != 'NoContext':\n            raise ValueError('Unknown context: ' + str(context))\n        outputs, states = [], []\n        for symbol in symbols:\n            onehot = self.input.weight.new_zeros(4)\n            onehot[int(symbol)] = 1.0\n            x = torch.cat((onehot, cue))\n            h = torch.tanh(self.input(x) + self.recurrent(h))\n            outputs.append(self.head(h))\n            states.append(h)\n        logits = torch.stack(outputs)\n        if return_hidden:\n            return logits, torch.stack(states)\n        return logits\n\n\ndef parameter_hash(model):\n    digest = hashlib.sha256()\n    for name, tensor in model.state_dict().items():\n        digest.update(name.encode('utf-8'))\n        digest.update(str(tuple(tensor.shape)).encode('ascii'))\n        digest.update(tensor.detach().cpu().contiguous().numpy().tobytes())\n    return digest.hexdigest()\n\n\ndef canonical_data(request):\n    data = request['provided_training_data']\n    if isinstance(data, dict):\n        data = data.get('examples', data.get('data'))\n    if not isinstance(data, list) or not data:\n        raise ValueError('provided_training_data must contain labeled examples')\n    groups = {}\n    for item in data:\n        inp = item.get('input', item.get('inputs', item))\n        label = item.get('label', item.get('target'))\n        if label is None:\n            raise ValueError('Missing next-symbol label')\n        context = inp.get('context', 'NoContext')\n        prefix = [int(x) for x in inp['prefix']]\n        if not prefix or any(x < 0 or x > 3 for x in prefix):\n            raise ValueError('Expected nonempty four-symbol prefix')\n        pos = int(inp.get('position', len(prefix)-1))\n        groups.setdefault(context, {})[pos] = (prefix, int(label))\n    reference = groups.get('A', next(iter(groups.values())))\n    positions = sorted(reference)\n    if len(positions) != 7 or positions != list(range(7)):\n        raise ValueError('Primary task requires the seven provided next-symbol targets')\n    rows = [reference[i] for i in positions]\n    for context, group in groups.items():\n        if sorted(group) != positions or [group[i] for i in positions] != rows:\n            raise ValueError('Contexts must have identical prefixes and targets')\n    symbols = rows[-1][0]\n    if len(symbols) != 7:\n        raise ValueError('Expected nested sequence prefixes of lengths one through seven')\n    for i, (prefix, label) in enumerate(rows):\n        if prefix != symbols[:i+1] or not 0 <= label < 4:\n            raise ValueError('Inconsistent sequence examples')\n        if i < 6 and label != symbols[i+1]:\n            raise ValueError('Targets do not form the supplied sequence')\n    labels = [row[1] for row in rows]\n    return symbols, labels\n\n\ndef make_optimizer(model, cfg):\n    kwargs = dict(lr=float(cfg['learning_rate']), weight_decay=float(cfg['weight_decay']))\n    name = str(cfg['optimizer']).lower()\n    if name == 'sgd':\n        return torch.optim.SGD(model.parameters(), momentum=float(cfg['momentum']), **kwargs)\n    if name == 'adam':\n        return torch.optim.Adam(model.parameters(), **kwargs)\n    raise ValueError('optimizer must be sgd or adam')\n\n\ndef probabilities(model, symbols, context):\n    with torch.no_grad():\n        result = torch.softmax(model(symbols, context), dim=-1)\n    if not torch.isfinite(result).all():\n        raise FloatingPointError('Nonfinite predictive probabilities')\n    return result.cpu().tolist()\n\n\ndef ce_from_rows(rows, labels):\n    return float(np.mean([-math.log(max(float(row[y]), 1e-300)) for row, y in zip(rows, labels)]))\n\n\ndef probe(model, symbols, labels):\n    rows = {c: probabilities(model, symbols, c) for c in ['A', 'B', 'NoContext']}\n    return rows, {c: ce_from_rows(p, labels) for c, p in rows.items()}\n\n\ndef gradients_diagnostic(model, symbols, target):\n    params = list(model.parameters())\n    vectors, losses, states = {}, {}, {}\n    for context in ['A', 'B']:\n        logits, hidden = model(symbols, context, return_hidden=True)\n        loss = nn.functional.cross_entropy(logits, target)\n        grad = torch.autograd.grad(loss, params)\n        vectors[context] = torch.cat([g.detach().reshape(-1) for g in grad])\n        losses[context] = float(loss.detach())\n        states[context] = hidden.detach()\n    a, b = vectors['A'], vectors['B']\n    aa, bb, ab = float(a@a), float(b@b), float(a@b)\n    denominator = math.sqrt(aa*bb)\n    ha, hb = states['A'], states['B']\n    return dict(losses=losses, gradient_norm_A=math.sqrt(aa), gradient_norm_B=math.sqrt(bb),\n                gradient_dot=ab, gradient_cosine=ab/denominator if denominator > 0 else None,\n                local_B_gain_per_A_gain=ab/aa if aa > 0 else None,\n                local_A_gain_per_B_gain=ab/bb if bb > 0 else None,\n                saturation_A=float((ha.abs() > 0.95).float().mean()),\n                saturation_B=float((hb.abs() > 0.95).float().mean()),\n                hidden_rms_difference=float((ha-hb).square().mean().sqrt()),\n                interpretation='Auxiliary same-weight local gradients; ratios describe infinitesimal plain gradient descent, not momentum/Adam steps or independent representations.')\n\n\ndef effective_configs(request):\n    base = dict(DEFAULTS)\n    for key in DEFAULTS:\n        if key in request:\n            base[key] = request[key]\n    base.update(request.get('hyperparameters', {}))\n    configs = request.get('candidate_configs')\n    grid = request.get('hyperparameter_grid')\n    if configs is not None and grid is not None:\n        raise ValueError('Use candidate_configs or hyperparameter_grid, not both')\n    if grid is not None:\n        keys = sorted(grid)\n        configs = [dict(zip(keys, values)) for values in itertools.product(*(grid[k] for k in keys))]\n    if configs is None:\n        configs = [{}]\n    result = []\n    for index, overrides in enumerate(configs):\n        cfg = dict(base)\n        cfg.update(overrides)\n        cfg['hidden_size'] = int(cfg['hidden_size'])\n        if cfg['hidden_size'] < 1 or float(cfg['learning_rate']) <= 0:\n            raise ValueError('Invalid width or learning rate')\n        for key in ['context_strength', 'input_scale', 'recurrent_gain', 'output_scale']:\n            if not math.isfinite(float(cfg[key])) or float(cfg[key]) < 0:\n                raise ValueError('Invalid ' + key)\n        cfg['config_id'] = 'config_%03d' % index\n        result.append(cfg)\n    if not result:\n        raise ValueError('No candidate configurations')\n    return result\n\n\ndef active_context(condition, block):\n    if condition == 'A_only':\n        return 'A'\n    if condition == 'B_only':\n        return 'B'\n    if condition == 'NoContext':\n        return 'NoContext'\n    start = 'A' if condition == 'alternating_A' else 'B'\n    return start if block % 2 == 1 else ('B' if start == 'A' else 'A')\n\n\ndef checkpoint_payload(model, optimizer, cfg, seed, trial_id, condition, initial_hash,\n                       cursor, symbols, labels, protocol_id):\n    return dict(program_id=PROGRAM_ID, model_state=model.state_dict(), config=cfg,\n                optimizer_state=optimizer.state_dict(), seed=seed, trial_id=trial_id,\n                condition=condition, initial_parameter_sha256=initial_hash,\n                cursor=cursor, symbols=symbols, labels=labels, protocol_id=protocol_id,\n                rng_python=random.getstate(), rng_numpy=np.random.get_state(),\n                rng_torch=torch.get_rng_state(), reset_policy='zero_hidden_each_sequence',\n                primary_presentations_completed=cursor)\n\n\ndef load_checkpoint(path):\n    try:\n        return torch.load(path, map_location='cpu', weights_only=False)\n    except TypeError:\n        return torch.load(path, map_location='cpu')\n\n\ndef checkpoint_file(directory):\n    if directory is None:\n        return None\n    if os.path.isfile(directory):\n        return directory\n    candidate = os.path.join(directory, 'checkpoint.pt')\n    return candidate if os.path.isfile(candidate) else None\n\n\ndef predict(request, checkpoint_dir):\n    path = checkpoint_file(checkpoint_dir)\n    if path is None:\n        raise FileNotFoundError('No checkpoint FILE exists')\n    saved = load_checkpoint(path)\n    model = SRN(saved['config'])\n    model.load_state_dict(saved['model_state'])\n    model.eval()\n    answers = []\n    with torch.no_grad():\n        for item in request['inputs']:\n            inp = item.get('input', item)\n            prefix = [int(x) for x in inp['prefix']]\n            if not prefix or any(x < 0 or x > 3 for x in prefix):\n                raise ValueError('Invalid prediction prefix')\n            rows = probabilities(model, prefix, inp.get('context', 'NoContext'))\n            answers.append(rows[-1])\n    return {'probabilities': answers}\n\n\ndef boundary_summary(trace, histories):\n    boundaries, learning = [], []\n    by_id = {h['trial_id']: h for h in histories}\n    for trial in trace['trials']:\n        records = by_id[trial['trial_id']]['sequences']\n        lookup = {(r['block'], r['sequence']): r for r in records}\n        for block in range(1, 11):\n            usable = [lookup[(block, s)]['ce'] for s in range(2, 11) if (block, s) in lookup]\n            if usable:\n                learning.append(dict(trial_id=trial['trial_id'], config_id=trial['config_id'],\n                                     seed=trial['seed'], condition=trial['condition'], block=block,\n                                     mean_ce_sequences_2_to_10=float(np.mean(usable)),\n                                     n_sequences=len(usable)))\n            if block > 1 and (block, 2) in lookup and (block-1, 10) in lookup:\n                old, new = lookup[(block-1, 10)], lookup[(block, 2)]\n                delta = new['ce']-old['ce']\n                boundaries.append(dict(trial_id=trial['trial_id'], config_id=trial['config_id'],\n                                       seed=trial['seed'], condition=trial['condition'], block=block,\n                                       from_context=old['context'], to_context=new['context'],\n                                       previous_sequence10_ce=old['ce'], new_sequence2_ce=new['ce'],\n                                       signed_change=delta, absolute_change=abs(delta)))\n    summaries = []\n    for trial in trace['trials']:\n        rows = [r for r in boundaries if r['trial_id'] == trial['trial_id']]\n        def means(rs):\n            if not rs:\n                return {'n': 0, 'mean_absolute_change': None, 'mean_signed_change': None}\n            return dict(n=len(rs), mean_absolute_change=float(np.mean([r['absolute_change'] for r in rs])),\n                        mean_signed_change=float(np.mean([r['signed_change'] for r in rs])),\n                        n_increases=sum(r['signed_change'] > 0 for r in rs),\n                        n_decreases=sum(r['signed_change'] < 0 for r in rs))\n        summaries.append(dict(trial_id=trial['trial_id'], config_id=trial['config_id'],\n                              seed=trial['seed'], condition=trial['condition'], all=means(rows),\n                              early=means([r for r in rows if r['block'] <= 5]),\n                              late=means([r for r in rows if r['block'] >= 6]),\n                              directions={direction: means([r for r in rows if r['from_context']+'->'+r['to_context'] == direction])\n                                          for direction in sorted(set(r['from_context']+'->'+r['to_context'] for r in rows))}))\n    matched = []\n    for row in summaries:\n        if row['condition'] not in ['alternating_A', 'alternating_B']:\n            continue\n        for control in ['A_only', 'B_only', 'NoContext']:\n            matches = [s for s in summaries if s['seed'] == row['seed'] and s['config_id'] == row['config_id'] and s['condition'] == control]\n            if not matches:\n                continue\n            comp = matches[0]\n            differences = {}\n            for phase in ['all', 'early', 'late']:\n                x, y = row[phase]['mean_absolute_change'], comp[phase]['mean_absolute_change']\n                differences[phase] = None if x is None or y is None else x-y\n            matched.append(dict(trial_id=row['trial_id'], control_trial_id=comp['trial_id'],\n                                difference_in_mean_absolute_boundary=differences,\n                                interpretation='Published-style boundary magnitude contrast; not a same-history causal switching cost.'))\n    return dict(boundaries=boundaries, per_trial=summaries, matched_controls=matched,\n                learning_curves=learning,\n                definition='abs(CE(block k sequence 2)-CE(block k-1 sequence 10)); average individual absolute values. Sequence 1 excluded from block learning curves.')\n\n\ndef run(request, output_dir):\n    os.makedirs(output_dir, exist_ok=True)\n    started_wall, started_cpu = time.monotonic(), time.process_time()\n    budget = request.get('budget', {})\n    if not isinstance(budget, dict):\n        budget = {}\n    cpu_limit = float(budget.get('cpu_seconds', budget.get('cpu', request.get('cpu_seconds', float('inf')))))\n    wall_limit = float(budget.get('wall_seconds', budget.get('wall', request.get('wall_seconds', float('inf')))))\n    def time_available():\n        cpu_reserve = min(3.0, max(0.15, cpu_limit*0.08)) if math.isfinite(cpu_limit) else 0.0\n        wall_reserve = min(4.0, max(0.2, wall_limit*0.08)) if math.isfinite(wall_limit) else 0.0\n        return time.process_time()-started_cpu < cpu_limit-cpu_reserve and time.monotonic()-started_wall < wall_limit-wall_reserve\n    protocol = request['provided_human_protocol']\n    protocol_id = protocol['id']\n    symbols, labels = canonical_data(request)\n    target = torch.tensor(labels, dtype=torch.long)\n    configs = effective_configs(request)\n    default_seed = request.get('seed')\n    default_seed = 0 if default_seed is None else int(default_seed)\n    seeds = request.get('seeds', [default_seed])\n    if isinstance(seeds, int):\n        seeds = [seeds]\n    seeds = [int(s) for s in seeds]\n    if not seeds:\n        raise ValueError('At least one seed is required')\n    conditions = request.get('conditions', CONDITIONS)\n    if any(c not in CONDITIONS for c in conditions) or not conditions:\n        raise ValueError('Unknown or empty condition list')\n    parent_path = checkpoint_file(request.get('parent_checkpoint'))\n    if parent_path is not None:\n        raise ValueError('This primary-cohort implementation does not silently preload trained weights. Use a separate explicitly implemented auxiliary extension or predict on the parent checkpoint. No training performed.')\n    trace = dict(protocol_id=protocol_id, trials=[])\n    history, diagnostics, segments = [], [], []\n    trial_reports = []\n    completed_updates = 0\n    exhausted = False\n    primary_checkpoint = None\n    checkpoint_manifest = []\n    failures = []\n    checkpoint_bytes = 0\n    max_checkpoint_bytes = 36*1024*1024\n    requested_trials = len(configs)*len(seeds)*len(conditions)\n    for cfg in configs:\n        if exhausted:\n            break\n        for seed in seeds:\n            if exhausted:\n                break\n            seed_all(seed)\n            initial_model = SRN(cfg)\n            initial_state = copy.deepcopy(initial_model.state_dict())\n            initial_hash = parameter_hash(initial_model)\n            del initial_model\n            for condition in conditions:\n                if not time_available() and trace['trials']:\n                    exhausted = True\n                    break\n                seed_all(seed)\n                model = SRN(cfg)\n                model.load_state_dict(initial_state)\n                optimizer = make_optimizer(model, cfg)\n                trial_id = '%s_seed_%s_%s' % (cfg['config_id'], seed, condition)\n                trial = dict(trial_id=trial_id, seed=seed, condition=condition,\n                             config_id=cfg['config_id'], initial_parameter_sha256=initial_hash,\n                             reset_policy='zero_hidden_each_sequence', sequences=[], block_probes=[],\n                             status='running', checkpoint=None)\n                trace['trials'].append(trial)\n                hist = dict(trial_id=trial_id, sequences=[])\n                history.append(hist)\n                before_rows, initial_losses = probe(model, symbols, labels)\n                final_losses = dict(initial_losses)\n                trial_diagnostics = dict(trial_id=trial_id, initial=None, boundaries=[], unavailable=[])\n                diagnostics.append(trial_diagnostics)\n                if time_available():\n                    trial_diagnostics['initial'] = gradients_diagnostic(model, symbols, target)\n                else:\n                    trial_diagnostics['unavailable'].append('Initial gradient diagnostics skipped for budget')\n                cursor, failure = 0, None\n                for block in range(1, 11):\n                    if not time_available():\n                        exhausted = True\n                        break\n                    context = active_context(condition, block)\n                    before_rows, before_losses = probe(model, symbols, labels)\n                    trial['block_probes'].append(dict(block=block, when='before', **before_rows))\n                    if block > 1 and int(cfg['diagnostic_every_blocks']) > 0 and (block-1) % int(cfg['diagnostic_every_blocks']) == 0 and time_available():\n                        d = gradients_diagnostic(model, symbols, target)\n                        d.update(block=block, when='before', same_weight_A_minus_B_ce=before_losses['A']-before_losses['B'])\n                        trial_diagnostics['boundaries'].append(d)\n                    start_step = cursor\n                    for sequence in range(1, 11):\n                        if not time_available():\n                            exhausted = True\n                            break\n                        optimizer.zero_grad(set_to_none=True)\n                        logits = model(symbols, context)\n                        loss = nn.functional.cross_entropy(logits, target)\n                        probs = torch.softmax(logits.detach(), -1)\n                        if not torch.isfinite(loss) or not torch.isfinite(probs).all():\n                            failure = 'Nonfinite sequence loss/probabilities before optimizer update'\n                            break\n                        rows = probs.cpu().tolist()\n                        observed_ce = ce_from_rows(rows, labels)\n                        accuracy = float((probs.argmax(-1) == target).float().mean())\n                        trial['sequences'].append(dict(block=block, sequence=sequence, context=context, probabilities=rows))\n                        hist['sequences'].append(dict(block=block, sequence=sequence, context=context,\n                                                      ce=observed_ce, accuracy=accuracy,\n                                                      optimizer_updates_before=cursor))\n                        loss.backward()\n                        finite_grad = all(p.grad is None or torch.isfinite(p.grad).all() for p in model.parameters())\n                        if not finite_grad:\n                            failure = 'Nonfinite gradient; observed pre-update sequence retained, update skipped'\n                            break\n                        if cfg['gradient_clip'] is not None and float(cfg['gradient_clip']) > 0:\n                            torch.nn.utils.clip_grad_norm_(model.parameters(), float(cfg['gradient_clip']))\n                        saved_before_step = copy.deepcopy(model.state_dict())\n                        optimizer.step()\n                        completed_updates += 1\n                        cursor += 1\n                        if not all(torch.isfinite(p).all() for p in model.parameters()):\n                            model.load_state_dict(saved_before_step)\n                            failure = 'Nonfinite parameters after attempted update; last finite model restored; optimizer state may be nonfinite'\n                            break\n                    after_rows, after_losses = probe(model, symbols, labels)\n                    final_losses = dict(after_losses)\n                    trial['block_probes'].append(dict(block=block, when='after', **after_rows))\n                    inactive = 'B' if context == 'A' else ('A' if context == 'B' else None)\n                    gains = {c: before_losses[c]-after_losses[c] for c in ['A', 'B', 'NoContext']}\n                    segments.append(dict(trial_id=trial_id, block=block, start_step=start_step,\n                                         end_step=cursor, active_context=context,\n                                         active_loss_gain=gains[context], inactive_context=inactive,\n                                         inactive_loss_gain=gains[inactive] if inactive else None,\n                                         loss_gains=gains, before_losses=before_losses, after_losses=after_losses,\n                                         complete_block=(cursor-start_step == 10),\n                                         gain_convention='before minus after; negative means deterioration'))\n                    if failure or exhausted:\n                        break\n                trial['status'] = 'failed' if failure else ('complete' if cursor == 100 else 'budget_partial')\n                trial['completed_optimizer_updates'] = cursor\n                if failure:\n                    failures.append(dict(trial_id=trial_id, reason=failure))\n                if not trial_diagnostics['boundaries']:\n                    trial_diagnostics['unavailable'].append('No later boundary gradient diagnostics collected')\n                payload = checkpoint_payload(model, optimizer, cfg, seed, trial_id, condition,\n                                             initial_hash, cursor, symbols, labels, protocol_id)\n                estimated_bytes = sum(p.numel()*p.element_size() for p in model.parameters())*5 + 40000\n                filename = trial_id + '.pt'\n                if checkpoint_bytes+estimated_bytes < max_checkpoint_bytes or primary_checkpoint is None:\n                    path = os.path.join(output_dir, filename)\n                    torch.save(payload, path)\n                    checkpoint_bytes += os.path.getsize(path)\n                    trial['checkpoint'] = filename\n                    checkpoint_manifest.append(dict(trial_id=trial_id, file=filename, updates=cursor))\n                else:\n                    trial_diagnostics['unavailable'].append('Per-trial checkpoint omitted to reserve artifact size budget')\n                if primary_checkpoint is None:\n                    torch.save(payload, os.path.join(output_dir, 'checkpoint.pt'))\n                    primary_checkpoint = dict(trial_id=trial_id, file='checkpoint.pt', status=trial['status'])\n                trial_reports.append(dict(trial_id=trial_id, config_id=cfg['config_id'], seed=seed,\n                                          condition=condition, initial_losses=initial_losses,\n                                          final_losses=final_losses, status=trial['status'], updates=cursor))\n                if exhausted:\n                    break\n    if not trial_reports:\n        raise RuntimeError('No trial could be initialized')\n    summary = boundary_summary(trace, history)\n    report = dict(program_id=PROGRAM_ID, protocol_id=protocol_id,\n                  initial_losses={k: trial_reports[0]['initial_losses'][k] for k in ['A', 'B']},\n                  final_losses={k: trial_reports[0]['final_losses'][k] for k in ['A', 'B']},\n                  initial_final_scope=trial_reports[0]['trial_id'], trials=trial_reports,\n                  segments=segments, boundary_analysis=summary,\n                  completed_optimizer_updates_this_run=completed_updates,\n                  requested_trials=requested_trials, started_trials=len(trial_reports),\n                  complete_trials=sum(t['status'] == 'complete' for t in trial_reports),\n                  budget_exhausted=exhausted, failures=failures,\n                  observations='Raw predictions and matched probes are authoritative. No behavioral success or causal mechanism is asserted automatically.',\n                  interpretation_limits=['Gradient alignment is local auxiliary evidence.',\n                                         'Absolute boundary changes can reflect increases or decreases.',\n                                         'Endpoint learning and hidden differences do not establish representational independence.',\n                                         'Partial cohorts and single-seed settings cannot establish full human replication.'],\n                  checkpoint=primary_checkpoint, checkpoint_manifest=checkpoint_manifest)\n    dump(os.path.join(output_dir, 'human_sequence_trace.json'), trace)\n    dump(os.path.join(output_dir, 'training_history.json'), dict(trials=history))\n    dump(os.path.join(output_dir, 'diagnostics.json'), dict(trials=diagnostics))\n    dump(os.path.join(output_dir, 'segments.json'), segments)\n    dump(os.path.join(output_dir, 'report.json'), report)\n    inputs = request.get('inputs')\n    if inputs is None:\n        inputs = [dict(prefix=symbols[:i+1], position=i, context=c)\n                  for c in ['A', 'B', 'NoContext'] for i in range(7)]\n    saved_predictions = predict({'inputs': inputs}, output_dir)\n    dump(os.path.join(output_dir, 'predictions.json'), dict(inputs=inputs, **saved_predictions))\n    metadata = dict(program_id=PROGRAM_ID, architecture='One dense tanh SRN: h_t=tanh(W_x x_t+W_h h_(t-1)+b), one shared linear four-class head.',\n                    input_representation='Four symbol one-hot coordinates plus two constant context coordinates: A=(strength,0), B=(0,strength), NoContext=(0,0). Position is implicit in recurrent prefix history; the supplied position field is not directly encoded.',\n                    objective='Mean four-class next-symbol cross entropy over seven teacher-forced targets, one optimizer update after each recorded sequence.',\n                    initialization='Normal input/output matrices with declared scales, orthogonal recurrent matrix with declared gain, zero biases. Exact parameter identity is shared across conditions within each seed/configuration. Context strength is not a parameter and changing it alone preserves initialization identity.',\n                    configurations=configs, seeds=seeds, conditions=conditions,\n                    versions=dict(python=platform.python_version(), torch=torch.__version__, numpy=np.__version__),\n                    protocol=dict(id=protocol_id, blocks=10, sequence_presentations_per_block=10,\n                                  next_symbol_targets=labels, input_symbols=symbols,\n                                  hidden_reset='Zero at every sequence and every independent probe, consistently in all conditions.',\n                                  break_policy='Ten modeled seconds between blocks; no sleeping, state evolution, or optimizer updates during breaks.',\n                                  sequence_readout='All seven probabilities recorded before that sequence optimizer update; no fitting during readout.',\n                                  primary_analysis='Exclude sequence 1 in every block; use sequence 2 versus preceding sequence 10 for absolute boundaries.',\n                                  familiarization='Omitted: no extra primary exposure. Accuracy is recorded, but a predictive SRN has no principled sub-four-second motor criterion.',\n                                  visible_task_abstraction='Teacher-forced sequence anticipation abstracts predictive preparation during visible action execution; no visual perception, muscle dynamics, reward, or reaction-time model.'),\n                    proposed_experiments=dict(interface='One configuration and seed, all five conditions.',\n                                              discriminating_sweep={'hyperparameter_grid': {'context_strength': [0.0, 0.5, 2.0, 4.0], 'learning_rate': [0.01, 0.05, 0.25]}, 'seeds': [0, 1]},\n                                              rationale='Joint logarithmic learning-rate and cue-strength sweep distinguishes context-sensitive gradients from generic learning speed and loss floors. Zero cue removes contextual information without changing targets or architecture.',\n                                              decisions='Assess active/inactive signed gains with starting losses, later blocks, exposure-matched controls and both starting orders. Retain failures and negative effects. No numerical success threshold is imposed.'),\n                    omissions=['No literal movement or motor latency model.', 'No extra familiarization or pretraining.',\n                               'No automatic claim of mechanism or human replication.',\n                               'No causal switched-versus-repeat history intervention; probes reset hidden state and compare contexts at identical weights.',\n                               'Generic parent continuation is not implemented; full optimizer/RNG/cursor are saved for a separately declared auxiliary extension.',\n                               'Unstarted trials after budget exhaustion are missing, not negative results.'],\n                    parent_checkpoint_file_found=parent_path is not None,\n                    requested_settings=request.get('research_log'),\n                    elapsed_cpu_seconds=time.process_time()-started_cpu,\n                    elapsed_wall_seconds=time.monotonic()-started_wall,\n                    completed_optimizer_updates_this_run=completed_updates,\n                    artifact_size_policy='Reserve at most approximately 36 MiB for per-trial checkpoints; raw JSON traces and designated checkpoint retained. Very large externally requested sweeps should be dispatched as bounded jobs.')\n    dump(os.path.join(output_dir, 'RESEARCH_METADATA.json'), metadata)\n    return dict(checkpoint='checkpoint.pt', prediction_artifacts=['predictions.json'],\n                report='report.json', human_sequence_trace='human_sequence_trace.json',\n                completed_optimizer_updates_this_run=completed_updates,\n                completed_trials=report['complete_trials'], requested_trials=requested_trials,\n                budget_exhausted=exhausted, status='complete' if report['complete_trials'] == requested_trials else 'partial_or_failed')\n"
+    },
+    "base_source_sha256": "2ec1ff7b54bba61dbe831cf8e418670ac988a41a0a548cae77507f15b245d5e5",
+    "patch_task": "Create a narrowly scoped successor adding an optional finite_update_assay, disabled by default. Use at most four anchored edits and preserve unchanged functions. At requested initial/pre-block snapshots, clone common model and optimizer state into no-update, one-A-update and one-B-update branches. Each update uses the existing seven-target objective, optimizer settings and clipping. Save baseline and post-branch A/B probabilities, signed gains, starting losses, parameter hashes and optimizer provenance in a separate finite_update_assay.json. Preserve primary weights, optimizer, gradients, RNG and cursor; restore RNG consumed by clone construction. Keep auxiliary updates separate from primary exposure and reported primary update counts, reporting auxiliary counts independently. Include configurable snapshot blocks so a later pilot can cover early and late practice. Preserve existing reports, traces, checkpoints and prediction interface. Compile the complete patched Python to catch the prior parenthesis failure before returning anchored patches. Report deferred work explicitly; do not claim runtime isolation or empirical support before execution.",
+    "requested_new_id": "srn_context_finite_update_v3",
+    "overall_question": "Repair the failed implementation branch without replaying a failed execution or changing the primary task.",
+    "implementation_request": {
+      "source_program": "srn_context_gradient_v1",
+      "base_source_sha256": "2ec1ff7b54bba61dbe831cf8e418670ac988a41a0a548cae77507f15b245d5e5",
+      "patch_task": "Create a narrowly scoped successor adding an optional finite_update_assay, disabled by default. Use at most four anchored edits and preserve unchanged functions. At requested initial/pre-block snapshots, clone common model and optimizer state into no-update, one-A-update and one-B-update branches. Each update uses the existing seven-target objective, optimizer settings and clipping. Save baseline and post-branch A/B probabilities, signed gains, starting losses, parameter hashes and optimizer provenance in a separate finite_update_assay.json. Preserve primary weights, optimizer, gradients, RNG and cursor; restore RNG consumed by clone construction. Keep auxiliary updates separate from primary exposure and reported primary update counts, reporting auxiliary counts independently. Include configurable snapshot blocks so a later pilot can cover early and late practice. Preserve existing reports, traces, checkpoints and prediction interface. Compile the complete patched Python to catch the prior parenthesis failure before returning anchored patches. Report deferred work explicitly; do not claim runtime isolation or empirical support before execution.",
+      "research_design": {
+        "stage": "development",
+        "question": "Can finite context-specific update effects be measured without changing primary learning?"
+      }
+    },
+    "deferred_request_fields": [
+      "base_source_sha256",
+      "research_design"
+    ],
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 2,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'experiment_id': 'exp-r000002-p00', 'reason': 'Resolve the missing primary transition evidence using retained predictions.'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'experiment_id': 'exp-r000002-p01', 'reason': 'Resolve selectivity and persistence without further training.'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'experiment_id': 'exp-r000002-p02', 'reason': 'Obtain the retained trajectory evidence needed for the behavioral assessment.'}"
+            },
+            {
+              "job_id": "open-e22b3ad5c53c919e3a92e715e5691c88",
+              "program": "srn_context_gradient_v1",
+              "mode": "full",
+              "passed": true,
+              "CPU_seconds": 40.16653865000001,
+              "status": "development_only",
+              "evaluation": {
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "by_context": {
+                  "A": {
+                    "accuracy": 1.0,
+                    "ce": 0.7651044588219794,
+                    "n": 7
+                  },
+                  "B": {
+                    "accuracy": 1.0,
+                    "ce": 0.7651044588219794,
+                    "n": 7
+                  },
+                  "NoContext": {
+                    "accuracy": 1.0,
+                    "ce": 0.7651044588219794,
+                    "n": 7
+                  }
+                },
+                "confirmation": false,
+                "evaluation_job": "open-0e547215de583f306c52244013780b1e",
+                "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+                "evaluation_version": "human-task-endpoint-development-v1",
+                "legacy_four_context_scores": {
+                  "accuracy": 1.0,
+                  "ce": 0.7651044588219794,
+                  "n": 21
+                },
+                "optimizer_updates": "unverified",
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "prediction_readiness": {
+                  "files": [
+                    "predictions.json"
+                  ],
+                  "identity": "39c8d0e63057a4afa735de80838f05777d1e445900ba3a1f0e5108b84840b92a",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified",
+                  "ready": true
+                },
+                "scores": {
+                  "accuracy": 1.0,
+                  "ce": 0.7651044588219794,
+                  "n": 21
+                },
+                "status": "development_only"
+              },
+              "artifact_manifest_sha256": "d5c4a046f7d8fe0e5291aff5c7402180160dd875367e621fec831e3637f3359e",
+              "human_protocol_audit": {
+                "complete_schedules": 120,
+                "full_behavioral_target_verified": false,
+                "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory",
+                "sha256": "3486cb80283e556ba852b7026db648ed26ec8734e8d8e8bdf56472af155120c1",
+                "source": "human_protocol_audits/open-e22b3ad5c53c919e3a92e715e5691c88.json",
+                "status": "coverage_audit",
+                "trials": 120
+              },
+              "untrusted_claims_preview": "{\"budget_exhausted\": false, \"checkpoint\": \"checkpoint.pt\", \"completed_optimizer_updates_this_run\": 12000, \"completed_trials\": 120, \"human_sequence_trace\": \"huma",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 3,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Configuration mapping is established, but the diagnostic inventory and configuration-resolved behavioral assessment remain incomplete. This conclusion closes the old retrieval phase for the authorized infrastructure repair; it is not a scientific rejection or acceptance decision. Citation feedback: unknown evidence identities ['70fc115d0b0949aa3d6594084b1d3f32259c9a901f5115f6a2e2ddbaa41dc444']. Revise references or state unresolved.",
+                "next_test": "See owned report for next action; PI retains experimental decisions",
+                "uncertainties": "Complete initialization-hash pairings across all 120 trials.; Configuration-resolved full trajectories, early/late mean absolute individual boundaries and matched controls, with signed changes retained separately.; Active/inactive signed gains and starting losses across configurations, seeds and practice phases, including deterioration and learning failures.; Exact artifact paths, fields and timing for initial/boundary same-weight context offsets, gradient alignment and saturation.; Source verif"
+              },
+              "evidence_id": "a5754b5825271d6ab75bc60a5238839c342b7695b465fd8561fb63be38b5ef11",
+              "evidence_sha256": "1a9630fe5bd71c99cc49cf035e850355400e11a234c19fe35c02e342aaf9911d",
+              "evidence_complete": false,
+              "review_reused": false
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'experiment_id': 'exp-r000003-p01', 'reason': 'Assess the primary transition measure without new optimizer updates.'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'experiment_id': 'exp-r000003-p02', 'reason': 'Resolve selectivity and persistence before choosing a same-checkpoint intervention.'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 5,
+          "status": null,
+          "results": [
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "The remaining obstacle is unread trajectory evidence, not missing training. The final learning page now establishes persistent partial selectivity in configurations 009\u2013011, alongside substantial positive transfer and adverse control outcomes. A complete grid-wide trajectory assessment still requires the retained sequence losses; the failed aggregate requests provide no scientific evidence.",
+                "next_test": "See owned report for next action; PI retains experimental decisions",
+                "uncertainties": "Complete host-recomputed sequence-1-excluded trajectories across all configurations, seeds and conditions.; Numerical exposure-matched trajectory comparisons, explicitly separating available matches from unavailable ones.; A final synthesis combining complete trajectories with phase-wise mean individual absolute boundaries and signed learning gains."
+              },
+              "evidence_id": "f82e1b3a36ebab80b6987754057cc6f58ba1a8c185a1e3edc74be67ed4ba4524",
+              "evidence_sha256": "9faf3b752b6ceb9f016824616bf828b5707a6d5a62bcd5dce0537d39da698882",
+              "evidence_complete": false,
+              "review_reused": false
+            },
+            {
+              "status": "invalid_plan",
+              "error": "'(' was never closed (<unknown>, line 464)"
+            },
+            {
+              "job_id": "open-fe4c160b156b000c5d2604c2b6ae4ebc",
+              "program": "srn_context_gradient_v1",
+              "mode": "full",
+              "passed": true,
+              "CPU_seconds": 24.904849249999998,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-c57683f42df58dd5628219b87deb2c5c",
+                "evaluation_version": "human-task-endpoint-development-v1",
+                "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+                "scores": {
+                  "ce": 0.11715817509147024,
+                  "accuracy": 1.0,
+                  "n": 21
+                },
+                "legacy_four_context_scores": {
+                  "ce": 0.11715817509147024,
+                  "accuracy": 1.0,
+                  "n": 21
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 0.11715817509147024,
+                    "accuracy": 1.0,
+                    "n": 7
+                  },
+                  "B": {
+                    "ce": 0.11715817509147024,
+                    "accuracy": 1.0,
+                    "n": 7
+                  },
+                  "NoContext": {
+                    "ce": 0.11715817509147024,
+                    "accuracy": 1.0,
+                    "n": 7
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "predictions.json"
+                  ],
+                  "identity": "2109a0c993f271ba7c7aef06345910dd409b71ae279bbd87de087bf15a39d3b2",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "e4ead256c80cc169250d50fbda167f798378272f91763c184c8249922f330ea5",
+              "human_protocol_audit": {
+                "status": "coverage_audit",
+                "source": "human_protocol_audits/open-fe4c160b156b000c5d2604c2b6ae4ebc.json",
+                "sha256": "a0df83ee30803ca01b267e82a1eea241b5ff47da6f81147adea06d440d39ba14",
+                "trials": 60,
+                "complete_schedules": 60,
+                "full_behavioral_target_verified": false,
+                "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+              },
+              "untrusted_claims_preview": "{\"budget_exhausted\": false, \"checkpoint\": \"checkpoint.pt\", \"completed_optimizer_updates_this_run\": 6000, \"completed_trials\": 60, \"human_sequence_trace\": \"human_",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 1,
+      "total_rounds": 4,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "A_B_training": [
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "A"
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3
+          ],
+          "position": 1,
+          "context": "A"
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0
+          ],
+          "position": 2,
+          "context": "A"
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0,
+            2
+          ],
+          "position": 3,
+          "context": "A"
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0,
+            2,
+            1
+          ],
+          "position": 4,
+          "context": "A"
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0,
+            2,
+            1,
+            3
+          ],
+          "position": 5,
+          "context": "A"
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0,
+            2,
+            1,
+            3,
+            0
+          ],
+          "position": 6,
+          "context": "A"
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "B"
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3
+          ],
+          "position": 1,
+          "context": "B"
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0
+          ],
+          "position": 2,
+          "context": "B"
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0,
+            2
+          ],
+          "position": 3,
+          "context": "B"
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0,
+            2,
+            1
+          ],
+          "position": 4,
+          "context": "B"
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0,
+            2,
+            1,
+            3
+          ],
+          "position": 5,
+          "context": "B"
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0,
+            2,
+            1,
+            3,
+            0
+          ],
+          "position": 6,
+          "context": "B"
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2
+          ],
+          "position": 0,
+          "context": "NoContext"
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3
+          ],
+          "position": 1,
+          "context": "NoContext"
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0
+          ],
+          "position": 2,
+          "context": "NoContext"
+        },
+        "label": 2
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0,
+            2
+          ],
+          "position": 3,
+          "context": "NoContext"
+        },
+        "label": 1
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0,
+            2,
+            1
+          ],
+          "position": 4,
+          "context": "NoContext"
+        },
+        "label": 3
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0,
+            2,
+            1,
+            3
+          ],
+          "position": 5,
+          "context": "NoContext"
+        },
+        "label": 0
+      },
+      {
+        "input": {
+          "prefix": [
+            2,
+            3,
+            0,
+            2,
+            1,
+            3,
+            0
+          ],
+          "position": 6,
+          "context": "NoContext"
+        },
+        "label": 1
+      }
+    ]
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
