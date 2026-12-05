@@ -1,0 +1,42 @@
+{
+  "original_plan": {
+    "action": "develop",
+    "program": "srn_context_clone_assay_02",
+    "parent": null,
+    "cpu_seconds": 60,
+    "wall_seconds": 90,
+    "research_log": {
+      "prior_observations": [
+        "open-6572339f439f5cc9c64a5cec64f7a777: cue-strength-1 pilot learned, retained late context-linked deviations, and sometimes improved the inactive context more than the active context.",
+        "open-50629a0193b7708a5e0113d9300c7352: delivered configuration-0 probes support shared learning with identical A/B gains in seeds 1 and 2.",
+        "Nonzero-cue sweep diagnoses remain unread; no winning configuration has been identified."
+      ],
+      "changes": "Add a narrowly scoped, optional cloned-state learning assay to the existing implementation while preserving its primary schedules, prediction API, traces and checkpoints.",
+      "rationale": "The remaining computational uncertainty is whether cue differences accompany direction-dependent plasticity or mostly prediction offsets and broad transfer. Prepare a direct update intervention while existing numerical delivery continues. This development does not itself test the hypothesis.",
+      "predictions": [
+        {
+          "metric": "Two-context loss changes following cloned A versus B updates",
+          "effect": "Context-conditioned plasticity predicts greater improvement in the updated context across both update directions; broad shared learning predicts substantial improvement in both contexts despite possible baseline cue offsets.",
+          "basis": "Identical starting parameters and optimizer state separate the consequences of update context from preceding training history."
+        },
+        {
+          "metric": "No-update branch losses and primary trajectory identity",
+          "effect": "No-update losses should remain unchanged, and enabling the assay should leave primary predictions and final parameters identical.",
+          "basis": "Assay branches must operate only on copies without consuming or modifying the primary model, optimizer or randomness."
+        }
+      ],
+      "interpretation_criteria": "Compare signed A/B gains, initial losses and update direction at early, middle and late training. Retain deterioration, broad transfer and inconsistent effects. Baseline cue offsets alone favor no plasticity conclusion; floor-limited changes remain inconclusive. Auxiliary updates are separate exposure and cannot establish separate representations or causal human switching costs."
+    },
+    "reason": "Prepare the smallest direct learning intervention without repeating completed primary training or choosing settings from pooled summaries.",
+    "outcomes": "Executable assay revision for a subsequent bounded empirical run; existing evidence delivery continues independently.",
+    "request": {
+      "source_program": "srn_context_initial_01",
+      "patch_task": "Create an anchored revision with at most four edits, preserving unchanged functions and exact base_source_sha256 d64bb12a6ea2332d64d07ea2c2f6ac37835408301303c930b305481765f2ba86. Add optional request['clone_assay'] (default false). At before-block checkpoints selected by request.get('assay_blocks',[1,5,9]), clone identical model AND optimizer states into A-update, B-update and no-update branches. For each requested dose in request.get('assay_update_counts',[1,10]), start a fresh clone from that checkpoint, apply the dose of ordinary existing full-sequence optimizer updates in its assigned context, and record no-learning A/B probability probes before and after. The no-update branch receives zero updates and records the same probes. Use exactly the primary objective, optimizer settings and clipping. Never modify the primary model, optimizer, cursor, existing diagnostics or training trace; preserve and restore Python/numpy/Torch RNG state around assays. Save clone_assays.json with configuration, seed, condition, block, model hash, update context, requested/completed auxiliary updates, before/after probabilities, signed loss changes and gains, and explicit unavailability/budget skips. Keep auxiliary update counts separate from completed_optimizer_updates_this_run, which retains its existing primary meaning; additionally report auxiliary_optimizer_updates_this_run. Bound assays using existing CPU/wall checks and reserve final artifact-save time. Preserve every existing report/segment/checkpoint/API artifact and metadata, adding assay settings and limitations. Expose no new architecture, penalty or scoring adjustment. Report deferred validation honestly; the subsequent pilot must verify primary-state invariance and execute the assay.",
+      "research_design": {
+        "stage": "development",
+        "question": "Do identical-state context-specific updates yield preferential learning beyond cue-dependent prediction offsets?"
+      }
+    }
+  },
+  "scope": "One coherent runnable requested change; unrelated requirements retained for later planning"
+}
