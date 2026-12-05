@@ -1,0 +1,131 @@
+{
+  "context_sha256": "08198809bc5d4b773563733626de532a1b946384e737126672dc91f267b5861d",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000033-p00",
+        "comparison": "Context scales 2/4 crossed with SGD rates 0.01/0.03, seeds 7/8, both alternating orders and matched controls.",
+        "interpretation": "The pooled summaries show positive active preference in all 320 A/B-active blocks. The selected trial improves A/B loss by 0.17802/0.28345 while retaining substantial loss headroom. These observations provisionally support selective learning, but pooling prevents attribution to cue strength, learning rate, condition or training phase.",
+        "implications": "Inspect configuration-specific late gains and control-relative boundaries before selecting settings or adding training. Full behavioral reproduction, saturation effects and general return disruption remain unresolved.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "shared_srn_context_gradient_v1",
+        "parent": "open-8a7186dd912dbb27b62df731aa49797c",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-8a7186dd912dbb27b62df731aa49797c: pooled active gains exceed inactive gains throughout the reported A/B-active blocks; configuration-specific persistence is unavailable."
+          ],
+          "changes": "Retrieve the final-block matched probes for every factorial configuration, seed and alternating order.",
+          "rationale": "This is the smallest saved-data comparison that tests late selective improvement, remaining headroom and the cue-strength-by-learning-rate interaction without further exposure.",
+          "predictions": [
+            {
+              "metric": "Block-10 active and inactive CE gains and starting losses",
+              "effect": "Stronger contextual conditioning may reduce transfer relative to active improvement while preserving positive active gains.",
+              "basis": "Context changes the shared SRN's learning gradients."
+            },
+            {
+              "metric": "Block-10 active improvement",
+              "effect": "A saturation limitation would yield weak active improvement despite substantial starting loss.",
+              "basis": "Strong tanh inputs can reduce sensitivity."
+            }
+          ],
+          "interpretation_criteria": "Compare settings within seed, rate and order. Preserve negative inactive gains. Persistent active preference with learning supports cue-conditioned learning; negligible gains with headroom remain compatible with saturation. Inconsistent seed/order effects are inconclusive."
+        },
+        "reason": "Resolve late persistence and factorial attribution using existing probabilities.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-8a7186dd912dbb27b62df731aa49797c\",\"table\":\"human_learning\",\"where\":{\"condition\":[\"alternating_A\",\"alternating_B\"],\"block\":10},\"limit\":16,\"offset\":0}}"
+      },
+      {
+        "action": "defer",
+        "program": "shared_srn_context_gradient_v1",
+        "parent": "open-8a7186dd912dbb27b62df731aa49797c",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-8a7186dd912dbb27b62df731aa49797c: pooled learning selectivity is positive, but its change across practice is unresolved."
+          ],
+          "changes": "Retrieve block-1 matched probes for the same configurations, seeds and alternating orders as the late comparison.",
+          "rationale": "Pairing initial and final blocks distinguishes persistent selectivity from onset effects and allows changes in transfer to be interpreted alongside changing loss headroom.",
+          "predictions": [
+            {
+              "metric": "Early versus late active/inactive probe gains",
+              "effect": "Context dependence may weaken with practice while remaining detectable at block 10.",
+              "basis": "Shared sequence learning can increase transfer as training progresses."
+            }
+          ],
+          "interpretation_criteria": "Evaluate signed gains and starting losses together. Smaller absolute late gains alone do not establish reduced context dependence. Block-1 comparisons are descriptive because the two starting orders train different active contexts."
+        },
+        "reason": "Provide an early reference for the late persistence diagnosis.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-8a7186dd912dbb27b62df731aa49797c\",\"table\":\"human_learning\",\"where\":{\"condition\":[\"alternating_A\",\"alternating_B\"],\"block\":1},\"limit\":16,\"offset\":0}}"
+      },
+      {
+        "action": "defer",
+        "program": "shared_srn_context_gradient_v1",
+        "parent": "open-8a7186dd912dbb27b62df731aa49797c",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-ccfe2318880a7085ef383f56042226e3, configuration 1, seed 5: late alternating absolute boundaries exceed matched controls, but incoming-B increases and incoming-A decreases retain a context-offset explanation."
+          ],
+          "changes": "Retrieve final boundaries across all stronger-cue configurations and five conditions for seed 7.",
+          "rationale": "Pair the prespecified absolute boundary with its signed value and matched control boundaries to test persistence without treating discontinuity as a causal switching cost.",
+          "predictions": [
+            {
+              "metric": "Signed and absolute sequence-2 minus preceding-sequence-10 CE",
+              "effect": "Alternating absolute changes may exceed controls while signs continue to track context identity.",
+              "basis": "Prediction offsets can coexist with selective learning."
+            }
+          ],
+          "interpretation_criteria": "Pair by configuration, seed and block. Identity-linked signs support an offset contribution; increases in both incoming contexts would weaken a simple fixed-offset account but would not identify a causal switching mechanism."
+        },
+        "reason": "Test the stronger-cue boundary prediction against saved single-context controls.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-8a7186dd912dbb27b62df731aa49797c\",\"table\":\"human_boundaries\",\"where\":{\"seed\":7,\"block\":10},\"limit\":20,\"offset\":0}}"
+      },
+      {
+        "action": "defer",
+        "program": "shared_srn_context_gradient_v1",
+        "parent": "open-8a7186dd912dbb27b62df731aa49797c",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-8a7186dd912dbb27b62df731aa49797c completed all 40 requested schedules; configuration-specific boundary results remain unread."
+          ],
+          "changes": "Retrieve the identical final-boundary comparison for independent seed 8.",
+          "rationale": "An independent initialization tests whether boundary direction and control-relative magnitude depend on a single seed.",
+          "predictions": [
+            {
+              "metric": "Seed-specific signed and absolute boundaries relative to controls",
+              "effect": "Context-offset directions may vary with initialization even if alternating absolute discontinuities persist.",
+              "basis": "Random shared weights can produce different initial context prediction offsets."
+            }
+          ],
+          "interpretation_criteria": "Retain both alternating orders and all controls. Seed disagreement limits generality; an absolute excess alone does not establish return disruption or separate representations."
+        },
+        "reason": "Counterbalance the boundary diagnosis without repeating training.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-8a7186dd912dbb27b62df731aa49797c\",\"table\":\"human_boundaries\",\"where\":{\"seed\":8,\"block\":10},\"limit\":20,\"offset\":0}}"
+      }
+    ],
+    "reason": "The current obstacle is unread configuration-specific evidence. Saved probes and boundaries can distinguish persistent selective learning from weak learning and context offsets before further intervention. Full trajectories and numerical saturation/update diagnostics will still be needed for the final account.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-answer0-fc04700cf861",
+      "evtbl-answer1-fe0dc4f61b3e",
+      "evtbl-answer2-96e2fb254a00",
+      "evtbl-answer3-769d38cdf040"
+    ]
+  }
+}
