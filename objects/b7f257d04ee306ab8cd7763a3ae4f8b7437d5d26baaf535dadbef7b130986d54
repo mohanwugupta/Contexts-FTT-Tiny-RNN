@@ -1,0 +1,102 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "exp-r000025-p00",
+      "comparison": "Configuration 2, seed 4: alternating orders versus matched single-context controls.",
+      "interpretation": "Context dependence persists beyond the first switch, but its direction depends on starting order and incoming context. In alternating_B, incoming-A boundaries increase loss by 0.0442\u20130.0941, whereas incoming-B boundaries decrease loss. Several alternating_A absolute boundaries are smaller than control changes. All control boundaries decrease loss.",
+      "implications": "Partially reproduces persistent return disruption. Uniform disruption and uniformly larger absolute boundaries are unsupported. These boundaries include intervening learning and do not identify a switching mechanism.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "exp-r000025-p01",
+      "comparison": "Configurations 2/3, seed 4: recurrent versus readout contextual cues with matching initialization hashes.",
+      "interpretation": "Readout cues produce positive first-switch boundaries but negative changes at every later boundary in both orders. Recurrent cues retain positive return discontinuities, particularly incoming A in alternating_B. Previously assessed learning probes also favor persistent recurrent selectivity.",
+      "implications": "Supports the predicted placement contrast in this seed. Contextual output bias alone is insufficient here, while the proposed gradient explanation remains unresolved.",
+      "verdict": "supported"
+    },
+    {
+      "experiment_id": "exp-r000026-p01",
+      "comparison": "Configuration 2, seed 3, alternating_A: partially delivered primary trajectory.",
+      "interpretation": "Delivered losses decrease within blocks. The block-2 boundary increases from 1.28642 to 1.31506 CE; the block-3 boundary decreases from 1.25600 to 1.23546. Later trajectory measurements have not yet been delivered.",
+      "implications": "Early acquisition and boundaries of both signs are observed. Full-schedule trajectory persistence and exposure-matched comparisons remain unresolved.",
+      "verdict": "inconclusive"
+    },
+    {
+      "experiment_id": "exp-r000027-p00",
+      "comparison": "Assay serialization provenance versus numerical assay evidence.",
+      "interpretation": "Source inspection identifies diagnostics.json as the assay container. Measurements precede blocks; each directional intervention uses cloned weights and one fresh SGD update. Numerical records remain uninspected.",
+      "implications": "The access path is resolved. Retrieve existing values before interpreting gradient compatibility or repeating training.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "open_learning_srn_v1",
+      "parent": "open-f391f618d7b4a2a76f2cc38bffd09d7c",
+      "cpu_seconds": 30,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000027-p00 identifies diagnostics.json and before-block assay timing; numerical contents remain unavailable.",
+          "exp-r000026-p00 finds preferential active block improvement at blocks 2, 5 and 10 for c2_seed3_alternating_A, with positive inactive transfer and remaining loss headroom."
+        ],
+        "changes": "Retrieve the actual saved diagnostic page instead of report.json or another source review.",
+        "rationale": "The obstacle is unread evidence. These records test whether local directional updates resemble the observed selective block gains without additional primary exposure.",
+        "predictions": [
+          {
+            "metric": "Cloned A-update and B-update active versus inactive CE gains",
+            "effect": "Recurrent cues may produce preferential gains in both directions at blocks 5 and 10, while retaining partial transfer.",
+            "basis": "Context-dependent recurrent activations can change shared-parameter gradients."
+          },
+          {
+            "metric": "Gradient dot product and finite-update cross-context gains",
+            "effect": "Positive dot products should generally accompany positive transfer for sufficiently small updates; finite-step disagreement remains possible.",
+            "basis": "First-order transfer depends on the gradient dot product, with curvature affecting finite updates."
+          }
+        ],
+        "interpretation_criteria": "Verify identities and timing before interpreting values. Preserve both update directions, starting losses, negative gains and reversals. Agreement supports a local computational explanation only; disagreement weakens its first-order form. Missing records remain unavailable."
+      },
+      "reason": "Obtain decision-relevant numerical assays from their verified saved container.",
+      "outcomes": "Resolve local transfer and gradient evidence for one recurrent trial without retraining.",
+      "request_json": "{\"artifact\":\"diagnostics.json\",\"json_path\":[],\"offset\":200,\"limit\":10,\"question\":\"Inspect actual numerical records in this page. Verify trial_id, block and when; source-derived expected identity is c2_seed3_alternating_A, but do not assume it. For blocks 2,5,10 return complete gradient_diagnostic and one_step_assay objects, preserving starting losses, gradient norms/dot/cosine, saturation, both directional before/after losses and signed gains. Give exact artifact indices and availability statuses. Distinguish before-block assays from ten-update block gains. Do not execute, retrain or substitute source descriptions for numerical records.\",\"reanalysis_reason\":\"Previous review located the separate diagnostics.json container; this request first inspects its numerical contents.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "open_learning_srn_v1",
+      "parent": "open-f391f618d7b4a2a76f2cc38bffd09d7c",
+      "cpu_seconds": 30,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000025-p01 supports a persistent behavioral contrast between recurrent and readout cues in seed 4.",
+          "exp-r000027-p00 establishes a separately serialized diagnostics.json list with one record before each block.",
+          "Numerical placement-specific gradient and cloned-update comparisons remain unavailable."
+        ],
+        "changes": "Retrieve the matched readout diagnostic page alongside the recurrent page.",
+        "rationale": "A recurrent assay alone cannot distinguish recurrent contextual modulation from contextual output bias. Matched placement records provide the smallest existing auxiliary comparison.",
+        "predictions": [
+          {
+            "metric": "Readout versus recurrent directional gain selectivity at blocks 5 and 10",
+            "effect": "Readout updates should show more similar active and inactive gains than recurrent updates.",
+            "basis": "The readout alternative changes output bias directly while leaving recurrent states context invariant at fixed weights."
+          }
+        ],
+        "interpretation_criteria": "Verify trial identities, shared seed, settings and assay timing. Compare both directional gains with their starting losses. Comparable readout selectivity retains the alternative; a recurrent contrast supports only local placement specificity. Unequal headroom or missing records limits interpretation."
+      },
+      "reason": "Test the plausible alternative using retained assays rather than commissioning duplicate training.",
+      "outcomes": "Supply the matched readout numerical evidence needed to assess placement specificity.",
+      "request_json": "{\"artifact\":\"diagnostics.json\",\"json_path\":[],\"offset\":300,\"limit\":10,\"question\":\"Inspect actual numerical records and verify trial_id, block and when. Expected identity from execution order is c3_seed3_alternating_A; do not assume it. For blocks 2,5,10 return complete gradient_diagnostic and one_step_assay objects, including both directional before/after losses and signed gains, gradient norms/dot/cosine and starting losses. Provide exact indices and mark unavailable fields. These are intended as the readout-placement comparator to c2_seed3_alternating_A. Do not execute or retrain.\",\"reanalysis_reason\":\"The assay container is now identified; the matched alternative numerical records have not been inspected.\"}"
+    }
+  ],
+  "reason": "Existing evidence supports partial behavioral reproduction and a provisional recurrent-versus-readout contrast, with adverse direction and order effects retained. The immediate uncertainty is numerical assay access. Two bounded saved-artifact reads address it while acknowledged trajectory pages continue delivery.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-06aaf234b139",
+    "evtbl-answer0-874a25fda1cb",
+    "evtbl-answer1-7e46b4531b32",
+    "evtbl-answer2-cb70dcde4301",
+    "evtbl-answer3-e178ccb5321e",
+    "evtbl-decision-support-e6d8026dca64"
+  ]
+}
