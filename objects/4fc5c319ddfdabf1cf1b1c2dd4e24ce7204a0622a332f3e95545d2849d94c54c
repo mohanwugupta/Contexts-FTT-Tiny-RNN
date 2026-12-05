@@ -1,0 +1,647 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "srn_context_assay_v2",
+      "parent": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "open-33d1bcda0a38b195b69bc2c10ddcbe13 showed reciprocal late local preference in selected seed-1 alternating states.",
+          "exp-r000014-p03 reports 360 auxiliary updates across 60 primary trials; their outcomes and isolation checks remain unread."
+        ],
+        "changes": "Analyze saved reciprocal assays across configurations, seeds, histories, and assay phases; return compact scalar summaries instead of raw probability arrays.",
+        "rationale": "Identical-state reciprocal interventions test local update specificity against broadly shared learning while isolation checks establish whether auxiliary measurements preserved primary execution.",
+        "predictions": [
+          {
+            "metric": "Reciprocal practiced-context preference at block 9",
+            "effect": "Strong-cue slow-learning states should retain reciprocal preference across fresh seeds, with potentially small transfer or deterioration.",
+            "basis": "This is the prospective replication target motivated by the seed-1 late assay."
+          },
+          {
+            "metric": "Primary model, optimizer, RNG, and cursor preservation",
+            "effect": "All recorded preservation checks should pass.",
+            "basis": "Auxiliary branches are intended to remain isolated from primary training."
+          }
+        ],
+        "interpretation_criteria": "Report each setting, seed, and condition separately, including both branches and starting losses. Reciprocal late preference supports local specificity but does not uniquely identify saturation. Shared gains, asymmetry, negligible changes, and failures remain explicit. Failed isolation requires repair before interpretation."
+      },
+      "reason": "Resolve robustness and assay validity from saved records without new training.",
+      "outcomes": "Compact reciprocal-effect and isolation diagnoses, with unavailable measurements explicitly identified.",
+      "request": {
+        "files": [
+          "auxiliary_update_assays.json",
+          "RESEARCH_METADATA.json",
+          "ISOLATION.json"
+        ],
+        "question": "Assess the prospective reciprocal-update predictions for all four settings and seeds 3\u20135. Inspect all assay phases and all five conditions. Return compact scalar tables identifying configuration, seed, condition, block, starting A/B losses, both branches' signed A/B changes and gains, branch status, and recorded isolation checks. Exclude probability arrays. Highlight block-9 reciprocal preference, reversed or shared effects, deterioration, and failures. Verify effective configuration mapping from metadata. Distinguish recorded isolation checks from any independently unavailable trajectory-preservation comparison; do not infer saturation or separate representations.",
+        "analysis_task": "Synthesize the complete saved assay evidence rather than displaying a truncated raw artifact page."
+      }
+    },
+    "program": {
+      "id": "srn_context_assay_v2",
+      "hypothesis": "If local learning is context specific within the shared SRN, one ordinary A update and one ordinary B update from identical cloned states should preferentially improve their respective contexts. Auxiliary assays at initialization and after blocks 5 and 9 test persistence without changing primary exposure.",
+      "alternative": "Learning may remain broadly shared, with apparent selectivity arising from unequal starting losses, prediction biases, loss floors or transient dynamics. Reciprocal update assays distinguish local update effects but do not identify saturation as their cause or establish separate representations. No new empirical outcome is claimed by this implementation revision.",
+      "source_sha256": "2d0946464b7551f02a24919a6bf44f0db1ab1786b49b61bf6d411533b272fd1d",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "kind": "artifact_bundle",
+      "sha256": "a83906e45b1efc2b585d745f75efb18c57714e66a863bcae7e41f73313d5c5c1",
+      "artifacts": {
+        "auxiliary_update_assays.json": {
+          "sha256": "42a05d2483d132794dda04b79e7d5e709e380be5de7006a05e2d5244a7446cb9",
+          "artifact": "auxiliary_update_assays.json",
+          "bytes": 1870912,
+          "complete": false,
+          "content": {
+            "program_id": "srn_context_assay_v2",
+            "protocol_id": "9848d0eb5db3ed56f6a305625d2b8640dff7cf4439ee8475c0eb7a1eeeab9597",
+            "enabled": true,
+            "scheduled_blocks": [
+              0,
+              5,
+              9
+            ],
+            "completed_auxiliary_optimizer_updates_this_run": 360,
+            "records": {
+              "type": "list",
+              "items": 180,
+              "characters": 1971608,
+              "fetch_json_path": [
+                "records"
+              ]
+            },
+            "availability": "enabled",
+            "missing_boundary_policy": "A boundary not reached by a failed or partial primary trial is unavailable, not zero.",
+            "primary_trajectory_equivalence": "Not tested across runs; per-assay isolation checks are recorded."
+          },
+          "page": {
+            "json_path": [],
+            "offset": 0,
+            "total_items": null,
+            "returned_items": null
+          },
+          "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+        },
+        "RESEARCH_METADATA.json": {
+          "sha256": "331b02067de0cc18ed598817ef4884c7e58c8a0c5ddb95d8e0f936100c09d78e",
+          "artifact": "RESEARCH_METADATA.json",
+          "bytes": 9888,
+          "complete": false,
+          "content": {
+            "program_id": "srn_context_assay_v2",
+            "source_program": "srn_context_initial_v1",
+            "revision_format": "Complete runnable source, as requested for open_revision_2; not an anchored patch.",
+            "protocol_id": "9848d0eb5db3ed56f6a305625d2b8640dff7cf4439ee8475c0eb7a1eeeab9597",
+            "architecture": "One shared tanh recurrent layer and one shared four-logit linear head; no experts, gates, lookup table or position embedding.",
+            "input_representation": "Four one-hot visible symbols plus one sustained presentation cue: A=+strength, B=-strength, NoContext=0. Position is redundant and unused.",
+            "objective": "Mean cross entropy on the seven provided next-symbol targets; one full-sequence teacher-forced SGD update per presentation.",
+            "visible_motor_task_abstraction": "The model predicts the upcoming movement symbol from the visible sequence prefix. Predictive uncertainty is a learning-performance analogue, not literal movement execution or reaction time; visual/audiovisual processing is reduced to a cue.",
+            "initialization": "Input Gaussian SD 1/sqrt(5), recurrent orthogonal at recorded gain, output Gaussian SD 1/sqrt(hidden width), zero biases. The same seed regenerates identical parameters across conditions and cue strengths at fixed width/gain.",
+            "reset_policy": "zero hidden state at every sequence and every independent prefix probe",
+            "break_policy": "A modeled 10-second break after each block except the last, with no primary updates and no carried hidden state. No sleeping or biological time constant. Auxiliary branch computations are outside modeled primary time.",
+            "familiarization": {
+              "status": "omitted",
+              "reason": "No motor RT exists in this SRN. No familiarization or other unreported primary exposure is added to the 100 presentations."
+            },
+            "primary_schedule": {
+              "blocks": 10,
+              "presentations_per_block": 10,
+              "targets_per_presentation": 7
+            },
+            "primary_analysis": "Exclude sequence 1 of each block. Boundary = sequence 2 of current block minus sequence 10 of previous block, retaining signed and absolute changes and paired control measures.",
+            "auxiliary_update_assays": {
+              "enabled": true,
+              "default": false,
+              "blocks": [
+                0,
+                5,
+                9
+              ],
+              "updates_per_branch": 1,
+              "branch_contexts": [
+                "A",
+                "B"
+              ],
+              "procedure": "Deep-copy the model and optimizer together into independent branches. Apply the ordinary configured seven-target CE update with the same reset and clipping. Probe without fitting before and after. Restore Python/numpy/Torch RNG states.",
+              "artifact": "auxiliary_update_assays.json",
+              "exposure_accounting": "Branch updates never enter primary counts, cursor, weights, optimizer or traces.",
+              "enabled_disabled_trajectory_comparison": "Not executed by this program; compare separate matched requests."
+            },
+            "seeds": [
+              3,
+              4,
+              5
+            ],
+            "configurations": [
+              {
+                "hidden_width": 16,
+                "recurrent_gain": 0.8,
+                "cue_strength": 1.0,
+                "learning_rate": 0.03,
+                "gradient_clip": 5.0,
+                "optimizer": "SGD_without_momentum",
+                "updates_per_sequence": 1
+              },
+              {
+                "hidden_width": 16,
+                "recurrent_gain": 0.8,
+                "cue_strength": 1.0,
+                "learning_rate": 0.1,
+                "gradient_clip": 5.0,
+                "optimizer": "SGD_without_momentum",
+                "updates_per_sequence": 1
+              },
+              {
+                "hidden_width": 16,
+                "recurrent_gain": 0.8,
+                "cue_strength": 3.0,
+                "learning_rate": 0.03,
+                "gradient_clip": 5.0,
+                "optimizer": "SGD_without_momentum",
+                "updates_per_sequence": 1
+              },
+              {
+                "hidden_width": 16,
+                "recurrent_gain": 0.8,
+                "cue_strength": 3.0,
+                "learning_rate": 0.1,
+                "gradient_clip": 5.0,
+                "optimizer": "SGD_without_momentum",
+                "updates_per_sequence": 1
+              }
+            ],
+            "conditions": [
+              "alternating_A",
+              "alternating_B",
+              "A_only",
+              "B_only",
+              "NoContext"
+            ],
+            "versions": {
+              "python": "3.12.16",
+              "torch": "2.8.0+cpu",
+              "numpy": "2.2.6"
+            },
+            "device": "CPU",
+            "omissions": [
+              "No motor timing or sensory simulation",
+              "No pretraining",
+              "No hidden-state geometry claim",
+              "No same-history switched-versus-repeated causal assay",
+              "No trained-parent continuation",
+              "No automatic paired enabled/disabled execution"
+            ],
+            "requested_settings": {
+              "type": "dict",
+              "items": 13,
+              "characters": 4561,
+              "fetch_json_path": [
+                "requested_settings"
+              ]
+            },
+            "research_log": {
+              "type": "dict",
+              "items": 10,
+              "characters": 2015,
+              "fetch_json_path": [
+                "research_log"
+              ]
+            }
+          },
+          "page": {
+            "json_path": [],
+            "offset": 0,
+            "total_items": null,
+            "returned_items": null
+          },
+          "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+        },
+        "ISOLATION.json": {
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "artifact": "ISOLATION.json",
+          "bytes": 761,
+          "complete": true,
+          "content": {
+            "checks": {
+              "capabilities_dropped": true,
+              "exec_denied": true,
+              "hardlink_escape_denied": true,
+              "inet_socket_denied": true,
+              "no_host_credentials": true,
+              "no_new_privileges": true,
+              "nonroot_group": true,
+              "nonroot_user": true,
+              "output_write_allowed": true,
+              "private_read_denied": true,
+              "root_write_denied": true,
+              "seccomp_installed": true,
+              "source_read_allowed": true,
+              "source_truncate_denied": true,
+              "source_unlink_denied": true,
+              "source_write_denied": true,
+              "symlink_read_denied": true,
+              "temp_write_allowed": true,
+              "unix_socket_denied": true
+            },
+            "new_model_forwards": 0,
+            "new_optimizer_steps": 0,
+            "parent_agent_isolation_certified": false,
+            "passed": true,
+            "platform": {
+              "architecture": "x86_64",
+              "python": "3.12.16",
+              "system": "Linux"
+            },
+            "scientific_inputs_read": 0
+          },
+          "page": {
+            "json_path": [],
+            "offset": 0,
+            "total_items": null,
+            "returned_items": null
+          },
+          "next_action": null
+        }
+      },
+      "complete": false,
+      "next_action": "Use artifact plus json_path/offset/limit to retrieve indexed sections; listed files are not automatically complete"
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 14,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Resolve the primary behavioral uncertainty from retained probabilities without training.', 'experiment_id': 'exp-r000014-p00'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Recover the executed interaction sweep before interpreting or discarding settings.', 'experiment_id': 'exp-r000014-p01'}"
+            },
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Coverage is incomplete: only records 4\u20135 were supplied, despite the requested range 4\u201314. Records 6\u201314, including all A_only, B_only and NoContext control assays, remain unavailable.\n\nBoth supplied records have trial_id=config_00_seed_1_alternating_B, seed=1. Each contains complete A-update and B-update branches, each performing exactly one optimizer update. Values below are ordered [A,B,NoContext]; signed changes are after minus before, and gains are before minus after.\n\nRecord 4: block 5; primary_completed_presentations=50; cursor={completed_presentations:50,next_block:6}. Both branches start with losses [1.20044341,1.15252834,1.21798956] and initial_parameter_sha256=5aadf3858af2bde2d99c498d322c8f3bb9645784993a30c86697c5e45715af3c.\nA-update: signed changes=[\u22120.02201947,+0.00243364,\u22120.00700614]; gains=[+0.02201947,\u22120.00243364,+0.00700614].\nB-update: signed changes=[+0.00201104,\u22120.01256244,\u22120.00640947]; gains=[\u22120.00201104,+0.01256244,+0.00640947].\n\nRecord 5: block 9; primary_completed_presentations=90; cursor={completed_presentations:90,next_block:10}. Both branches start with losses [0.98219897,0.88166190,0.96886058] and initial_parameter_sha256=cf137ff451c3e47cb06d33f1608cf1a7d2797348809f322f8424f7120cb3f77d.\nA-update: signed changes=[\u22120.01607468,+0.00142045,\u22120.00604221]; gains",
+                "next_test": "Retrieve saved records 6\u201314 one record per page, projecting out probability arrays before display. Assess A_only, B_only and NoContext separately using starting losses, signed branch gains, hashes and isolation fields. Reciprocal preference across controls would show that local specificity also exists without alternating practice; broadly shared or asymmetric control gains would limit its generality. Then compare retained primary trajectories and signed/absolute boundaries with matched single-context controls before judging human behavioral reproduction. No retraining is needed to resolve this access problem.",
+                "uncertainties": "Nine requested records remain unread. Control assay outcomes, replication across independent seeds, primary-trajectory identity against the assay-disabled reference, attainable loss headroom and primary boundary differences relative to controls are not established by this page. The supplied evidence supports a local update effect, not its unique computational mechanism or full human-task replication."
+              },
+              "evidence_id": "0f7a3032c0f48d4ce252404bc3dcb1a3239f3bfb26124eb26545653cf588de9f",
+              "evidence_sha256": "ef69795d57d7b1721d8594ff65b459bd368837f02c4dfa11c5c7099552415ce1",
+              "evidence_complete": false,
+              "review_reused": false
+            },
+            {
+              "job_id": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+              "program": "srn_context_assay_v2",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 57.150886106,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-741202963c4a45a4788d60bf5b00e257",
+                "evaluation_version": "human-task-endpoint-development-v1",
+                "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+                "scores": {
+                  "ce": 0.4793045839262737,
+                  "accuracy": 0.9047619047619048,
+                  "n": 21
+                },
+                "legacy_four_context_scores": {
+                  "ce": 0.4793045839262737,
+                  "accuracy": 0.9047619047619048,
+                  "n": 21
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 0.48435404935390386,
+                    "accuracy": 1.0,
+                    "n": 7
+                  },
+                  "B": {
+                    "ce": 0.4952866927913399,
+                    "accuracy": 0.8571428571428571,
+                    "n": 7
+                  },
+                  "NoContext": {
+                    "ce": 0.4582730096335773,
+                    "accuracy": 0.8571428571428571,
+                    "n": 7
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "predictions.json"
+                  ],
+                  "identity": "26a6a4f89edc9194ef1c4242acdfe6f18bea02dae6c910f3ca4bdefbce3f1744",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "f0cf922f8f58df0782808b57da6d28e0762ee32de3e41957681e65876bce8938",
+              "human_protocol_audit": {
+                "status": "coverage_audit",
+                "source": "human_protocol_audits/open-6ae89dc4a4973eeb7ed7d35be72dd4cc.json",
+                "sha256": "64d652dcf2faf6a86a1d7d8c14d24557092efe0557c6df68a7349537ae136004",
+                "trials": 60,
+                "complete_schedules": 60,
+                "full_behavioral_target_verified": false,
+                "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+              },
+              "untrusted_claims_preview": "{\"auxiliary_update_assays\": \"auxiliary_update_assays.json\", \"checkpoint\": \"checkpoint.pt\", \"completed_auxiliary_optimizer_updates_this_run\": 360, \"completed_opt",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 13,
+      "total_rounds": 14,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Assess the prospective reciprocal-update predictions for all four settings and seeds 3\u20135. Inspect all assay phases and all five conditions. Return compact scalar tables identifying configuration, seed, condition, block, starting A/B losses, both branches' signed A/B changes and gains, branch status, and recorded isolation checks. Exclude probability arrays. Highlight block-9 reciprocal preference, reversed or shared effects, deterioration, and failures. Verify effective configuration mapping from metadata. Distinguish recorded isolation checks from any independently unavailable trajectory-preservation comparison; do not infer saturation or separate representations.",
+      "decision_it_informs": "Resolve robustness and assay validity from saved records without new training.",
+      "reanalysis_reason": null,
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+        "program": "srn_context_assay_v2",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"srn_context_assay_v2\", \"parent\": null, \"cpu_seconds\": 120, \"wall_seconds\": 180, \"research_log\": {\"prior_observations\": [\"open-33d1bcda0a38b195b69bc2c10ddcbe13 demonstrates late local specificity at cue_strength=3 and learning_rate=0.03 for seed 1.\", \"open-38c93a2325f8dc5808f79503f1d11137 learned successfully but showed substantial transfer and nonpositive preference in 13 of 40 pooled A/B blocks.\", \"The completed coarse sweep has not yet resolved setting-specific persistence.\"], \"changes\": \"Run a small crossed refinement of contextual strength and learning rate across three fresh seeds, both alternating orders and all controls, retaining auxiliary reciprocal-update assays.\", \"rationale\": \"Existing execution is valid and a late effect has been observed, so an inexpensive independent batch can test robustness while saved evidence is recovered. Crossing variables avoids attributing an interaction to either variable alone.\", \"predictions\": [{\"metric\": \"Blockwise active and inactive CE gains\", \"effect\": \"Cue strength 3 should tend toward stronger local preference than strength 1; higher learning rate may accelerate shared learning and reduce late context dependence.\", \"basis\": \"Contextual drive changes nonlinear activation and gradients; update magnitude changes progression through learning.\"}, {\"metric\": \"Late reciprocal auxiliary gains\", \"effect\": \"The strong-cue slow-learning setting should retain practiced-context preference across additional seeds if the observed state is representative.\", \"basis\": \"The seed-1 late assay provides a specific prospective replication target.\"}, {\"metric\": \"Control-relative signed and absolute boundaries\", \"effect\": \"Behavioral reproduction requires alternating discontinuities beyond ordinary single-context learning changes across meaningful practice.\", \"basis\": \"Endpoint prediction and auxiliary specificity alone do not establish the primary behavioral pattern.\"}], \"interpretation_criteria\": \"Analyze each setting and seed separately before summaries. Preserve failures, cross-context deterioration and reversed effects. Robust late preference supports generality of local specificity; inconsistent seeds weaken it. Compare primary trajectories and boundaries with controls before claiming human-pattern reproduction. This intervention does not uniquely identify saturation or separate representations.\"}, \"reason\": \"Test cross-seed robustness and a consequential parameter interaction with a bounded exploratory batch.\", \"outcomes\": \"Pending exploratory results; no confirmation or mechanism claim.\", \"request\": {\"seed\": 3, \"seeds\": [3, 4, 5], \"conditions\": [\"alternating_A\", \"alternating_B\", \"A_only\", \"B_only\", \"NoContext\"], \"configurations\": [{\"hidden_width\": 16, \"recurrent_gain\": 0.8, \"cue_strength\": 1.0, \"learning_rate\": 0.03}, {\"hidden_width\": 16, \"recurrent_gain\": 0.8, \"cue_strength\": 1.0, \"learning_rate\": 0.1}, {\"hidden_width\": 16, \"recurrent_gain\": 0.8, \"cue_strength\": 3.0, \"learning_rate\": 0.03}, {\"hidden_width\": 16, \"recurrent_gain\": 0.8, \"cue_strength\": 3.0, \"learning_rate\": 0.1}], \"auxiliary_update_assays\": true, \"gradient_diagnostics\": true, \"checkpoint_each_trial\": true, \"decision_question\": {\"uncertainty\": \"Is persistent local specificity robust across seeds and coupled to the primary behavioral trajectories?\", \"alternatives\": [\"Persistent context-sensitive shared-network updates\", \"Mostly shared learning with seed-specific prediction biases and transient differences\"], \"intervention\": \"Cross cue strength with learning rate under identical primary exposure and matched initialization across conditions within each setting and seed.\", \"if_supported\": \"Retain robust regimes and design an intervention on the proposed intermediate computation.\", \"if_contradicted\": \"Retain adverse regimes and reconsider generality and encoding assumptions.\", \"inconclusive\": \"Distinguish missing measurements, weak learning and near-floor effects before another intervention.\"}}}",
+      "request_complete": true,
+      "artifact_count": 75,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "331b02067de0cc18ed598817ef4884c7e58c8a0c5ddb95d8e0f936100c09d78e",
+          "bytes": 9888
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "d48297912a68701bf5de7f6f0ca8d8f2a1f5d7b22d7ac40487d3efd04eb033a2",
+          "bytes": 377
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "auxiliary_update_assays.json",
+          "sha256": "42a05d2483d132794dda04b79e7d5e709e380be5de7006a05e2d5244a7446cb9",
+          "bytes": 1870912
+        },
+        {
+          "name": "boundary_diagnostics.json",
+          "sha256": "fac4d44d4e99790e00e954960de45e5918aed18538ecd99182c68606e9dd9be5",
+          "bytes": 187973
+        },
+        {
+          "name": "checkpoint.pt",
+          "sha256": "f640caecd930b8a8ba22fbf59c2dd97edd90be3df41d8e8ee8afb8284204b86d",
+          "bytes": 18425
+        },
+        {
+          "name": "checkpoint_manifest.json",
+          "sha256": "b05ab90ef067f104c6c51334340f85cd301fa9831ddf306887ae117b5c48e60d",
+          "bytes": 19069
+        },
+        {
+          "name": "config_00_seed_3_A_only.pt",
+          "sha256": "9eac00d00724b26c8071fe18837506e002649c0eafea583d3d434e0921542a1f",
+          "bytes": 18645
+        },
+        {
+          "name": "config_00_seed_3_B_only.pt",
+          "sha256": "67e527a6133b25b0514992a9d050df048dfc80c5d0204b5d7fcc9be361ddf500",
+          "bytes": 18645
+        },
+        {
+          "name": "config_00_seed_3_NoContext.pt",
+          "sha256": "ad60c93aa065d08654c070ddf51d8b1e61f17d9dd670c229f1e98c410b9f6967",
+          "bytes": 18681
+        },
+        {
+          "name": "config_00_seed_3_alternating_A.pt",
+          "sha256": "b650c5476a2eee3e10d9169aabaafdee17b9de466f2f79fcf3cdd07c7aeefc82",
+          "bytes": 18729
+        },
+        {
+          "name": "config_00_seed_3_alternating_B.pt",
+          "sha256": "bc157ec5ea96375d0201a8670bc21e9e747e65eba66b2877a4f61b40a9c70afe",
+          "bytes": 18729
+        },
+        {
+          "name": "config_00_seed_4_A_only.pt",
+          "sha256": "f10f39ae79ae2c537424060630d3b0637cfbbc5170b76553bc9bea34fcbb7771",
+          "bytes": 18645
+        },
+        {
+          "name": "config_00_seed_4_B_only.pt",
+          "sha256": "b3ac749197577a7d0bc9cf7a95446c9e9d66ea7488ba04545e04854d2a869c6a",
+          "bytes": 18645
+        },
+        {
+          "name": "config_00_seed_4_NoContext.pt",
+          "sha256": "616309d950586e8487bd7c6135ad80d81eebbe1044ec161e48915e5161a9492a",
+          "bytes": 18681
+        },
+        {
+          "name": "config_00_seed_4_alternating_A.pt",
+          "sha256": "1af047fbd4db1f3906342d3530a1d40d0499becbf1c9682f2e80b994d3dc5db2",
+          "bytes": 18729
+        },
+        {
+          "name": "config_00_seed_4_alternating_B.pt",
+          "sha256": "a098761620b3c51adcea91b9a8eb70f5478248ae51f52f33adda1d1b053c6e60",
+          "bytes": 18729
+        },
+        {
+          "name": "config_00_seed_5_A_only.pt",
+          "sha256": "d515b486aad54411d10e0785baf3ad1ae7a45a8cc62a5de83a6e3d795650481c",
+          "bytes": 18645
+        },
+        {
+          "name": "config_00_seed_5_B_only.pt",
+          "sha256": "17b3af2b4f8e78edfac7aac930e0e92e97d467577685823b4d76af545826b0aa",
+          "bytes": 18645
+        },
+        {
+          "name": "config_00_seed_5_NoContext.pt",
+          "sha256": "70b3667aa1119e6d54dd0f9f7ca66f5dfea505dd26e7ccc139d0aba41fa3c923",
+          "bytes": 18745
+        },
+        {
+          "name": "config_00_seed_5_alternating_A.pt",
+          "sha256": "17f615d7527b077a1b73415fb0acec15957512aeebf4871e42674fd7a4892529",
+          "bytes": 18793
+        },
+        {
+          "name": "config_00_seed_5_alternating_B.pt",
+          "sha256": "5b04144162286962227e0e55a1b2a82199abcc8f2c74b1f85574380b55d5caa6",
+          "bytes": 18793
+        },
+        {
+          "name": "config_01_seed_3_A_only.pt",
+          "sha256": "70b89061c5d81b8b9c0bfedb1a8d1fac115d2f09d618bed3a2c6edf873a60f0c",
+          "bytes": 18645
+        },
+        {
+          "name": "config_01_seed_3_B_only.pt",
+          "sha256": "76a8444a24a7d568e10d9eb8da07f673b84c757a3d2bcca79b2d155565afb946",
+          "bytes": 18645
+        },
+        {
+          "name": "config_01_seed_3_NoContext.pt",
+          "sha256": "5fe8179af95906901799517e403d89a01ed9c1063ec7a05a84a9292a294d1db4",
+          "bytes": 18681
+        },
+        {
+          "name": "config_01_seed_3_alternating_A.pt",
+          "sha256": "634df9f5d592e5f91bb4cc0c64dad5ba920ed79e661aefd76deb23920f53d93a",
+          "bytes": 18729
+        },
+        {
+          "name": "config_01_seed_3_alternating_B.pt",
+          "sha256": "9a4f1d506227e3261e9bcb19e00b51e590f371b6ee4c6e117d6b7a9a936b2db8",
+          "bytes": 18729
+        },
+        {
+          "name": "config_01_seed_4_A_only.pt",
+          "sha256": "a13acdcdd4c1e8ec139da10d6c001e37e6e5b49c70a5f0129c94f6a01bf061a7",
+          "bytes": 18645
+        },
+        {
+          "name": "config_01_seed_4_B_only.pt",
+          "sha256": "a1406436b55ab966985e3e386ac475f2408671f6df5995b9da405c89256e55cf",
+          "bytes": 18645
+        },
+        {
+          "name": "config_01_seed_4_NoContext.pt",
+          "sha256": "47b3ef358fe45775755416afb859083591217ac541ad549d2eb5d8f9dd06c3f8",
+          "bytes": 18681
+        },
+        {
+          "name": "config_01_seed_4_alternating_A.pt",
+          "sha256": "0e140098a66c80501e3d1fe0697a235e118660fb28bbbef27c1b3c4bfc9e8981",
+          "bytes": 18729
+        },
+        {
+          "name": "config_01_seed_4_alternating_B.pt",
+          "sha256": "3d8d1ef69139f8190c9730fc68a1658df43ba87fd8b2e66f1d31e4d06e632757",
+          "bytes": 18729
+        },
+        {
+          "name": "config_01_seed_5_A_only.pt",
+          "sha256": "b00adbc22574cd8e8e46036d934c29f921e12f82ec54c908b20e667afc7e3163",
+          "bytes": 18645
+        },
+        {
+          "name": "config_01_seed_5_B_only.pt",
+          "sha256": "c85d51d478fec708530208b21e8ed38408afe811116358b21b6609333bdc0233",
+          "bytes": 18645
+        },
+        {
+          "name": "config_01_seed_5_NoContext.pt",
+          "sha256": "1458e1d4c3c1a35e09fc35acec01b6b90396e3235ea4ffa5a149663fc5736329",
+          "bytes": 18745
+        },
+        {
+          "name": "config_01_seed_5_alternating_A.pt",
+          "sha256": "a8611b282c22fdd9e9a5ae923ceb9ff327be551aad7b15a395362d754e5ef0e6",
+          "bytes": 18793
+        },
+        {
+          "name": "config_01_seed_5_alternating_B.pt",
+          "sha256": "fdfcaffdcbcab4af8fc8b8038e111bcf54497ebeeedf125ed090810ed23fd41a",
+          "bytes": 18793
+        },
+        {
+          "name": "config_02_seed_3_A_only.pt",
+          "sha256": "1ebb789c2e47f79eb540b5867be41acace64805044b49c8ee45ac6ecffe843fe",
+          "bytes": 18645
+        },
+        {
+          "name": "config_02_seed_3_B_only.pt",
+          "sha256": "98756fcf46edddb88d9ed339e169f3c076a78d616cdca4b8a8c2d7f843197832",
+          "bytes": 18645
+        },
+        {
+          "name": "config_02_seed_3_NoContext.pt",
+          "sha256": "58dadca0b1ffbc2097a6d6cb3975f0491f57e1f59ee79055a2357fb6241ca81d",
+          "bytes": 18681
+        },
+        {
+          "name": "config_02_seed_3_alternating_A.pt",
+          "sha256": "dc9c2322747354aca10e30a101806e42926f587da38513325c21c278f1ab347a",
+          "bytes": 18729
+        },
+        {
+          "name": "config_02_seed_3_alternating_B.pt",
+          "sha256": "2fc1c067834cc5eea8eaa995769bf1764c14afaeca0e1e7423c3d717c44f2418",
+          "bytes": 18729
+        },
+        {
+          "name": "config_02_seed_4_A_only.pt",
+          "sha256": "b1b6755bf1a7ad8e4ce16f7e8fe760c1ee89f8b7b0cc51b154fb25fffe51c0b4",
+          "bytes": 18645
+        },
+        {
+          "name": "config_02_seed_4_B_only.pt",
+          "sha256": "18dc8bf04c00fa0c0a50b9e5e50879b6d57e8aa2aebfe755474896cc783bb946",
+          "bytes": 18645
+        },
+        {
+          "name": "config_02_seed_4_NoContext.pt",
+          "sha256": "f42432005f7ce2561e5f9c33be1f782e7032509cdc50f871fa2e6d3a3a4c68cd",
+          "bytes": 18681
+        },
+        {
+          "name": "config_02_seed_4_alternating_A.pt",
+          "sha256": "fcc2ed709f656b17231efb8847f747942cab9fd6ae6df6c9d78bb1b22973815d",
+          "bytes": 18729
+        },
+        {
+          "name": "config_02_seed_4_alternating_B.pt",
+          "sha256": "86804c4d9de2db5a77213cc2f01b8bd80a9a22e1e2d62aae26fc3d8f44ade638",
+          "bytes": 18729
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
