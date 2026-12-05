@@ -1,0 +1,22 @@
+{
+  "at": 1796437475.7011433,
+  "round": 3,
+  "role": "open_review_0",
+  "program": "shared_srn_context_gradient_v1",
+  "program_source_sha256": "4fa6e6487e02509fad21bb08b469cac7c8e96226b6c278af9c4dc9896ba67f15",
+  "question": "What effective configurations actually ran, do initial parameter hashes match across conditions within seed, and how accurately do virtual SGD forecasts predict signed loss changes?",
+  "evidence_sha256": "0cd554474ec7d042d771d86578eb31279c80749a0677b40f995bb32e048c9a32",
+  "evidence_complete": false,
+  "selection": {
+    "files": [
+      "RESEARCH_METADATA.json",
+      "report.json",
+      "diagnostics.json"
+    ]
+  },
+  "review": {
+    "assessment": "The effective experiment used one configuration: 24 hidden units, sustained signed cue scale 1.0, SGD learning rate 0.1, zero momentum/weight decay, no clipping, and zero hidden state at each sequence. Seeds 1 and 2 each completed all five conditions: ten schedules and 1,000 reported updates. The intended six-setting sweep did not execute because the request supplied settings while run reads configurations. Metadata describes matched initialization by reseeding, but actual per-trial initialization hashes are not visible in the supplied indexed report. Numerical virtual-update results are likewise unavailable: diagnostics.json exposes filenames and indexed fields, not their values. Forecast errors, sign disagreements and initial-versus-boundary agreement therefore cannot be assessed. The selected trial\u2019s endpoint losses establish learning only, not selective transfer or a switching mechanism.",
+    "next_test": "Retrieve report.json at json_path [\"trials\"] for all ten entries and diagnostics.json separately at [0] through [9], paging initial and boundaries fields where necessary. Compare initialization hashes within each seed. For every train-A/train-B assay, retain starting A/B losses, actual signed changes, first-order forecasts, absolute forecast errors and sign disagreements; summarize initialization separately from later blocks. Inspect restoration assertions explicitly. Resolve this unread evidence without retraining. For the subsequent factorial experiment, pass configurations explicitly and verify the effective metadata before interpreting results.",
+    "uncertainties": "Actual initialization-hash equality, numerical forecast accuracy, signed transfer persistence and runtime restoration assertions remain unverified. The earlier source audit supports parameter restoration logic but reports no saved restoration assertion. No cue-scale-by-learning-rate comparison occurred. Even accurate local SGD forecasts would support a local sensitivity description, not establish a full-trajectory causal explanation or separate representations."
+  }
+}

@@ -1,0 +1,718 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-bde72a78f84248e33f7997a1dc6c81b5",
+      "cpu_seconds": 40,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000002-p03 completed 10 schedules rather than the intended 60.",
+          "The previous source audit supports pre-update predictions and zero hidden-state resets, but numerical diagnostics and initialization hashes remain unread."
+        ],
+        "changes": "Inspect saved effective configurations, trial initialization identities and virtual-update diagnostics without new training.",
+        "rationale": "The immediate uncertainty includes unread evidence and a request-interface error. Existing artifacts can resolve these before mechanistic interpretation.",
+        "predictions": [
+          {
+            "metric": "Effective configurations and initialization hashes",
+            "effect": "Expect one effective configuration and identical initialization hashes across conditions within each seed; report missing values explicitly.",
+            "basis": "Execution counts and the audited configuration parser and reseeding procedure."
+          },
+          {
+            "metric": "Virtual-step signed changes versus first-order forecasts",
+            "effect": "Small forecast errors would support a local gradient description; sign disagreements or large errors would expose finite-step limitations.",
+            "basis": "Plain SGD permits direct comparison with the saved raw-gradient perturbations."
+          }
+        ],
+        "interpretation_criteria": "Separate initialization from later boundaries and retain each perturbation direction, forecast error and starting loss. Local agreement cannot establish a full-trajectory causal account. Missing restoration assertions remain unavailable."
+      },
+      "reason": "Resolve existing evidence before interpreting the learning account.",
+      "outcomes": "A numerical diagnostic summary and verified effective-setting inventory, with unavailable measurements identified.",
+      "request": {
+        "files": [
+          "RESEARCH_METADATA.json",
+          "report.json",
+          "diagnostics.json"
+        ],
+        "question": "What effective configurations actually ran, do initial parameter hashes match across conditions within seed, and how accurately do virtual SGD forecasts predict signed loss changes?",
+        "analysis_task": "Inspect all ten trials. Extract effective configurations and per-trial initialization hashes. For initial and boundary diagnostics, compare each train-A/train-B perturbation's actual A/B signed loss changes with first-order forecasts; report absolute forecast errors and sign disagreements by seed, condition and block, retaining starting losses. Summarize initial versus later measurements separately. Check saved restoration assertions if present; mark absent assertions unavailable. Use existing artifacts only, without model execution or training."
+      }
+    },
+    "program": {
+      "id": "shared_srn_context_gradient_v1",
+      "hypothesis": "A contextual cue changes the operating point and learning Jacobian of a shared tanh SRN. Consequently, practice can preferentially improve the active context even though both contexts have identical targets. Cue strength and learning rate may interact: strong cues can reduce gradient alignment but can also saturate the network and prevent learning. Test this account with matched initialization, complete human schedules, signed transfer measurements, boundary controls, gradient alignment and auxiliary same-weight single-update interventions. These measurements do not establish separate representations.",
+      "alternative": "Ordinary shared learning plus context-dependent prediction offsets could produce alternating curves and absolute boundary changes without selective learning. Zero-cue controls and matched before/after probes distinguish this possibility. Sequence-level hidden-state resets eliminate lingering hidden-state carryover in this implementation; conclusions therefore concern learning and cue conditioning under that declared reset policy.",
+      "source_sha256": "4fa6e6487e02509fad21bb08b469cac7c8e96226b6c278af9c4dc9896ba67f15",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "kind": "artifact_bundle",
+      "sha256": "0cd554474ec7d042d771d86578eb31279c80749a0677b40f995bb32e048c9a32",
+      "artifacts": {
+        "RESEARCH_METADATA.json": {
+          "sha256": "e6e2164752d79534598ebc87bcb5bca597c69f0de1af552259eac36d7a1133cb",
+          "artifact": "RESEARCH_METADATA.json",
+          "bytes": 7440,
+          "complete": true,
+          "content": {
+            "program_id": "shared_srn_context_gradient_v1",
+            "architecture": "Single shared Elman tanh SRN; one shared four-class linear prediction head; learned input and recurrent weights and hidden bias. No embeddings, context experts, position lookup or switching penalties.",
+            "input_representation": "Four-dimensional one-hot observed symbol plus one signed scalar cue: A=+scale, B=-scale, NoContext=0. Cue polarity is an arbitrary presentation convention. Prefix recurrence encodes phase; explicit position is used only to validate/order examples.",
+            "objective": "Mean next-symbol cross entropy over the seven provided targets; one optimizer update after each complete sequence prediction.",
+            "visible_task_abstraction": "Teacher-forced visible prefixes abstract anticipating the next correct movement while executing a visible fixed sequence. Prediction loss is a skill-performance analogue, not motor execution time or a literal model of audiovisual processing.",
+            "configurations": [
+              {
+                "hidden_size": 24,
+                "context_scale": 1.0,
+                "learning_rate": 0.1,
+                "cue_policy": "sustained",
+                "optimizer": "SGD",
+                "momentum": 0.0,
+                "weight_decay": 0.0,
+                "gradient_clip": null,
+                "reset_policy": "zero_at_each_sequence",
+                "auxiliary_update_assays": true
+              }
+            ],
+            "seeds": [
+              1,
+              2
+            ],
+            "conditions": [
+              "alternating_A",
+              "alternating_B",
+              "A_only",
+              "B_only",
+              "NoContext"
+            ],
+            "protocol_id": "9848d0eb5db3ed56f6a305625d2b8640dff7cf4439ee8475c0eb7a1eeeab9597",
+            "provided_human_protocol": {
+              "version": "human-matched-srn-v1",
+              "sequence": [
+                2,
+                3,
+                0,
+                2,
+                1,
+                3,
+                0,
+                1
+              ],
+              "blocks": 10,
+              "sequences_per_block": 10,
+              "break_seconds": 10,
+              "sequence_visible": true,
+              "conditions": {
+                "alternating_A": [
+                  "A",
+                  "B",
+                  "A",
+                  "B",
+                  "A",
+                  "B",
+                  "A",
+                  "B",
+                  "A",
+                  "B"
+                ],
+                "alternating_B": [
+                  "B",
+                  "A",
+                  "B",
+                  "A",
+                  "B",
+                  "A",
+                  "B",
+                  "A",
+                  "B",
+                  "A"
+                ],
+                "A_only": [
+                  "A",
+                  "A",
+                  "A",
+                  "A",
+                  "A",
+                  "A",
+                  "A",
+                  "A",
+                  "A",
+                  "A"
+                ],
+                "B_only": [
+                  "B",
+                  "B",
+                  "B",
+                  "B",
+                  "B",
+                  "B",
+                  "B",
+                  "B",
+                  "B",
+                  "B"
+                ],
+                "NoContext": [
+                  "NoContext",
+                  "NoContext",
+                  "NoContext",
+                  "NoContext",
+                  "NoContext",
+                  "NoContext",
+                  "NoContext",
+                  "NoContext",
+                  "NoContext",
+                  "NoContext"
+                ]
+              },
+              "primary_boundary": {
+                "new_sequence": 2,
+                "previous_sequence": 10,
+                "absolute": true
+              },
+              "warmup_excluded_sequence": 1,
+              "performance": "teacher-forced predictive CE over7next-symbol targets; analogue, not human RT",
+              "break_policy": "modeled interval without optimizer updates; declare state/reset policy",
+              "human_familiarization": "2consecutive sequences at>=90percent accuracy and under4seconds; model analogue/omission must be documented",
+              "mechanism": "agent-chosen context representation within shared minimal SRN; no model recipe supplied",
+              "id": "9848d0eb5db3ed56f6a305625d2b8640dff7cf4439ee8475c0eb7a1eeeab9597"
+            },
+            "primary_schedule": {
+              "blocks": 10,
+              "presentations_per_block": 10,
+              "modeled_break_seconds": 10
+            },
+            "break_policy": "Ten modeled seconds between blocks; no sleeping, updates, decay, or hidden-state persistence during breaks.",
+            "reset_policy": "Zero hidden state at every sequence and every probe; identical across conditions. No learned initial state.",
+            "familiarization": {
+              "status": "omitted",
+              "reason": "No literal motor RT; no extra familiarization exposure. Initial predictive accuracy is recorded, but is not claimed to satisfy the human time criterion."
+            },
+            "prediction_timing": "Every sequence is read once before its update; probes use frozen weights and reset state. Trace probabilities are unadjusted softmax outputs.",
+            "primary_boundary": "ABS(CE sequence 2 of new block minus CE sequence 10 of preceding block); signed changes also retained. Compare controls, trajectories and exposure-matched probes. This published boundary measure is not a causal switch cost.",
+            "primary_curves": "Exclude sequence 1 of each block.",
+            "dependencies": {
+              "python": "3.12.16",
+              "torch": "2.8.0+cpu",
+              "numpy": "2.2.6"
+            },
+            "initialization": "Seed Python, NumPy and Torch before each trial. All conditions within configuration and seed receive identical initial parameters. Same-shaped configurations also share initial parameters; context scale and cue policy do not alter parameter initialization.",
+            "omissions": [
+              "No literal motor RT",
+              "No familiarization exposure",
+              "No human quantitative acceptance threshold supplied",
+              "No biological time constant inferred",
+              "No hidden-state carryover condition implemented",
+              "No scientific results are assumed in advance"
+            ],
+            "interpretation": "Exploratory implementation. Endpoint loss, absolute boundaries and hidden geometry cannot identify a mechanism. Auxiliary interventions are distinct from primary behavioral outcomes.",
+            "requested_settings": {
+              "seed": 1,
+              "seeds": [
+                1,
+                2
+              ],
+              "settings": [
+                {
+                  "context_scale": 0.0,
+                  "learning_rate": 0.03
+                },
+                {
+                  "context_scale": 0.0,
+                  "learning_rate": 0.3
+                },
+                {
+                  "context_scale": 1.0,
+                  "learning_rate": 0.03
+                },
+                {
+                  "context_scale": 1.0,
+                  "learning_rate": 0.3
+                },
+                {
+                  "context_scale": 4.0,
+                  "learning_rate": 0.03
+                },
+                {
+                  "context_scale": 4.0,
+                  "learning_rate": 0.3
+                }
+              ],
+              "hidden_size": 24,
+              "cue_policy": "sustained",
+              "optimizer": "SGD",
+              "momentum": 0.0,
+              "weight_decay": 0.0,
+              "reset_policy": "zero_at_each_sequence",
+              "auxiliary_update_assays": true,
+              "conditions": [
+                "alternating_A",
+                "alternating_B",
+                "A_only",
+                "B_only",
+                "NoContext"
+              ],
+              "decision_question": {
+                "uncertainty": "Does cue-conditioned learning produce persistent behavioral selectivity, or do ordinary shared learning and optimization transients explain the apparent dependence?",
+                "alternatives": [
+                  "Cue-conditioned gradients reduce cross-context transfer during successful learning",
+                  "Shared learning with cue offsets and early or finite-step transients"
+                ],
+                "diagnosis": "One setting learned, but pooled transfer was substantial and selectivity sometimes reversed; later condition-specific evidence is pending.",
+                "intervention": "Cross cue magnitude with SGD learning rate using fresh seeds, counterbalanced starts and matched controls.",
+                "predictions": "Zero-cue conditions coincide; informative nonzero-cue regions may exhibit persistent active-over-inactive improvement and excess boundary discontinuities while learning succeeds.",
+                "if_supported": "Refine the informative region and test a targeted same-weight intervention against the alternative.",
+                "if_contradicted": "Retain the failed behavioral match and reconsider cue encoding or the computational account using diagnosed trajectories.",
+                "inconclusive": "If saturation, loss floors, incomplete trials or inconsistent seeds prevent discrimination, diagnose that limitation before further training."
+              },
+              "provided_human_protocol": {
+                "version": "human-matched-srn-v1",
+                "sequence": [
+                  2,
+                  3,
+                  0,
+                  2,
+                  1,
+                  3,
+                  0,
+                  1
+                ],
+                "blocks": 10,
+                "sequences_per_block": 10,
+                "break_seconds": 10,
+                "sequence_visible": true,
+                "conditions": {
+                  "alternating_A": [
+                    "A",
+                    "B",
+                    "A",
+                    "B",
+                    "A",
+                    "B",
+                    "A",
+                    "B",
+                    "A",
+                    "B"
+                  ],
+                  "alternating_B": [
+                    "B",
+                    "A",
+                    "B",
+                    "A",
+                    "B",
+                    "A",
+                    "B",
+                    "A",
+                    "B",
+                    "A"
+                  ],
+                  "A_only": [
+                    "A",
+                    "A",
+                    "A",
+                    "A",
+                    "A",
+                    "A",
+                    "A",
+                    "A",
+                    "A",
+                    "A"
+                  ],
+                  "B_only": [
+                    "B",
+                    "B",
+                    "B",
+                    "B",
+                    "B",
+                    "B",
+                    "B",
+                    "B",
+                    "B",
+                    "B"
+                  ],
+                  "NoContext": [
+                    "NoContext",
+                    "NoContext",
+                    "NoContext",
+                    "NoContext",
+                    "NoContext",
+                    "NoContext",
+                    "NoContext",
+                    "NoContext",
+                    "NoContext",
+                    "NoContext"
+                  ]
+                },
+                "primary_boundary": {
+                  "new_sequence": 2,
+                  "previous_sequence": 10,
+                  "absolute": true
+                },
+                "warmup_excluded_sequence": 1,
+                "performance": "teacher-forced predictive CE over7next-symbol targets; analogue, not human RT",
+                "break_policy": "modeled interval without optimizer updates; declare state/reset policy",
+                "human_familiarization": "2consecutive sequences at>=90percent accuracy and under4seconds; model analogue/omission must be documented",
+                "mechanism": "agent-chosen context representation within shared minimal SRN; no model recipe supplied",
+                "id": "9848d0eb5db3ed56f6a305625d2b8640dff7cf4439ee8475c0eb7a1eeeab9597"
+              },
+              "mode": "pilot",
+              "parent_checkpoint": "/checkpoint",
+              "budget": {
+                "cpu_seconds": 120,
+                "remaining_cpu_seconds": 115.818319,
+                "wall_seconds": 180,
+                "remaining_wall_seconds": 175.94520054400346
+              }
+            }
+          },
+          "page": {
+            "json_path": [],
+            "offset": 0,
+            "total_items": null,
+            "returned_items": null
+          },
+          "next_action": null
+        },
+        "report.json": {
+          "sha256": "30114f3a1df641d8c5fa57d2a7075a30da5132e1b12a64c102bb7b87d61fc865",
+          "artifact": "report.json",
+          "bytes": 218583,
+          "complete": false,
+          "content": {
+            "initial_losses": {
+              "A": 1.480530023574829,
+              "B": 1.4613803625106812
+            },
+            "final_losses": {
+              "A": 0.10887564718723297,
+              "B": 0.10084377229213715
+            },
+            "selected_prediction_trial": "cfg0_seed1_alternating_A",
+            "checkpoint": "checkpoint.pt",
+            "prediction_artifacts": [
+              "checkpoint.pt",
+              "prediction_configuration.json"
+            ],
+            "trials": {
+              "type": "list",
+              "items": 10,
+              "characters": 149728,
+              "fetch_json_path": [
+                "trials"
+              ]
+            },
+            "segments": {
+              "type": "list",
+              "items": 100,
+              "characters": 83435,
+              "fetch_json_path": [
+                "segments"
+              ]
+            },
+            "completed_optimizer_updates_this_run": 1000,
+            "budget_stop": false,
+            "completed_primary_trials": 10,
+            "requested_primary_trials": 10,
+            "elapsed_cpu_seconds": 3.5182490740000003,
+            "elapsed_wall_seconds": 3.529530280000472,
+            "observations": "Raw outcomes are retained per trial, including adverse transfer and incomplete schedules. No automatic scientific success classification.",
+            "interpretation": "Compare complete trajectories, signed gains with initial loss headroom, both starting orders and matched controls. Absolute boundaries can reflect ordinary learning. Auxiliary virtual updates test local sensitivity only; they do not identify separate representations.",
+            "host_analysis": "Use saved-data human_sequences, human_boundaries and human_learning table queries for independently recomputed CE. This program does not claim those host results have been inspected."
+          },
+          "page": {
+            "json_path": [],
+            "offset": 0,
+            "total_items": null,
+            "returned_items": null
+          },
+          "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+        },
+        "diagnostics.json": {
+          "sha256": "814acc487c1701c862e8f3092f7718044f937eeaa25c4078b7372eea0a45b6b6",
+          "artifact": "diagnostics.json",
+          "bytes": 187048,
+          "complete": false,
+          "content": [
+            {
+              "omitted_large_item": true,
+              "fetch_json_path": [
+                0
+              ],
+              "fields": {
+                "trial_id": "cfg0_seed1_alternating_A",
+                "initial_probabilities": {
+                  "type": "dict",
+                  "characters": 1798,
+                  "fetch_json_path": [
+                    0,
+                    "initial_probabilities"
+                  ]
+                },
+                "initial": {
+                  "type": "dict",
+                  "characters": 1540,
+                  "fetch_json_path": [
+                    0,
+                    "initial"
+                  ]
+                },
+                "boundaries": {
+                  "type": "list",
+                  "characters": 16145,
+                  "fetch_json_path": [
+                    0,
+                    "boundaries"
+                  ]
+                }
+              }
+            }
+          ],
+          "page": {
+            "json_path": [],
+            "offset": 0,
+            "total_items": 10,
+            "returned_items": 1
+          },
+          "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+        }
+      },
+      "complete": false,
+      "next_action": "Use artifact plus json_path/offset/limit to retrieve indexed sections; listed files are not automatically complete"
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 2,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Resolve unread behavioral evidence using existing traces.', 'experiment_id': 'exp-r000002-p00'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Assess the primary boundary target without additional training.', 'experiment_id': 'exp-r000002-p01'}"
+            },
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Source audit supports valid measurement ordering: each sequence\u2019s probabilities and loss are recorded before its optimizer update; A/B probes use no_grad and reset hidden state. Every sequence and probe starts from zero hidden state. Breaks add no updates or state persistence. Familiarization is explicitly omitted without extra exposure. The saved report records five complete schedules and 500 updates; host coverage independently reports five complete schedules and scoreable predictions. Initialization is reseeded before each condition, supporting matched parameters by construction, but the supplied report omits per-trial hashes, so actual hash equality remains unverified. Virtual assays compute both context perturbations from the same cloned parameters and restore parameters with copy_ in finally; they do not touch optimizer state. Exact restoration is supported by source logic, but no before/after hash assertion is saved. Checkpoints include model, optimizer, RNG states, configuration and data cursor; predict loads a checkpoint file and performs no fitting. One interface issue: run reads 'configurations', whereas the pilot supplied 'settings'. Pilot values happen to equal defaults, but future sweeps using 'settings' would silently fail to vary parameters. No numerical compariso",
+                "next_test": "Retrieve diagnostics.json for all five trial entries, specifically initial and boundaries measurements, and report.json trial initialization hashes. Compare actual signed virtual-step changes with first-order predictions separately for each perturbation/context, condition and block, retaining sign disagreements and initial-versus-later differences. These are raw SGD assays; for this pilot they match the declared plain-SGD update rule. Use absolute forecast errors and retain losses to assess headroom. Retrieve host-recomputed human_learning and human_boundaries for behavioral interpretation. Do not rerun training to repair unread evidence. For subsequent factorial trials, pass 'configurations' explicitly and verify effective metadata before interpreting cue-scale by learning-rate effects.",
+                "uncertainties": "Diagnostics and per-trial report contents are indexed but unavailable in the supplied evidence; gradient alignment, forecast agreement, signed transfer, persistence and boundary differences therefore remain unknown. Source inspection cannot independently verify checkpoint contents or runtime restoration identity. Only seed 0 and one effective setting were executed. Local forecast agreement would support a local gradient description, not establish a full-trajectory causal mechanism or separate re"
+              },
+              "evidence_id": "aa1cda4e6b7ee7a4a1a5724f6968f39f9a98af9c072ab9203306fc7b7aa86b5b",
+              "evidence_sha256": "edb076494c1fe3304e1b37dea378fbf67ddf2132e6965be93e5d2a52d4682702",
+              "evidence_complete": false,
+              "review_reused": false
+            },
+            {
+              "job_id": "open-bde72a78f84248e33f7997a1dc6c81b5",
+              "program": "shared_srn_context_gradient_v1",
+              "mode": "pilot",
+              "passed": true,
+              "CPU_seconds": 6.10965327,
+              "status": "development_only",
+              "evaluation": {
+                "status": "development_only",
+                "evaluation_job": "open-4387023bd2f4e7f3b06b9f37d9f30949",
+                "evaluation_version": "human-task-endpoint-development-v1",
+                "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+                "scores": {
+                  "ce": 0.10267129279086669,
+                  "accuracy": 1.0,
+                  "n": 21
+                },
+                "legacy_four_context_scores": {
+                  "ce": 0.10267129279086669,
+                  "accuracy": 1.0,
+                  "n": 21
+                },
+                "by_context": {
+                  "A": {
+                    "ce": 0.10887565787768856,
+                    "accuracy": 1.0,
+                    "n": 7
+                  },
+                  "B": {
+                    "ce": 0.1008437700841563,
+                    "accuracy": 1.0,
+                    "n": 7
+                  },
+                  "NoContext": {
+                    "ce": 0.0982944504107552,
+                    "accuracy": 1.0,
+                    "n": 7
+                  }
+                },
+                "prediction_readiness": {
+                  "ready": true,
+                  "files": [
+                    "checkpoint.pt",
+                    "prediction_configuration.json"
+                  ],
+                  "identity": "1f633d7ce60956b656b42633f3cf6224af6c552dd9d3387b0b326c68213a83e8",
+                  "provenance": "program declaration checked against saved files; semantics remain unverified"
+                },
+                "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+                "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+                "optimizer_updates": "unverified",
+                "confirmation": false
+              },
+              "artifact_manifest_sha256": "1dac992e9da90419ce634e1ebe357a299f749b45ab81e8f33d0ae14e98b189c1",
+              "human_protocol_audit": {
+                "status": "coverage_audit",
+                "source": "human_protocol_audits/open-bde72a78f84248e33f7997a1dc6c81b5.json",
+                "sha256": "02f5713d377531db9298c859be3867cf3a238bf32b629dc2b16468fb78c844d0",
+                "trials": 10,
+                "complete_schedules": 10,
+                "full_behavioral_target_verified": false,
+                "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+              },
+              "untrusted_claims_preview": "{\"artifact_sha256\": \"9104a9a165ccdb2aadab333ae5f164b847bd132dd863d5b672941e2e3ab44934\", \"omitted\": true, \"preview\": \"{\\\"initial_losses\\\": {\\\"A\\\": 1.480530023574",
+              "untrusted_error_preview": "{\"STDERR.log\": \"\", \"STDOUT.log\": \"\"}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 1,
+      "total_rounds": 2,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "What effective configurations actually ran, do initial parameter hashes match across conditions within seed, and how accurately do virtual SGD forecasts predict signed loss changes?",
+      "decision_it_informs": "Resolve existing evidence before interpreting the learning account.",
+      "reanalysis_reason": null,
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-bde72a78f84248e33f7997a1dc6c81b5",
+        "program": "shared_srn_context_gradient_v1",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"shared_srn_context_gradient_v1\", \"parent\": null, \"cpu_seconds\": 120, \"wall_seconds\": 180, \"research_log\": {\"prior_observations\": [\"exp-r000001-p00 established execution feasibility: five complete schedules in 5.14 CPU seconds, with 500 program-reported updates.\", \"At cue scale 1 and SGD rate 0.1, endpoint prediction learned successfully, but pooled inactive transfer was substantial and selectivity reversed in several blocks.\", \"Persistent alternating-condition selectivity and excess boundaries remain unestablished.\"], \"changes\": \"Cross cue scales 0, 1 and 4 with logarithmically spaced SGD rates 0.03 and 0.3, using fresh seeds 1 and 2 and all five conditions. Preserve the existing shared 24-unit tanh SRN, sustained signed cue, sequence resets and immutable 100-presentation schedule.\", \"rationale\": \"A joint sweep tests whether contextual operating points produce selective learning across a meaningful learning trajectory, or whether apparent dependence comes from cue offsets, slow learning or large-step transients. The zero-cue intervention removes contextual information without adding a learned task. The visible-prefix prediction task abstracts sequential preparation during visible motor execution; CE has no motor-time interpretation.\", \"predictions\": [{\"metric\": \"Cue-zero matched trajectories\", \"effect\": \"Within each seed and learning rate, all five conditions should coincide up to numerical precision.\", \"basis\": \"With cue magnitude zero, identical targets, inputs, resets and initial parameters imply identical updates.\"}, {\"metric\": \"Later-block active and inactive gains with starting losses\", \"effect\": \"Increasing cue magnitude may reduce transfer relative to active improvement, but strong cues may also impair learning. Learning rate may alter both effects.\", \"basis\": \"Cue magnitude changes the shared nonlinear operating point; step size changes finite-update dynamics.\"}, {\"metric\": \"Control-adjusted boundary discontinuities and full trajectories\", \"effect\": \"A viable context-learning region should show learning together with repeated context-linked discontinuities beyond the first switch. A transient account predicts attenuation toward controls.\", \"basis\": \"Endpoint competence and an isolated first boundary are insufficient for the human target.\"}], \"interpretation_criteria\": \"Exploratory only. Analyze every configuration, seed and condition, excluding sequence 1 from primary curves. Inspect signed and absolute boundaries in both directions against controls, active/inactive matched probes, starting losses and remaining headroom. Retain deterioration and learning failures. Selectivity caused only by failed learning, initial transients or loss floors does not reproduce the target. Use local assays only as auxiliary evidence; infer neither separate representations nor a causal switching mechanism.\"}, \"reason\": \"Execution is feasible; a cheap factorial intervention is more informative than selecting a mechanism from the single pilot setting.\", \"outcomes\": \"Pending 60 complete primary trials, with traces, checkpoints and failures retained.\", \"request\": {\"seed\": 1, \"seeds\": [1, 2], \"settings\": [{\"context_scale\": 0.0, \"learning_rate\": 0.03}, {\"context_scale\": 0.0, \"learning_rate\": 0.3}, {\"context_scale\": 1.0, \"learning_rate\": 0.03}, {\"context_scale\": 1.0, \"learning_rate\": 0.3}, {\"context_scale\": 4.0, \"learning_rate\": 0.03}, {\"context_scale\": 4.0, \"learning_rate\": 0.3}], \"hidden_size\": 24, \"cue_policy\": \"sustained\", \"optimizer\": \"SGD\", \"momentum\": 0.0, \"weight_decay\": 0.0, \"reset_policy\": \"zero_at_each_sequence\", \"auxiliary_update_assays\": true, \"conditions\": [\"alternating_A\", \"alternating_B\", \"A_only\", \"B_only\", \"NoContext\"], \"decision_question\": {\"uncertainty\": \"Does cue-conditioned learning produce persistent behavioral selectivity, or do ordinary shared learning and optimization transients explain the apparent dependence?\", \"alternatives\": [\"Cue-conditioned gradients reduce cross-context transfer during successful learning\", \"Shared learning with cue offsets and early or finite-step transients\"], \"diagnosis\": \"One setting learned, but pooled transfer was substantial and selectivity sometimes reversed; later condition-specific evidence is pending.\", \"intervention\": \"Cross cue magnitude with SGD learning rate using fresh seeds, counterbalanced starts and matched controls.\", \"predictions\": \"Zero-cue conditions coincide; informative nonzero-cue regions may exhibit persistent active-over-inactive improvement and excess boundary discontinuities while learning succeeds.\", \"if_supported\": \"Refine the informative region and test a targeted same-weight intervention against the alternative.\", \"if_contradicted\": \"Retain the failed behavioral match and reconsider cue encoding or the computational account using diagnosed trajectories.\", \"inconclusive\": \"If saturation, loss floors, incomplete trials or inconsistent seeds prevent discrimination, diagnose that limitation before further training.\"}}}",
+      "request_complete": true,
+      "artifact_count": 22,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "e6e2164752d79534598ebc87bcb5bca597c69f0de1af552259eac36d7a1133cb",
+          "bytes": 7440
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "9104a9a165ccdb2aadab333ae5f164b847bd132dd863d5b672941e2e3ab44934",
+          "bytes": 234359
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "cfg0_seed1_A_only.pt",
+          "sha256": "967ce5b7b619092be8172306d829f5606fe705185d15112b3f0c56ceb01f31d4",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg0_seed1_B_only.pt",
+          "sha256": "fe411997424769caac684433cfa4cfae5feea76320a0708a6386617525a580cb",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg0_seed1_NoContext.pt",
+          "sha256": "09db4f00dfe4e8a7a233ef893a55dc5798d3ce887b11f167bf38cf870142cdb8",
+          "bytes": 20017
+        },
+        {
+          "name": "cfg0_seed1_alternating_A.pt",
+          "sha256": "df417b40dcee2e43047744f1c89500c2a82bd3aedfe40fdcd27eecd2004f3513",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg0_seed1_alternating_B.pt",
+          "sha256": "3ae341458222a9b8ea5bc6d92ff47108700fd9988062ef284538ed0c0a4287dc",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg0_seed2_A_only.pt",
+          "sha256": "ecebe80857a0666f379a9faf20d50ea5183086bdb952e0a5a18baedb4052dfc1",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg0_seed2_B_only.pt",
+          "sha256": "0405ad42714cf057e5f3ff33dc7209ebdf995332736a9baf6cb51b5cde9e13b9",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg0_seed2_NoContext.pt",
+          "sha256": "09da3ae1463be1c586ad50955bb96faf8a66c3b5147784b03d4ec1d42945edc2",
+          "bytes": 20017
+        },
+        {
+          "name": "cfg0_seed2_alternating_A.pt",
+          "sha256": "6cca3cef4b96aa50de1e0843308fb9b80fe192a08da393515ccff41fe68b8b70",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg0_seed2_alternating_B.pt",
+          "sha256": "deed4a59ff0f8ca1de98f4e25befa2ef2fe70a88f13af919f05c62fe8b730fb3",
+          "bytes": 20129
+        },
+        {
+          "name": "checkpoint.pt",
+          "sha256": "3249ef5f949450a7a23d6567153f8a482c002b2edd1bc89abce523ef7e929d43",
+          "bytes": 19897
+        },
+        {
+          "name": "diagnostics.json",
+          "sha256": "814acc487c1701c862e8f3092f7718044f937eeaa25c4078b7372eea0a45b6b6",
+          "bytes": 187048
+        },
+        {
+          "name": "human_sequence_trace.json",
+          "sha256": "d581d37e3042d47f03a4dd365f1bc9665017bf353c6970fee230f5cf304ea18c",
+          "bytes": 982911
+        },
+        {
+          "name": "prediction_configuration.json",
+          "sha256": "240d71315558562396bb41ffc5dd2307f514558664f1a0ed9fd23b5b7c90ed29",
+          "bytes": 142
+        },
+        {
+          "name": "report.json",
+          "sha256": "30114f3a1df641d8c5fa57d2a7075a30da5132e1b12a64c102bb7b87d61fc865",
+          "bytes": 218583
+        },
+        {
+          "name": "training_history.json",
+          "sha256": "958e8a94497a626d614225bd792cac4af35c7b8dcf66f8fe80fbdece08ec3a65",
+          "bytes": 111534
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
