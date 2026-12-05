@@ -1,0 +1,146 @@
+{
+  "round": 12,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "srn_context_assay_v2",
+      "parent": "open-33d1bcda0a38b195b69bc2c10ddcbe13",
+      "cpu_seconds": 30,
+      "wall_seconds": 60,
+      "research_log": {
+        "prior_observations": [
+          "Review 33cf0d38969c8a4d4f055679a2b925ea68a9043f9e6be5c77890ecb8230804ae found individual assay outcomes unavailable.",
+          "The completed job reports 15 assay records and 30 auxiliary updates."
+        ],
+        "changes": "Retrieve the actual records array, replacing the earlier artifact-level review.",
+        "rationale": "The immediate obstacle is unread evidence. Identical-state A/B update branches can distinguish local update specificity from broadly shared improvement.",
+        "predictions": [
+          {
+            "metric": "Signed A/B loss changes after each branch",
+            "effect": "Context-sensitive updates predict reciprocal preferential gains; broadly shared learning predicts substantial improvement in both contexts.",
+            "basis": "Both branches begin from the same primary state and differ in the contextual cue used during one ordinary update."
+          },
+          {
+            "metric": "Recorded primary-state preservation checks",
+            "effect": "All available preservation checks should pass.",
+            "basis": "Auxiliary branches are intended to leave primary training unchanged."
+          }
+        ],
+        "interpretation_criteria": "Report starting losses, signed changes, gains and preservation results for every record. Reciprocal specificity with remaining headroom supports local update specificity only. Shared gains weaken that account at this setting. Asymmetry, tiny changes or loss floors are inconclusive; failed preservation requires repair."
+      },
+      "reason": "Recover the missing intervention measurements without additional training.",
+      "outcomes": "A numerical assessment of all initialization, block-5 and block-9 assays, including adverse effects and unavailable checks.",
+      "request_json": "{\"artifact\":\"auxiliary_update_assays.json\",\"json_path\":[\"records\"],\"offset\":0,\"limit\":15,\"question\":\"Read all 15 actual records, not their index. For each trial/condition/block report branch starting losses, A-update and B-update signed A/B changes and gains, remaining loss headroom, and every isolation/preservation check with its actual value. Assess reciprocal specificity separately at initialization and after blocks 5 and 9. Mark unavailable checks explicitly. Do not infer saturation causality or separate representations.\",\"reanalysis_reason\":\"The previous review received an index rather than the numerical records; this request targets the missing records directly.\"}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_context_initial_v1",
+      "parent": "open-328afdc8ef668eda1a9a2f77a860969d",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Saved query 3ea5cb2f49b3 computed 540 boundaries but displayed zero rows."
+        ],
+        "changes": "Request explicit scalar boundary columns with all rows.",
+        "rationale": "Control-relative signed and absolute discontinuities are required to distinguish context-associated boundaries from ordinary learning slopes.",
+        "predictions": [
+          {
+            "metric": "Absolute and signed boundaries by setting, seed, order and block",
+            "effect": "A persistent contextual pattern should produce boundary differences relative to matched single-context controls beyond the first switch; signed effects may differ by direction.",
+            "basis": "The behavioral boundary compares sequence 2 with sequence 10 of the preceding block."
+          }
+        ],
+        "interpretation_criteria": "Recover configuration identity from trial_id where necessary. Compare both alternating orders against initialization-matched A_only, B_only and NoContext controls by block. Preserve signed decreases and increases. Excess absolute changes alone do not establish a causal switching cost."
+      },
+      "reason": "Repair the empty boundary preview using explicit columns.",
+      "outcomes": "Readable host-recomputed boundary measurements across the existing crossed pilot.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-328afdc8ef668eda1a9a2f77a860969d\",\"table\":\"human_boundaries\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"signed\",\"absolute\"],\"offset\":0,\"limit\":\"all\"}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_context_initial_v1",
+      "parent": "open-328afdc8ef668eda1a9a2f77a860969d",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Saved query cb580cb504de computed 600 learning records but displayed zero rows.",
+          "Displayed pooled segments contain equal transfer, selective improvement and inactive deterioration."
+        ],
+        "changes": "Retrieve explicit matched before/after probe columns across all settings and conditions.",
+        "rationale": "Pooling settings obscures whether selectivity persists with remaining headroom and whether weaker transfer reflects improvement or deterioration.",
+        "predictions": [
+          {
+            "metric": "Active and inactive gains conditional on starting losses and block",
+            "effect": "Context-sensitive learning predicts preferential active gains into middle and late blocks; broadly shared learning predicts similar gains after accounting for starting losses.",
+            "basis": "No-update probes compare both contexts at matched weights before and after each training block."
+          }
+        ],
+        "interpretation_criteria": "Inspect configuration, seed and condition separately. Retain negative gains and reversed selectivity. Zero-cue equality is an implementation control. Effects confined to initialization or exhausted loss headroom cannot establish persistent selective learning."
+      },
+      "reason": "Resolve selectivity and loss-headroom uncertainty from retained probes.",
+      "outcomes": "Configuration-specific active/inactive learning diagnoses, including adverse and null results.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-328afdc8ef668eda1a9a2f77a860969d\",\"table\":\"human_learning\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\"],\"offset\":0,\"limit\":\"all\"}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_context_initial_v1",
+      "parent": "open-328afdc8ef668eda1a9a2f77a860969d",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Saved query 106b91378af9 retained 5,400 primary sequence records but displayed only two rows.",
+          "The complete crossed pilot already contains both starting orders and all three controls."
+        ],
+        "changes": "Retrieve the compact scalar primary-trajectory table with explicit columns and no row cap.",
+        "rationale": "Full trajectories are needed to assess persistence and exposure-matched learning without repeating existing training.",
+        "predictions": [
+          {
+            "metric": "Sequence loss across blocks, excluding sequence 1",
+            "effect": "A behavioral match should show learning together with context-linked trajectories that remain distinguishable beyond the first switch, potentially diminishing later.",
+            "basis": "The fixed primary schedule supplies 100 presentations per trial and counterbalanced alternating orders."
+          }
+        ],
+        "interpretation_criteria": "Compare within seed and configuration, matching contextual exposure as well as total presentations. Inspect early, middle and late blocks and both orders. Retain learning failures. Shared smooth trajectories or exclusively early differences weaken reproduction at the corresponding setting."
+      },
+      "reason": "Recover existing trajectory evidence before choosing a further intervention or replication.",
+      "outcomes": "Host-recomputed primary curves suitable for comparison with boundary and learning-probe results.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-328afdc8ef668eda1a9a2f77a860969d\",\"table\":\"human_sequences\",\"columns\":[\"trial_id\",\"seed\",\"condition\",\"block\",\"sequence\",\"context\",\"loss\",\"primary\"],\"offset\":0,\"limit\":\"all\"}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Coverage is 2 of 15 records, both seed 1, alternating_A; the supplied page explicitly returns only two items. The remaining 13 records cannot be assessed.\n\nSigned changes below are after-minus-before CE; gains have the opposite sign.\n\nInitialization: starting losses A=1.55151245, B=1.71495935. A-update changes A=\u22120.04233018, B=+0.01314115; gains A=+0.04233018, B=\u22120.01314115. B-update changes A=+0.01445847, B=\u22120.06161822; gains A=\u22120.01445847, B=+0.06161822. Thus both branches improve their practiced context and worsen the other.\n\nAfter block 5 (50 primary presentations): starting losses A=1.10817317, B=1.28048822. A-update changes A=\u22120.00770880, B=+0.00035987; gains A=+0.00770880, B=\u22120.00035987. B-update changes A=+0.00091198, B=\u22120.02265015; gains A=\u22120.00091198, B=+0.02265015. Reciprocal specificity persists at this sampled state, with smaller effects than initialization. Starting losses remain well above CE's zero lower bound; this does not measure attainable headroom or establish a saturation mechanism. Block-9 outcomes are unavailable.\n\nFor EACH supplied record, primary_parameters_unchanged=true, primary_optimizer_state_unchanged=true, primary_gradients_unchanged=true, python_rng_restored=true, numpy_rng_restored=true, torch_rng_restored=true, and isolation_passed=true. Main parameter hashes before/after match. Both branches report complete status and exactly one update, identical starting A/B losses and probabilities, and matching initial parameter hashes. primary_cursor_and_exposure is the descriptive string 'Read-only scalar arguments; branch updates are counted separately.', not an independently measured Boolean preservation check. Primary completed presentations are recorded as 0 and 50, respectively.\n\nThese two records support reciprocal local update specificity at initialization and after block 5 for one alternating trajectory. They weaken broadly shared beneficial transfer at these states, while retaining actual cross-context deterioration. They do not establish all-condition persistence, a causal switching cost, saturation causality, separate representations, or successful human behavioral replication. Enabled-versus-disabled primary trajectory identity remains unverified.",
+        "next_test": "Retrieve a compact projection of records 2\u201314 from auxiliary_update_assays.json in open-33d1bcda0a38b195b69bc2c10ddcbe13: trial_id, condition, block, primary_completed_presentations, branch update_context/status/before_losses/signed_loss_changes/loss_gains/initial_parameter_sha256, and all isolation fields. Exclude probability arrays to avoid another truncated page. Inspect block-9 and control-condition reciprocal effects before additional training. Separately compare all five primary traces and final parameter hashes with the assay-disabled seed-1 configuration_index=2 reference. Persistent reciprocal specificity with appreciable starting losses supports local specificity; shared gains weaken that account; asymmetry, tiny effects or failed preservation remain inconclusive.",
+        "uncertainties": "Thirteen assay records, including every block-9 record and all other conditions, remain unread. Full trajectory equivalence with assays disabled, independently measured cursor preservation, hidden-state/buffer preservation, attainable loss floors, and primary boundary effects relative to controls are unavailable in the supplied evidence. This is incomplete evidence access, not an observed failure of those tests."
+      },
+      "review_reused": false,
+      "evidence_id": "14c1db31dd8471fd78945967871f714269cdf6404a927b403ce5dcc79ff5ad76",
+      "evidence_sha256": "ef69795d57d7b1721d8594ff65b459bd368837f02c4dfa11c5c7099552415ce1",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000012-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Repair the empty boundary preview using explicit columns.",
+      "experiment_id": "exp-r000012-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Resolve selectivity and loss-headroom uncertainty from retained probes.",
+      "experiment_id": "exp-r000012-p02"
+    },
+    {
+      "action": "defer",
+      "reason": "Recover existing trajectory evidence before choosing a further intervention or replication.",
+      "experiment_id": "exp-r000012-p03"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
