@@ -1,0 +1,99 @@
+{
+  "round": 23,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-94fdafed49384865180e3d59c439d16d",
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "open-94fdafed49384865180e3d59c439d16d: supplied configuration-0 seed-3 probes show active-preferential gains in all ten blocks, alongside substantial inactive improvement.",
+          "evtbl-answer2-e563acebbaf4: supplied boundaries show opposite signs for incoming A and B across both starting orders.",
+          "7934e77133f157190debb2cf64a939f5bb3bc6e164f4b8c274e131c0bc713ee4: late restored-weight updates closely follow first-order gradient predictions in one trial."
+        ],
+        "changes": "Compute compact configuration-specific numerical summaries from existing traces, replacing repeated raw-row retrieval with explicit comparisons across all saved seeds and conditions.",
+        "rationale": "The obstacle is unread saved evidence. Distinguish persistent selective learning from context offsets and ordinary learning before adding exposure or changing the implementation.",
+        "predictions": [
+          {
+            "metric": "Late active and inactive probe gains",
+            "effect": "Cue-conditioned learning predicts preferential active gains with remaining starting loss; an offset-only account predicts approximately equal gains after accounting for starting losses.",
+            "basis": "Matched before/after probes hold evaluation context fixed."
+          },
+          {
+            "metric": "Signed boundaries by incoming context and starting order",
+            "effect": "A fixed context disadvantage predicts signs tied to context identity; practice-linked return disruption should also track exposure and history.",
+            "basis": "Both starting orders share initialization within seed and provide different context histories."
+          }
+        ],
+        "interpretation_criteria": "Keep configurations, seeds and orders separate. Report positive and negative changes, control comparisons and loss headroom. Persistent selectivity supports a learning contribution; identity-linked signs limit the return-disruption interpretation. Missing or inconsistent comparisons remain inconclusive."
+      },
+      "reason": "Resolve generality and control-relative behavior using already saved probabilities.",
+      "outcomes": "A compact numerical comparison identifying informative parameter regions, adverse outcomes and unresolved behavioral criteria.",
+      "request_json": "{\"files\":[\"human_sequence_trace.json\",\"report.json\",\"RESEARCH_METADATA.json\"],\"question\":\"Across all saved configurations and seeds, does preferential learning persist, and do boundary signs track context identity or practice history?\",\"analysis_task\":\"Use complete saved artifacts, not previews. Recompute CE from probabilities against supplied targets. Return compact numerical summaries separately for every configuration, seed and condition: block means over sequences 2\u201310; early blocks 1\u20133 and late blocks 8\u201310 active/inactive probe gains and starting losses; counts and ranges of negative gains; all nine signed and absolute boundaries for alternating orders paired with initialization-matched A_only/B_only boundaries. Include exposure-matched single-context trajectory comparisons, declaring the matching rule. Identify settings/cue policies from metadata. Summarize NoContext execution CE separately from its A/B cue probes. Preserve learning failures. If full artifacts cannot be read, state exact coverage and missing paths. Do not return raw sequence rows or infer separate representations.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-ccfe2318880a7085ef383f56042226e3",
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "open-ccfe2318880a7085ef383f56042226e3: 50 complete schedules and 5000 program-reported optimizer updates are retained.",
+          "open-94fdafed49384865180e3d59c439d16d: one inspected smaller-step configuration exhibits persistent but moderate preferential learning and context-identity-linked boundary signs."
+        ],
+        "changes": "Analyze the completed smaller-step sweep without further training.",
+        "rationale": "The finite-step alternative requires configuration-specific evidence; pooled gains and endpoint scoring cannot answer it.",
+        "predictions": [
+          {
+            "metric": "Late active-minus-inactive gains at smaller learning rates",
+            "effect": "A local cue-conditioned gradient account predicts selectivity can remain at smaller steps, with lower total learning over the fixed schedule.",
+            "basis": "Previously inspected virtual updates agree closely with first-order predictions."
+          },
+          {
+            "metric": "Control-relative signed and absolute boundaries",
+            "effect": "Large-step transients should weaken as steps shrink; persistent identity-linked offsets can remain even when signed deterioration is absent.",
+            "basis": "The primary boundary combines context change and intervening learning."
+          }
+        ],
+        "interpretation_criteria": "Require meaningful learning and remaining headroom when interpreting selectivity. Compare cue strength jointly with learning rate, both seeds and starting orders. Retain adverse signs and distinguish an absolute discontinuity from deterioration. Limited progress at the smallest step is inconclusive about human skill learning."
+      },
+      "reason": "Discriminate the finite-step alternative using the completed pilot.",
+      "outcomes": "Configuration-specific evidence for retaining, refining or rejecting the smaller-step branch.",
+      "request_json": "{\"files\":[\"human_sequence_trace.json\",\"report.json\",\"RESEARCH_METADATA.json\"],\"question\":\"Does selective learning and control-relative boundary behavior persist at smaller SGD steps across both saved seeds?\",\"analysis_task\":\"Read complete artifacts and identify every configuration. Recompute CE from saved probabilities. Return a compact per-configuration/per-seed/per-condition numerical summary: initial/final losses; block means excluding sequence1; early blocks 1\u20133 and late blocks 8\u201310 active/inactive gains with starting losses; negative-gain counts and ranges; alternating signed/absolute boundaries paired with matched single-context controls. Keep both starting orders distinct. Compare cue strength by learning rate and include zero-cue controls. Distinguish NoContext execution from A/B probes. Preserve failures and report exact missing coverage. Do not use endpoint accuracy as evidence of behavioral replication or return large raw-row slices.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "The supplied evidence supports persistent selective learning in some excerpts, but cannot establish generality across all eight configurations and both seeds. One alternating run retains active/inactive gains of 0.005519/0.003562, 0.004062/0.002586 and 0.003083/0.001962 in its final three blocks, with active starting losses of 0.027626, 0.022324 and 0.019520. Both contexts improve; transfer is substantial. These diagnostic rows lack unique configuration/seed/condition identities, so attribution remains unresolved. Configuration 0, seed 4 provides clearer boundary evidence: across both starting orders, every incoming-B boundary increases loss and every incoming-A boundary decreases it. For alternating_A, increases range 0.030452\u20130.074555 and decreases \u22120.072602\u2013\u22120.051780; for alternating_B, increases range 0.022127\u20130.038502 and decreases \u22120.051348\u2013\u22120.036915. Matched A_only boundaries all decrease loss, ranging \u22120.021671\u2013\u22120.015015. Thus absolute discontinuities persist beyond the first switch, but their signs strongly track context identity. This supports a context-offset contribution and limits claims of general return disruption. It does not exclude selective learning or establish separate representations.",
+        "next_test": "Retrieve compact saved-data summaries before commissioning training. For every configuration, seed and condition, obtain block means excluding sequence 1, uniquely identified before/after probe gains and starting losses, and signed/absolute boundaries paired with both single-context controls. Compare alternating-context trajectories with single-context trajectories at equal cumulative presentations of that context, explicitly retaining the unequal total exposure. Summarize NoContext execution separately from A/B probes. Persistent active preference with remaining headroom would support a learning contribution; identity-linked boundary signs would retain the offset account. Inconsistent seed/order effects or floor-limited gains would remain inconclusive.",
+        "uncertainties": "The artifact bundle explicitly indexes rather than supplies the complete 80 trials and 800 segments. Complete probabilities, configuration metadata, negative-gain counts, exposure-matched comparisons, seed-4 B_only boundaries and NoContext execution summaries are unavailable here. CE could not be independently recomputed from the supplied excerpts. Full-cohort replication, sustained-versus-onset differences and causal mechanisms therefore remain unassessed."
+      },
+      "review_reused": false,
+      "evidence_id": "459c04dd8ff3481bcdec5c7ed50c178b4dea82df928dd8fe8286e8ce2b841eeb",
+      "evidence_sha256": "da55706e24698445342174fe815cf062cf775852b0b361a344a64a4bb4bddf58",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000023-p00"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Persistence at smaller SGD steps is unresolved from the supplied evidence. Job open-ccfe2318880a7085ef383f56042226e3 completed 50 schedules across five configurations, seeds 5/6 and all five conditions. However, its sequence probabilities and per-trial measurements are indexed rather than supplied. The displayed numerical learning and boundary rows belong to the earlier job open-94fdafed49384865180e3d59c439d16d and cannot establish the smaller-step result. The selected zero-cue trial improved from CE 1.36615 to 0.41218, demonstrating learning only; this does not establish selective learning or control-relative switching behavior.",
+        "next_test": "Retrieve compact saved-data summaries for open-ccfe2318880a7085ef383f56042226e3, without further training: human_learning for early blocks 1\u20133 and late blocks 8\u201310, retaining active/inactive starting losses, signed gains and negative-gain counts; human_boundaries retaining signed and absolute changes paired by configuration, seed and block with A_only/B_only/NoContext; and human_sequences block means excluding sequence 1. Keep both alternating orders distinct. Persistent selective gains with substantial learning and remaining headroom at learning rate 0.01 would weaken an explanation requiring large updates. Disappearance with little learning would remain inconclusive. Identity-linked boundary signs alone would remain compatible with prediction offsets.",
+        "uncertainties": "Configuration-specific trajectories, late selectivity, deterioration counts, control-relative boundaries and auxiliary actual-versus-first-order update errors for seeds 5/6 are unavailable in the supplied numerical evidence. CE cannot be independently recomputed from the artifact indexes. No source audit was supplied, so implementation semantics beyond the metadata remain unverified. Even favorable behavioral results would not establish separate representations or a causal human switching mechanism."
+      },
+      "review_reused": false,
+      "evidence_id": "5df3b7b42c3cf8f4ec0b19d119b656fbefee743235f80af7e00ddc7527ebe78b",
+      "evidence_sha256": "a447bfe97198586b2291a41eff73f19f1a695c469e24e5cf1ef1c3f78fc2f48f",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000023-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}

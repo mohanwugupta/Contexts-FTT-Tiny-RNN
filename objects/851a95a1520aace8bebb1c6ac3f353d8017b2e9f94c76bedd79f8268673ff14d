@@ -1,0 +1,93 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "open-94fdafed49384865180e3d59c439d16d",
+      "comparison": "Configuration 0, seed 3, both alternating orders: ten-block probe gains and signed boundaries versus the available A_only boundaries.",
+      "interpretation": "Both contexts improve in every supplied alternating block. Active gains exceed inactive gains through block 10, with substantial positive transfer and remaining loss headroom. Alternating_A boundaries increase loss when entering A and decrease loss when entering B; alternating_B shows the same directional asymmetry. A_only boundaries all decrease loss. Thus context-linked discontinuities persist, but their signs also fit a persistent context-dependent prediction offset. Reduced context dependence across training is not established by this slice.",
+      "implications": "Supports persistent preferential learning within a shared SRN, with only a partial behavioral match. Neither absolute discontinuities nor the auxiliary gradient assays establish return disruption in both directions or separate representations. Generality across configurations and independent seeds remains unresolved.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "open-ccfe2318880a7085ef383f56042226e3",
+      "comparison": "Smaller-step pilot versus the alternative that selective learning depends on large optimization steps.",
+      "interpretation": "The saved execution contains complete schedules, but the visible pooled summaries cannot resolve configuration-specific trajectories, signed boundaries or late transfer.",
+      "implications": "Analyze existing probabilities before deciding whether smaller steps preserve the behavioral pattern. Endpoint performance does not discriminate these accounts.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-94fdafed49384865180e3d59c439d16d",
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "open-94fdafed49384865180e3d59c439d16d: supplied configuration-0 seed-3 probes show active-preferential gains in all ten blocks, alongside substantial inactive improvement.",
+          "evtbl-answer2-e563acebbaf4: supplied boundaries show opposite signs for incoming A and B across both starting orders.",
+          "7934e77133f157190debb2cf64a939f5bb3bc6e164f4b8c274e131c0bc713ee4: late restored-weight updates closely follow first-order gradient predictions in one trial."
+        ],
+        "changes": "Compute compact configuration-specific numerical summaries from existing traces, replacing repeated raw-row retrieval with explicit comparisons across all saved seeds and conditions.",
+        "rationale": "The obstacle is unread saved evidence. Distinguish persistent selective learning from context offsets and ordinary learning before adding exposure or changing the implementation.",
+        "predictions": [
+          {
+            "metric": "Late active and inactive probe gains",
+            "effect": "Cue-conditioned learning predicts preferential active gains with remaining starting loss; an offset-only account predicts approximately equal gains after accounting for starting losses.",
+            "basis": "Matched before/after probes hold evaluation context fixed."
+          },
+          {
+            "metric": "Signed boundaries by incoming context and starting order",
+            "effect": "A fixed context disadvantage predicts signs tied to context identity; practice-linked return disruption should also track exposure and history.",
+            "basis": "Both starting orders share initialization within seed and provide different context histories."
+          }
+        ],
+        "interpretation_criteria": "Keep configurations, seeds and orders separate. Report positive and negative changes, control comparisons and loss headroom. Persistent selectivity supports a learning contribution; identity-linked signs limit the return-disruption interpretation. Missing or inconsistent comparisons remain inconclusive."
+      },
+      "reason": "Resolve generality and control-relative behavior using already saved probabilities.",
+      "outcomes": "A compact numerical comparison identifying informative parameter regions, adverse outcomes and unresolved behavioral criteria.",
+      "request_json": "{\"files\":[\"human_sequence_trace.json\",\"report.json\",\"RESEARCH_METADATA.json\"],\"question\":\"Across all saved configurations and seeds, does preferential learning persist, and do boundary signs track context identity or practice history?\",\"analysis_task\":\"Use complete saved artifacts, not previews. Recompute CE from probabilities against supplied targets. Return compact numerical summaries separately for every configuration, seed and condition: block means over sequences 2\u201310; early blocks 1\u20133 and late blocks 8\u201310 active/inactive probe gains and starting losses; counts and ranges of negative gains; all nine signed and absolute boundaries for alternating orders paired with initialization-matched A_only/B_only boundaries. Include exposure-matched single-context trajectory comparisons, declaring the matching rule. Identify settings/cue policies from metadata. Summarize NoContext execution CE separately from its A/B cue probes. Preserve learning failures. If full artifacts cannot be read, state exact coverage and missing paths. Do not return raw sequence rows or infer separate representations.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-ccfe2318880a7085ef383f56042226e3",
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "open-ccfe2318880a7085ef383f56042226e3: 50 complete schedules and 5000 program-reported optimizer updates are retained.",
+          "open-94fdafed49384865180e3d59c439d16d: one inspected smaller-step configuration exhibits persistent but moderate preferential learning and context-identity-linked boundary signs."
+        ],
+        "changes": "Analyze the completed smaller-step sweep without further training.",
+        "rationale": "The finite-step alternative requires configuration-specific evidence; pooled gains and endpoint scoring cannot answer it.",
+        "predictions": [
+          {
+            "metric": "Late active-minus-inactive gains at smaller learning rates",
+            "effect": "A local cue-conditioned gradient account predicts selectivity can remain at smaller steps, with lower total learning over the fixed schedule.",
+            "basis": "Previously inspected virtual updates agree closely with first-order predictions."
+          },
+          {
+            "metric": "Control-relative signed and absolute boundaries",
+            "effect": "Large-step transients should weaken as steps shrink; persistent identity-linked offsets can remain even when signed deterioration is absent.",
+            "basis": "The primary boundary combines context change and intervening learning."
+          }
+        ],
+        "interpretation_criteria": "Require meaningful learning and remaining headroom when interpreting selectivity. Compare cue strength jointly with learning rate, both seeds and starting orders. Retain adverse signs and distinguish an absolute discontinuity from deterioration. Limited progress at the smallest step is inconclusive about human skill learning."
+      },
+      "reason": "Discriminate the finite-step alternative using the completed pilot.",
+      "outcomes": "Configuration-specific evidence for retaining, refining or rejecting the smaller-step branch.",
+      "request_json": "{\"files\":[\"human_sequence_trace.json\",\"report.json\",\"RESEARCH_METADATA.json\"],\"question\":\"Does selective learning and control-relative boundary behavior persist at smaller SGD steps across both saved seeds?\",\"analysis_task\":\"Read complete artifacts and identify every configuration. Recompute CE from saved probabilities. Return a compact per-configuration/per-seed/per-condition numerical summary: initial/final losses; block means excluding sequence1; early blocks 1\u20133 and late blocks 8\u201310 active/inactive gains with starting losses; negative-gain counts and ranges; alternating signed/absolute boundaries paired with matched single-context controls. Keep both starting orders distinct. Compare cue strength by learning rate and include zero-cue controls. Distinguish NoContext execution from A/B probes. Preserve failures and report exact missing coverage. Do not use endpoint accuracy as evidence of behavioral replication or return large raw-row slices.\"}"
+    }
+  ],
+  "reason": "Available evidence supports persistent preferential shared learning but only a partial human-pattern match. Compact analysis of completed sweeps is the cheapest next step; additional training would not repair the present evidence gap.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-decision-support-c43e67fe3058",
+    "evtbl-dashboard-06aaf234b139",
+    "evtbl-answer0-cd249efbb248",
+    "evtbl-answer1-2b09228ab3d0",
+    "evtbl-answer2-e563acebbaf4",
+    "evtbl-answer3-45ef46f6ee07"
+  ]
+}
