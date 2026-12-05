@@ -1,0 +1,137 @@
+{
+  "context_sha256": "24e3a2f1c81a03f4b8d719250aacb9c18e4447f257d5240b2eea3ca4549ae28a",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000001-p00",
+        "comparison": "Five-condition feasibility pilot versus prospective execution, learning and behavioral predictions.",
+        "interpretation": "Coverage auditing reports five complete 100-presentation schedules. Host-scored endpoint CE is 0.4053 and agrees with saved predictions. Reported block gains suggest partial selectivity with substantial positive transfer and some negative selectivity. Condition-specific trajectories, initialization identity and prescribed boundary comparisons remain unassessed.",
+        "implications": "Execution and learning justify exploratory parameter tests. Retrieve existing behavioral measurements without replaying the pilot. Neither human replication nor a causal gradient mechanism is established.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_context_gradient_v1",
+        "parent": "open-c2a67472b16c13505127d367c9a51924",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 completed five schedules; prescribed boundary comparisons are not supplied.",
+            "Endpoint CE alone cannot establish the behavioral match."
+          ],
+          "changes": "Retrieve host-recomputed boundary measurements from the existing pilot.",
+          "rationale": "Determine whether alternating conditions show larger absolute changes than ordinary learning in matched controls, and whether differences persist beyond the first switch.",
+          "predictions": [
+            {
+              "metric": "Absolute boundary magnitude",
+              "effect": "Context-sensitive learning may produce excess alternating magnitudes; comparable control magnitudes remain plausible.",
+              "basis": "Both cue changes and ordinary learning can change predictive loss across a boundary."
+            }
+          ],
+          "interpretation_criteria": "Compute mean absolute individual changes, preserving signed values separately. Compare alternating orders with A_only, B_only and NoContext within seed and across early and late boundaries. Missing values remain unknown."
+        },
+        "reason": "Resolve the missing primary transition evidence using retained predictions.",
+        "outcomes": "Pending host-recomputed boundary rows.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-c2a67472b16c13505127d367c9a51924\",\"table\":\"human_boundaries\",\"limit\":100,\"offset\":0}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_context_gradient_v1",
+        "parent": "open-c2a67472b16c13505127d367c9a51924",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 pooled reported gains show substantial inactive improvement.",
+            "Two reported B-active blocks had nonpositive active-minus-inactive gains; condition-specific interpretation is unavailable."
+          ],
+          "changes": "Retrieve host-recomputed block learning measurements with trial identities and starting losses.",
+          "rationale": "Separate alternating-condition selectivity from pooled controls, initial difficulty and loss floors.",
+          "predictions": [
+            {
+              "metric": "Signed active and inactive gains",
+              "effect": "Active gains may exceed inactive gains, with exceptions and positive transfer retained.",
+              "basis": "The pooled pilot summary suggests partial rather than complete selectivity."
+            }
+          ],
+          "interpretation_criteria": "Inspect each alternating order and block with before/after losses and remaining headroom. Preserve inactive deterioration and negative selectivity. Compare exposure-matched controls; do not interpret a ratio near a loss floor as separation."
+        },
+        "reason": "Resolve selectivity and persistence without further training.",
+        "outcomes": "Pending host-recomputed learning rows.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-c2a67472b16c13505127d367c9a51924\",\"table\":\"human_learning\",\"limit\":100,\"offset\":0}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_context_gradient_v1",
+        "parent": "open-c2a67472b16c13505127d367c9a51924",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 has five complete schedules according to coverage auditing.",
+            "Full host-recomputed trajectories have not yet been inspected."
+          ],
+          "changes": "Retrieve all 500 sequence-level measurements from the pilot.",
+          "rationale": "Assess full learning trajectories and context-linked curves rather than endpoints.",
+          "predictions": [
+            {
+              "metric": "Sequence cross-entropy trajectory",
+              "effect": "Loss should decline overall; distinct context-linked trajectories remain uncertain.",
+              "basis": "Saved endpoint predictions support learning but do not describe its trajectory."
+            }
+          ],
+          "interpretation_criteria": "Exclude sequence 1 of each block from primary curves. Retain both alternating orders and all controls, compare total and context-specific exposure, and distinguish actual loss reversals from absolute changes."
+        },
+        "reason": "Obtain the retained trajectory evidence needed for the behavioral assessment.",
+        "outcomes": "Pending host-recomputed sequence rows.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-c2a67472b16c13505127d367c9a51924\",\"table\":\"human_sequences\",\"limit\":500,\"offset\":0}}"
+      },
+      {
+        "action": "full",
+        "program": "srn_context_gradient_v1",
+        "parent": null,
+        "cpu_seconds": 240,
+        "wall_seconds": 360,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 executed five complete schedules in 5.85 CPU seconds at context_strength=1 and learning_rate=0.05.",
+            "Host endpoint CE was 0.4053; reported gains suggested partial selectivity with substantial transfer and exceptions.",
+            "Primary boundary comparisons remain pending; this sweep is exploratory and does not presume pilot behavioral success."
+          ],
+          "changes": "Run a joint four-level context-strength by three-level learning-rate sweep with two independent seeds, both alternating orders and all three controls. Preserve the same shared tanh SRN, initialization procedure, reset policy and fixed primary exposure.",
+          "rationale": "Cue strength tests whether contextual input contributes beyond ordinary learning curvature. Learning rate tests its interaction with learning speed and loss headroom. Zero cue strength supplies a within-architecture absence-of-cue intervention. Log-spaced nonzero settings bracket the feasibility setting.",
+          "predictions": [
+            {
+              "metric": "Zero-cue condition differences",
+              "effect": "Within seed and learning rate, all five conditions should have identical trajectories and zero active-minus-inactive probe gain differences up to numerical precision.",
+              "basis": "With zero contextual input, condition labels do not alter inputs, targets, resets or updates."
+            },
+            {
+              "metric": "Absolute boundaries relative to controls",
+              "effect": "Nonzero cues may increase alternating boundary magnitudes; the effect should vary jointly with cue strength and learning rate.",
+              "basis": "Cue-dependent prediction differences and learning dynamics both contribute to observed boundary changes."
+            },
+            {
+              "metric": "Signed transfer across practice",
+              "effect": "Some nonzero-cue settings may show persistent active-over-inactive gains, while stronger cues may impair learning or produce inactive deterioration.",
+              "basis": "Context changes hidden activation and gradients within shared parameters; saturation and loss floors can counteract selectivity."
+            }
+          ],
+          "interpretation_criteria": "Retain every configuration and failure. Verify matched initial hashes within seed across conditions. Use host-recomputed CE, sequence-1 exclusions, mean absolute individual boundaries and separate signed changes. Compare early and late behavior with matched controls and inspect active/inactive gains with starting losses. Zero-cue discrepancies trigger an implementation diagnostic. Nonzero effects confined to initial switches, poor learning or floors do not establish the target. Gradient measurements remain auxiliary; cue offsets and selective update dynamics are not causally distinguished by this sweep alone."
+        },
+        "reason": "Execution is verified. A bounded factorial sweep is the cheapest next empirical test of consequential parameter interactions and the ordinary-learning alternative.",
+        "outcomes": "Prospective exploratory sweep: 12 configurations, 2 independent seeds and 5 conditions, totaling 120 fixed-schedule trials.",
+        "request_json": "{\"seed\":1,\"seeds\":[1,2],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hidden_size\":16,\"hyperparameter_grid\":{\"context_strength\":[0.0,0.3,1.0,3.0],\"learning_rate\":[0.015,0.05,0.15]},\"optimizer\":\"sgd\",\"momentum\":0.0,\"weight_decay\":0.0,\"diagnostic_every_blocks\":1,\"budget\":{\"cpu_seconds\":240,\"wall_seconds\":360},\"research_design\":{\"stage\":\"development\",\"question\":\"How do cue strength and learning rate jointly affect controlled boundary magnitudes and persistent selective learning?\"},\"decision_question\":{\"uncertainty\":\"Does contextual input produce behavioral differences beyond ordinary learning curvature across meaningful primary practice?\",\"alternatives\":[\"Context-sensitive shared learning\",\"Ordinary learning curvature and loss floors\",\"Cue-induced prediction offsets without selective update dynamics\"],\"diagnosis\":\"Compare trajectories, absolute boundaries against controls, signed block gains and starting losses across the factorial grid.\",\"intervention\":\"Joint context-strength and learning-rate sweep including zero cue, matched initialization and all five conditions across seeds 1 and 2.\",\"predictions\":\"Zero cue removes condition differences; nonzero cue effects may interact with learning rate and may include adverse learning outcomes.\",\"if_supported\":\"Refine a region showing learning and persistent controlled behavioral effects, then use a same-weight update intervention to distinguish offsets from selective learning dynamics.\",\"if_contradicted\":\"Retain null and adverse settings and diagnose saturation, gradient alignment and learning headroom before selecting another intervention.\",\"inconclusive\":\"Retrieve missing host measurements or repair the specific artifact deficiency without automatically replaying training.\"}}"
+      }
+    ],
+    "reason": "The pilot establishes feasibility and learning, while the behavioral match remains unresolved. Retrieve existing primary measurements and independently test cue-strength by learning-rate interactions without assuming a successful mechanism.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-decision-support-7608d7d1fa00"
+    ]
+  }
+}

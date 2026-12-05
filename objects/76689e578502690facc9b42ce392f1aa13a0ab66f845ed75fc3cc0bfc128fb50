@@ -1,0 +1,359 @@
+{
+  "round": 2,
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_context_gradient_v1",
+      "parent": "open-c2a67472b16c13505127d367c9a51924",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000001-p00 completed five schedules; prescribed boundary comparisons are not supplied.",
+          "Endpoint CE alone cannot establish the behavioral match."
+        ],
+        "changes": "Retrieve host-recomputed boundary measurements from the existing pilot.",
+        "rationale": "Determine whether alternating conditions show larger absolute changes than ordinary learning in matched controls, and whether differences persist beyond the first switch.",
+        "predictions": [
+          {
+            "metric": "Absolute boundary magnitude",
+            "effect": "Context-sensitive learning may produce excess alternating magnitudes; comparable control magnitudes remain plausible.",
+            "basis": "Both cue changes and ordinary learning can change predictive loss across a boundary."
+          }
+        ],
+        "interpretation_criteria": "Compute mean absolute individual changes, preserving signed values separately. Compare alternating orders with A_only, B_only and NoContext within seed and across early and late boundaries. Missing values remain unknown."
+      },
+      "reason": "Resolve the missing primary transition evidence using retained predictions.",
+      "outcomes": "Pending host-recomputed boundary rows.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-c2a67472b16c13505127d367c9a51924\",\"table\":\"human_boundaries\",\"limit\":100,\"offset\":0}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_context_gradient_v1",
+      "parent": "open-c2a67472b16c13505127d367c9a51924",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000001-p00 pooled reported gains show substantial inactive improvement.",
+          "Two reported B-active blocks had nonpositive active-minus-inactive gains; condition-specific interpretation is unavailable."
+        ],
+        "changes": "Retrieve host-recomputed block learning measurements with trial identities and starting losses.",
+        "rationale": "Separate alternating-condition selectivity from pooled controls, initial difficulty and loss floors.",
+        "predictions": [
+          {
+            "metric": "Signed active and inactive gains",
+            "effect": "Active gains may exceed inactive gains, with exceptions and positive transfer retained.",
+            "basis": "The pooled pilot summary suggests partial rather than complete selectivity."
+          }
+        ],
+        "interpretation_criteria": "Inspect each alternating order and block with before/after losses and remaining headroom. Preserve inactive deterioration and negative selectivity. Compare exposure-matched controls; do not interpret a ratio near a loss floor as separation."
+      },
+      "reason": "Resolve selectivity and persistence without further training.",
+      "outcomes": "Pending host-recomputed learning rows.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-c2a67472b16c13505127d367c9a51924\",\"table\":\"human_learning\",\"limit\":100,\"offset\":0}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_context_gradient_v1",
+      "parent": "open-c2a67472b16c13505127d367c9a51924",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000001-p00 has five complete schedules according to coverage auditing.",
+          "Full host-recomputed trajectories have not yet been inspected."
+        ],
+        "changes": "Retrieve all 500 sequence-level measurements from the pilot.",
+        "rationale": "Assess full learning trajectories and context-linked curves rather than endpoints.",
+        "predictions": [
+          {
+            "metric": "Sequence cross-entropy trajectory",
+            "effect": "Loss should decline overall; distinct context-linked trajectories remain uncertain.",
+            "basis": "Saved endpoint predictions support learning but do not describe its trajectory."
+          }
+        ],
+        "interpretation_criteria": "Exclude sequence 1 of each block from primary curves. Retain both alternating orders and all controls, compare total and context-specific exposure, and distinguish actual loss reversals from absolute changes."
+      },
+      "reason": "Obtain the retained trajectory evidence needed for the behavioral assessment.",
+      "outcomes": "Pending host-recomputed sequence rows.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-c2a67472b16c13505127d367c9a51924\",\"table\":\"human_sequences\",\"limit\":500,\"offset\":0}}"
+    },
+    {
+      "action": "full",
+      "program": "srn_context_gradient_v1",
+      "parent": null,
+      "cpu_seconds": 240,
+      "wall_seconds": 360,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000001-p00 executed five complete schedules in 5.85 CPU seconds at context_strength=1 and learning_rate=0.05.",
+          "Host endpoint CE was 0.4053; reported gains suggested partial selectivity with substantial transfer and exceptions.",
+          "Primary boundary comparisons remain pending; this sweep is exploratory and does not presume pilot behavioral success."
+        ],
+        "changes": "Run a joint four-level context-strength by three-level learning-rate sweep with two independent seeds, both alternating orders and all three controls. Preserve the same shared tanh SRN, initialization procedure, reset policy and fixed primary exposure.",
+        "rationale": "Cue strength tests whether contextual input contributes beyond ordinary learning curvature. Learning rate tests its interaction with learning speed and loss headroom. Zero cue strength supplies a within-architecture absence-of-cue intervention. Log-spaced nonzero settings bracket the feasibility setting.",
+        "predictions": [
+          {
+            "metric": "Zero-cue condition differences",
+            "effect": "Within seed and learning rate, all five conditions should have identical trajectories and zero active-minus-inactive probe gain differences up to numerical precision.",
+            "basis": "With zero contextual input, condition labels do not alter inputs, targets, resets or updates."
+          },
+          {
+            "metric": "Absolute boundaries relative to controls",
+            "effect": "Nonzero cues may increase alternating boundary magnitudes; the effect should vary jointly with cue strength and learning rate.",
+            "basis": "Cue-dependent prediction differences and learning dynamics both contribute to observed boundary changes."
+          },
+          {
+            "metric": "Signed transfer across practice",
+            "effect": "Some nonzero-cue settings may show persistent active-over-inactive gains, while stronger cues may impair learning or produce inactive deterioration.",
+            "basis": "Context changes hidden activation and gradients within shared parameters; saturation and loss floors can counteract selectivity."
+          }
+        ],
+        "interpretation_criteria": "Retain every configuration and failure. Verify matched initial hashes within seed across conditions. Use host-recomputed CE, sequence-1 exclusions, mean absolute individual boundaries and separate signed changes. Compare early and late behavior with matched controls and inspect active/inactive gains with starting losses. Zero-cue discrepancies trigger an implementation diagnostic. Nonzero effects confined to initial switches, poor learning or floors do not establish the target. Gradient measurements remain auxiliary; cue offsets and selective update dynamics are not causally distinguished by this sweep alone."
+      },
+      "reason": "Execution is verified. A bounded factorial sweep is the cheapest next empirical test of consequential parameter interactions and the ordinary-learning alternative.",
+      "outcomes": "Prospective exploratory sweep: 12 configurations, 2 independent seeds and 5 conditions, totaling 120 fixed-schedule trials.",
+      "request_json": "{\"seed\":1,\"seeds\":[1,2],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hidden_size\":16,\"hyperparameter_grid\":{\"context_strength\":[0.0,0.3,1.0,3.0],\"learning_rate\":[0.015,0.05,0.15]},\"optimizer\":\"sgd\",\"momentum\":0.0,\"weight_decay\":0.0,\"diagnostic_every_blocks\":1,\"budget\":{\"cpu_seconds\":240,\"wall_seconds\":360},\"research_design\":{\"stage\":\"development\",\"question\":\"How do cue strength and learning rate jointly affect controlled boundary magnitudes and persistent selective learning?\"},\"decision_question\":{\"uncertainty\":\"Does contextual input produce behavioral differences beyond ordinary learning curvature across meaningful primary practice?\",\"alternatives\":[\"Context-sensitive shared learning\",\"Ordinary learning curvature and loss floors\",\"Cue-induced prediction offsets without selective update dynamics\"],\"diagnosis\":\"Compare trajectories, absolute boundaries against controls, signed block gains and starting losses across the factorial grid.\",\"intervention\":\"Joint context-strength and learning-rate sweep including zero cue, matched initialization and all five conditions across seeds 1 and 2.\",\"predictions\":\"Zero cue removes condition differences; nonzero cue effects may interact with learning rate and may include adverse learning outcomes.\",\"if_supported\":\"Refine a region showing learning and persistent controlled behavioral effects, then use a same-weight update intervention to distinguish offsets from selective learning dynamics.\",\"if_contradicted\":\"Retain null and adverse settings and diagnose saturation, gradient alignment and learning headroom before selecting another intervention.\",\"inconclusive\":\"Retrieve missing host measurements or repair the specific artifact deficiency without automatically replaying training.\"}}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Resolve the missing primary transition evidence using retained predictions.",
+      "experiment_id": "exp-r000002-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Resolve selectivity and persistence without further training.",
+      "experiment_id": "exp-r000002-p01"
+    },
+    {
+      "action": "defer",
+      "reason": "Obtain the retained trajectory evidence needed for the behavioral assessment.",
+      "experiment_id": "exp-r000002-p02"
+    },
+    {
+      "untrusted_claims": {
+        "checkpoint": "checkpoint.pt",
+        "prediction_artifacts": [
+          "predictions.json"
+        ],
+        "report": "report.json",
+        "human_sequence_trace": "human_sequence_trace.json",
+        "completed_optimizer_updates_this_run": 12000,
+        "completed_trials": 120,
+        "requested_trials": 120,
+        "budget_exhausted": false,
+        "status": "complete"
+      },
+      "untrusted_log_tails": {
+        "STDOUT.log": "",
+        "STDERR.log": ""
+      },
+      "artifact_files": [
+        "config_009_seed_2_alternating_B.pt",
+        "config_000_seed_2_alternating_A.pt",
+        "config_002_seed_2_alternating_B.pt",
+        "config_003_seed_2_alternating_B.pt",
+        "config_009_seed_2_B_only.pt",
+        "config_002_seed_1_NoContext.pt",
+        "config_000_seed_2_A_only.pt",
+        "config_001_seed_1_alternating_B.pt",
+        "config_009_seed_2_A_only.pt",
+        "config_008_seed_1_alternating_A.pt",
+        "config_005_seed_1_NoContext.pt",
+        "config_010_seed_1_alternating_B.pt",
+        "config_007_seed_2_alternating_A.pt",
+        "config_010_seed_1_alternating_A.pt",
+        "config_007_seed_1_NoContext.pt",
+        "config_003_seed_1_NoContext.pt",
+        "config_005_seed_2_NoContext.pt",
+        "config_000_seed_1_alternating_B.pt",
+        "config_002_seed_2_NoContext.pt",
+        "config_011_seed_1_alternating_A.pt",
+        "config_001_seed_1_alternating_A.pt",
+        "checkpoint.pt",
+        "config_007_seed_2_alternating_B.pt",
+        "config_004_seed_2_alternating_A.pt",
+        "config_006_seed_1_NoContext.pt",
+        "ISOLATION.json",
+        "config_011_seed_1_alternating_B.pt",
+        "config_002_seed_1_B_only.pt",
+        "config_009_seed_1_A_only.pt",
+        "config_009_seed_1_alternating_B.pt",
+        "config_006_seed_1_alternating_A.pt",
+        "segments.json",
+        "config_010_seed_2_alternating_A.pt",
+        "RESEARCH_METADATA.json",
+        "config_010_seed_2_A_only.pt",
+        "config_000_seed_1_B_only.pt",
+        "config_003_seed_1_B_only.pt",
+        "config_000_seed_2_NoContext.pt",
+        "config_007_seed_1_alternating_B.pt",
+        "config_011_seed_2_NoContext.pt",
+        "config_011_seed_2_alternating_B.pt",
+        "config_002_seed_1_alternating_B.pt",
+        "config_002_seed_2_alternating_A.pt",
+        "config_009_seed_1_alternating_A.pt",
+        "config_010_seed_2_alternating_B.pt",
+        "RETURN.json",
+        "config_006_seed_2_NoContext.pt",
+        "config_010_seed_1_B_only.pt",
+        "STDERR.log",
+        "config_003_seed_2_A_only.pt",
+        "config_000_seed_2_B_only.pt",
+        "config_005_seed_1_B_only.pt",
+        "config_002_seed_1_alternating_A.pt",
+        "config_008_seed_1_A_only.pt",
+        "config_004_seed_1_alternating_B.pt",
+        "config_007_seed_2_A_only.pt",
+        "config_003_seed_1_A_only.pt",
+        "config_005_seed_2_alternating_A.pt",
+        "config_006_seed_1_alternating_B.pt",
+        "config_001_seed_1_B_only.pt",
+        "config_005_seed_2_B_only.pt",
+        "config_007_seed_1_alternating_A.pt",
+        "config_009_seed_2_alternating_A.pt",
+        "config_008_seed_2_alternating_A.pt",
+        "config_001_seed_2_alternating_A.pt",
+        "config_001_seed_2_A_only.pt",
+        "config_002_seed_2_A_only.pt",
+        "config_000_seed_2_alternating_B.pt",
+        "config_005_seed_1_A_only.pt",
+        "config_004_seed_1_B_only.pt",
+        "config_009_seed_2_NoContext.pt",
+        "config_010_seed_1_A_only.pt",
+        "config_000_seed_1_NoContext.pt",
+        "config_005_seed_2_alternating_B.pt",
+        "config_008_seed_2_B_only.pt",
+        "config_007_seed_1_B_only.pt",
+        "config_001_seed_1_NoContext.pt",
+        "config_005_seed_2_A_only.pt",
+        "report.json",
+        "config_003_seed_1_alternating_B.pt",
+        "config_004_seed_1_A_only.pt",
+        "config_010_seed_1_NoContext.pt",
+        "config_002_seed_1_A_only.pt",
+        "config_002_seed_2_B_only.pt",
+        "allowed.txt",
+        "human_sequence_trace.json",
+        "config_004_seed_2_alternating_B.pt",
+        "STDOUT.log",
+        "config_004_seed_1_alternating_A.pt",
+        "config_006_seed_2_alternating_B.pt",
+        "config_001_seed_2_B_only.pt",
+        "config_001_seed_1_A_only.pt",
+        "config_011_seed_2_alternating_A.pt",
+        "config_000_seed_1_alternating_A.pt",
+        "config_006_seed_1_A_only.pt",
+        "config_004_seed_2_B_only.pt",
+        "config_008_seed_2_alternating_B.pt",
+        "config_006_seed_2_A_only.pt",
+        "config_011_seed_1_NoContext.pt",
+        "config_001_seed_2_NoContext.pt",
+        "config_007_seed_1_A_only.pt",
+        "config_004_seed_2_NoContext.pt",
+        "config_003_seed_2_alternating_A.pt",
+        "config_011_seed_2_B_only.pt",
+        "config_008_seed_2_NoContext.pt",
+        "config_005_seed_1_alternating_A.pt",
+        "config_006_seed_1_B_only.pt",
+        "config_008_seed_1_NoContext.pt",
+        "config_009_seed_1_NoContext.pt",
+        "config_003_seed_2_B_only.pt",
+        "config_003_seed_1_alternating_A.pt",
+        "training_history.json",
+        "config_006_seed_2_B_only.pt",
+        "config_005_seed_1_alternating_B.pt",
+        "config_004_seed_2_A_only.pt",
+        "config_009_seed_1_B_only.pt",
+        "config_008_seed_1_alternating_B.pt",
+        "config_011_seed_1_A_only.pt",
+        "config_001_seed_2_alternating_B.pt",
+        "config_000_seed_1_A_only.pt",
+        "config_010_seed_2_B_only.pt",
+        "predictions.json",
+        "config_008_seed_1_B_only.pt",
+        "config_006_seed_2_alternating_A.pt",
+        "config_004_seed_1_NoContext.pt",
+        "config_007_seed_2_NoContext.pt",
+        "config_011_seed_2_A_only.pt",
+        "config_011_seed_1_B_only.pt",
+        "config_008_seed_2_A_only.pt",
+        "config_007_seed_2_B_only.pt",
+        "config_003_seed_2_NoContext.pt",
+        "diagnostics.json",
+        "config_010_seed_2_NoContext.pt"
+      ],
+      "job_id": "open-e22b3ad5c53c919e3a92e715e5691c88",
+      "program": "srn_context_gradient_v1",
+      "mode": "full",
+      "passed": true,
+      "CPU_seconds": 40.16653865000001,
+      "optimizer_updates": null,
+      "artifact_manifest_sha256": "d5c4a046f7d8fe0e5291aff5c7402180160dd875367e621fec831e3637f3359e",
+      "status": "development_only",
+      "source_sha256": "2ec1ff7b54bba61dbe831cf8e418670ac988a41a0a548cae77507f15b245d5e5",
+      "program_manifest_sha256": "d1a09781c460538ca5bcd50767e5d8272fe1a5886268490549396a5cc70fbe73",
+      "human_protocol_audit": {
+        "status": "coverage_audit",
+        "source": "human_protocol_audits/open-e22b3ad5c53c919e3a92e715e5691c88.json",
+        "sha256": "3486cb80283e556ba852b7026db648ed26ec8734e8d8e8bdf56472af155120c1",
+        "trials": 120,
+        "complete_schedules": 120,
+        "full_behavioral_target_verified": false,
+        "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+      },
+      "evaluation": {
+        "status": "development_only",
+        "evaluation_job": "open-0e547215de583f306c52244013780b1e",
+        "evaluation_version": "human-task-endpoint-development-v1",
+        "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+        "scores": {
+          "ce": 0.7651044588219794,
+          "accuracy": 1.0,
+          "n": 21
+        },
+        "legacy_four_context_scores": {
+          "ce": 0.7651044588219794,
+          "accuracy": 1.0,
+          "n": 21
+        },
+        "by_context": {
+          "A": {
+            "ce": 0.7651044588219794,
+            "accuracy": 1.0,
+            "n": 7
+          },
+          "B": {
+            "ce": 0.7651044588219794,
+            "accuracy": 1.0,
+            "n": 7
+          },
+          "NoContext": {
+            "ce": 0.7651044588219794,
+            "accuracy": 1.0,
+            "n": 7
+          }
+        },
+        "prediction_readiness": {
+          "ready": true,
+          "files": [
+            "predictions.json"
+          ],
+          "identity": "39c8d0e63057a4afa735de80838f05777d1e445900ba3a1f0e5108b84840b92a",
+          "provenance": "program declaration checked against saved files; semantics remain unverified"
+        },
+        "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+        "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+        "optimizer_updates": "unverified",
+        "confirmation": false
+      },
+      "experiment_id": "exp-r000002-p03"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
