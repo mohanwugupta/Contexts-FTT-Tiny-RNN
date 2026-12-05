@@ -1,0 +1,66 @@
+{
+  "context_sha256": "a6ba7d55e62e3c2d1b3ac5d9606a948d0feb14f98415f6486e5943e89421dd35",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open_learning",
+        "comparison": "Source failed syntax validation before training.",
+        "interpretation": "Implementation failure supplies no evidence about learning or context dependence.",
+        "implications": "Retain the failure; begin empirical testing with the available valid candidate.",
+        "verdict": "inconclusive"
+      },
+      {
+        "experiment_id": "open_alternative",
+        "comparison": "Source failed syntax validation before training.",
+        "interpretation": "The alternative explanation remains untested.",
+        "implications": "Test competing explanations through controlled interventions in the shared SRN.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "pilot",
+        "program": "srn_context_gradient_v1",
+        "parent": null,
+        "cpu_seconds": 60,
+        "wall_seconds": 90,
+        "research_log": {
+          "prior_observations": [
+            "No completed empirical trials are available.",
+            "open_learning and open_alternative failed syntax validation; neither failure tests a scientific hypothesis.",
+            "srn_context_gradient_v1 has an available shared tanh SRN implementation, but execution and artifact completeness remain unverified."
+          ],
+          "changes": "Execute one seed across alternating_A, alternating_B, A_only, B_only and NoContext using the immutable 100-presentation human protocol, without pretraining.",
+          "rationale": "Establish that the implementation learns and produces independently scoreable complete traces before spending resources on a joint parameter sweep. Teacher-forced prediction abstracts anticipation of successive movements during visible sequence execution; it does not model motor execution time.",
+          "predictions": [
+            {
+              "metric": "Protocol and artifact coverage",
+              "effect": "Five trials, each containing 100 recorded sequence predictions and 20 before/after block probes, with identical initial parameter hashes across conditions.",
+              "basis": "The candidate resets randomness within each condition and implements the fixed ten-block schedule."
+            },
+            {
+              "metric": "Predictive cross-entropy trajectory",
+              "effect": "Training should reduce predictive loss, although the magnitude and context selectivity are unknown.",
+              "basis": "All conditions train the same next-symbol targets through a shared recurrent state and prediction head."
+            },
+            {
+              "metric": "Absolute boundary changes and signed active/inactive gains",
+              "effect": "Context cues may produce distinct trajectories and unequal transfer; comparable control changes remain a plausible outcome.",
+              "basis": "Context inputs can alter activations and gradients, while ordinary learning curvature can also produce boundary changes."
+            }
+          ],
+          "interpretation_criteria": "First verify saved checkpoints, prediction artifacts, normalized seven-row probabilities, matched initialization, complete traces and no-update probes. Assess learning from host-recomputed CE. Exclude sequence 1 of each block from primary curves; compare mean absolute individual sequence10-to-next-sequence2 changes with single-context controls, retaining signed changes separately. Inspect signed active and inactive gains with starting losses and remaining headroom. This single-seed pilot cannot establish robust human replication or a causal mechanism. Missing artifacts require targeted retrieval or repair; poor learning remains an adverse outcome."
+        },
+        "reason": "The cheapest informative next step is a complete execution and measurement check across all five conditions. Defer the interaction sweep until this implementation has actually run.",
+        "outcomes": "Obtain empirical learning traces, interface validation and estimates of runtime. If complete, proceed to a bounded joint context-strength-by-learning-rate sweep with independent counterbalanced seeds; if incomplete, repair the specific missing output before further training.",
+        "request_json": "{\"seed\":0,\"seeds\":[0],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hidden_size\":16,\"context_strength\":1.0,\"learning_rate\":0.05,\"optimizer\":\"sgd\",\"momentum\":0.0,\"weight_decay\":0.0,\"diagnostic_every_blocks\":1,\"budget\":{\"cpu_seconds\":60,\"wall_seconds\":90},\"decision_question\":{\"uncertainty\":\"Does this implementation execute the complete human protocol and provide usable behavioral evidence?\",\"alternatives\":[\"Context-sensitive shared learning\",\"Ordinary learning curvature and cue-dependent prediction offsets\"],\"diagnosis\":\"Verify trace coverage and matched initialization, then inspect independently recomputed trajectories, absolute boundaries and signed transfer gains.\",\"intervention\":\"One seed across both alternating orders and all three controls, with fixed architecture and matched initial parameters.\",\"predictions\":\"Learning should occur; context-selective transfer and excess alternating boundary magnitudes are uncertain.\",\"if_supported\":\"Run a joint context-strength and learning-rate sweep with independent seeds.\",\"if_contradicted\":\"Retain adverse learning outcomes and select a targeted parameter interaction test.\",\"inconclusive\":\"Retrieve or repair precisely identified missing measurements without treating missing evidence as zero.\"}}"
+      }
+    ],
+    "reason": "No empirical evidence yet supports either account. Validate one complete execution before expanding the experiment.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-decision-support-cedef2f7090a"
+    ]
+  }
+}
