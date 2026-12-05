@@ -1,0 +1,119 @@
+{
+  "round": 21,
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_context_assay_v2",
+      "parent": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "Query f3a01a95defb reports 600 learning_by_block rows but exposes only four.",
+          "Those four rows show positive active and inactive gains, with inactive/active ratios of 0.575\u20130.635."
+        ],
+        "changes": "Retrieve the complete existing block diagnostic without training or a row limit.",
+        "rationale": "The obstacle is unread evidence. Late signed gains and starting losses distinguish persistent specificity from early transients and loss-floor effects.",
+        "predictions": [
+          {
+            "metric": "Late-block active minus inactive gain",
+            "effect": "Persistent specificity predicts positive margins across both starting orders with remaining loss headroom; broadly shared learning predicts smaller or inconsistent margins.",
+            "basis": "Competing accounts and the displayed early-block selectivity."
+          }
+        ],
+        "interpretation_criteria": "Compare configurations, seeds, alternating orders and single-context controls separately. Preserve negative gains and reversals. Missing metadata or rows remain unknown; pooled averages alone cannot establish persistence."
+      },
+      "reason": "Recover all already-computed block measurements before commissioning more training.",
+      "outcomes": "Pending; no new numerical result is claimed.",
+      "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-6ae89dc4a4973eeb7ed7d35be72dd4cc\",\"section\":\"learning_by_block\",\"limit\":null}}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_context_assay_v2",
+      "parent": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Review fc4c010edf00d194c5368d529b5373fb701d47606f20aac02a232073ffd1f6cc identifies trial 0 but exposes only an index of its 100 sequence records.",
+          "Queries cdaad43dcb76 and b41b506a3ecf return empty human tables; raw-record absence has not been established."
+        ],
+        "changes": "Descend directly into the sequence-record array and retrieve its first ten records.",
+        "rationale": "Validate the smallest complete block and determine whether raw probabilities are accessible before attempting broader trajectory analysis.",
+        "predictions": [
+          {
+            "metric": "Raw sequence-record validity",
+            "effect": "A complete first block contains ten unique records with seven normalized four-class probability rows each.",
+            "basis": "The artifact contract and the reported trial length."
+          }
+        ],
+        "interpretation_criteria": "Validate actual records, not reported lengths. Compute CE only from exposed probabilities. If nested probability arrays remain indexed, identify their exact paths and report the access limitation without a behavioral conclusion."
+      },
+      "reason": "Resolve the repeated indexing obstacle with the explicitly recommended deeper array path.",
+      "outcomes": "Pending raw-record validation and first-block CE reconstruction.",
+      "request_json": "{\"artifact\":\"human_sequence_trace.json\",\"json_path\":[\"trials\",0,\"sequences\"],\"offset\":0,\"limit\":10,\"question\":\"Expose the actual ten sequence records and probability arrays for trial 0. Validate unique block/sequence identifiers, seven rows of four finite normalized probabilities per sequence, and compute each sequence CE against [3,0,2,1,3,0,1] plus the block mean excluding sequence 1. Preserve actual context labels. If only an index is supplied, report exact inaccessible leaf paths and do not infer missing data.\",\"reanalysis_reason\":\"Earlier reviews stopped at the trial object; this request descends into its sequences array.\"}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_context_assay_v2",
+      "parent": "open-6ae89dc4a4973eeb7ed7d35be72dd4cc",
+      "cpu_seconds": 30,
+      "wall_seconds": 45,
+      "research_log": {
+        "prior_observations": [
+          "Review fc4c010edf00d194c5368d529b5373fb701d47606f20aac02a232073ffd1f6cc reports 20 block probes for trial 0, without their contents.",
+          "The first four diagnostic blocks show selectivity alongside positive transfer."
+        ],
+        "changes": "Retrieve all before/after block-probe records directly from their nested array.",
+        "rationale": "Probability-derived signed gains provide an independent arithmetic check of the diagnostic summaries and expose late headroom or deterioration.",
+        "predictions": [
+          {
+            "metric": "Before-minus-after A/B CE by block",
+            "effect": "Persistent update specificity predicts preferential active-context gains into late blocks; a transient account predicts convergence, reversal or confinement to early practice.",
+            "basis": "Early diagnostic selectivity and selected late cloned-update observations."
+          }
+        ],
+        "interpretation_criteria": "Require paired before/after A/B probes for each block. Report starting losses, gains, signed after-minus-before changes and absolute changes separately. This one trial cannot establish cross-seed robustness or control-relative human boundary replication."
+      },
+      "reason": "Recover the saved measurements needed to assess persistence without additional exposure.",
+      "outcomes": "Pending probability-derived block gains and validation.",
+      "request_json": "{\"artifact\":\"human_sequence_trace.json\",\"json_path\":[\"trials\",0,\"block_probes\"],\"offset\":0,\"limit\":20,\"question\":\"Expose and validate all actual before/after A/B probability records for the ten blocks of trial 0. Recompute CE against [3,0,2,1,3,0,1]. Return compact per-block starting losses, signed after-minus-before changes, absolute changes and before-minus-after gains for both contexts. Retain deterioration and unavailable pairs explicitly. If nested arrays remain indexed, identify the exact inaccessible leaf paths.\",\"reanalysis_reason\":\"Previous evidence exposed only the block_probes length, whereas this request addresses that array directly.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Recover all already-computed block measurements before commissioning more training.",
+      "experiment_id": "exp-r000021-p00"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "The deeper retrieval exposes actual probabilities for trial 0, block 1, sequences 1\u201310, all context A. Their (block, sequence) identifiers are unique within this page. Each record contains seven four-class rows with finite, positive probabilities consistent with normalization to floating-point precision. Using targets [3,0,2,1,3,0,1], mean CE per sequence is approximately [1.374,1.358,1.342,1.327,1.312,1.297,1.282,1.267,1.253,1.239] nats. The block mean excluding sequence 1 is approximately 1.297 nats. Loss decreases monotonically across this block; sequence 10 minus sequence 1 is approximately \u22120.136 nats. Thus raw sequence data are accessible despite empty companion human tables; this page does not indicate a recording failure.",
+        "next_test": "Retrieve trials[0].sequences at offset 10, limit 10, and trials[0].block_probes at offset 0, limit 4. Reconstruct block 2, its signed and absolute sequence-2-versus-prior-sequence-10 boundary, and matched before/after active and inactive gains. Then retrieve the corresponding single-context control boundary. Continue saved-data analysis rather than rerunning training.",
+        "uncertainties": "Coverage is only the first ten of 100 records in one trial. Block probes, later persistence, controls, other settings and seeds remain unassessed. The artifact remains partially retrieved, but the supplied page contains actual probability leaves. Numerical CE values are approximate; the calculation tool was unavailable. First-block learning alone establishes neither context-dependent behavioral replication nor a representational mechanism."
+      },
+      "review_reused": false,
+      "evidence_id": "2f4d9830a09c9ac3dd78183f67c269716358b9853b1462d37b49883f7867247f",
+      "evidence_sha256": "e16fec17bc1ad44133e13610f88fbd8ce6c6cd0b06e2239090c1a977346b0a7c",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000021-p01"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "Only blocks 1\u20134 are exposed: eight before/after records, each containing seven four-class rows per context. Using CE against [3,0,2,1,3,0,1], approximate results are listed as start loss; signed after-minus-before change; absolute change; gain (before-minus-after).\nBlock 1, active A: A=(1.3742,\u22120.1497,0.1497,+0.1497); B=(1.4032,\u22120.0896,0.0896,+0.0896).\nBlock 2, active B: A=(1.2244,\u22120.0871,0.0871,+0.0871); B=(1.3136,\u22120.1515,0.1515,+0.1515).\nBlock 3, active A: A=(1.1373,\u22120.1364,0.1364,+0.1364); B=(1.1621,\u22120.0866,0.0866,+0.0866).\nBlock 4, active B: A=(1.0009,\u22120.0840,0.0840,+0.0840); B=(1.0756,\u22120.1342,0.1342,+0.1342).\nAll four blocks show preferential active-context improvement alongside substantial positive transfer; none shows deterioration. Inactive gains are approximately 60%, 58%, 63% and 63% of active gains. Visible successive before probes repeat the preceding after probes. These observations support early update specificity, but do not establish separate representations or explain its cause.",
+        "next_test": "Retrieve the existing human_sequence_trace.json at json_path=[\"trials\",0,\"block_probes\"], offset=8, limit=8, followed by offset=16, limit=4. Compute the same quantities for blocks 5\u201310, retaining starting losses and negative gains. Persistent late preference with remaining loss headroom would extend the early finding; convergence or reversal would weaken persistence. No additional training is needed to resolve this access gap.",
+        "uncertainties": "The page explicitly returns 8 of 20 records despite the requested limit of 20. Missing paths are trials[0].block_probes[8] through [19], covering blocks 5\u201310. Thus the requested ten-block validation remains incomplete. Numerical values above are approximate; automated arithmetic was unavailable. Sequence trajectories, published boundary discontinuities, matched controls and cross-seed robustness are outside this supplied page. No full human-pattern replication or causal mechanism follows."
+      },
+      "review_reused": false,
+      "evidence_id": "1628f95fb32862e1707b357ef2d758c7cbd9eba9893d3aaa8ad2c4ce12a346dc",
+      "evidence_sha256": "e16fec17bc1ad44133e13610f88fbd8ce6c6cd0b06e2239090c1a977346b0a7c",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000021-p02"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
