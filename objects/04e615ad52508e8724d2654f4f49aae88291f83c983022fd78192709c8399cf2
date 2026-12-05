@@ -1,0 +1,128 @@
+{
+  "context_sha256": "40de9eedd921e42e90f2ad0f673b976ee0fe1ffcbb8e6a781d4fc61e98a7ced6",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000030-p00",
+        "comparison": "Independent-seed factorial predictions versus execution coverage and pooled learning summaries.",
+        "interpretation": "All 80 schedules completed. Pooled active gains exceed inactive gains, but 111 measured A/B blocks have nonpositive selectivity. These aggregates combine different settings and conditions, so they cannot establish persistence, attenuation or a recurrent-placement advantage.",
+        "implications": "Analyze saved configuration-specific measurements before commissioning further training. Endpoint performance does not resolve the behavioral predictions.",
+        "verdict": "inconclusive"
+      },
+      {
+        "experiment_id": "exp-r000029-p02",
+        "comparison": "Recurrent configuration 2, seed 3, alternating_B versus available A_only trajectories.",
+        "interpretation": "At boundaries entering blocks 7\u201310, alternating signed changes are approximately +0.03694, -0.04560, +0.05278 and -0.06304 CE. Their absolute magnitudes exceed the available A_only changes of approximately 0.01798\u20130.01934. Both deterioration and improvement persist late; these four boundaries do not show attenuation. Positive cross-context transfer also occurs: after 30 A presentations, alternating_B A loss is 1.03169 versus 1.15795 in A_only.",
+        "implications": "Supports descriptive context dependence with partial transfer in this seed and opposite starting order. Complete B_only and NoContext comparisons remain unavailable in the delivered slice. These boundaries are not causal switching costs.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "exp-r000029-p03",
+        "comparison": "Readout configuration 3 versus recurrent configuration 2, seed 3, alternating_B.",
+        "interpretation": "Readout boundaries entering blocks 7\u201310 are approximately -0.01939, -0.01864, -0.01793 and -0.01565 CE, close to ordinary improvement in its A_only control. Recurrent placement instead retains larger offsets with changes in both directions.",
+        "implications": "The placement contrast extends across starting orders in this seed. Unequal acquisition and limited seed coverage prevent causal attribution or claims of separate representations.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "analyze",
+        "program": "open_learning_srn_v1",
+        "parent": "open-4efb11e2f36f1cdac105ce457aba5dcf",
+        "cpu_seconds": 20,
+        "wall_seconds": 40,
+        "research_log": {
+          "prior_observations": [
+            "open-4efb11e2f36f1cdac105ce457aba5dcf completed 80 primary schedules, but the supplied configuration list is truncated."
+          ],
+          "changes": "Retrieve retained configuration metadata without executing training.",
+          "rationale": "Verify the factorial mapping before interpreting configuration-specific numerical results.",
+          "predictions": [
+            {
+              "metric": "Configuration identity and matched initialization",
+              "effect": "Metadata should identify cue scale, learning rate, placement, seeds and initialization policy.",
+              "basis": "The prospective experiment crossed amplitude, rate and placement within a shared architecture."
+            }
+          ],
+          "interpretation_criteria": "Report actual retained values and distinguish documented initialization policy from verified parameter hashes. Mark omissions explicitly."
+        },
+        "reason": "Resolve the exact setting mapping for the completed independent-seed experiment.",
+        "outcomes": "Verified metadata or an explicit availability limitation.",
+        "request_json": "{\"files\":[\"config.json\",\"RESEARCH_METADATA.json\"],\"question\":\"Return the complete configuration-index mapping, seeds, optimizer settings, architecture, reset/break policy, familiarization policy and matched-initialization policy for this completed run. Identify omissions. Do not execute or retrain.\"}"
+      },
+      {
+        "action": "defer",
+        "program": "open_learning_srn_v1",
+        "parent": "open-4efb11e2f36f1cdac105ce457aba5dcf",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000029-p02: recurrent seed-3 late boundaries persist in both directions and exceed the available A_only comparison.",
+            "exp-r000029-p03: readout seed-3 late boundaries resemble ordinary single-context learning.",
+            "exp-r000030-p00: all 80 independent-seed factorial schedules completed; configuration-specific boundaries remain unread."
+          ],
+          "changes": "Retrieve host-recomputed primary boundaries for every configuration, seed and condition in the completed replication.",
+          "rationale": "Test generalization and attenuation against matched controls using existing probabilities.",
+          "predictions": [
+            {
+              "metric": "Signed and absolute primary boundaries",
+              "effect": "Recurrent cues may produce larger control-relative discontinuities beyond the first switch; readout effects may approach ordinary learning changes.",
+              "basis": "The previously inspected seed-3 placement contrast."
+            },
+            {
+              "metric": "Early versus late boundary magnitude",
+              "effect": "Attenuation may depend jointly on learning rate and cue strength.",
+              "basis": "Acquisition speed and contextual modulation can interact; the inspected slower recurrent trajectory failed attenuation."
+            }
+          ],
+          "interpretation_criteria": "Compare both alternating orders separately with A_only, B_only and NoContext within configuration and seed. Preserve signed improvements and deterioration alongside absolute changes. An absolute excess is descriptive, not a causal switching cost. Inconsistent seeds or acquisition differences limit conclusions."
+        },
+        "reason": "The smallest next step is numerical analysis of the completed replication, without additional exposure.",
+        "outcomes": "Configuration-specific evidence for persistence, attenuation, adverse outcomes and control-relative discontinuities.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-4efb11e2f36f1cdac105ce457aba5dcf\",\"table\":\"human_boundaries\",\"limit\":1000}}"
+      },
+      {
+        "action": "defer",
+        "program": "open_learning_srn_v1",
+        "parent": "open-4efb11e2f36f1cdac105ce457aba5dcf",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000030-p00: pooled gains favor active practice, but numerous blocks reverse selectivity.",
+            "exp-r000029-p00 and exp-r000029-p01: late cloned updates show greater recurrent than readout selectivity in one trial, with unequal starting losses.",
+            "open-c2fd89e3066f8c7ba2922f1c3e77a104 c5_seed2_A_only: late inactive gains exceed active gains as active loss approaches its floor."
+          ],
+          "changes": "Retrieve all host-recomputed matched before/after block probes from the independent-seed factorial.",
+          "rationale": "Separate persistent preferential learning from pooled effects, unequal headroom, positive transfer and deterioration.",
+          "predictions": [
+            {
+              "metric": "Active and inactive CE gains with starting losses",
+              "effect": "Recurrent placement may retain preferential active gains later than readout placement, while permitting positive transfer.",
+              "basis": "Context changes recurrent computation and shared-parameter gradients; readout cues supply a plausible contextual output-bias alternative."
+            },
+            {
+              "metric": "Selectivity across blocks, settings and seeds",
+              "effect": "Stronger cues and faster acquisition may interact, including reversed selectivity or reduced late effects.",
+              "basis": "Existing sweeps contain reversals and floor-related changes."
+            }
+          ],
+          "interpretation_criteria": "Inspect both contexts, starting orders and seeds separately. Preserve negative gains, learning failures and floor effects. Greater recurrent selectivity with remaining headroom supports a provisional computational distinction; comparable readout behavior retains the alternative. Missing or inconsistent evidence remains inconclusive. No representational independence follows from these probes."
+        },
+        "reason": "Resolve selective-learning predictions from saved probabilities before further intervention.",
+        "outcomes": "Blockwise transfer and deterioration evidence linked to acquisition and remaining headroom.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-4efb11e2f36f1cdac105ce457aba5dcf\",\"table\":\"human_learning\",\"limit\":1000}}"
+      }
+    ],
+    "reason": "The obstacle is unread configuration-specific evidence, not invalid execution. Use the completed independent-seed factorial to test the sealed predictions; acknowledge pending sequence pages without duplicating their queries.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-answer0-23061f040263",
+      "evtbl-answer1-4cdcf74b98c8",
+      "evtbl-answer2-3e09130fdfa7",
+      "evtbl-decision-support-ef23d46229cf"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "at": 1796502373.4739497,
+  "round": 31,
+  "role": "open_review_0",
+  "program": "open_learning_srn_v1",
+  "program_source_sha256": "74cdc39913457dd5cb80e608dd3e74c236968d0521d0298c9aa7bd2d1c014a4d",
+  "question": "Return the complete configuration-index mapping, seeds, optimizer settings, architecture, reset/break policy, familiarization policy and matched-initialization policy for this completed run. Identify omissions. Do not execute or retrain.",
+  "evidence_sha256": "4dd28c2e57614ca3cdd92b0ef6a7b14b74add952e151fe79050f7be589c7fd6b",
+  "evidence_complete": true,
+  "selection": {
+    "files": [
+      "config.json",
+      "RESEARCH_METADATA.json"
+    ]
+  },
+  "review": {
+    "assessment": "For completed job open-4efb11e2f36f1cdac105ce457aba5dcf, RESEARCH_METADATA.json supplies eight configurations in zero-based list order: 0=(cue_scale 2, recurrent, learning_rate .03); 1=(2, readout, .03); 2=(8, recurrent, .03); 3=(8, readout, .03); 4=(2, recurrent, .1); 5=(2, readout, .1); 6=(8, recurrent, .1); 7=(8, readout, .1). config.json contains only configuration 0, not the complete sweep. Seeds are 5 and 6; each configuration/seed includes alternating_A, alternating_B, A_only, B_only and NoContext. The coverage audit reports all 80 schedules complete.\n\nThe documented model is a shared 24-unit tanh Elman SRN with one shared four-class linear prediction head. Inputs encode the current symbol with four one-hot coordinates and context with two fixed orthogonal cue coordinates; NoContext uses zero cue. There is no position input. Recurrent placement supplies context at every recurrent step and zeros the readout cue; readout placement zeros the recurrent cue and supplies context to the linear head. Parameter shapes are documented as identical. Training uses mean cross-entropy over seven targets and one full-sequence SGD update per presentation, without momentum, weight decay or clipping. Each primary schedule comprises 10 blocks of 10 presentations.\n\nHidden state resets to zero for every sequence, prefix prediction and no-update probe. Ten-second breaks are schedule metadata, with no updates or hidden-state evolution. Familiarization is explicitly omitted, with no additional primary exposure. Prediction abstracts anticipation of the visible movement order; loss is not motor execution time. Gradient readouts and cloned one-step assays are auxiliary; cloned updates do not change primary weights.\n\nMatched initialization is documented as Torch-default Linear initialization, reseeded identically across conditions and configurations within each seed. This establishes the stated policy, not independently verified parameter identity. Versions are Python 3.12.16, Torch 2.8.0+cpu and NumPy 2.2.6. The program reports 8,000 updates, consistent with the schedule arithmetic but not independently metered.",
+    "next_test": "Use this configuration mapping to analyze the existing host-recomputed human_learning, human_boundaries and human_sequences tables for all eight configurations, both seeds and both starting orders. Compare signed active/inactive gains, remaining loss headroom, full trajectories and signed/absolute boundaries against matched controls. Retrieve initial_parameter_sha256 values from the saved traces to verify initialization matching before attributing configuration differences to cue placement or strength. No retraining is needed to resolve these evidence questions.",
+    "uncertainties": "The supplied metadata and coverage audit do not establish behavioral replication or a causal mechanism. Initial parameter hashes, numerical trajectories, boundary comparisons and assay results for this job were not supplied in this review. Source execution, checkpoint optimizer/RNG/cursor contents, exact initialization calls and indexing implementation were not audited; configuration indices above follow metadata list order and catalog naming. Familiarization and motor/RT modeling are explicitly absent. Separate internal representations remain an unestablished hypothesis."
+  }
+}
