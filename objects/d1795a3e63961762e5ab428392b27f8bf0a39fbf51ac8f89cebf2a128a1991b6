@@ -1,0 +1,143 @@
+{
+  "context_sha256": "ffedd8803ba15517f3dc25f61c576f3464fd2acd7353427f4315ddc3e6741181",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-94fdafed49384865180e3d59c439d16d",
+        "comparison": "Configuration 0, seed 3: both alternating orders against initialization-matched single-context and absent-cue controls.",
+        "interpretation": "All nine entries into A increase CE; all nine entries into B decrease CE. All 27 control boundaries decrease CE. Context-linked discontinuities persist through block 10, but disruption is directional. Some alternating absolute changes are smaller than corresponding control changes.",
+        "implications": "Partial behavioral reproduction. Persistent cue-dependent difficulty remains a plausible alternative to selective learning dynamics. These boundary measures do not identify a causal switching cost or separate representations.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-94fdafed49384865180e3d59c439d16d:learning_by_block",
+        "comparison": "First 20 delivered matched block-probe records.",
+        "interpretation": "Active and inactive losses improve in every displayed record, with larger active gains. In the first ten records, inactive gains are approximately 61\u201378% of active gains. Selectivity remains in the final block with losses near 0.9, but condition identities are missing from these diagnostic rows.",
+        "implications": "Supports preferential improvement with considerable transfer in the displayed records. Identity-preserving measurements are needed before comparing conditions or parameter settings.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-398de1a8d0780c2c2f1e46e235fa4311",
+        "comparison": "Reported coarse cue-strength \u00d7 learning-rate sweep.",
+        "interpretation": "Excerpts contain equal transfer, preferential active improvement, reversed selectivity and inactive deterioration. Their pooled summaries do not identify which configurations exhibit each outcome.",
+        "implications": "Preserve adverse outcomes. Configuration-specific evidence is required before choosing settings for another execution.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "shared_srn_context_gradient_v1",
+        "parent": "open-94fdafed49384865180e3d59c439d16d",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-94fdafed49384865180e3d59c439d16d: seed-3 configuration-0 boundaries are directional and persist.",
+            "Delivered learning_by_block records have positive active and inactive gains but ambiguous trial identities."
+          ],
+          "changes": "Retrieve identity-preserving host-recomputed learning measurements for both alternating orders, configuration 0, seed 3.",
+          "rationale": "The remaining obstacle is measurement identity, not a failed model execution. Saved before/after probes can distinguish unequal learning from persistent cue offsets without adding exposure.",
+          "predictions": [
+            {
+              "metric": "Active minus inactive block gain",
+              "effect": "Cue-conditioned learning predicts positive differences beyond the first switch; an offset-only account predicts approximately equal gains.",
+              "basis": "Matched before/after probes hold the evaluated context constant within each gain."
+            }
+          ],
+          "interpretation_criteria": "Inspect all ten blocks per order, starting losses and signed inactive gains. Persistent differences with headroom support selective learning; equal gains favor shared learning plus offsets; mixed identities, floors or inconsistent directions remain inconclusive."
+        },
+        "reason": "Resolve the exact identity problem in existing learning evidence.",
+        "outcomes": "Pending saved-data query; no new optimizer updates.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-94fdafed49384865180e3d59c439d16d\",\"table\":\"human_learning\",\"where\":{\"setting_index\":0,\"seed\":3,\"condition\":[\"alternating_A\",\"alternating_B\"]},\"offset\":0,\"limit\":20}}"
+      },
+      {
+        "action": "defer",
+        "program": "shared_srn_context_gradient_v1",
+        "parent": "open-94fdafed49384865180e3d59c439d16d",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Configuration-0 seed-3 boundaries show A-entry deterioration and B-entry improvement.",
+            "Cross-seed persistence has not been assessed from numerical rows."
+          ],
+          "changes": "Retrieve the corresponding alternating learning measurements for independent seed 4.",
+          "rationale": "A second existing seed distinguishes reproducible preferential learning from initialization-specific asymmetry before any replication is commissioned.",
+          "predictions": [
+            {
+              "metric": "Later-block active and inactive gains across seeds",
+              "effect": "A general cue-conditioned learning account predicts preferential active improvement across starting orders and seeds, although cue difficulty direction can vary.",
+              "basis": "Both starting orders separate context identity from order of exposure."
+            }
+          ],
+          "interpretation_criteria": "Compare signed gains and starting losses with seed 3. Retain reversed selectivity and deterioration. A seed-specific effect narrows the account; missing measurements remain unknown."
+        },
+        "reason": "Assess generality using an already completed independent seed.",
+        "outcomes": "Pending saved-data query; no new optimizer updates.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-94fdafed49384865180e3d59c439d16d\",\"table\":\"human_learning\",\"where\":{\"setting_index\":0,\"seed\":4,\"condition\":[\"alternating_A\",\"alternating_B\"]},\"offset\":0,\"limit\":20}}"
+      },
+      {
+        "action": "defer",
+        "program": "shared_srn_context_gradient_v1",
+        "parent": "open-94fdafed49384865180e3d59c439d16d",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Configuration-0 seed-3 single-context boundaries consistently decrease loss.",
+            "The corresponding control probe gains and starting losses have not been delivered with condition identities."
+          ],
+          "changes": "Retrieve all ten blocks of learning probes for each configuration-0 seed-3 control.",
+          "rationale": "Single-context probes quantify ordinary learning and transfer under the same architecture and initial parameters. They are necessary to interpret alternating selectivity and unequal exposure.",
+          "predictions": [
+            {
+              "metric": "Control active/inactive gains and loss headroom",
+              "effect": "Cue-conditioned learning may also yield preferential gains during single-context practice; an alternating-specific explanation requires additional differences beyond those control effects.",
+              "basis": "Context-specific gradient responses need not require switching."
+            }
+          ],
+          "interpretation_criteria": "Compare trajectories by total presentations and separately by active-context exposure. Report both positive transfer and deterioration; do not equate ordinary control selectivity with a causal switching effect."
+        },
+        "reason": "Complete the smallest matched learning comparison.",
+        "outcomes": "Pending saved-data query; no new optimizer updates.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-94fdafed49384865180e3d59c439d16d\",\"table\":\"human_learning\",\"where\":{\"setting_index\":0,\"seed\":3,\"condition\":[\"A_only\",\"B_only\",\"NoContext\"]},\"offset\":0,\"limit\":30}}"
+      },
+      {
+        "action": "defer",
+        "program": "shared_srn_context_gradient_v1",
+        "parent": "open-94fdafed49384865180e3d59c439d16d",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Existing sustained/onset-cue trials and virtual SGD assays were saved in open-94fdafed49384865180e3d59c439d16d.",
+            "Absolute boundaries alone leave cue-dependent difficulty and selective update effects unresolved."
+          ],
+          "changes": "Inspect a bounded page of existing intervention diagnoses, preserving all identity and signed-effect fields.",
+          "rationale": "Same-weight alternative update directions directly test a local learning prediction while holding initial losses fixed. This is auxiliary evidence distinct from human boundary measures.",
+          "predictions": [
+            {
+              "metric": "Same-weight virtual-update active versus inactive loss changes",
+              "effect": "The gradient account predicts unequal improvement from alternative context updates; an offset-only account predicts similar gains despite baseline loss differences.",
+              "basis": "Each virtual intervention starts from identical weights and restores them afterward."
+            }
+          ],
+          "interpretation_criteria": "Check configuration, seed, condition, training stage and correspondence to actual SGD settings before interpretation. Local agreement supports an update-level account only; it does not establish the cause of whole-block trajectories or human switching."
+        },
+        "reason": "Inspect the existing discriminating assay before designing another training job.",
+        "outcomes": "Pending saved-data query; no new optimizer updates.",
+        "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-94fdafed49384865180e3d59c439d16d\",\"section\":\"interventions\",\"offset\":0,\"limit\":8}}"
+      }
+    ],
+    "reason": "The newly delivered boundaries resolve part of the access problem and support persistent but directional context effects. Identity-preserving learning and intervention evidence remains necessary to distinguish selective updates from ordinary learning with cue-dependent difficulty. Retrieve these completed measurements before adding training.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-decision-support-c43e67fe3058",
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-answer0-d243ef512eba",
+      "evtbl-answer1-923bd46ae7d4",
+      "evtbl-answer2-83cb41869f87"
+    ]
+  }
+}
