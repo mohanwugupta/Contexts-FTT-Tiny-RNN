@@ -1,0 +1,447 @@
+{
+  "context": {
+    "plan": {
+      "action": "analyze",
+      "program": "shared_srn_context_gradient_v1",
+      "parent": "open-94fdafed49384865180e3d59c439d16d",
+      "cpu_seconds": 20,
+      "wall_seconds": 40,
+      "research_log": {
+        "prior_observations": [
+          "Latest host table excerpt: cfg6_seed3_A_only block-2 signed boundary is \u22120.1141528 CE.",
+          "Configuration 0 is sustained cue, scale 1, SGD learning rate 0.03; exact trial identities still require verification."
+        ],
+        "changes": "Retrieve the expected first-setting A_only raw trial directly.",
+        "rationale": "An ordinary-learning control is necessary because an absolute boundary change can be a performance improvement.",
+        "predictions": [
+          {
+            "metric": "Single-context signed and absolute boundaries",
+            "effect": "Ordinary learning should produce negative signed boundaries and nonzero absolute changes; an alternating effect must be assessed relative to these changes.",
+            "basis": "Two optimizer updates separate the prescribed sequence-10 and next-block sequence-2 readouts."
+          }
+        ],
+        "interpretation_criteria": "Verify condition, setting, seed and initialization hash before pairing. Compare each incoming-A alternating boundary to this control at the same block. Comparable absolute changes weaken an excess-boundary account; an initialization mismatch prevents the paired inference."
+      },
+      "reason": "Recover the A control needed to interpret alternating discontinuities.",
+      "outcomes": "Pending saved-data analysis; no new training.",
+      "request": {
+        "artifact": "human_sequence_trace.json",
+        "json_path": [
+          "trials",
+          2
+        ],
+        "question": "Read this concrete trial, expected but not assumed to be cfg0_seed3_A_only. Return its actual identity, initialization hash and reset policy. Recompute CE from its saved probabilities using targets [3,0,2,1,3,0,1]. Return ten block means excluding sequence1, nine signed and absolute sequence2-minus-previous-sequence10 boundaries, and ten before/after A/B probe losses and gains. Retain deterioration and unexpected identities explicitly. Do not substitute cfg6 values or pooled summaries. If unavailable, report the exact missing path.",
+        "reanalysis_reason": "Previous table excerpts exposed cfg6 controls rather than the requested matched cfg0 comparison; direct scalar-index retrieval tests access to the required raw control."
+      }
+    },
+    "program": {
+      "id": "shared_srn_context_gradient_v1",
+      "hypothesis": "A contextual cue changes the operating point and learning Jacobian of a shared tanh SRN. Consequently, practice can preferentially improve the active context even though both contexts have identical targets. Cue strength and learning rate may interact: strong cues can reduce gradient alignment but can also saturate the network and prevent learning. Test this account with matched initialization, complete human schedules, signed transfer measurements, boundary controls, gradient alignment and auxiliary same-weight single-update interventions. These measurements do not establish separate representations.",
+      "alternative": "Ordinary shared learning plus context-dependent prediction offsets could produce alternating curves and absolute boundary changes without selective learning. Zero-cue controls and matched before/after probes distinguish this possibility. Sequence-level hidden-state resets eliminate lingering hidden-state carryover in this implementation; conclusions therefore concern learning and cue conditioning under that declared reset policy.",
+      "source_sha256": "4fa6e6487e02509fad21bb08b469cac7c8e96226b6c278af9c4dc9896ba67f15",
+      "source_access": "Use include_source or source_symbol for an explicit source audit"
+    },
+    "saved_artifact_untrusted": {
+      "sha256": "6618522fd1e01988580b8194340fe5ff1d2b6af4d55441d58fdf577565785f78",
+      "artifact": "human_sequence_trace.json",
+      "bytes": 7911418,
+      "complete": false,
+      "content": {
+        "trial_id": "cfg0_seed3_A_only",
+        "seed": 3,
+        "condition": "A_only",
+        "configuration_index": 0,
+        "initial_parameter_sha256": "31ae5b5250a6db4a062025f9d9145529a5856dd72d36f944f933ecdd5b311f3a",
+        "reset_policy": "zero_at_each_sequence",
+        "sequences": {
+          "type": "list",
+          "items": 100,
+          "characters": 65420,
+          "fetch_json_path": [
+            "trials",
+            2,
+            "sequences"
+          ]
+        },
+        "block_probes": {
+          "type": "list",
+          "items": 20,
+          "characters": 36593,
+          "fetch_json_path": [
+            "trials",
+            2,
+            "block_probes"
+          ]
+        },
+        "complete_primary_schedule": true
+      },
+      "page": {
+        "json_path": [
+          "trials",
+          2
+        ],
+        "offset": 0,
+        "total_items": null,
+        "returned_items": null
+      },
+      "next_action": "Request json_path and optional offset/limit for complete sections; this is an explicit structured index, not a full report"
+    },
+    "history": {
+      "recent_rounds": [
+        {
+          "round": 8,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Resolve unread learning evidence using the newly available complete diagnoses.', 'experiment_id': 'exp-r000008-p00'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Obtain the missing primary boundary comparisons without rerunning experiments.', 'experiment_id': 'exp-r000008-p01'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Complete the control evidence needed for a decision about the intervention.', 'experiment_id': 'exp-r000008-p02'}"
+            },
+            {
+              "action": "analyze",
+              "review": {
+                "assessment": "Effective configuration mapping from RESEARCH_METADATA.json: cfg0=sustained/scale1/lr0.03; cfg1=onset/1/0.03; cfg2=sustained/1/0.3; cfg3=onset/1/0.3; cfg4=sustained/4/0.03; cfg5=onset/4/0.03; cfg6=sustained/4/0.3; cfg7=onset/4/0.3. All declare one shared 24-unit Elman tanh SRN with a shared four-class linear head, five input dimensions, SGD without momentum or weight decay, and zero hidden state at every sequence/probe. Requested seeds are 3 and 4; requested conditions are alternating_A, alternating_B, A_only, B_only and NoContext. The report records 80/80 completed primary trials and 8,000 optimizer updates; the host coverage audit records 80 complete schedules. However, report.trials is supplied only as an index, so the requested 80 trial identities and initialization hashes cannot be extracted or verified. Initialization matching is declared, not numerically established. Checkpoint file hashes do not establish initial parameter identity.",
+                "next_test": "Retrieve the existing report.json at json_path=['trials'], projecting trial_id, seed, condition, configuration index and initial_parameter_sha256 if supported; otherwise page the 80 trial records. Produce 16 configuration/seed rows showing five-condition coverage, missing hashes and distinct initial hashes. Then verify paired policies (0,1), (2,3), (4,5), (6,7) within each seed using those initial parameter hashes. This is saved-data retrieval only; no model rerun is needed. Matching hashes support the paired comparison; mismatches invalidate its initialization control; missing hashes leave it unresolved.",
+                "uncertainties": "No complete trial-level records or initial parameter hashes are visible in the supplied bundle. Consequently, exact five-condition coverage within each configuration/seed, duplicate or missing trial identities, and matching within conditions or across cue policies remain unknown. The configuration mapping is supported by complete metadata, but actual per-trial effective settings have not been independently cross-checked. No behavioral or mechanistic conclusion follows from this identity audit."
+              },
+              "evidence_id": "f27bad360f6d7c415ab3fa880cca4b8d3982763541e72b80dee0c2331699f62c",
+              "evidence_sha256": "207e976d8d93b7dc555e5373736b15d4b337d8783f0280268e2db15d61495162",
+              "evidence_complete": false,
+              "review_reused": false
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 9,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Repair learning-evidence access without repeating training.', 'experiment_id': 'exp-r000009-p00'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Resolve the missing primary boundary evidence through saved probabilities.', 'experiment_id': 'exp-r000009-p01'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Complete the initialization audit using an existing table with known columns.', 'experiment_id': 'exp-r000009-p02'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        },
+        {
+          "round": 10,
+          "status": null,
+          "results": [
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Obtain a small complete learning diagnosis before choosing another intervention.', 'experiment_id': 'exp-r000010-p00'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Recover the complete boundary series for the trial receiving the learning diagnosis.', 'experiment_id': 'exp-r000010-p01'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Measure the A control directly instead of treating an empty diagnostic table as zero.', 'experiment_id': 'exp-r000010-p02'}"
+            },
+            {
+              "action": "defer",
+              "preview": "{'action': 'defer', 'reason': 'Complete the smallest two-direction boundary comparison from existing saved evidence.', 'experiment_id': 'exp-r000010-p03'}"
+            }
+          ],
+          "errors": [],
+          "proposal_feedback": []
+        }
+      ],
+      "older_rounds_retained": 7,
+      "total_rounds": 10,
+      "retrieval": "Use saved result/artifact identities for focused retrieval; completed reviews are retained and cached"
+    },
+    "review_purpose": {
+      "question": "Read this concrete trial, expected but not assumed to be cfg0_seed3_A_only. Return its actual identity, initialization hash and reset policy. Recompute CE from its saved probabilities using targets [3,0,2,1,3,0,1]. Return ten block means excluding sequence1, nine signed and absolute sequence2-minus-previous-sequence10 boundaries, and ten before/after A/B probe losses and gains. Retain deterioration and unexpected identities explicitly. Do not substitute cfg6 values or pooled summaries. If unavailable, report the exact missing path.",
+      "decision_it_informs": "Recover the A control needed to interpret alternating discontinuities.",
+      "reanalysis_reason": "Previous table excerpts exposed cfg6 controls rather than the requested matched cfg0 comparison; direct scalar-index retrieval tests access to the required raw control.",
+      "instruction": "Answer this decision-relevant uncertainty from the supplied evidence; state what action follows. Reuse resolved conclusions. Missing rationale is a soft planning concern, not an evidence rejection or scientific gate."
+    },
+    "saved_execution": {
+      "job": {
+        "id": "open-94fdafed49384865180e3d59c439d16d",
+        "program": "shared_srn_context_gradient_v1",
+        "mode": "pilot",
+        "parent": null,
+        "status": "completed"
+      },
+      "request_untrusted_preview": "{\"action\": \"pilot\", \"program\": \"shared_srn_context_gradient_v1\", \"parent\": null, \"cpu_seconds\": 120, \"wall_seconds\": 180, \"research_log\": {\"prior_observations\": [\"open-398de1a8d0780c2c2f1e46e235fa4311 completed 60 full-schedule trials in approximately 33 CPU seconds.\", \"Its readable cfg4/seed1/alternating_A excerpt shows active/inactive gains of 0.128007/0.073325 and 0.063419/0.015283 in blocks 1 and 2.\", \"Sustained cue results include improvements and disruptions; complete control comparisons remain under analysis.\"], \"changes\": \"Cross onset-only versus sustained contextual input with cue scales 1 and 4 and SGD rates 0.03 and 0.3, using independent seeds 3 and 4 and all five conditions. Preserve the existing architecture, reset policy and 100-presentation primary schedule.\", \"rationale\": \"This tests a consequential implementation assumption without selecting a winning configuration from unread results. A sustained cue can continuously alter recurrent operating points; an onset cue must retain its influence through shared recurrence. Cue magnitude and step size may interact with that temporal difference.\", \"predictions\": [{\"metric\": \"Context differences across sequence positions\", \"effect\": \"Onset-only cues should generally reduce later-position context differences relative to sustained cues, unless recurrence preserves their influence.\", \"basis\": \"Direct contextual input ends after the first symbol under the onset policy.\"}, {\"metric\": \"Active/inactive gains and later control-relative boundaries\", \"effect\": \"If sustained cue conditioning contributes materially, onset-only input should attenuate selectivity and boundary excess at comparable remaining loss. Persistence under onset would weaken the necessity of sustained input.\", \"basis\": \"The intervention changes temporal cue availability while preserving targets, weights at initialization and training exposure.\"}, {\"metric\": \"Learning success and signed inactive deterioration\", \"effect\": \"Strong cues and larger steps may interact to produce failures or negative transfer; these outcomes will be retained.\", \"basis\": \"Cue saturation and finite-step optimization are competing explanations.\"}], \"interpretation_criteria\": \"This is exploratory sensitivity testing, not confirmation. Compare policies within seed and matched configuration only after verifying initial hashes. Require learning trajectories, remaining headroom and control-relative later boundaries to interpret attenuation. If onset merely prevents learning, the mechanism comparison is inconclusive. Persistence would motivate testing recurrent cue retention; attenuation would motivate distinguishing continuous cue effects from general context conditioning. Neither result establishes separate representations.\"}, \"reason\": \"Run a bounded temporal-cue intervention while the existing full-table diagnosis is resolved.\", \"outcomes\": \"Eighty complete primary trials with raw probabilities, block probes, signed gains, auxiliary diagnostics and checkpoints, including failures.\", \"request\": {\"seed\": 3, \"seeds\": [3, 4], \"configurations\": [{\"context_scale\": 1.0, \"learning_rate\": 0.03, \"cue_policy\": \"sustained\"}, {\"context_scale\": 1.0, \"learning_rate\": 0.03, \"cue_policy\": \"onset\"}, {\"context_scale\": 1.0, \"learning_rate\": 0.3, \"cue_policy\": \"sustained\"}, {\"context_scale\": 1.0, \"learning_rate\": 0.3, \"cue_policy\": \"onset\"}, {\"context_scale\": 4.0, \"learning_rate\": 0.03, \"cue_policy\": \"sustained\"}, {\"context_scale\": 4.0, \"learning_rate\": 0.03, \"cue_policy\": \"onset\"}, {\"context_scale\": 4.0, \"learning_rate\": 0.3, \"cue_policy\": \"sustained\"}, {\"context_scale\": 4.0, \"learning_rate\": 0.3, \"cue_policy\": \"onset\"}], \"hidden_size\": 24, \"optimizer\": \"SGD\", \"momentum\": 0.0, \"weight_decay\": 0.0, \"reset_policy\": \"zero_at_each_sequence\", \"auxiliary_update_assays\": true, \"conditions\": [\"alternating_A\", \"alternating_B\", \"A_only\", \"B_only\", \"NoContext\"], \"decision_question\": {\"uncertainty\": \"Does context dependence require sustained cue input, or can a transient cue produce it through shared recurrence?\", \"alternatives\": [\"Continuous cue conditioning changes learning dynamics\", \"Transient recurrent cue retention suffices\", \"Apparent attenuation reflects learning failure or loss floors\"], \"intervention\": \"Onset versus sustained cue, crossed with cue magnitude and learning rate, with independent seeds and matched controls\", \"if_supported\": \"If onset attenuates effects with comparable learning and headroom, investigate continuous cue conditioning.\", \"if_contradicted\": \"If effects persist under onset, test recurrent retention rather than claiming sustained input is necessary.\", \"inconclusive\": \"Learning failure, floor effects or inconsistent seed/order results prevent a mechanistic decision.\"}}}",
+      "request_complete": true,
+      "artifact_count": 92,
+      "catalog_offset": 0,
+      "artifact_catalog": [
+        {
+          "name": "ISOLATION.json",
+          "sha256": "1fa0106422be1f29d9a7258fdd203e39b9e64754f7f06460e4d7d70e70956df8",
+          "bytes": 761
+        },
+        {
+          "name": "RESEARCH_METADATA.json",
+          "sha256": "051213a07746fca084d3da83cf0b61ea51b7f3a68b6f448820ffe99dabfa8ebb",
+          "bytes": 8839
+        },
+        {
+          "name": "RETURN.json",
+          "sha256": "5805bf35b098f0c04d158ae05e522bb5a1fa26c005f7c51daa5ffc801982e932",
+          "bytes": 1873176
+        },
+        {
+          "name": "STDERR.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "STDOUT.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "allowed.txt",
+          "sha256": "76aa14798ce9e72ea6538acc22e078c02e5518b51eae6a75f196a545c41c1c33",
+          "bytes": 14
+        },
+        {
+          "name": "cfg0_seed3_A_only.pt",
+          "sha256": "6c5c77006e4f590c1f49981ccc518282f777bae61a4c43d61ad4ec6bde961c89",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg0_seed3_B_only.pt",
+          "sha256": "49721c26bcf315d52cf6bd427890a8b3faa224850b81ebb59d55a837942071b2",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg0_seed3_NoContext.pt",
+          "sha256": "754ceb120b3b0dfca62314ddf48aa0258f281a23642c6269aeb949ab9e61760c",
+          "bytes": 20017
+        },
+        {
+          "name": "cfg0_seed3_alternating_A.pt",
+          "sha256": "70dedab97797b7be9d30435279ffc690c898099a95fbed3cbd06221440a9a9c4",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg0_seed3_alternating_B.pt",
+          "sha256": "b80da8ac797dbba9c11941bbe5b3bf6dddfc6d3a24bd39c596f8a97818e8853c",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg0_seed4_A_only.pt",
+          "sha256": "56de4abc3af43c4c87eff57d1e392a925660374481e1651486e1772513017ad0",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg0_seed4_B_only.pt",
+          "sha256": "8cfed363ebeb7aba0c7c5000a67232a6587ad4eea98cfb9ddc9cf3057d9745c8",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg0_seed4_NoContext.pt",
+          "sha256": "8081b73672fab9e11579deff6ae4d013a27476192acd6c6b4c62ad0d438c6a13",
+          "bytes": 20017
+        },
+        {
+          "name": "cfg0_seed4_alternating_A.pt",
+          "sha256": "fad905539135410a89d3077c8b1672de4fe7bf3f6aca4122c228c7efa747441e",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg0_seed4_alternating_B.pt",
+          "sha256": "d432d9f968a6a0cfcc94aa3562d9b778ad57f2521a3e329b69a23aaabcd03c6f",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg1_seed3_A_only.pt",
+          "sha256": "0ea553ce6420d376a718fb467caafdfef02f0940ea8433af75253b292647ae00",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg1_seed3_B_only.pt",
+          "sha256": "af62ce82ab3f942512ad23ba4374a727e4ec517ffd32687684c134746e2db231",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg1_seed3_NoContext.pt",
+          "sha256": "7beea0866cc4378d9228404409f5a1adbe15326fca4ba9a559dad0da0b560d1d",
+          "bytes": 20017
+        },
+        {
+          "name": "cfg1_seed3_alternating_A.pt",
+          "sha256": "c3c59d0cd05a61366f5daea2da7d82b79d4d02935ee7df710b49e42fb1bb1df4",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg1_seed3_alternating_B.pt",
+          "sha256": "d8ca34b67d11cd804b7ac415e691e4c62139ae347d6ed4585eb2c5015eb09cd4",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg1_seed4_A_only.pt",
+          "sha256": "eb741bb912f56ad7ceecc3c01186fd060c8bef8bb2b4a5870be04b15cfa1b837",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg1_seed4_B_only.pt",
+          "sha256": "5636e2289b12924f2ed6dcc3af799185a50d9f4092a6de4871bdae8ffb6b8d1c",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg1_seed4_NoContext.pt",
+          "sha256": "a61db3b1bbb6066a9d28770d0466b0a37811d2c8f33daf04930b9714973229c7",
+          "bytes": 20017
+        },
+        {
+          "name": "cfg1_seed4_alternating_A.pt",
+          "sha256": "b9d0d4e9cf8d8ef7a805744ac13591ac07dac792adf1e15b2dd917d5ec1dc61c",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg1_seed4_alternating_B.pt",
+          "sha256": "782df84958653f4247e1ea1cd857b92071448cb444649c995d0e37fafde503e0",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg2_seed3_A_only.pt",
+          "sha256": "885606d9795a6b26bd72571f55d374f9ac595e762e5241bf6a5159581acefbb6",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg2_seed3_B_only.pt",
+          "sha256": "5938332b2a0dd43a7ce341e68186a749964e1063f1ea6db5d2c34917ad02ee6c",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg2_seed3_NoContext.pt",
+          "sha256": "c9d2c9cc6078ecbb0c5543d2f7afae8f38e19f735999ab1dd01bf7d513859768",
+          "bytes": 20017
+        },
+        {
+          "name": "cfg2_seed3_alternating_A.pt",
+          "sha256": "5919c2bfa84b9626e927160a4b004d2edde4621a144acb1c7fa25a5312a40572",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg2_seed3_alternating_B.pt",
+          "sha256": "3c14a0d7e8f4771406a19221acb0f09ef654b56178419c513c69a5071cadfa47",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg2_seed4_A_only.pt",
+          "sha256": "c39d935e12854827d6cd976edd21e30b070a4b5697ee4ecd7b95ab611d66ccbd",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg2_seed4_B_only.pt",
+          "sha256": "dbe2ff4689dadbcdea36dd0e1eb720246398049896e4bff23ee07a5c9a7967de",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg2_seed4_NoContext.pt",
+          "sha256": "74368471117fecd1cebcbcadda9a5e9a403480dcc4760c828c85167ccaf05d9b",
+          "bytes": 20017
+        },
+        {
+          "name": "cfg2_seed4_alternating_A.pt",
+          "sha256": "831e0df4b07507bfabcb88bde822fb3f98ba0e2757aa85f6db34a920df8bed23",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg2_seed4_alternating_B.pt",
+          "sha256": "8088d723d2944df23984713736ce098b0a64571102d785fb212777f8ef1bf42a",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg3_seed3_A_only.pt",
+          "sha256": "a56b55ead125eb19a52e4a38cdb8cc4fefc0857f35ed2fc14da1c0236f071586",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg3_seed3_B_only.pt",
+          "sha256": "a2a050c69cfd4d2cd1c1ee9728988167d0ee109e6f339384dff215ec481ca44f",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg3_seed3_NoContext.pt",
+          "sha256": "3d4dfc0effdf83f796594b0e593e8d6e52f5521fa271b665bd526cf2c48d0c9e",
+          "bytes": 20017
+        },
+        {
+          "name": "cfg3_seed3_alternating_A.pt",
+          "sha256": "964b87bb3d728b6a0c42f1b33eb3015b43f0ba2299e5358cedd74c8d179c0e5e",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg3_seed3_alternating_B.pt",
+          "sha256": "82f8ac18ad6fda18f452605671bc3b87faac64d66b68c883962f7189259dcab5",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg3_seed4_A_only.pt",
+          "sha256": "66d171c6f943d02fa52340a9e3e77170667e83c9d1f6a595d5b55e445355fb1f",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg3_seed4_B_only.pt",
+          "sha256": "8604b3296017664f9325fe9c5fa70a5725e679295ac6f8ea8fee3f9f2bc483d7",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg3_seed4_NoContext.pt",
+          "sha256": "8ac6e426b4ca4a488db17ad5f43ec7ad5b660bb38aa2cefc868ba325db82adbf",
+          "bytes": 20017
+        },
+        {
+          "name": "cfg3_seed4_alternating_A.pt",
+          "sha256": "b7514bf3af86c4f26b144abae04c8bab1a1c39610bd59ff4c449f443f65289a2",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg3_seed4_alternating_B.pt",
+          "sha256": "8a3a09ecc1006fd38d91a0fac936a2a2f27255a7aff2de616408cf16b30168a8",
+          "bytes": 20129
+        },
+        {
+          "name": "cfg4_seed3_A_only.pt",
+          "sha256": "78d9ca25e035c431c84c82c18377f60a7dbeefefeeed1c20f88b9c1048592551",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg4_seed3_B_only.pt",
+          "sha256": "af1af6968865401f20d8947e3f644a5e4c0a1a8529b4d750b320142c7ed07330",
+          "bytes": 19981
+        },
+        {
+          "name": "cfg4_seed3_NoContext.pt",
+          "sha256": "bd7529a147531f743e66229dd11eee5b009fc06b50a7df6b594edc94ee547b86",
+          "bytes": 20017
+        },
+        {
+          "name": "cfg4_seed3_alternating_A.pt",
+          "sha256": "3cca069f06b451c6699b4e1c548aeea7b360344af4d4bfca3eb95042e00e917b",
+          "bytes": 20129
+        }
+      ],
+      "next_action": "Use catalog_offset for additional filenames; artifacts are not loaded merely by listing them"
+    }
+  },
+  "source_request_sha256": null,
+  "previous_input_sha256": null
+}
