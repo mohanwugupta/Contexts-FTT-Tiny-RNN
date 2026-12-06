@@ -1,0 +1,106 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-2d63025e022b0a1fd7543b255726e9a2",
+        "comparison": "Matched A/B probes during alternating and single-context practice.",
+        "interpretation": "Configuration 1 shows late selective learning in delivered alternating trials: seed 4 blocks 9\u201310 retain active advantages with positive inactive transfer. Late single-context trials also show reversed selectivity. Cohort-wide boundary magnitudes remain unavailable.",
+        "implications": "Persistent selective learning receives partial support. Loss headroom and ordinary learning remain relevant alternatives; full behavioral replication is unresolved.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-1a1aba32429b2134e0c60ab4e3ea87ec",
+        "comparison": "Context strength and learning-rate sweep, including cue-null settings.",
+        "interpretation": "Delivered configuration-0 trajectories improve smoothly across context changes. Pooled summaries mix settings and cannot establish candidate-specific switching or selectivity.",
+        "implications": "Preserve smooth-learning outcomes as limits on generality. Endpoint learning does not establish the behavioral match.",
+        "verdict": "inconclusive"
+      },
+      {
+        "experiment_id": "open-4bb15d05f267a05cf4ee199ab8818368",
+        "comparison": "Cloned-update assay versus assay-disabled pilot open-225f1b234ac826a49e1754e68cb74212.",
+        "interpretation": "Reported primary summaries and host-scored endpoints agree. Matched branch probabilities have not been inspected.",
+        "implications": "Limited noninterference evidence is available; context-dependent update consequences remain unresolved.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_shared_context_v1",
+        "parent": "open-2d63025e022b0a1fd7543b255726e9a2",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-2d63025e022b0a1fd7543b255726e9a2: delivered configuration-1 alternating probes show selective learning through blocks 9\u201310.",
+            "evtbl-answer3-103de035c3c5: empty switching delivery queried trials, so it supplies no human boundary evidence."
+          ],
+          "changes": "Retrieve saved human_boundaries for configuration 1 across all seeds and five conditions; perform no training.",
+          "rationale": "The obstacle is missing boundary evidence. This directly addresses persistence, attenuation and ordinary learning controls before another experiment.",
+          "predictions": [
+            {
+              "metric": "Individual absolute boundary changes",
+              "effect": "A behaviorally informative candidate should show larger alternating magnitudes than matched single-context controls beyond the first boundary.",
+              "basis": "Prospective shared-SRN account; selective probe gains alone do not establish this prediction."
+            },
+            {
+              "metric": "Boundary magnitude across practice",
+              "effect": "Context dependence may attenuate while remaining distinguishable from control learning changes.",
+              "basis": "Human target; attenuation is not established by current endpoint or probe evidence."
+            }
+          ],
+          "interpretation_criteria": "Compute mean of individual absolute changes, retaining signed changes and seed/order identities. Pair alternating and single-context controls by seed and boundary; inspect early and late boundaries separately. No excess or no attenuation limits the behavioral account. Missing rows remain unknown."
+        },
+        "reason": "Repair the incorrectly targeted switching retrieval using existing saved probabilities.",
+        "outcomes": "Obtain candidate-specific boundary evidence without repeating training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2d63025e022b0a1fd7543b255726e9a2\",\"table\":\"human_boundaries\",\"where\":{\"configuration_index\":1},\"limit\":135}}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_cloned_update_v2",
+        "parent": "open-4bb15d05f267a05cf4ee199ab8818368",
+        "cpu_seconds": 40,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "open-4bb15d05f267a05cf4ee199ab8818368 reports 440 auxiliary updates and a completed assay.",
+            "Round-16 review 26dade6eef94927dd61b4594e4d2489049738c2e2cc0a630e12d7295c8bca703 identified unread branch probabilities, not a failed assay.",
+            "Assay-enabled and disabled primary endpoint predictions agree."
+          ],
+          "changes": "Inspect report.json for the actual assay records or their exact artifact location, rather than requesting another broad primary table.",
+          "rationale": "Matched branches can distinguish update-context consequences on a fixed probe from comparisons confounded by different initial probe losses. Existing saved evidence should resolve this before rerunning anything.",
+          "predictions": [
+            {
+              "metric": "A-update minus B-update gain on each fixed probe",
+              "effect": "Context-dependent update consequences predict an A-update advantage on probe A and a B-update advantage on probe B, potentially persisting at later checkpoints.",
+              "basis": "Both branches start from identical parameters and optimizer state; the fixed probe holds initial loss headroom constant within each contrast."
+            }
+          ],
+          "interpretation_criteria": "Recompute CE from saved branch probabilities if present, preserving trial, checkpoint, horizon, update context and probe context. Report both signed contrasts and adverse cases. If report.json only references another artifact, return its exact filename and JSON path as an access diagnosis; do not infer outcomes from its existence. These contrasts cannot establish independent representations."
+        },
+        "reason": "Resolve the precise saved assay location and inspect available numerical evidence.",
+        "outcomes": "Either recover matched branch contrasts or obtain the exact artifact/path needed for a narrow follow-up retrieval.",
+        "request_json": "{\"artifact\":\"report.json\",\"question\":\"Where are the completed cloned-update assay's raw branch probabilities? Inspect report.json contents for embedded records or explicit artifact references. If embedded, independently recompute fixed-probe A-update versus B-update signed gain contrasts at initialization and blocks 1, 5, 10 for horizons 1 and 10, with probability validity and logged-gain discrepancies. Otherwise return the exact referenced filename and JSON path and clearly mark numerical outcomes unavailable.\",\"reanalysis_reason\":\"The earlier review established unread evidence but did not deliver the exact branch-probability location or numerical outcomes; this request targets report contents and artifact references only.\"}"
+      }
+    ],
+    "reason": "Existing executions provide partial selective-learning evidence. The immediate uncertainty is unread boundary and intervention evidence, so retrieve it before further training. Acknowledge delivered slices to continue their existing transport without issuing duplicate sequence or learning queries.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-answer0-09ab9a83fbee",
+      "evtbl-answer1-bb3538c3279b",
+      "evtbl-answer2-0c2200776721",
+      "evtbl-answer3-103de035c3c5",
+      "evtbl-decision-support-6b5684dcfefa"
+    ]
+  },
+  "usage": {
+    "input_tokens": 52324,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1930,
+    "reasoning_output_tokens": 310
+  },
+  "weekly_percent": 62,
+  "receipt": "calls/round-0019-open_pi-exec/RECEIPT.json"
+}
