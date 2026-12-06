@@ -97,6 +97,8 @@ def proof(proxy,synthetic):
 def child(mode,proxy,synthetic):
  proof(proxy,synthetic)
  if synthetic:
+  if mode=='fixture_timeout':
+   while True:time.sleep(.1)
   if mode in ['fixture_preflight','fixture_preflight_error']:return fixture_rpc(mode=='fixture_preflight_error')
   # Match the live CLI's stdin consumption, including prompts larger than a
   # pipe buffer, before the deterministic fixture exits.
@@ -110,9 +112,72 @@ def child(mode,proxy,synthetic):
  os.execve('/runtime/codex',codex_argv(mode),dict(os.environ))
 
 
+_stop_requested=False
+
+def request_stop(signum,frame):
+ global _stop_requested
+ _stop_requested=True
+ if not _child_start_requested:raise InterruptedError('Cooperative cancellation before child start')
+
+
+def monitor_child(p,payload,session,mode,auth,deadline,cancelled=None):
+ """Nonblocking prompt/RPC I/O with wall/cancel checks, always reaping child."""
+ sel=selectors.DefaultSelector();out=bytearray();err=bytearray();pending=bytearray(payload or b'');timed=False;cancel=False;protocol_error=None
+ for stream in [p.stdout,p.stderr]:sel.register(stream,selectors.EVENT_READ)
+ os.set_blocking(p.stdin.fileno(),False)
+ if pending:sel.register(p.stdin,selectors.EVENT_WRITE)
+ elif not session:p.stdin.close()
+ try:
+  while sel.get_map() or p.poll() is None:
+   if cancelled and cancelled():cancel=True;break
+   if time.monotonic()>=deadline:timed=True;break
+   for key,_ in sel.select(min(.1,max(0,deadline-time.monotonic()))):
+    if key.fileobj is p.stdin:
+     try:sent=os.write(key.fd,pending[:65536]);del pending[:sent]
+     except BlockingIOError:continue
+     except BrokenPipeError:sel.unregister(p.stdin);p.stdin.close();pending.clear();continue
+     if not pending:
+      sel.unregister(p.stdin)
+      if not session:p.stdin.close()
+     continue
+    b=os.read(key.fd,65536)
+    if not b:sel.unregister(key.fileobj);continue
+    (out if key.fileobj is p.stdout else err).extend(b)
+    if len(out)>4194304 or len(err)>1048576:raise ValueError('Event stream bound')
+    if session and key.fileobj is p.stdout:
+     for q in session.feed(b):pending.extend((json.dumps(q)+'\n').encode())
+     if pending and not p.stdin.closed:
+      try:sel.get_key(p.stdin)
+      except KeyError:sel.register(p.stdin,selectors.EVENT_WRITE)
+   if session and session.done:break
+  if session and not timed and not cancel:session.eof()
+ except Exception as e:
+  protocol_error=dict(stage=session.stage if session else mode,error_type=type(e).__name__,message=redact(str(e),auth)[:2000])
+ finally:
+  sel.close()
+  try:os.killpg(p.pid,signal.SIGKILL)
+  except ProcessLookupError:pass
+  p.wait(timeout=3)
+  if not p.stdin.closed:p.stdin.close()
+ out.extend(p.stdout.read(max(0,4194304-len(out))));err.extend(p.stderr.read(max(0,1048576-len(err))))
+ return dict(out=out,err=err,timed_out=timed,cancelled=cancel,protocol_error=protocol_error)
+
+
+def save_process(out,value):
+ """Publish a complete final receipt atomically, never a partial JSON write."""
+ out=Path(out);out.mkdir(parents=True,exist_ok=True);tmp=out/('.PROCESS-'+str(os.getpid())+'.tmp')
+ try:
+  with tmp.open('w') as stream:
+   stream.write(json.dumps(value,indent=2,allow_nan=False)+'\n');stream.flush();os.fsync(stream.fileno())
+  tmp.chmod(0o644);os.replace(tmp,out/'PROCESS.json')
+ finally:
+  if tmp.exists():tmp.unlink()
+
+
 def main():
- global _auth_for_redaction,_child_start_requested
+ global _auth_for_redaction,_child_start_requested,_stop_requested
  if len(sys.argv)>1 and sys.argv[1]=='child':return child(sys.argv[2],sys.argv[3],sys.argv[4]=='fixture')
+ signal.signal(signal.SIGTERM,request_stop)
  frame=read_frame();mode=frame['mode'];synthetic=mode in FIXTURE_MODES;proxy=frame['proxy'];auth=base64.b64decode(frame.get('auth','')) if not synthetic else b'{}'
  _auth_for_redaction=auth
  if not synthetic:auth_bytes(auth)
@@ -121,6 +186,10 @@ def main():
  os.environ.clear();os.environ.update(PATH='/usr/local/bin:/usr/bin:/bin',HOME='/run/private',CODEX_HOME='/run/private/codex',CODEX_SQLITE_HOME='/tmp/state',TMPDIR='/tmp',LANG='C.UTF-8',HTTP_PROXY='http://'+proxy+':3128',HTTPS_PROXY='http://'+proxy+':3128',NO_PROXY=frame.get('no_proxy',''),SSL_CERT_FILE='/runtime/ca.pem',REQUESTS_CA_BUNDLE='/runtime/ca.pem',RUST_LOG='error')
  home=private_home(os.environ['CODEX_HOME'],None if synthetic else auth)
  start=time.monotonic();cpu=time.process_time();before=resource.getrusage(resource.RUSAGE_CHILDREN);cap=frame['cpu_seconds']
+ try:from timing import inner_deadline
+ except ImportError:from .timing import inner_deadline
+ deadline=inner_deadline(start,frame['wall_seconds'],frame.get('execution_deadline_monotonic'))
+ if _stop_requested or deadline<=time.monotonic():raise TimeoutError('Execution allowance exhausted before child start')
  def limits():resource.setrlimit(resource.RLIMIT_CPU,(cap,cap));restrict_processes()
  argv=[sys.executable,'-I','-B','/runtime/bootstrap.py','child',mode,proxy,'fixture' if synthetic else 'live']
  _child_start_requested=True
@@ -130,41 +199,15 @@ def main():
  if session:
   # Fixed read-only RPC sequence; no turn, thread, purchase or credit method.
   payload=(json.dumps(session.initial())+'\n').encode()
- sel=selectors.DefaultSelector();sel.register(p.stdout,selectors.EVENT_READ);sel.register(p.stderr,selectors.EVENT_READ);out=bytearray();err=bytearray();timed=False;protocol_error=None
- try:
-  p.stdin.write(payload);p.stdin.flush()
-  if not session:p.stdin.close()
-  while sel.get_map():
-   if time.monotonic()-start>frame['wall_seconds']:timed=True;break
-   for key,_ in sel.select(.1):
-    b=os.read(key.fd,65536)
-    if not b:sel.unregister(key.fileobj);continue
-    target=out if key.fileobj is p.stdout else err;target.extend(b)
-    if len(out)>4194304 or len(err)>1048576:raise ValueError('Event stream bound')
-    if session and key.fileobj is p.stdout:
-     for q in session.feed(b):p.stdin.write((json.dumps(q)+'\n').encode());p.stdin.flush()
-   if session and session.done:break
-  if session and not timed:session.eof()
-  if session or timed:
-   try:os.killpg(p.pid,signal.SIGKILL)
-   except ProcessLookupError:pass
-  p.wait(timeout=3)
- except Exception as e:
-  protocol_error=dict(stage=session.stage if session else mode,error_type=type(e).__name__,message=redact(str(e),auth)[:2000])
- finally:
-  sel.close()
-  try:os.killpg(p.pid,signal.SIGKILL)
-  except ProcessLookupError:pass
-  p.wait(timeout=3)
- # Capture any final bounded startup errors after process termination.
- out.extend(p.stdout.read(max(0,4194304-len(out))));err.extend(p.stderr.read(max(0,1048576-len(err))))
+ result=monitor_child(p,payload,session,mode,auth,deadline,cancelled=lambda:_stop_requested)
+ out,err=result['out'],result['err'];timed=result['timed_out'];protocol_error=result['protocol_error']
  masks=redaction_credentials(auth,home)
  after=resource.getrusage(resource.RUSAGE_CHILDREN);ok=session is not None and session.done and protocol_error is None
- r=dict(returncode=0 if ok else (p.returncode or (3 if protocol_error else 0)),CLI_returncode=p.returncode,timed_out=timed,CPU_seconds=time.process_time()+after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,wall_seconds=time.monotonic()-start,synthetic=synthetic)
+ r=dict(returncode=0 if ok else (p.returncode or (3 if protocol_error else 0)),CLI_returncode=p.returncode,timed_out=timed,cancelled=result['cancelled'],receipt_policy='deadline-finalization-v1',CPU_seconds=time.process_time()+after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,wall_seconds=time.monotonic()-start,synthetic=synthetic)
  if session:r.update(session.summary())
  if protocol_error:r['protocol_error']=protocol_error|dict(message=redact(protocol_error['message'],masks))
- save('/work/PROCESS.json',r)
+ save_process('/work',r)
  (Path('/work')/'events.jsonl').write_text(redact(out.decode(errors='replace'),masks));(Path('/work')/'stderr.log').write_text(redact(err.decode(errors='replace'),masks))
  print(json.dumps(r))
- if r['returncode'] or timed:raise SystemExit(3)
+ if r['returncode'] or timed or result['cancelled']:raise SystemExit(3)
 if __name__=='__main__':startup_guard(main)

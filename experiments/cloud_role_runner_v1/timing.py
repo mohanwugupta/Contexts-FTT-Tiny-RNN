@@ -23,3 +23,15 @@ class OperationClock:
  def execution_remaining(self,cap=None):
   if self.execution_started is None:raise ValueError('Execution has not started')
   return self._left(self.execution_deadline,'Execution/campaign',cap)
+
+
+def inner_deadline(start,wall_seconds,absolute_deadline=None,now=None):
+ """Reserve finalization INSIDE the original execution/campaign allowance.
+
+ Linux containers and launcher share CLOCK_MONOTONIC. A wrapper cannot reset
+ the allowance by spending time before it starts supervising its child.
+ """
+ current=time.monotonic() if now is None else now
+ end=min(start+wall_seconds,absolute_deadline) if absolute_deadline is not None else start+wall_seconds
+ left=max(0,end-current)
+ return end-min(5.0,left/4)

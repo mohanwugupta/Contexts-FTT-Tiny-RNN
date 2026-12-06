@@ -9,7 +9,7 @@ from experiments.cloud_open_research_v1.contract import score_predictions, diges
 from experiments.srn_human_matched_v1.protocol import SEQUENCE
 from . import api
 
-VERSION='saved-analysis-tools-v1'
+VERSION='saved-analysis-tools-v2'
 LIMITS='Saved probability arithmetic is not independently instrumented training, causal switching evidence, independent representations or a human RT fit. Missing coverage remains unknown.'
 
 
@@ -284,13 +284,77 @@ def summarize_assays(data):
     return dict(rows=rows,pairs=pairs,unavailable=unavailable,coverage=dict(assay_objects=objects,branch_rows=len(rows),CE_recomputed_rows=sum(r['ce_recomputed'] for r in rows),unavailable_assays=len(unavailable)),limits=LIMITS+' Reported norms are not independently recomputed unless displacement tensors are separately checked. Gradient products are not measured finite-step effects.')
 
 
+def summarize_cloned(data):
+    """Audit saved cloned updates; reported clone/norm claims stay reported."""
+    rows=[];unavailable=[];groups=defaultdict(lambda:defaultdict(list))
+    for ri,record in enumerate(data.get('records',[])):
+        if not isinstance(record,dict) or not isinstance(record.get('branches'),list):
+            unavailable.append(dict(path=['records',ri],reason='Missing branch list'));continue
+        for bi,branch in enumerate(record['branches']):
+            path=['records',ri,'branches',bi]
+            if not isinstance(branch,dict):
+                unavailable.append(dict(path=path,reason='Branch not an object'));continue
+            gains={};errors=[];differences=[]
+            for context in ['A','B','NoContext']:
+                try:
+                    before=branch.get('before_probes',record.get('before_probes',{}))[context]
+                    after=branch['after_probes'][context]
+                    x=score_predictions(before['probabilities'],SEQUENCE[1:])['ce']
+                    y=score_predictions(after['probabilities'],SEQUENCE[1:])['ce']
+                    gains[context]=x-y
+                    for reported,actual in [(before.get('loss'),x),(after.get('loss'),y),(branch.get('signed_loss_gains',{}).get(context),x-y)]:
+                        if type(reported) in [int,float] and math.isfinite(reported):differences.append(abs(reported-actual))
+                except (KeyError,TypeError,ValueError,IndexError,OverflowError):errors.append(context+': saved probabilities invalid/incomplete')
+            complete=not errors;context=branch.get('update_context');other={'A':'B','B':'A'}.get(context)
+            chosen=gains if complete else branch.get('signed_loss_gains',{})
+            valid=other is not None and all(type(chosen.get(c)) in [int,float] and math.isfinite(chosen[c]) for c in [context,other])
+            row=dict(path=path,identity={k:record.get(k) for k in ['trial_id','block','when','configuration']},
+                update_context=context,requested_updates=branch.get('requested_updates'),status=branch.get('status'),
+                reported_signed_gains=branch.get('signed_loss_gains'),recomputed_signed_gains=gains,
+                ce_recomputed=complete,probability_errors=errors,max_reported_CE_discrepancy=max(differences,default=None),
+                active_minus_other_gain=chosen[context]-chosen[other] if valid else None,
+                selectivity_basis='recomputed' if complete else 'reported_unverified',
+                reported_parameter_update_l2=branch.get('parameter_update_l2'),
+                reported_complete_optimizer_state_cloned=branch.get('complete_optimizer_state_cloned'),
+                reported_initial_hash_matches_primary=branch.get('initial_hash_matches_primary'),
+                reported_primary_parameter_hash_preserved=record.get('primary_parameter_hash_preserved'))
+            rows.append(row);groups[(ri,json.dumps(branch.get('requested_updates'),sort_keys=True))][context].append(row)
+    pairs=[]
+    for (ri,horizon),contexts in groups.items():
+        pairs.append(dict(path=['records',ri],requested_updates=json.loads(horizon),
+            missing_contexts=[c for c in ['A','B'] if c not in contexts],
+            duplicate_contexts=[c for c,v in contexts.items() if len(v)>1],
+            A_selectivity=contexts['A'][0]['active_minus_other_gain'] if len(contexts.get('A',[]))==1 else None,
+            B_selectivity=contexts['B'][0]['active_minus_other_gain'] if len(contexts.get('B',[]))==1 else None))
+    return dict(rows=rows,pairs=pairs,unavailable=unavailable,
+        availability={k:data.get(k) for k in ['status','unavailable_reason','settings']},
+        coverage=dict(assay_objects=1,branch_rows=len(rows),CE_recomputed_rows=sum(r['ce_recomputed'] for r in rows),unavailable_assays=len(unavailable)),
+        limits=LIMITS+' Clone integrity, optimizer state and update norms are program-reported. These branches are not equal-norm interventions.')
+
+
 def assay_summary(root,jid):
-    _,manifest=api.source_identity(root,jid);sources=[];combined=[]
-    for name in ['diagnostics.json','report.json']:
-        if name in manifest:
-            data,source=load(root,jid,name);sources.append(source);combined.append(dict(artifact=name,value=data))
-    result=summarize_assays(combined)
-    return dict(version=VERSION,operation='assay-summary',sources=sources,**result)
+    _,manifest=api.source_identity(root,jid);sources=[];rows=[];pairs=[];unavailable=[];availability=[];gaps=[];objects=0
+    for name in sorted(manifest):
+        if not name.lower().endswith('.json'):continue
+        try:data,source=load(root,jid,name)
+        except json.JSONDecodeError:
+            gaps.append(dict(artifact=name,reason='Malformed published JSON'));continue
+        sources.append(source);recognized=False
+        if isinstance(data,dict) and isinstance(data.get('records'),list) and ('assay' in name.lower() or 'branch_checkpoint_files' in data):
+            result=summarize_cloned(data);recognized=True
+        else:
+            result=summarize_assays(data);recognized=result['coverage']['assay_objects']>0
+        if not recognized:
+            if 'assay' in name.lower():gaps.append(dict(artifact=name,reason='Unrecognized assay schema'))
+            continue
+        objects+=result['coverage']['assay_objects']
+        for field,target in [('rows',rows),('pairs',pairs),('unavailable',unavailable)]:target.extend(dict(artifact=name,**r) for r in result[field])
+        if 'availability' in result:availability.append(dict(artifact=name,**result['availability']))
+    return dict(version=VERSION,operation='assay-summary',sources=sources,rows=rows,pairs=pairs,unavailable=unavailable,
+        availability=availability,coverage_gaps=gaps,
+        coverage=dict(assay_objects=objects,branch_rows=len(rows),CE_recomputed_rows=sum(r['ce_recomputed'] for r in rows),
+            unavailable_assays=len(unavailable),json_artifacts_scanned=len(sources),complete=not gaps),
+        limits=LIMITS+' Reported cloning and norm claims are not independently verified. Exact artifact names and JSON paths are retained.')
 
 
 def execute(root,operation,payload):

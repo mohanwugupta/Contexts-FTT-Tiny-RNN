@@ -3,7 +3,7 @@ from pathlib import Path
 _parents=Path(__file__).resolve().parents
 ROOT=_parents[min(2,len(_parents)-1)]
 HOSTS={'chatgpt.com','auth.openai.com'}
-FIXTURE_MODES={'fixture','fixture_preflight','fixture_preflight_error'}
+FIXTURE_MODES={'fixture','fixture_preflight','fixture_preflight_error','fixture_timeout'}
 # Legacy constant name retained for compatibility; this is a recommendation,
 # not an input rejection threshold or a model-provider context limit.
 PROMPT_MAX_BYTES=131072

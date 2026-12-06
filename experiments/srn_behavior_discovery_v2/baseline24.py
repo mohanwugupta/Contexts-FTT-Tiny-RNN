@@ -11,7 +11,7 @@ from experiments.known_result_benchmark_v1.reproduction import readable_tree
 from .protocol import PATTERNS,INTERFACE,cases,safe_prompt
 
 CHECKPOINT=Path('/workspace/work/srn-behavior-discovery-v2/evidence-review-v2/CORRECTION_FINISHED.json')
-RUNTIME=Path('/workspace/lab-restart-assets/role-runtime-v4-prompt-advisory/RUNTIME.json')
+RUNTIME=Path('/workspace/lab-restart-assets/role-runtime-v5-receipt-hardening/RUNTIME.json')
 BACKUP=Path('/workspace/srn-baseline24-scientific-backup-v1')
 TASKS=dict(open_initialization='Independently propose a minimal SRN explanation and implementation, considering learning sensitivities.',open_learning='Independently consider learning dynamics, schedules and a competing explanation.',open_capacity='Independently consider minimal capacity and input representations, avoiding unnecessary complexity.',open_alternative='Independently challenge the preferred explanation and propose a discriminating minimal SRN account.')
 STUDY_FRAMING='This is a full fresh baseline, not a two-loop pilot.'

@@ -1,5 +1,5 @@
 """Fresh internal network, trusted CONNECT relay and nonroot per-role container."""
-import errno,base64,fcntl,json,os,re,selectors,shutil,signal,socket,subprocess,time,uuid
+import math,errno,base64,fcntl,json,os,re,selectors,shutil,signal,socket,subprocess,time,uuid
 from pathlib import Path
 from .contract import ROOT,sha,save,redact,FIXTURE_MODES
 from .timing import OperationClock,SETUP_SECONDS
@@ -75,6 +75,34 @@ def stage_runtime_source(source,destination,expected_codex):
   if path.is_dir():path.chmod(0o755)
   elif path.name!='codex':path.chmod(0o444)
 
+
+def harvest_output(job,receipt,auth):
+ """Retain all available evidence even when one final receipt is absent."""
+ output=Path(job)/'output';receipt.setdefault('CPU_seconds',None);errors=[]
+ process=None
+ try:
+  process=json.loads((output/'PROCESS.json').read_text())
+  if not isinstance(process,dict):raise ValueError('Process receipt must be an object')
+  cpu=process.get('CPU_seconds')
+  if cpu is not None and (type(cpu) not in [int,float] or not math.isfinite(cpu) or cpu<0):raise ValueError('Invalid measured CPU')
+  receipt.update(process=process,CPU_seconds=cpu,receipt_status='process_available')
+  receipt['timed_out']=bool(receipt.get('timed_out') or process.get('timed_out'))
+  receipt['cancelled']=bool(receipt.get('cancelled') or process.get('cancelled'))
+ except (OSError,ValueError,TypeError):
+  process=None;receipt['CPU_seconds']=None
+  receipt['receipt_status']='missing_process' if not (output/'PROCESS.json').exists() else 'invalid_process'
+  errors.append('PROCESS.json unavailable or invalid; CPU usage remains unknown')
+ try:
+  proof=json.loads((output/'ISOLATION.json').read_text())
+  if not isinstance(proof,dict):raise ValueError('Isolation receipt must be an object')
+  receipt['isolation']=proof
+ except (OSError,ValueError,TypeError):errors.append('ISOLATION.json unavailable or invalid; actual isolation remains unverified')
+ for filename,key in [('events.jsonl','stdout'),('stderr.log','stderr')]:
+  path=output/filename
+  if path.is_file():receipt[key]=redact(path.read_text(),auth)
+ receipt['receipt_errors']=errors
+ return process
+
 def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check=None,cpu_seconds=None,setup_timeout=SETUP_SECONDS,campaign_timeout=None):
  clock=OperationClock(timeout,setup_timeout,campaign_timeout)
  out=Path(out).absolute()
@@ -139,7 +167,7 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
   conf=json.loads(call([*docker,'inspect',role]).stdout)[0];verify(conf,rc,'role',runtime['image'],net,job,cpu_limit)
   if cancel_check and cancel_check():raise TimeoutError('Call cancelled during setup; no role start requested')
   clock.begin_execution();phase='execution';receipt['setup_wall_seconds']=clock.execution_started-start
-  value=dict(mode=mode,proxy=ip,auth=base64.b64encode(auth).decode() if mode not in FIXTURE_MODES else '',no_proxy=os.environ.get('NO_PROXY',os.environ.get('no_proxy','')),cpu_seconds=min(cpu_limit or 60,60 if mode=='exec' else 10),wall_seconds=clock.execution_remaining())
+  value=dict(mode=mode,proxy=ip,auth=base64.b64encode(auth).decode() if mode not in FIXTURE_MODES else '',no_proxy=os.environ.get('NO_PROXY',os.environ.get('no_proxy','')),cpu_seconds=min(cpu_limit or 60,60 if mode=='exec' else 10),wall_seconds=clock.execution_remaining(),execution_deadline_monotonic=clock.execution_deadline)
   role_args=[*docker,'start','--attach','--interactive',role];role_began=time.monotonic()
   role_entry=dict(command=role_args,phase='execution',started_after_seconds=role_began-start,timeout=value['wall_seconds']);calls.append(role_entry);receipt['role_start_requested']=True
   proc=subprocess.Popen(role_args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
@@ -151,20 +179,29 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
     if cancel_check and cancel_check():cancelled=True;break
     try:stdout,stderr=proc.communicate(frame(value)+prompt.encode() if first else None,timeout=min(.5,left));break
     except subprocess.TimeoutExpired:first=False
-   if timed or cancelled:call([*docker,'kill',role],check=False,cleanup=True);proc.kill();stdout,stderr=proc.communicate()
+   if timed or cancelled:
+    # Give the trusted wrapper a chance to stop/reap its child and publish
+    # receipts. Docker retains its hard-kill fallback if the wrapper is stuck.
+    receipt['termination_policy']='cooperative-then-hard-v1'
+    call([*docker,'stop','--signal','SIGTERM','--time','5',role],cap=8,check=False,cleanup=True)
+    try:stdout,stderr=proc.communicate(timeout=3)
+    except subprocess.TimeoutExpired:
+     call([*docker,'kill',role],check=False,cleanup=True);proc.kill();stdout,stderr=proc.communicate(timeout=3)
   finally:
    if proc.poll() is None:
     proc.kill();stdout,stderr=proc.communicate(timeout=3)
    capture_streams(out,stdout,stderr,auth)
    role_entry.update(wall_seconds=time.monotonic()-role_began,returncode=proc.returncode,timed_out=timed,cancelled=cancelled)
   receipt.update(returncode=proc.returncode,timed_out=timed,cancelled=cancelled,effective_configuration_verified=True,image=runtime['image'])
-  process=json.loads((job/'output/PROCESS.json').read_text());receipt.update(CPU_seconds=process['CPU_seconds'],process=process)
+  process=harvest_output(job,receipt,auth)
+  if process is None:
+   raise RuntimeError(('Execution deadline reached; ' if receipt.get('timed_out') else '')+'final process receipt unavailable; actual usage/CPU remains held')
   if process.get('no_model_started') is True:
    receipt.update(startup_rejected=True,no_model_started=True)
    raise RuntimeError('Startup rejected before model dispatch: '+process.get('reason','unknown startup error'))
-  proof=json.loads((job/'output/ISOLATION.json').read_text());receipt['isolation']=proof
-  if process['returncode'] or process['timed_out'] or proof['passed'] is not True:raise RuntimeError('CLI, resource guard or actual role restrictions failed')
-  receipt.update(passed=not timed and not cancelled,CPU_seconds=process['CPU_seconds'],process=process,isolation=proof,stdout=redact((job/'output/events.jsonl').read_text(),auth),stderr=redact((job/'output/stderr.log').read_text(),auth))
+  proof=receipt.get('isolation') or {}
+  if process['returncode'] or process.get('timed_out') or process.get('cancelled') or proof.get('passed') is not True:raise RuntimeError('CLI, resource guard or actual role restrictions failed')
+  receipt.update(passed=not timed and not cancelled)
  except Exception as e:receipt.update(error_type=type(e).__name__,reason=str(e),returncode=receipt.get('returncode',1),failure_stage=phase)
  finally:
   cleanup_start=time.monotonic();receipt.setdefault('setup_wall_seconds',(clock.execution_started or cleanup_start)-start)
