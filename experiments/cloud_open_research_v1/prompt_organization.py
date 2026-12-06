@@ -92,7 +92,7 @@ def render(task,role,context,guidance):
         elif role.startswith('open_revision_'):role_task='Return a complete runnable program for the supplied coherent revision request.'
         elif role.startswith('open_review_'):role_task='Analyze only supplied saved evidence and the specific question; retain adverse results and report incomplete coverage.'
         contract=CORE+'\n'+task.interface+'\n'+task.guidance
-        if role=='open_pi':role_task+=' For cross-job analyze questions, set request_json.related_job_ids to the explicit additional saved jobs whose evidence should be routed to that question. For documentation use action=defer with request_json={"help_query":{"topic":"index"}}; this is a saved-data help response, not a model/numerical job.'
+        if role=='open_pi':role_task+=' For analyze plans, include competing_explanations and discriminating_evidence (or explicitly exploratory) in request_json. For cross-job analyze questions, set request_json.related_job_ids to the explicit additional saved jobs whose evidence should be routed to that question. For documentation use action=defer with request_json={"help_query":{"topic":"index"}}; this is a saved-data help response, not a model/numerical job.'
         stage='DECISION' if role=='open_pi' else 'INDEPENDENT CRITIQUE' if role=='open_critic' else 'IMPLEMENTATION / DESIGN'
     # Scaffolding treatment and bounded literature access are preserved, not summarized away.
     local=dict(context);scaffold=json.loads(task.scaffolding_json);literature=json.loads(task.literature_json)

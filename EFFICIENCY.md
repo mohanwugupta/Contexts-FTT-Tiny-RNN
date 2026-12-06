@@ -56,3 +56,7 @@ Review file shape (replace placeholders with actual scientific references):
 ```
 
 Do not automatically adjudicate legacy prose: causal decision attribution and semantic duplicate detection require review. The tool validates exact duplicate keys, references and hashes, but cannot prove two differently named decisions are distinct.
+
+## Decision loop workflow fields
+
+`decision_loop_workflow` reports whether decision-loop-v1 is actually deployed. Undeployed historical runs have null handoff counts; no retrospective compliance failure is invented. Deployed runs report pending report handoffs, recorded hash-matched critic/PI dispositions, distinct and repeated PI decision keys, and pending stagnation handoffs. These self-reported/process counts never populate reviewed progress units. Use the existing external adjudication file and actual saved PI reply/evidence hashes for the primary rate. See DECISION_LOOP.md for the schema and reporting limits.

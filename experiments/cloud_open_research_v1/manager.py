@@ -232,6 +232,8 @@ def run(out,auth,*,call=None,execute=None):
     from experiments.srn_scaffolding_ab_v1.protocol import context as scaffolding_context
     scaffold=scaffolding_context(definition,history)
     if scaffold is not None:context['research_scaffolding']=scaffold
+    from . import decision_loop
+    if definition.get('decision_loop_version')==decision_loop.VERSION:context['decision_loop']=decision_loop.packet(root)
     if input_path.exists():context=read(input_path)
     else:write(input_path,context,True)
     feedback=[]
@@ -254,6 +256,9 @@ def run(out,auth,*,call=None,execute=None):
      history.append(dict(round=number,status='metered_review_unavailable',reason=str(error),programs_retained=True))
      with store.transaction():store.set('open_history',history);store.set('open_next_round',number+1)
      c.state(root,status='running',round=number,phase='open_review_unavailable');continue
+    if definition.get('decision_loop_version')==decision_loop.VERSION:
+     loop_record=decision_loop.record(root,number,critique,decision,context.get('decision_loop'))
+     context['decision_loop_feedback']=loop_record['issues']
     write(root/'open_rounds'/str(number)/'DECISION.json',decision,True)
     experiment_ids=[records.propose(root,store,raw,number,i) for i,raw in enumerate(decision['plans'])]
     if decision['stop']:

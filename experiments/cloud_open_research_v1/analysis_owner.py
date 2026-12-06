@@ -42,7 +42,8 @@ def assign(root,plan,initial_context,evidence_identity=None):
    if old.get('handoff') and request.get('reanalysis_reason'):
     old=dict(old,handoff=None,working_notes=old['working_notes']+' PI reassignment: '+request['reanalysis_reason']);save(root,old)
    return old
- return save(root,dict(version=VERSION,id=qid,owner_role='existing_evidence_review',question=question,program=plan['program'],parent=plan.get('parent'),related_job_ids=related,decision_it_informs=plan.get('reason'),initial_context=initial_context,evidence_identity=evidence_identity,status='working',turn=0,evidence=[],reports=[],working_notes='',verdict='unresolved',missing_evidence=[],authority='Analyst judgment; critic review and PI decisions remain separate'))
+ question_record=dict(competing_explanations=request.get('competing_explanations',[]),discriminating_evidence=request.get('discriminating_evidence','Not specified; exploratory question'),decision_it_informs=plan.get('reason'),reanalysis_reason=request.get('reanalysis_reason'))
+ return save(root,dict(question_record=question_record,version=VERSION,id=qid,owner_role='existing_evidence_review',question=question,program=plan['program'],parent=plan.get('parent'),related_job_ids=related,decision_it_informs=plan.get('reason'),initial_context=initial_context,evidence_identity=evidence_identity,status='working',turn=0,evidence=[],reports=[],working_notes='',verdict='unresolved',missing_evidence=[],authority='Analyst judgment; critic review and PI decisions remain separate'))
 
 def _saved_job(root,jid):
  identifier(jid)
@@ -154,11 +155,14 @@ def execute_command(root,state,command,index):
 
 def run_question(root,qid,number,ask):
  import jsonschema
- root=Path(root).resolve();state=read_question(root,qid)
+ from . import decision_loop
+ root=Path(root).resolve();state=read_question(root,qid);loop=decision_loop.enabled(root)
  while state['status']=='working' and not state.get('handoff'):
   turn=state['turn']+1;role='open_review_owner_'+qid[-12:]+'_t'+str(turn)
-  context=dict(analysis_owner=dict(instructions=INSTRUCTIONS,id=qid,question=state['question'],related_job_ids=state.get('related_job_ids',[]),decision_it_informs=state['decision_it_informs'],program=state['program'],parent=state['parent'],initial_context=state['initial_context'],initial_evidence_id='initial-'+state['evidence_identity'][:12],prior_notes=state['working_notes'],accumulated_findings=state.get('findings',[]),retrieval_protocol=RETRIEVAL_VERSION,evidence=state['evidence'][-state.get('latest_evidence_count',len(state['evidence'])):] if state.get('latest_evidence_count',len(state['evidence'])) else [],evidence_index=[{k:v for k,v in e.items() if k!='data'} for e in state['evidence']],prior_reports=state['reports'],missing_evidence=state['missing_evidence']))
-  reply=ask(role,context,number);jsonschema.validate(reply,SCHEMA)
+  context=dict(analysis_owner=dict(question_record=state.get('question_record'),decision_loop_instructions=decision_loop.INSTRUCTIONS if loop else None,instructions=INSTRUCTIONS,id=qid,question=state['question'],related_job_ids=state.get('related_job_ids',[]),decision_it_informs=state['decision_it_informs'],program=state['program'],parent=state['parent'],initial_context=state['initial_context'],initial_evidence_id='initial-'+state['evidence_identity'][:12],prior_notes=state['working_notes'],accumulated_findings=state.get('findings',[]),retrieval_protocol=RETRIEVAL_VERSION,evidence=state['evidence'][-state.get('latest_evidence_count',len(state['evidence'])):] if state.get('latest_evidence_count',len(state['evidence'])) else [],evidence_index=[{k:v for k,v in e.items() if k!='data'} for e in state['evidence']],prior_reports=state['reports'],missing_evidence=state['missing_evidence']))
+  reply=ask(role,context,number);jsonschema.validate(reply,decision_loop.analyst_schema() if loop else SCHEMA)
+  previous_synthesis=state.get('synthesis_identity')
+  synthesis=digest({k:reply.get(k) for k in ['assessment','verdict','uncertainties','claims','missing_evidence','observations','interpretation','coverage','competing_explanations','adverse_findings','next_test']})
   # Reference integrity is checked, not scientific correctness or preferred outcome.
   valid_ids={x['id'] for x in state['evidence']}|({'initial-'+state['evidence_identity'][:12]} if state['initial_context'] else set())
   invalid=sorted({eid for claim in reply['claims'] for eid in claim['evidence_ids'] if eid not in valid_ids})
@@ -174,6 +178,9 @@ def run_question(root,qid,number,ask):
   if structural_issue:state['working_notes']+=' Report feedback: link substantive claims to supplied evidence; for unresolved verdict name the exact missing evidence.'
   if invalid:
    state['working_notes']+=' Citation feedback: unknown evidence identities '+str(invalid)+'. Revise references or state unresolved.'
+  state['synthesis_identity']=synthesis
+  if loop and previous_synthesis==synthesis and not reply['commands']:
+   state['handoff']=dict(reason='unchanged_synthesis',round=number,turn=turn,question_still_owned=True,instruction='PI: inspect partial report; reassign only with new evidence or explicit defect/reanalysis_reason. No turn cap or negative scientific verdict inferred.')
   prior=len(state['evidence'])
   known={e.get('content_identity') for e in state['evidence'] if e.get('content_identity')}
   for i,command in enumerate(reply['commands']):

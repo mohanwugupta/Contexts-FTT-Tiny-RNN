@@ -77,11 +77,13 @@ def report(run, adjudications=None):
             reviewed.append(entry)
         review_source=dict(path=str(review_path.resolve()),sha256=hashed(review_path))
         coverage=len({e['question_id'] for e in reviewed})/len(ids) if ids else None
+    from experiments.cloud_open_research_v1.decision_loop import workflow
+    loop_workflow=workflow(root)
     positive=[e for e in reviewed or [] if e['outcome'] in OUTCOMES]
     units=len(positive) if reviewed is not None else None
     tokens=usage['all']['reported_tokens']
     return dict(version=VERSION,run=str(root),resources=usage,ledger_call_statuses=ledger,
-        cost_denominator_complete=cost_complete,questions=questions,
+        cost_denominator_complete=cost_complete,questions=questions,decision_loop_workflow=loop_workflow,
         workflow=dict(question_count=len(questions),concluded=sum(q['status']=='concluded' for q in questions),
             paused=sum(q['paused'] for q in questions),retrieval_commands=sum(commands.values()),
             distinct_exact_commands=len(commands),repeat_exact_command_occurrences=sum(v-1 for v in commands.values())),

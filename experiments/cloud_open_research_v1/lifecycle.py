@@ -100,7 +100,7 @@ def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,resu
   guidance=freeze_guidance(root,label,role)
   from .prompt_transport import assemble
   prompt=assemble(root,label,task,role,local,guidance)
-  try:return roles.call(label,schema_for(role),prompt,True)
+  try:return roles.call(label,schema_for(role,decision_loop=definition.get('decision_loop_version')=='decision-loop-v1'),prompt,True)
   except Exception as error:
    allowance=store.get('weekly_allowance')
    row=store.db.execute('select status from calls where id=?',(label,)).fetchone();p=root/'calls'/(label+'-exec')/'RECEIPT.json';receipt=read(p) if p.exists() else {};unknown=store.db.execute("select 1 from cpu where status!='reconciled' and id!='inherited_unknown_preflight_CPU'").fetchone()
