@@ -1,0 +1,107 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-b85de627da0e6f636c5dcbce20075c43",
+        "comparison": "Matched active/inactive probes for c1_s9_alternating_A, blocks 5\u201310.",
+        "interpretation": "Active gains remain positive (0.01938\u20130.03569 CE), with smaller positive inactive gains (0.00120\u20130.00768). Starting losses remain substantial. This supports persistent preferential learning in the inspected trial.",
+        "implications": "Partial transfer and persistence beyond the first switch are supported locally. Generalization and excess absolute boundary magnitudes relative to controls remain unresolved.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-218a4531e6dce17fd34217b182308eb2",
+        "comparison": "Inspected seed-10 single-context controls across meaningful learning.",
+        "interpretation": "Both contexts improve substantially. Preferential active learning has adverse exceptions: B_only blocks 9 and 10 improve the inactive context slightly more than the active context, despite remaining loss headroom.",
+        "implications": "Preserve these reversals. Substantial learning does not establish the complete behavioral match or universal selectivity.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "exp-r000020-p00",
+        "comparison": "Requested switching diagnosis versus returned diagnostic:switching table.",
+        "interpretation": "The returned query selected table=trials and contained zero rows. It does not measure the available primary human boundaries.",
+        "implications": "Repair retrieval by selecting human_boundaries explicitly. Missing measurements cannot be interpreted as absent boundary effects.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "open_capacity_srn_v1",
+        "parent": "open-b85de627da0e6f636c5dcbce20075c43",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-b85de627da0e6f636c5dcbce20075c43 completed 40 human-matched schedules.",
+            "Inspected c1_s9_alternating_A shows late preferential active learning with remaining loss headroom.",
+            "exp-r000020-p00 returned an empty trials diagnosis rather than human boundary measurements."
+          ],
+          "changes": "Retrieve host-recomputed human_boundaries explicitly; perform no training.",
+          "rationale": "The obstacle is missing numerical boundary evidence. The cheapest useful step is to recover the existing individual absolute and signed changes with trial identities before selecting another experiment.",
+          "predictions": [
+            {
+              "metric": "Mean individual absolute boundary change in incoming blocks 5\u201310",
+              "effect": "A persistent joint behavioral match predicts larger alternating magnitudes than matched single-context controls; ordinary learning and prediction offsets can yield comparable or smaller magnitudes.",
+              "basis": "Competing accounts remain compatible with the inspected selective-learning probes."
+            }
+          ],
+          "interpretation_criteria": "Compare incoming blocks 2\u20134 and 5\u201310 within configuration, seed and initialization. Compute mean(abs(each change)), signed means and positive/negative counts separately. Retain every control comparison and exception. These boundaries are behavioral measures, not causal switch interventions."
+        },
+        "reason": "Repair the missing primary boundary evidence using retained probabilities.",
+        "outcomes": "Obtain boundary rows for both alternating orders and all three controls; acknowledge subsequent delivery pages without duplicate queries.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-b85de627da0e6f636c5dcbce20075c43\",\"table\":\"human_boundaries\",\"offset\":0,\"limit\":400}}"
+      },
+      {
+        "action": "defer",
+        "program": "open_capacity_srn_v1",
+        "parent": "open-218a4531e6dce17fd34217b182308eb2",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-218a4531e6dce17fd34217b182308eb2 completed 40 human-matched schedules under a crossed cue-strength/learning-rate sweep.",
+            "Saved evaluation establishes substantial learning but does not establish trajectory or boundary matching.",
+            "Retained review 562e01e1ab06d56b8fe03a7134e853415f5ac47321703d628a43804d25fc0f48 reports that whole-schedule excess boundaries are not universal."
+          ],
+          "changes": "Retrieve the meaningful-learning cohort's host-recomputed human_boundaries without rerunning the network.",
+          "rationale": "Phase-specific matched comparisons determine whether boundary dependence persists during substantial learning or is confined to early practice.",
+          "predictions": [
+            {
+              "metric": "Late alternating-minus-control mean absolute boundary magnitude",
+              "effect": "Persistent context dependence predicts positive paired differences in at least informative settings; comparable or negative differences weaken the joint match even when selective learning is present.",
+              "basis": "Whole-schedule results contain adverse cases, so learning success alone cannot decide the comparison."
+            },
+            {
+              "metric": "Early versus late absolute boundary magnitude",
+              "effect": "Context dependence may diminish during practice; signed changes may occur in either direction and must contribute their magnitude.",
+              "basis": "The behavioral target permits reduced context dependence with practice and defines absolute transition changes."
+            }
+          ],
+          "interpretation_criteria": "Pair configurations and seeds using trial identities and initialization hashes, retaining configuration linkage uncertainty explicitly. Report phases 2\u20134 and 5\u201310 against A_only, B_only and NoContext separately. Combine with delivered learning probes before choosing a refinement; incomplete delivery remains inconclusive."
+        },
+        "reason": "Resolve whether meaningful learning preserves the primary boundary pattern relative to ordinary learning controls.",
+        "outcomes": "Recover the existing boundary measurements, including adverse signed directions and matched control magnitudes.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-218a4531e6dce17fd34217b182308eb2\",\"table\":\"human_boundaries\",\"offset\":0,\"limit\":400}}"
+      }
+    ],
+    "reason": "Execution is valid; the immediate obstacle is incomplete delivery and synthesis of retained measurements. Acknowledge the supplied pages, repair the empty switching query, and defer further training until primary boundaries can be compared with matched controls.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-answer0-35d2b64607c9",
+      "evtbl-answer1-6d3465948ade",
+      "evtbl-answer2-e5aeb96490ad",
+      "evtbl-answer3-514d7681d936",
+      "evtbl-decision-support-6468f80153de"
+    ]
+  },
+  "usage": {
+    "input_tokens": 45254,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1825,
+    "reasoning_output_tokens": 293
+  },
+  "weekly_percent": 49,
+  "receipt": "calls/round-0022-open_pi-exec/RECEIPT.json"
+}
