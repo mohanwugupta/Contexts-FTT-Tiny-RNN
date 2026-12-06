@@ -1,0 +1,150 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "exp-r000001-p00",
+      "comparison": "Five complete schedules and independently scored endpoint CE of 0.36436 versus predictions of executable schedules and predictive learning.",
+      "interpretation": "Execution feasibility and learning are supported. Initialization matching and detailed measurement policies remain incompletely verified.",
+      "implications": "Proceed with empirical exploration while retrieving the saved trajectory measurements. Endpoint learning alone does not establish behavioral reproduction.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "exp-r000001-p00",
+      "comparison": "Pooled active/inactive gains were 0.11623/0.10662 for A and 0.11676/0.10380 for B.",
+      "interpretation": "Extensive transfer and modest active advantages weigh against strong selectivity at this setting. The pooled condition scope prevents an alternating-trial conclusion.",
+      "implications": "Retain this adverse result; inspect trial-specific starting losses and gains, then test cue-strength and learning-rate interactions.",
+      "verdict": "partially_supported"
+    },
+    {
+      "experiment_id": "exp-r000001-p00",
+      "comparison": "Predicted excess alternating boundary magnitudes and possible attenuation versus unavailable numerical boundary measurements.",
+      "interpretation": "Boundary effects and persistence remain unknown.",
+      "implications": "Retrieve host-recomputed absolute and signed boundaries with matched controls before interpreting switching behavior.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "defer",
+      "program": "open_capacity_srn_v1",
+      "parent": "open-7e77ab2fabbe1a7ccbbf3fefab9347d3",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000001-p00 completed five schedules; numerical trajectories have not been delivered."
+        ],
+        "changes": "Retrieve saved host-recomputed sequence measurements without training.",
+        "rationale": "Determine whether context-linked trajectories persist through meaningful practice and compare exposure-matched controls.",
+        "predictions": [
+          {
+            "metric": "Sequence CE trajectories",
+            "effect": "Loss should generally decline; persistent context-linked differences remain uncertain.",
+            "basis": "Endpoint learning is verified, but intermediate trajectories are unavailable."
+          }
+        ],
+        "interpretation_criteria": "Exclude sequence 1 from primary analyzed curves. Preserve seed, condition, block, sequence and context identities; compare both alternating orders with all controls. Missing rows are unknown."
+      },
+      "reason": "Resolve missing trajectory evidence using existing predictions.",
+      "outcomes": "Pending host-recomputed sequence table.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-7e77ab2fabbe1a7ccbbf3fefab9347d3\",\"table\":\"human_sequences\",\"offset\":0,\"limit\":600}}"
+    },
+    {
+      "action": "defer",
+      "program": "open_capacity_srn_v1",
+      "parent": "open-7e77ab2fabbe1a7ccbbf3fefab9347d3",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000001-p00 has complete schedules but no supplied numerical boundary comparison."
+        ],
+        "changes": "Retrieve all saved host-recomputed boundary records.",
+        "rationale": "Distinguish alternating discontinuities from ordinary learning changes at matched single-context boundaries.",
+        "predictions": [
+          {
+            "metric": "Absolute boundary CE change",
+            "effect": "Alternating magnitudes may exceed controls and attenuate with practice; this remains untested.",
+            "basis": "Context cues can change predictions, while controls measure ordinary intervening learning."
+          }
+        ],
+        "interpretation_criteria": "Use CE(new block sequence 2) minus CE(previous block sequence 10); average individual absolute magnitudes. Retain signs, both transition directions and early/late boundaries. These are behavioral discontinuities, not causal switching costs."
+      },
+      "reason": "Obtain the primary transition measure before drawing a switching conclusion.",
+      "outcomes": "Pending host-recomputed boundary table.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-7e77ab2fabbe1a7ccbbf3fefab9347d3\",\"table\":\"human_boundaries\",\"offset\":0,\"limit\":100}}"
+    },
+    {
+      "action": "defer",
+      "program": "open_capacity_srn_v1",
+      "parent": "open-7e77ab2fabbe1a7ccbbf3fefab9347d3",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000001-p00 pooled inactive gains were approximately 89\u201392% of active gains; condition-specific scope is unresolved."
+        ],
+        "changes": "Retrieve host-recomputed block learning measurements and starting losses.",
+        "rationale": "Assess selective improvement separately from unequal loss headroom, transfer and deterioration.",
+        "predictions": [
+          {
+            "metric": "Signed active and inactive gains",
+            "effect": "Broad transfer is expected at the initial setting; stronger alternating-specific selectivity remains uncertain.",
+            "basis": "Available pooled gains show only modest active advantages."
+          }
+        ],
+        "interpretation_criteria": "Keep gains signed and inspect before/after losses by trial and block. Evaluate persistence where loss headroom remains; retain inactive deterioration and nonpositive selectivity. NoContext has no active A/B task cue."
+      },
+      "reason": "Resolve the pooled-summary ambiguity without rerunning training.",
+      "outcomes": "Pending host-recomputed learning table.",
+      "request_json": "{\"table_query\":{\"job_id\":\"open-7e77ab2fabbe1a7ccbbf3fefab9347d3\",\"table\":\"human_learning\",\"offset\":0,\"limit\":100}}"
+    },
+    {
+      "action": "pilot",
+      "program": "open_capacity_srn_v1",
+      "parent": null,
+      "cpu_seconds": 180,
+      "wall_seconds": 240,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000001-p00 executed five complete schedules in 5.40 CPU seconds.",
+          "exp-r000001-p00 learned predictive targets but showed extensive pooled cross-context transfer.",
+          "The initial setting does not establish behavioral reproduction; boundary evidence is being retrieved."
+        ],
+        "changes": "Cross cue scale {0,1,4} with SGD learning rate {0.03,0.1,0.3}, using hidden size 8, independent seeds 1 and 2, both alternating starting orders and all three controls. Keep the existing architecture, reset policy and 100-presentation schedule.",
+        "rationale": "Cue strength changes contextual recurrent operating points; learning rate changes finite-update dynamics. Their interaction can distinguish context-dependent plasticity from prediction offsets plus broadly shared learning. Zero cue provides a shared-learning reference within the identical architecture.",
+        "predictions": [
+          {
+            "metric": "Zero-cue condition agreement",
+            "effect": "All five schedules should have identical predictions within seed and learning rate when cue scale is zero.",
+            "basis": "Context labels then contribute no input, and the sequence, updates and reset policy are identical."
+          },
+          {
+            "metric": "Signed active versus inactive block gains",
+            "effect": "If contextual processing restricts transfer, stronger cues should increase active advantages across multiple blocks with remaining headroom; saturation or optimization failure may instead impair learning.",
+            "basis": "Context changes tanh operating points and shared-parameter gradients; its consequences depend on update size."
+          },
+          {
+            "metric": "Absolute boundary magnitudes relative to controls",
+            "effect": "Contextual effects may enlarge alternating magnitudes, potentially declining with practice. Enlarged boundaries accompanied by broadly shared gains would favor the offset account.",
+            "basis": "Prediction offsets and selective plasticity can both affect boundaries, but differ in matched before/after transfer."
+          },
+          {
+            "metric": "Predictive learning across the sweep",
+            "effect": "Some high-cue or high-rate settings may learn poorly; retain these outcomes without interpreting failure as representational separation.",
+            "basis": "Strong contextual inputs can saturate a small recurrent network."
+          }
+        ],
+        "interpretation_criteria": "Exploratory pilot, not confirmation. Require complete raw traces and matched initialization within seed. Assess trajectories excluding sequence 1, individual absolute boundaries versus matched controls, their practice dependence, and signed active/inactive gains with starting losses. Gradient alignment is auxiliary. Persistent contextual selectivity plus excess controlled boundaries supports further targeted interventions; boundaries alone with extensive transfer favor offsets. Failed learning or incomplete schedules remain inconclusive. Familiarization is separately reported without extra primary exposure; modeled breaks contain no updates."
+      },
+      "reason": "A cheap crossed sweep tests consequential interactions beyond the single weak-selectivity setting while saved-data retrieval resolves its missing measurements.",
+      "outcomes": "Prospective 90-trial exploratory batch; no result assumed.",
+      "request_json": "{\"seed\":1,\"seeds\":[1,2],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hidden_size\":8,\"context_encoding\":\"onehot\",\"cue_policy\":\"every_symbol\",\"optimizer\":\"sgd\",\"momentum\":0.0,\"weight_decay\":0.0,\"sweep\":[{\"cue_scale\":0.0,\"learning_rate\":0.03},{\"cue_scale\":0.0,\"learning_rate\":0.1},{\"cue_scale\":0.0,\"learning_rate\":0.3},{\"cue_scale\":1.0,\"learning_rate\":0.03},{\"cue_scale\":1.0,\"learning_rate\":0.1},{\"cue_scale\":1.0,\"learning_rate\":0.3},{\"cue_scale\":4.0,\"learning_rate\":0.03},{\"cue_scale\":4.0,\"learning_rate\":0.1},{\"cue_scale\":4.0,\"learning_rate\":0.3}],\"budget\":{\"cpu_seconds\":180,\"wall_seconds\":240},\"research_design\":{\"stage\":\"pilot\",\"question\":\"Do cue strength and learning rate jointly produce persistent selective learning and controlled boundary discontinuities within the fixed human schedule?\"},\"decision_question\":{\"uncertainty\":\"Context-dependent plasticity versus contextual offsets with broadly shared learning.\",\"alternatives\":[\"Contextual recurrent processing preferentially directs learning toward the practiced context.\",\"Context cues mainly offset predictions while learning transfers broadly.\"],\"diagnosis\":\"Compare complete trajectories, absolute and signed boundaries against controls, signed active/inactive gains and loss headroom across the crossed sweep.\",\"intervention\":\"Cross contextual cue magnitude and SGD learning rate, including zero cue, with matched initialization, independent seeds and both starting orders.\",\"predictions\":\"Selective-plasticity effects should jointly alter transfer and controlled trajectories across meaningful practice; offsets can enlarge boundaries without reducing transfer.\",\"if_supported\":\"Refine an informative region and design a same-weight update intervention to test the proposed computational account.\",\"if_contradicted\":\"Retain the null or adverse findings and reconsider whether contextual offsets or shared optimization explain the pattern.\",\"inconclusive\":\"Separate optimization failures from missing measurements; retrieve or repair the specific missing evidence before broader conclusions.\"}}"
+    }
+  ],
+  "reason": "The interface pilot learned, but strong learning selectivity is unsupported and switching remains unmeasured. Retrieve existing behavioral evidence and run a bounded interaction sweep without claiming separate representations.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-06aaf234b139",
+    "evtbl-decision-support-f25bc3b593d3"
+  ]
+}
