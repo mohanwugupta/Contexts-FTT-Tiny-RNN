@@ -1,0 +1,109 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000065-p00",
+        "comparison": "Both primary schedules completed; reported endpoint CE matches the earlier seed14 cohort. Equal-norm branch measurements and complete trajectory identity have not yet been inspected.",
+        "interpretation": "Execution succeeded, but the prediction about update direction remains untested in the available evidence.",
+        "implications": "Inspect saved interventions before replicating or changing the model. Endpoint agreement alone cannot establish trajectory preservation or mechanism.",
+        "verdict": "inconclusive"
+      },
+      {
+        "experiment_id": "open-5d2aa81fb6118b55cf10f7344be169f7",
+        "comparison": "In c3 seed12 alternating_A, block3 active/inactive gains are 0.26667/0.22387, and block9 gains are 0.00977/0.00932. In A_only block3, A improves by 0.17619 while B deteriorates by 0.04726.",
+        "interpretation": "Preferential learning depends on training history. Single-context selectivity coexists with substantial transfer during alternation; late near-equality also occurs near a loss floor.",
+        "implications": "Preserve these exceptions and deterioration. They do not establish independent representations or reliable reproduction of the joint behavioral pattern.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "analyze",
+        "program": "open_capacity_local_update_v4",
+        "parent": "open-2195fca92b4890bf7299ab7c1f9ad2dd",
+        "cpu_seconds": 30,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000065-p00 completed two schedules and reported 200 primary optimizer updates.",
+            "Equal-norm intervention outcomes remain unavailable in delivered results.",
+            "Endpoint CE agrees with open-100e1b2c2efe283e88361d9b593bc108, but complete primary trace identity is unknown."
+          ],
+          "changes": "Read existing auxiliary assay records; perform no training.",
+          "rationale": "The immediate obstacle is missing measurements. Existing interventions can distinguish contributions from update direction and unequal displacement magnitude.",
+          "predictions": [
+            {
+              "metric": "Signed active/inactive gains under equal-norm updates",
+              "effect": "Directional selectivity predicts preferential active improvement surviving norm matching at intermediate training states.",
+              "basis": "Norm matching removes unequal displacement magnitude while preserving update direction."
+            },
+            {
+              "metric": "Raw versus equal-norm selectivity",
+              "effect": "A magnitude account predicts reduced preferential gains after norm matching.",
+              "basis": "Unequal gradient norms can produce unequal learning without requiring strongly distinct directions."
+            },
+            {
+              "metric": "Primary sequence probability identity",
+              "effect": "All corresponding seed14 primary probabilities should match the earlier cohort.",
+              "basis": "Discarded assay branches should leave primary training unchanged."
+            }
+          ],
+          "interpretation_criteria": "Require finite probabilities and comparable realized norms. Inspect both update contexts and both starting orders throughout practice. Persistent preferential gains support a local directional contribution; disappearance favors magnitude. Floors, negligible gains, unequal realized norms or inconsistent orders remain inconclusive. Neither outcome establishes separate representations or a causal explanation of primary boundaries."
+        },
+        "reason": "Resolve the completed auxiliary pilot before further training.",
+        "outcomes": "Compact numerical assay records, availability checks and primary trajectory consistency assessment.",
+        "request_json": "{\"files\":[\"diagnostics.json\",\"human_sequence_trace.json\"],\"question\":\"Inspect every saved local-update assay time point for both trials. Return compact numerical rows identifying trial, block/time, availability, starting A/B CE, gradient norms, raw displacement norms, branch name/update context, intended and realized displacement norms, signed A/B gains, and active-minus-inactive gain. Recompute CE from saved branch probabilities where available; distinguish missing fields from zero. Compare raw and equal-norm branches at initial, intermediate and late states. Check complete primary sequence probabilities against corresponding seed14 alternating trials in completed job open-100e1b2c2efe283e88361d9b593bc108 if accessible; report exact coverage and maximum discrepancy, otherwise explicitly mark that comparison unavailable. Do not return all probability matrices or infer a causal boundary mechanism.\"}"
+      },
+      {
+        "action": "analyze",
+        "program": "open_capacity_srn_v1",
+        "parent": "open-100e1b2c2efe283e88361d9b593bc108",
+        "cpu_seconds": 30,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "All 20 schedules in open-100e1b2c2efe283e88361d9b593bc108 completed.",
+            "Review 48ea34a6f577b84054e6e56153c4fb01cb2b02e5ad896a59e2986f6d99249068 found preferential learning but incomplete numerical evidence for joint behavioral reproduction.",
+            "Raw human_sequences delivery remains partial; the saved trace already contains the required probabilities."
+          ],
+          "changes": "Compute compact summaries directly from saved probabilities rather than request another large raw table.",
+          "rationale": "Complete paired trajectories, boundary magnitudes and learning headroom are needed to assess robustness across seeds and starting orders without rerunning training.",
+          "predictions": [
+            {
+              "metric": "Phase-specific mean absolute primary boundary change",
+              "effect": "The joint behavioral account predicts alternating magnitudes exceeding matched single-context magnitudes beyond the first switch, with attenuation during practice.",
+              "basis": "The target concerns absolute discontinuities relative to ordinary learning controls."
+            },
+            {
+              "metric": "Signed active and inactive block gains",
+              "effect": "Context-sensitive learning predicts preferential active gains during intermediate practice while retaining inactive improvement or deterioration explicitly.",
+              "basis": "Low endpoint loss and initial context offsets cannot establish persistent learning selectivity."
+            }
+          ],
+          "interpretation_criteria": "Assess every seed and starting order without averaging away failures. Use mean of individual absolute changes, and show signed changes separately. Compare full trajectories and equal active-context exposure with controls. Absence of boundary excess or attenuation limits the joint reproduction claim even when selective learning is present; unavailable measurements remain unknown."
+        },
+        "reason": "Resolve the primary behavioral comparison using existing complete traces.",
+        "outcomes": "A compact complete numerical comparison with adverse results and coverage retained.",
+        "request_json": "{\"files\":[\"human_sequence_trace.json\",\"config.json\"],\"question\":\"Compute from saved four-class probabilities a compact complete summary for all 20 trials. Return each trial's seed, condition, initial parameter hash, ten block mean CEs using sequences2\u201310, nine signed primary boundary changes and their absolute values, and ten signed A/B before-minus-after probe gains with starting losses. Define boundary change as CE(new block sequence2)-CE(previous block sequence10). Also return per-trial early/middle/late boundary means for new blocks2\u20134,5\u20137,8\u201310, computing mean(abs(each change)) separately from mean signed change. For each alternating order and seed, pair these summaries with A_only and B_only controls, retain differences against each control, and assess trajectories at equal cumulative active-context presentations. Report completeness and initialization matching. Return compact arrays, not raw probability matrices. Preserve negative gains, negative boundary signs and failures of attenuation. This replaces unfinished raw-table delivery with derived numerical summaries.\",\"reanalysis_reason\":\"Previous reviews explicitly lacked complete numerical comparisons; the new request computes bounded summaries directly from retained complete probability traces instead of interpreting partially delivered tables.\"}"
+      }
+    ],
+    "reason": "Inspect the completed intervention and resolve missing primary comparisons before spending more training budget. Reliable joint behavioral reproduction remains unestablished.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-answer0-bee1dde73069",
+      "evtbl-answer1-81d322531281",
+      "evtbl-answer2-c92e0fb64b87",
+      "evtbl-decision-support-2ca2e7fa4387"
+    ]
+  },
+  "usage": {
+    "input_tokens": 56000,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1919,
+    "reasoning_output_tokens": 133
+  },
+  "weekly_percent": 55,
+  "receipt": "calls/round-0066-open_pi-exec/RECEIPT.json"
+}
