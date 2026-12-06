@@ -30,9 +30,15 @@ def main(argv=None):
  a=sub.add_parser('design');a.add_argument('spec')
  a=sub.add_parser('decisions');a.add_argument('--run',required=True);a.add_argument('--out',required=True)
  a=sub.add_parser('pattern-report',aliases=['human-report']);a.add_argument('--run',required=True);a.add_argument('--job',action='append',required=True,dest='jobs');a.add_argument('--human');a.add_argument('--out',required=True)
+ a=sub.add_parser('efficiency');a.add_argument('--run',required=True);a.add_argument('--adjudications');a.add_argument('--out',required=True)
  args=p.parse_args(argv)
  try:
-  if args.command in ['inspect','cancel','wait']:
+  if args.command=='efficiency':
+   from .efficiency import report
+   value=report(args.run,args.adjudications)
+   folder=api.output_directory(args.out,[args.run])
+   value=dict(report=value,export=api.export(folder/'efficiency.json',value))
+  elif args.command in ['inspect','cancel','wait']:
    from . import operations
    if args.command=='inspect':value=operations.inspect(args.run,args.job)
    elif args.command=='cancel':value=operations.cancel(args.run,args.job,args.reason)
