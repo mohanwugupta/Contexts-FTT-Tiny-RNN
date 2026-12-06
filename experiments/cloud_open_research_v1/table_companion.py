@@ -147,6 +147,17 @@ def _cycle(root,structured=False):
  write(base/'COMPANION.json',state);return state
 
 
+def completed_run(root):
+ """Current completed state plus a successful lifecycle receipt permits drain.
+
+ Historical completion receipts alone must not stop an active continuation.
+ """
+ root=Path(root)
+ if not (root/'state.json').exists() or read(root/'state.json').get('status')!='completed':return False
+ return any((root/name).exists() and read(root/name).get('status')=='completed'
+            for name in ['FINISHED.json','OWNER_CONTINUATION_FINISHED.json','INPUT_REPAIR_FINISHED.json'])
+
+
 def run(root,stop_file=None,structured=False):
  root=Path(root).resolve();start=read(root/'START.json');deadline=start['completion_grace_ends']
  if (root/'OWNER_CONTINUATION_LAUNCH.json').exists():deadline=read(root/'OWNER_CONTINUATION.json')['completion_grace_ends']
@@ -159,7 +170,7 @@ def run(root,stop_file=None,structured=False):
     with _lock(root):write(base/'COMPANION_ERROR.json',dict(at=time.time(),error_type=type(error).__name__,error=str(error)[:1000],model_calls=0,ledger_access='ro'))
     raise
    with _lock(root):write(base/'HEARTBEAT.json',dict(at=time.time(),pid=os.getpid(),deadline=deadline,model_calls=0))
-   if (root/'FINISHED.json').exists() and read(root/'state.json').get('status')=='completed':break
+   if completed_run(root):break
    time.sleep(20)
   with _lock(root):write(base/('INPUT_REPAIR_FINISHED.json' if (root/'INPUT_REPAIR_LAUNCH.json').exists() else 'OWNER_CONTINUATION_FINISHED.json' if (root/'OWNER_CONTINUATION_LAUNCH.json').exists() else 'HANDOFF_STOPPED.json' if stop_file and Path(stop_file).exists() else 'FINISHED.json'),dict(at=time.time(),model_calls=0,training_runs=0,deadline_unchanged=True))
 

@@ -1,0 +1,1 @@
+Decision: recognize completed continuation receipts when current state is completed. Historical finishes never stop a running continuation. Current stopped framing is drained using its existing cooperative stop marker; its completed controller is not restarted. RED import failure retained in incident evidence. No task, ledger, quota or clock changes.
