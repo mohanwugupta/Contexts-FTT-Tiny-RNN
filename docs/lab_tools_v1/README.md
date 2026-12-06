@@ -42,3 +42,7 @@ This version reuses the current CPU numerical backend. It does not implement GPU
 ## Owner stop
 
 Pair `/workspace/work/srn-scaffolding-ab-24h-v1` was cooperatively drained at administrative round9, admission_closed. Ten numerical jobs completed (3 pilot, 2 full, 5 evaluate). Framing never launched. Controller, companion and retired supervisor exited; monitoring automations paused. Final successful backup `bad8246f733f22c2d374a1f2814564e89acb1788` on srn-scaffolding-ab-24h-archive-v1. See pair owner-stop-v1/VERIFICATION.json and OWNER_STOPPED.json. Original failed receipts, unknown usage, START/deadlines and scientific records remain preserved. No restart was performed.
+
+## Follow-up verification
+
+See [scripted reference and checkpoint diagnostics](../lab_verification_v1/README.md) for `lab reference` and the saved independent checks now included by `lab verify`. Unlike the analytical rehearsal, the bounded reference performs real neural training in a separate infrastructure fixture.

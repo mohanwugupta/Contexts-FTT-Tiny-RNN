@@ -77,8 +77,9 @@ def trial_summaries(data):
 
 
 def verify(root,jid):
+ from .verification import saved_checks
  data=observations(root,jid);summaries=trial_summaries(data);complete=sum(t['schedule_complete'] for t in summaries)
- return dict(schema='lab-verification-v1',job_id=jid,source=data['source'],validity=dict(execution_status=data['execution_status'],measurements=data['availability'],protocol_pin_verified=data.get('protocol_pin_verified'),schedule_complete=complete,incomplete=len(summaries)-complete),behavior=dict(trials=len(summaries),trial_summaries=summaries,primary_metric='mean(abs(CE incoming seq2 - previous seq10)); abs before averaging',early_window='incoming blocks2-5',late_window='incoming blocks6-10',signed_gains_preserved=True),interpretation=dict(full_behavioral_target_verified=False,mechanism='unresolved',RT_fit=False,notice='Protocol coverage and CE arithmetic are not scientific success or proof of representations.'),missing=data.get('missing',[])+data.get('errors',[]),provenance=data['measurements_provenance'])
+ return dict(schema='lab-verification-v1',job_id=jid,source=data['source'],prediction_diagnostics=saved_checks(root,jid),validity=dict(execution_status=data['execution_status'],measurements=data['availability'],protocol_pin_verified=data.get('protocol_pin_verified'),schedule_complete=complete,incomplete=len(summaries)-complete),behavior=dict(trials=len(summaries),trial_summaries=summaries,primary_metric='mean(abs(CE incoming seq2 - previous seq10)); abs before averaging',early_window='incoming blocks2-5',late_window='incoming blocks6-10',signed_gains_preserved=True),interpretation=dict(full_behavioral_target_verified=False,mechanism='unresolved',RT_fit=False,notice='Protocol coverage and CE arithmetic are not scientific success or proof of representations.'),missing=data.get('missing',[])+data.get('errors',[]),provenance=data['measurements_provenance'])
 
 
 def output_directory(destination,roots):

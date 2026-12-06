@@ -18,6 +18,7 @@ def main(argv=None):
    a.add_argument('left_job');a.add_argument('right_job');a.add_argument('--right-run');a.add_argument('--keys',required=True);a.add_argument('--out')
   if name=='run':a.add_argument('experiment');a.add_argument('--dry-run',action='store_true')
  a=sub.add_parser('rehearse');a.add_argument('--out',required=True);a.add_argument('--runtime-from',help='Optional existing prepared run: execute a CPU-only no-training sandbox fixture with its pinned numerical image')
+ a=sub.add_parser('reference');a.add_argument('--out',required=True);a.add_argument('--runtime-from',required=True);a.add_argument('--program',default='srn_context_gradient_v1')
  args=p.parse_args(argv)
  try:
   if args.command=='status':value=api.job(args.run,args.job) if args.job else api.status(args.run)
@@ -33,6 +34,9 @@ def main(argv=None):
    value=api.compare(args.run,args.left_job,args.right_run or args.run,args.right_job,keys=args.keys.split(','))
    if args.out:value=dict(comparison=value,export=api.export(api.output_directory(args.out,[args.run,args.right_run or args.run])/'comparison.json',value))
   elif args.command=='run':value=api.run(args.run,json.loads(Path(args.experiment).read_text()),dry_run=args.dry_run)
+  elif args.command=='reference':
+   from .reference_experiment import reference_experiment
+   value=reference_experiment(args.out,runtime_from=args.runtime_from,program_id=args.program)
   else:
    from .rehearsal import rehearse
    value=rehearse(args.out,runtime_from=args.runtime_from)
