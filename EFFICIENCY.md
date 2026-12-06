@@ -60,3 +60,7 @@ Do not automatically adjudicate legacy prose: causal decision attribution and se
 ## Decision loop workflow fields
 
 `decision_loop_workflow` reports whether decision-loop-v1 is actually deployed. Undeployed historical runs have null handoff counts; no retrospective compliance failure is invented. Deployed runs report pending report handoffs, recorded hash-matched critic/PI dispositions, distinct and repeated PI decision keys, and pending stagnation handoffs. These self-reported/process counts never populate reviewed progress units. Use the existing external adjudication file and actual saved PI reply/evidence hashes for the primary rate. See DECISION_LOOP.md for the schema and reporting limits.
+
+## Exact identity requirement (question-fidelity-v1 source)
+
+A valid denominator now requires each reconciled call ID to map to exactly one saved usage-bearing reply, with matching reported input/output/cached usage and ledger aggregate. New replies store call_id; legacy replies require an unambiguous retained request label and exact receipt link. Equal counts with a duplicate plus an omission are incomplete. Missing identity columns in legacy databases produce an unavailable rate rather than a count-only fallback. `call_identity_coverage` records missing/duplicate/extra IDs and mapping/usage problems; the primary scientific-yield numerator remains externally reviewed, never a self-reported disposition count.

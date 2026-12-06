@@ -261,8 +261,10 @@ def run(out,auth,*,call=None,execute=None):
      context['decision_loop_feedback']=loop_record['issues']
     write(root/'open_rounds'/str(number)/'DECISION.json',decision,True)
     experiment_ids=[records.propose(root,store,raw,number,i) for i,raw in enumerate(decision['plans'])]
+    from .followup_actions import plan_result
     if decision['stop']:
-     for eid in experiment_ids:records.finish_proposal(root,eid,dict(status='not_executed',reason='PI stopped; proposal retained'))
+     for index,eid in enumerate(experiment_ids):
+      result=dict(status='not_executed',reason='PI stopped; proposal retained');records.finish_proposal(root,eid,result);plan_result(root,number,index,eid,result)
      c.state(root,status='completed',round=number,phase='open_stopped');break
     plans=[];results=[]
     for plan_index,raw in enumerate(decision['plans']):
@@ -296,15 +298,15 @@ def run(out,auth,*,call=None,execute=None):
      except c.RecoverableRoleError as error:results.append(dict(status='metered_output_unavailable',action=plan.get('action'),error=str(error)))
      except (ValueError,SyntaxError) as error:results.append(dict(status='invalid_plan',error=str(error)))
      if len(results)>result_start:
-      results[-1]['experiment_id']=eid;records.finish_proposal(root,eid,results[-1])
+      results[-1]['experiment_id']=eid;records.finish_proposal(root,eid,results[-1]);plan_result(root,number,plan_index,eid,results[-1])
     # Batches are drained before another role or plan batch; independent job ledgers.
     c.state(root,status='running',round=number,phase='open_training',planned_open_jobs=[dict(program=p['program'],mode=p['action']) for p,eid in plans])
     def logged_work(plan,eid):
      try:
       value=(execute or work)(plan);value=dict(value,experiment_id=eid)
-      records.finish_proposal(root,eid,value);return value
+      records.finish_proposal(root,eid,value);plan_result(root,number,experiment_ids.index(eid),eid,value);return value
      except BaseException as error:
-      records.finish_proposal(root,eid,dict(status='execution_exception',error=str(error)[:1000]));raise
+      failure=dict(status='execution_exception',error=str(error)[:1000]);records.finish_proposal(root,eid,failure);plan_result(root,number,experiment_ids.index(eid),eid,failure);raise
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
      futures=[pool.submit(logged_work,plan,eid) for plan,eid in plans]
      errors=[];budget_errors=[]

@@ -5,13 +5,13 @@ from .records import NOTES_SCHEMA,ASSESSMENT_SCHEMA
 from experiments.cloud_development_search_v1.research_contract import TARGET
 PROPOSERS=['open_initialization','open_learning','open_capacity','open_alternative']
 
-def schema_for(role,decision_loop=False):
+def schema_for(role,decision_loop=False,question_fidelity=False):
  if decision_loop:
   from . import decision_loop as loop
-  if role.startswith("open_review_owner_"):return loop.analyst_schema()
+  if role.startswith("open_review_owner_"):return loop.analyst_schema(question_fidelity)
   if role in ["open_pi","open_critic"]:
    value=schema_for(role);key="analysis_dispositions" if role=="open_pi" else "analysis_checks"
-   value["properties"][key]=dict(type="array",items=loop.DISPOSITION if role=="open_pi" else loop.CHECK);value["required"].append(key)
+   value["properties"][key]=dict(type="array",items=loop.schemas(question_fidelity)[1 if role=="open_pi" else 0]);value["required"].append(key)
    return value
  if role.startswith('open_review_owner_'):
   from .analysis_owner import SCHEMA

@@ -31,13 +31,16 @@ def reviewed_fixture(root):
     from experiments.lab_tools_v1.efficiency import hashed
     fixture(root)
     pi=root/'replies/round-0001-open_pi.json'
-    pi.write_text(json.dumps({'reply':{'reason':'Reject this mechanism on saved evidence'},'usage':{'input_tokens':50,'output_tokens':10}}))
+    pi.write_text(json.dumps({'reply':{'reason':'Reject this mechanism on saved evidence'},'usage':{'input_tokens':50,'output_tokens':10,'cached_input_tokens':0}}))
     q=root/'research_records/analysis_owner_v1/q/state.json'
     records.seal(q,{'id':'q','turn':1,'status':'concluded','verdict':'unresolved'})
     (q.parent/'CURRENT.json').write_text(json.dumps({'source':str(q.relative_to(root)),'sha256':hashed(q)}))
     (root/'data').mkdir()
     with sqlite3.connect(root/'data/campaign.sqlite') as db:
-        db.execute('create table calls(status)');db.executemany('insert into calls values (?)',[('reconciled',),('reconciled',)])
+        db.execute('create table calls(id text,status text,total integer,cached integer,raw text)')
+        for cid,path in [('analysis',root/'replies/round-0001-open_review_owner_x_t1.json'),('pi',pi)]:
+            saved=json.loads(path.read_text());saved['call_id']=cid;path.write_text(json.dumps(saved));u=saved['usage']
+            db.execute('insert into calls values (?,?,?,?,?)',(cid,'reconciled',u['input_tokens']+u['output_tokens'],u.get('cached_input_tokens',0),json.dumps(u)))
     ref={'path':str(pi.relative_to(root)),'sha256':hashed(pi)}
     review={'version':'analysis-efficiency-v1','run':str(root),'entries':[{'question_id':'q','decision_key':'mechanism-choice','outcome':'decision_resolved','reviewer':'audit reviewer','rationale':'The PI used an evidence-based negative result to reject the mechanism','evidence':[ref],'decision_reply':ref}]}
     path=root/'review.json';path.write_text(json.dumps(review));return path,review
@@ -68,7 +71,7 @@ def test_changed_evidence_invalidates_review(tmp_path):
 def test_unreconciled_call_prevents_cost_rate(tmp_path):
     import sqlite3
     path,_=reviewed_fixture(tmp_path)
-    with sqlite3.connect(tmp_path/'data/campaign.sqlite') as db:db.execute("insert into calls values ('reserved')")
+    with sqlite3.connect(tmp_path/'data/campaign.sqlite') as db:db.execute("insert into calls (id,status) values ('pending','reserved')")
     value=report(tmp_path,path)
     assert value['scientific_efficiency']['reviewed_progress_units']==1
     assert value['scientific_efficiency']['units_per_million_reported_tokens'] is None

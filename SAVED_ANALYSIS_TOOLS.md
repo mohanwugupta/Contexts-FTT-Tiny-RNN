@@ -41,3 +41,7 @@ No live scientific controller is hot-patched by installing these tools. Current 
 ## Verification
 
 Tests include late-array mismatch, NaN, shape mismatch, missing/duplicate trial keys, equally incomplete traces, mutated artifact hashes, negative gains, probability-vs-reported gain disagreement, hand-computed CE, absolute-before-mean, missing branches, safe tensor mismatch, complete CLI exports, unchanged ledger and retained-result access. The retained-data rehearsal checked10trial pairs,40complete schedules,20assay states/100branches and searched9JSON artifacts, with zero model calls/training and an unchanged closed-arm ledger. This establishes tool behavior on those saved artifacts, not scientific validity or a measured improvement in future analyst decisions.
+
+## Question-fidelity additions
+
+Saved-analysis-tools-v3 preserves fixed_probe and fixed_update as different named contrasts and verifies paired starting probabilities. Optional comparison-v1 inputs specify exact matching, filters, windows and expected cells (`--comparison-json` on the CLI). Discovery and measurement coverage are separate; compact `complete` means the requested answer is available. Existing A_selectivity/B_selectivity aliases still mean fixed_update. Behavior-summary now provides question-specific individual boundary/control comparisons, reversals, ties and window counts. See QUESTION_FIDELITY.md and the portable benchmarks/question_fidelity_v1 bundle.

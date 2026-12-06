@@ -1,0 +1,83 @@
+FFFFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+_______________________ test_frozen_reciprocal_benchmark _______________________
+
+    def test_frozen_reciprocal_benchmark():
+>    from experiments.lab_tools_v1.comparisons import cloned_pairs
+E    ModuleNotFoundError: No module named 'experiments.lab_tools_v1.comparisons'
+
+tests/question_fidelity_v1/test_fidelity.py:12: ModuleNotFoundError
+____________ test_missing_branch_is_not_complete_even_when_scanned _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fae0626aea0>
+
+    def test_missing_branch_is_not_complete_even_when_scanned(monkeypatch):
+     d=data('assay80.json');d['records']=d['records'][:1];d['records'][0]['branches']=d['records'][0]['branches'][:1]
+     monkeypatch.setattr(s.api,'source_identity',lambda *a:(None,{'cloned_update_assay.json':'hash'}))
+     monkeypatch.setattr(s,'load',lambda *a:(d,{'artifact':'cloned_update_assay.json'}))
+>    r=s.assay_summary(None,'job',spec(expected=2));assert not r['coverage']['complete']
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    TypeError: assay_summary() takes 2 positional arguments but 3 were given
+
+tests/question_fidelity_v1/test_fidelity.py:30: TypeError
+_________ test_unequal_start_or_reported_only_is_not_a_matched_answer __________
+
+    def test_unequal_start_or_reported_only_is_not_a_matched_answer():
+     d=data('assay80.json');d['records']=d['records'][:1]
+     d['records'][0]['branches'][0]['before_probes']['A']['probabilities'][0]=[.25]*4
+>    r=s.summarize_cloned(d,spec(expected=4));assert not r['coverage']['answer_complete']
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    TypeError: summarize_cloned() takes 1 positional argument but 2 were given
+
+tests/question_fidelity_v1/test_fidelity.py:38: TypeError
+_________________ test_duplicate_branch_and_swapped_comparison _________________
+
+    def test_duplicate_branch_and_swapped_comparison():
+     d=data('assay80.json');d['records']=d['records'][:1];d['records'][0]['branches'].append(copy.deepcopy(d['records'][0]['branches'][0]))
+>    assert not s.summarize_cloned(d,spec(expected=4))['coverage']['answer_complete']
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    TypeError: summarize_cloned() takes 1 positional argument but 2 were given
+
+tests/question_fidelity_v1/test_fidelity.py:48: TypeError
+_____ test_boundary_benchmark_corrects_count_without_rejecting_attenuation _____
+
+    def test_boundary_benchmark_corrects_count_without_rejecting_attenuation():
+     from experiments.srn_human_matched_v1.protocol import score_trace
+>    from experiments.lab_tools_v1.comparisons import boundary_comparison
+E    ModuleNotFoundError: No module named 'experiments.lab_tools_v1.comparisons'
+
+tests/question_fidelity_v1/test_fidelity.py:55: ModuleNotFoundError
+________________ test_truncated_relay_keeps_known_host_receipt _________________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-211/test_truncated_relay_keeps_kno0')
+
+    def test_truncated_relay_keeps_known_host_receipt(tmp_path):
+>    from experiments.cloud_role_runner_v1.docker import harvest_relay
+E    ImportError: cannot import name 'harvest_relay' from 'experiments.cloud_role_runner_v1.docker' (/workspace/srn-question-fidelity-code-v1/experiments/cloud_role_runner_v1/docker.py)
+
+tests/question_fidelity_v1/test_fidelity.py:68: ImportError
+___________ test_duplicate_offset_by_omission_invalidates_efficiency ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-211/test_duplicate_offset_by_omiss0')
+
+    def test_duplicate_offset_by_omission_invalidates_efficiency(tmp_path):
+     from experiments.lab_tools_v1.efficiency import report
+     (tmp_path/'replies').mkdir();(tmp_path/'data').mkdir()
+     for name in ['one','duplicate']:(tmp_path/'replies'/(name+'.json')).write_text(json.dumps({'call_id':'c1','usage':{'input_tokens':2,'output_tokens':1},'reply':{}}))
+     with sqlite3.connect(tmp_path/'data/campaign.sqlite') as db:
+      db.execute('create table calls(id text,status text,total integer,cached integer,raw text)')
+      for cid in ['c1','c2']:db.execute('insert into calls values (?,?,?,?,?)',(cid,'reconciled',3,0,json.dumps({'input_tokens':2,'output_tokens':1})))
+>    r=report(tmp_path);assert not r['cost_denominator_complete']
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    assert not True
+
+tests/question_fidelity_v1/test_fidelity.py:84: AssertionError
+=========================== short test summary info ============================
+FAILED tests/question_fidelity_v1/test_fidelity.py::test_frozen_reciprocal_benchmark
+FAILED tests/question_fidelity_v1/test_fidelity.py::test_missing_branch_is_not_complete_even_when_scanned
+FAILED tests/question_fidelity_v1/test_fidelity.py::test_unequal_start_or_reported_only_is_not_a_matched_answer
+FAILED tests/question_fidelity_v1/test_fidelity.py::test_duplicate_branch_and_swapped_comparison
+FAILED tests/question_fidelity_v1/test_fidelity.py::test_boundary_benchmark_corrects_count_without_rejecting_attenuation
+FAILED tests/question_fidelity_v1/test_fidelity.py::test_truncated_relay_keeps_known_host_receipt
+FAILED tests/question_fidelity_v1/test_fidelity.py::test_duplicate_offset_by_omission_invalidates_efficiency
+7 failed in 0.19s
