@@ -1,0 +1,147 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000001-p00",
+        "comparison": "Pilot predictions versus completed job open-c9211679b8089154d20e31fa9d46051b.",
+        "interpretation": "Execution and sequence learning are supported: five complete schedules were retained and host-scored endpoint CE was 0.1591. Context-dependent acquisition remains unresolved. Pooled reported gains include substantial transfer and reversed selectivity; condition-specific host boundaries and learning trajectories have not yet been inspected.",
+        "implications": "Retain the pilot as an interface and learning result. Retrieve saved behavioral measurements and test cue strength jointly with learning rate. Neither endpoint performance nor auxiliary geometry establishes separate representations.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_shared_context_v1",
+        "parent": "open-c9211679b8089154d20e31fa9d46051b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 completed five human schedules; primary boundary measurements remain unread."
+          ],
+          "changes": "Retrieve host-recomputed boundary rows without executing a model.",
+          "rationale": "Determine whether alternating boundary magnitudes exceed ordinary changes in matched single-context controls.",
+          "predictions": [
+            {
+              "metric": "Individual absolute boundary changes",
+              "effect": "Context dependence predicts excess alternating magnitudes; signed changes may have either direction.",
+              "basis": "The primary measure is the absolute sequence2-minus-previous-sequence10 CE difference."
+            }
+          ],
+          "interpretation_criteria": "Compare mean individual absolute changes across conditions and practice, retaining signs and starting order. Missing rows remain unknown; these comparisons are not causal switch-cost interventions."
+        },
+        "reason": "Resolve the missing primary behavioral measurement from existing evidence.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-c9211679b8089154d20e31fa9d46051b\",\"table\":\"human_boundaries\",\"limit\":100}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_shared_context_v1",
+        "parent": "open-c9211679b8089154d20e31fa9d46051b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 pooled segment summaries show substantial inactive improvement and some reversed selectivity."
+          ],
+          "changes": "Retrieve condition-specific host-recomputed block learning measurements.",
+          "rationale": "Separate alternating acquisition from single-context learning and identify whether selectivity persists with remaining loss headroom.",
+          "predictions": [
+            {
+              "metric": "Signed active and inactive block gains",
+              "effect": "Context-dependent acquisition predicts active gains exceeding inactive gains beyond early blocks; a shared-learning account permits broadly similar gains.",
+              "basis": "Matched before/after probes evaluate both contexts at the same weights."
+            }
+          ],
+          "interpretation_criteria": "Inspect every block with its condition, context, before losses and signed gains. Preserve deterioration and reversed selectivity. Floor-limited gains cannot establish absence of transfer."
+        },
+        "reason": "Resolve transfer and persistence without repeating training.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-c9211679b8089154d20e31fa9d46051b\",\"table\":\"human_learning\",\"limit\":100}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_shared_context_v1",
+        "parent": "open-c9211679b8089154d20e31fa9d46051b",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 has complete schedule coverage but its full host-recomputed learning curves remain unread."
+          ],
+          "changes": "Retrieve all 500 sequence measurements, preserving trial and condition identities.",
+          "rationale": "Endpoint CE cannot reveal context-linked trajectories, exposure effects or persistence.",
+          "predictions": [
+            {
+              "metric": "Sequence CE trajectories",
+              "effect": "Learning should extend across practice; distinct alternating trajectories are uncertain.",
+              "basis": "The pilot acquired the sequence but its endpoint does not constrain intermediate dynamics."
+            }
+          ],
+          "interpretation_criteria": "Exclude sequence1 of each block from primary curves. Compare both alternating orders with all controls using chronological and context-specific exposure axes. Retain every recorded sequence."
+        },
+        "reason": "Inspect complete trajectories using saved probabilities.",
+        "outcomes": "Pending saved-data retrieval.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-c9211679b8089154d20e31fa9d46051b\",\"table\":\"human_sequences\",\"limit\":500}}"
+      },
+      {
+        "action": "full",
+        "program": "srn_shared_context_v1",
+        "parent": null,
+        "cpu_seconds": 300,
+        "wall_seconds": 420,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 ran successfully at hidden_size=24, context_strength=1 and learning_rate=0.05; five complete schedules cost 8.22 CPU seconds.",
+            "Host endpoint CE=0.1591 supports acquisition only.",
+            "Reported block gains include substantial transfer and reversals; the behavioral explanation remains unresolved."
+          ],
+          "changes": "Exploratory factorial sweep of context strengths 0, 1 and 3 with learning rates 0.015 and 0.15 across seeds 0, 1 and 2 and all five conditions. Keep the shared tanh SRN, initialization procedure, sequence reset policy and 100-presentation schedule unchanged.",
+          "rationale": "Cue strength can alter contextual operating regimes, while learning rate changes ordinary learning slopes. Their interaction distinguishes robust contextual acquisition from a single-setting effect. The zero-cue arm provides a nested control in which condition labels convey no input information. This broad sweep does not depend on selecting a favorable pilot result.",
+          "predictions": [
+            {
+              "metric": "Zero-cue condition agreement",
+              "effect": "Within each seed and learning rate, all five conditions should have identical predictions and learning trajectories.",
+              "basis": "With zero contextual input, identical targets, resets and update schedules make the conditions computationally equivalent."
+            },
+            {
+              "metric": "Absolute boundary changes relative to controls",
+              "effect": "Nonzero cues may increase alternating boundary magnitudes; learning rate may change magnitudes even without contextual acquisition.",
+              "basis": "Both contextual prediction differences and ordinary learning contribute to the published absolute boundary measure."
+            },
+            {
+              "metric": "Signed active-minus-inactive block gains",
+              "effect": "The acquisition account predicts selective gains persisting beyond the first switch at some nonzero-cue settings; the offset account predicts boundaries with more broadly shared learning.",
+              "basis": "Matched no-update probes separate active improvement from inactive improvement or deterioration."
+            },
+            {
+              "metric": "Loss trajectories and headroom",
+              "effect": "Stronger cues or faster updates may impair acquisition or produce unstable trajectories.",
+              "basis": "Contextual drive and optimization can interact adversely; such settings remain part of the evidence."
+            }
+          ],
+          "interpretation_criteria": "Treat this as exploration, not confirmation. First verify complete traces, matched initialization hashes across conditions, finite probabilities and zero-cue equivalence. Compare sequences2\u201310, mean individual absolute boundaries and signed probe gains by seed, order and practice phase. Examine headroom and exposure-matched controls. Persistent selective gains together with excess alternating boundaries support context-dependent acquisition within this model; excess boundaries with broadly shared gains favor prediction offsets plus ordinary learning. Instability, learning failure, incomplete schedules or floor-limited transfer remain explicit adverse or inconclusive outcomes. Auxiliary gradient and cue-removal measurements cannot establish representational independence."
+        },
+        "reason": "The interface pilot succeeded. A small joint sweep now tests consequential parameter interactions and independent seeds while retaining the immutable human schedule.",
+        "outcomes": "Pending execution; expected 90 trials and 9000 optimizer updates if all schedules finish.",
+        "request_json": "{\"seed\":0,\"seeds\":[0,1,2],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hidden_size\":24,\"recurrent_gain\":0.8,\"momentum\":0.0,\"weight_decay\":0.0,\"gradient_clip\":5.0,\"grid\":{\"context_strength\":[0.0,1.0,3.0],\"learning_rate\":[0.015,0.15]},\"research_design\":{\"stage\":\"exploration\",\"question\":\"Do cue strength and learning rate jointly produce persistent context-selective acquisition, or primarily contextual offsets accompanying shared learning?\"},\"decision_question\":{\"uncertainty\":\"The successful pilot does not identify whether contextual acquisition persists beyond early switching.\",\"alternatives\":[\"Context-dependent predictive dynamics alter acquisition and transfer.\",\"Contextual prediction offsets and ordinary learning produce apparent discontinuities despite broadly shared acquisition.\"],\"diagnosis\":\"Inspect absolute boundaries against controls jointly with signed active/inactive block gains, their starting losses and practice dependence.\",\"intervention\":\"Cross zero and nonzero contextual drive with a tenfold learning-rate contrast, retaining matched parameters and all five human conditions within seed.\",\"predictions\":\"Zero-cue trials should coincide across conditions. Acquisition predicts persistent selective gains accompanying excess alternating boundaries; offsets permit excess boundaries with broadly shared gains.\",\"if_supported\":\"Refine the informative parameter region and design a same-weight learning intervention before making a mechanism claim.\",\"if_contradicted\":\"Retain the null or adverse region and reconsider whether ordinary optimization explains the observed trajectories.\",\"inconclusive\":\"Diagnose loss floors, instability or missing measurements before further training.\"}}"
+      }
+    ],
+    "reason": "The pilot establishes executable acquisition, while the primary behavioral evidence remains unread. Retrieve it without rerunning and proceed with a bounded exploratory interaction sweep.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-decision-support-acc3d5dae5fc"
+    ]
+  },
+  "usage": {
+    "input_tokens": 28230,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2662,
+    "reasoning_output_tokens": 391
+  },
+  "weekly_percent": 58,
+  "receipt": "calls/round-0002-open_pi-exec/RECEIPT.json"
+}
