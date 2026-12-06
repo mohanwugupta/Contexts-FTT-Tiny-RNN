@@ -1,0 +1,32 @@
+{
+  "original_plan": {
+    "action": "develop",
+    "program": "srn_cloned_update_v2",
+    "parent": null,
+    "cpu_seconds": 120,
+    "wall_seconds": 180,
+    "research_log": {
+      "prior_observations": [
+        "exp-r000005-p00 failed static validation with an unterminated string; its assay never executed.",
+        "open-1a1aba32429b2134e0c60ab4e3ea87ec supports persistent behavioral effects in some settings but leaves prediction offsets and context-dependent update effects unresolved."
+      ],
+      "changes": "Add an optional isolated cloned-update assay to the working srn_shared_context_v1 implementation, preserving the primary schedule and prediction interface.",
+      "rationale": "Comparing A versus B updates from identical weights and optimizer states holds pre-update headroom and prediction offsets fixed for each measured context. It tests whether training context changes subsequent predictions.",
+      "predictions": [
+        {
+          "metric": "Within-checkpoint A/B update-by-probe-context gain matrix",
+          "effect": "Context-dependent acquisition predicts different changes after A versus B updates, potentially favoring the update context; a fixed-offset account with context-independent learning predicts similar update effects.",
+          "basis": "Both branches begin with identical weights, optimizer state, losses and reset policy."
+        }
+      ],
+      "interpretation_criteria": "Assay branches must never alter primary model, optimizer, RNG or exposure. Record raw before/after probabilities, signed gains, update norms and actual branch updates. Different branch effects challenge a purely fixed-offset/context-independent-update explanation, but do not establish separate representations. Similar effects weaken this account at tested checkpoints; floor-limited or inconsistent effects remain inconclusive. Development alone supplies no empirical verdict."
+    },
+    "reason": "Repair the missing discriminating intervention as a narrow revision of executable code.",
+    "outcomes": "Executable revision ready for a cheap pilot, preserving existing artifacts and functions.",
+    "request": {
+      "source_program": "srn_shared_context_v1",
+      "patch_task": "Preserve existing functions and primary behavior. Add optional request-controlled cloned_update_assay, disabled by default. At requested initial/block-boundary checkpoints, clone identical model and complete optimizer state into A-update and B-update branches. Apply request-controlled 1 or 10 ordinary sequence updates per branch with the existing objective, clipping and reset policy. Record before/after A/B/NoContext probabilities, signed gains, parameter update norms, initial branch hashes and branch update counts in a separate artifact. Restore/preserve primary RNG and never replace primary weights or optimizer state. Keep auxiliary exposures and updates separate from primary counts. Add metadata and explicit unavailable fields. Use at most four anchored edits against exact base_source_sha256 26073d05be03097e7fe7a3fa8bf4c3166e0d5b3ea08d8acb3592716e106ae084; validate syntax, particularly quoted report strings. Do not repeat the failed source wholesale. Preserve run/predict, report, segments, trace and checkpoints; report deferred work."
+    }
+  },
+  "scope": "One coherent runnable requested change; unrelated requirements retained for later planning"
+}

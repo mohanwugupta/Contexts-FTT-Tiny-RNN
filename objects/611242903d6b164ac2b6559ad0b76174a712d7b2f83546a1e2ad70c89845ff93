@@ -1,0 +1,160 @@
+{
+  "round": 6,
+  "plans": [
+    {
+      "action": "defer",
+      "program": "srn_shared_context_v1",
+      "parent": "open-2d63025e022b0a1fd7543b255726e9a2",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-2d63025e022b0a1fd7543b255726e9a2 completed all 60 schedules.",
+          "The coarse sweep showed heterogeneous attenuation across seeds and starting orders."
+        ],
+        "changes": "Retrieve refined-sweep host-recomputed individual boundary measurements.",
+        "rationale": "The immediate obstacle is missing measurements. Existing predictions can resolve boundary persistence and attenuation without additional exposure.",
+        "predictions": [
+          {
+            "metric": "Individual absolute boundary changes",
+            "effect": "Intermediate settings may show declining boundary magnitudes while retaining excess over matched controls; this remains uncertain.",
+            "basis": "Prospective prediction of exp-r000005-p02."
+          }
+        ],
+        "interpretation_criteria": "Compare mean individual absolute changes over boundaries 2\u20135 and 6\u201310 within configuration, seed and condition; retain every signed change. Pair alternating orders with A_only, B_only and NoContext. Consistent late excess supports persistence; heterogeneous or absent excess limits reproduction. Attenuation alone does not establish a mechanism."
+      },
+      "reason": "Resolve the refined sweep's boundary prediction using saved evidence.",
+      "outcomes": "Pending host-recomputed boundaries; no new training.",
+      "request_json": "{\"table_query\":{\"table\":\"human_boundaries\",\"job_id\":\"open-2d63025e022b0a1fd7543b255726e9a2\",\"columns\":[\"configuration_index\",\"seed\",\"condition\",\"block\",\"incoming_context\",\"absolute\",\"signed\",\"trial_id\"],\"limit\":600}}"
+    },
+    {
+      "action": "defer",
+      "program": "srn_shared_context_v1",
+      "parent": "open-2d63025e022b0a1fd7543b255726e9a2",
+      "cpu_seconds": 1,
+      "wall_seconds": 2,
+      "research_log": {
+        "prior_observations": [
+          "open-2d63025e022b0a1fd7543b255726e9a2 pooled summaries include inactive deterioration and some nonpositive selectivity.",
+          "Pooling controls with alternating conditions cannot establish selective acquisition."
+        ],
+        "changes": "Retrieve matched A/B before/after probes separately for every refined-sweep trial and block.",
+        "rationale": "Signed gains and starting losses distinguish preferential improvement from unequal headroom, deterioration and loss floors.",
+        "predictions": [
+          {
+            "metric": "Active and inactive signed loss gains",
+            "effect": "Stronger cues may retain larger active gains and reduced inactive transfer beyond early blocks.",
+            "basis": "The earlier factorial suggested cue-by-learning-rate sensitivity."
+          }
+        ],
+        "interpretation_criteria": "Inspect alternating trials separately by seed, order and configuration, retaining starting losses and both signed gains. Evaluate blocks 6\u201310 with remaining headroom and compare controls. Equal gains weaken selective acquisition; inactive deterioration is reported explicitly; floor-limited effects remain inconclusive."
+      },
+      "reason": "Evaluate selective acquisition without rerunning completed schedules.",
+      "outcomes": "Pending host-recomputed learning measurements.",
+      "request_json": "{\"table_query\":{\"table\":\"human_learning\",\"job_id\":\"open-2d63025e022b0a1fd7543b255726e9a2\",\"columns\":[\"configuration_index\",\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\",\"trial_id\"],\"limit\":600}}"
+    },
+    {
+      "action": "analyze",
+      "program": "srn_shared_context_v1",
+      "parent": "open-2d63025e022b0a1fd7543b255726e9a2",
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000005-p02 produced complete raw traces for 60 schedules.",
+          "Earlier partial trajectory comparisons differed under chronological versus context-exposure matching."
+        ],
+        "changes": "Compute compact complete trajectory summaries from saved probabilities.",
+        "rationale": "Boundary and transfer results require the full learning trajectory to assess the human pattern.",
+        "predictions": [
+          {
+            "metric": "Chronological and exposure-matched CE trajectories",
+            "effect": "Some configurations may show context-linked curves despite common targets; the joint human-pattern match remains unresolved.",
+            "basis": "Persistent boundary and selective-gain evidence does not determine full trajectory shape."
+          }
+        ],
+        "interpretation_criteria": "Recompute CE from all saved sequence probabilities, retain sequence1 as exposure but exclude it from primary curve averages. Report per-block sequences2\u201310 means for every trial, chronological and actual context-exposure comparisons with matched single-context controls, initialization hashes, coverage and failures. Do not substitute endpoint accuracy for trajectory evidence. Explicitly mark any unread or unavailable data."
+      },
+      "reason": "Produce decision-sized trajectory evidence from completed runs.",
+      "outcomes": "Complete per-trial block summaries and paired control comparisons, with coverage stated.",
+      "request_json": "{\"files\":[\"human_sequence_trace.json\",\"RESEARCH_METADATA.json\"],\"question\":\"Does the refined sweep reproduce context-linked learning trajectories across meaningful practice, including exposure-matched controls? Compute numerical summaries from the complete saved probabilities, not previews. Return configuration mapping and one compact row per trial/block with primary mean CE, context and cumulative context exposure; report matched chronological and exposure comparisons separately. Verify matched initialization within configuration/seed. Preserve adverse trials and identify incomplete reads.\",\"reanalysis_reason\":\"This newly completed refined sweep has not received a complete trajectory analysis.\"}"
+    },
+    {
+      "action": "develop",
+      "program": "srn_cloned_update_v2",
+      "parent": null,
+      "cpu_seconds": 120,
+      "wall_seconds": 180,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000005-p00 failed static validation with an unterminated string; its assay never executed.",
+          "open-1a1aba32429b2134e0c60ab4e3ea87ec supports persistent behavioral effects in some settings but leaves prediction offsets and context-dependent update effects unresolved."
+        ],
+        "changes": "Add an optional isolated cloned-update assay to the working srn_shared_context_v1 implementation, preserving the primary schedule and prediction interface.",
+        "rationale": "Comparing A versus B updates from identical weights and optimizer states holds pre-update headroom and prediction offsets fixed for each measured context. It tests whether training context changes subsequent predictions.",
+        "predictions": [
+          {
+            "metric": "Within-checkpoint A/B update-by-probe-context gain matrix",
+            "effect": "Context-dependent acquisition predicts different changes after A versus B updates, potentially favoring the update context; a fixed-offset account with context-independent learning predicts similar update effects.",
+            "basis": "Both branches begin with identical weights, optimizer state, losses and reset policy."
+          }
+        ],
+        "interpretation_criteria": "Assay branches must never alter primary model, optimizer, RNG or exposure. Record raw before/after probabilities, signed gains, update norms and actual branch updates. Different branch effects challenge a purely fixed-offset/context-independent-update explanation, but do not establish separate representations. Similar effects weaken this account at tested checkpoints; floor-limited or inconsistent effects remain inconclusive. Development alone supplies no empirical verdict."
+      },
+      "reason": "Repair the missing discriminating intervention as a narrow revision of executable code.",
+      "outcomes": "Executable revision ready for a cheap pilot, preserving existing artifacts and functions.",
+      "request_json": "{\"source_program\":\"srn_shared_context_v1\",\"patch_task\":\"Preserve existing functions and primary behavior. Add optional request-controlled cloned_update_assay, disabled by default. At requested initial/block-boundary checkpoints, clone identical model and complete optimizer state into A-update and B-update branches. Apply request-controlled 1 or 10 ordinary sequence updates per branch with the existing objective, clipping and reset policy. Record before/after A/B/NoContext probabilities, signed gains, parameter update norms, initial branch hashes and branch update counts in a separate artifact. Restore/preserve primary RNG and never replace primary weights or optimizer state. Keep auxiliary exposures and updates separate from primary counts. Add metadata and explicit unavailable fields. Use at most four anchored edits against exact base_source_sha256 26073d05be03097e7fe7a3fa8bf4c3166e0d5b3ea08d8acb3592716e106ae084; validate syntax, particularly quoted report strings. Do not repeat the failed source wholesale. Preserve run/predict, report, segments, trace and checkpoints; report deferred work.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "defer",
+      "reason": "Resolve the refined sweep's boundary prediction using saved evidence.",
+      "experiment_id": "exp-r000006-p00"
+    },
+    {
+      "action": "defer",
+      "reason": "Evaluate selective acquisition without rerunning completed schedules.",
+      "experiment_id": "exp-r000006-p01"
+    },
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "The refined sweep's configuration metadata is available, but its complete trajectories have not been read. Earlier sweep previews cannot establish the refined sweep's result. I will retrieve block summaries from host-recomputed CE before assessing chronological and context-exposure comparisons.",
+        "next_test": "See owned report for next action; PI retains experimental decisions",
+        "uncertainties": "Complete sequences-2\u201310 block means for every refined-sweep trial.; Observed initialization hashes across matched conditions.; Paired chronological and context-exposure comparisons, retaining adverse outcomes.",
+        "analysis_owner_id": "analysis-d66cec55a6a6ab7b63eef7b7",
+        "analysis_status": "working",
+        "verdict": "unresolved",
+        "report_sources": [
+          {
+            "source": "research_records/analysis_owner_v1/analysis-d66cec55a6a6ab7b63eef7b7/turns/1.json",
+            "sha256": "66731fd283cecf0f46c6000609a549fa5c81e3ee21aaed3b5484ca53fbe828b2"
+          }
+        ]
+      },
+      "review_reused": false,
+      "evidence_id": "ae98e3060145fbf5353c8decd5bd2c4d725c221a432f6d5c9d288e744bfa5a88",
+      "evidence_sha256": "2c1a94e45ca7132d55b10475ddb04e427ece42d0d8e72da4f6a736636e3f2ce5",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000006-p02"
+    },
+    {
+      "action": "develop",
+      "program": "srn_cloned_update_v2",
+      "source_sha256": "d0d689b2218f91f10e8d087237585c6ef65c486d545409ffd31e2bb38d84d603",
+      "audit": "Four anchored edits preserve existing functions, primary updates, scoring, traces, segments and checkpoints. The assay defaults to disabled. Example configuration: cloned_update_assay={\"enabled\":true,\"initial\":true,\"blocks\":[1,5,10],\"updates\":[1,10]}. Each context/horizon branch starts from the same primary model and complete optimizer state. Primary RNG is restored in finally; primary weights and optimizer are never updated by the assay. Raw probabilities, signed gains, both gain directions, displacement norms, branch hashes, counts and unavailable reasons are saved separately. Static syntax and string-delimiter inspection completed; executable syntax validation and smoke testing were unavailable because the tool host returned 'code-mode host is disabled'. No runtime validation or empirical result is claimed.",
+      "deferred_work": [
+        "Compile the patched source and run a bounded smoke test before scientific dispatch.",
+        "Verify enabled-versus-disabled primary probability/checkpoint identity with sufficient budget, including nonzero momentum, and independently recompute assay gains from saved probabilities.",
+        "Assess the cloned-update results against headroom and prediction-offset alternatives; this patch supplies measurements without a scientific verdict.",
+        "Branches are measured and discarded; separate branch checkpoint persistence is omitted explicitly."
+      ],
+      "backlog_saved": true,
+      "experiment_id": "exp-r000006-p03"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
