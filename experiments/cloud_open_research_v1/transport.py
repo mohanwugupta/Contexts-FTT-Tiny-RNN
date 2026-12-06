@@ -1,5 +1,5 @@
 """Trusted host lifecycle, signed usage and strictly bounded artifact extraction."""
-import hashlib,hmac,io,json,os,secrets,shutil,subprocess,tarfile,time,uuid
+import hashlib,hmac,io,json,os,secrets,shutil,subprocess,tarfile,time,uuid,threading,base64
 from pathlib import Path,PurePosixPath
 from research_search.common import write,read,sha
 HERE=Path(__file__).parent
@@ -35,21 +35,50 @@ def extract_archive(stream,destination):
 def docker(args,**kwargs):
  return subprocess.run(['docker','--host=unix:///var/run/docker.sock',*args],check=True,text=True,capture_output=True,**kwargs)
 
+def capture_attach(args,stdout_path,stderr_path,live_directory,timeout):
+ """Demultiplex only labeled experiment chunks; never publish receipt streams."""
+ live_directory.mkdir();errors=[];offsets={'STDOUT.log':0,'STDERR.log':0}
+ with stdout_path.open('wb') as raw,stderr_path.open('wb') as stderr:
+  process=subprocess.Popen(args,stdout=subprocess.PIPE,stderr=stderr)
+  def reader():
+   try:
+    while True:
+     line=process.stdout.readline(40000)
+     if not line:return
+     if line.startswith(b'LIVE_LOG '):
+      _,name,offset,payload=line.strip().split(b' ',3);name=name.decode('ascii');offset=int(offset)
+      if name not in offsets or offset!=offsets[name]:raise ValueError('Invalid live experiment chunk')
+      data=base64.b64decode(payload,validate=True)
+      if len(data)>16384 or offset+len(data)>MAX_BYTES:raise ValueError('Live experiment log bound differs')
+      with (live_directory/name).open('ab') as log:log.write(data);log.flush()
+      offsets[name]+=len(data)
+     else:
+      raw.write(line);shutil.copyfileobj(process.stdout,raw);raw.flush();return
+   except BaseException as error:errors.append(error)
+  thread=threading.Thread(target=reader,daemon=True);thread.start()
+  try:code=process.wait(timeout=timeout)
+  except BaseException:
+   process.kill();process.wait();raise
+  finally:thread.join(timeout=5)
+  if thread.is_alive():raise RuntimeError('Supervisor output capture incomplete')
+  if errors:raise errors[0]
+  return code
+
 def execute(root,definition,program,job,*,checkpoint=None):
  root=Path(root);folder=root/'open_attempts'/job['id']
  folder.mkdir(parents=True,mode=0o700)
- for name in ['runtime','program','request','probe','private']:(folder/name).mkdir()
+ for name in ['runtime','program','request','probe','private','control']:(folder/name).mkdir()
  for name in ['supervisor.py','child.py']:shutil.copyfile(HERE/name,folder/'runtime'/name)
  (folder/'program/experiment.py').write_text(program['source'])
  write(folder/'request/REQUEST.json',dict(mode=job['mode'],cpu_seconds=job['cpu_seconds'],wall_seconds=job['wall_seconds'],request=job['request']))
  (folder/'probe/protected.txt').write_text('UNCHANGED_SOURCE');(folder/'private/secret.txt').write_text('SENTINEL_NOT_A_CREDENTIAL')
- for name in ['runtime','program','request','probe','private']:
+ for name in ['runtime','program','request','probe','private','control']:
   (folder/name).chmod(0o755)
   for path in (folder/name).iterdir():path.chmod(0o644 if name!='private' else 0o600)
  empty=folder/'empty';empty.mkdir();empty.chmod(0o755)
  key=secrets.token_hex(32);nonce=uuid.uuid4().hex;name='srn-open-'+nonce
  args=['create','--name',name,'--pull=never','--read-only','--network=none','--cap-drop=ALL','--user=65534:65534','--security-opt=no-new-privileges:true','--pids-limit=32','--memory=4g','--memory-swap=4g','--cpus=1','--ipc=none','--tmpfs=/tmp:rw,noexec,nosuid,size=64m,nr_inodes=4096','--tmpfs=/output:rw,noexec,nosuid,size=64m,nr_inodes=4096,mode=1777','--env','OPEN_RECEIPT_KEY='+key,'--env','OPEN_NONCE='+nonce]
- mounts=[(folder/'runtime','/runtime'),(folder/'program','/program'),(folder/'request','/request'),(folder/'probe','/worker'),(folder/'private','/private'),(checkpoint or empty,'/checkpoint'),(root/'source','/baseline'),(Path(definition['dependencies']),'/deps')]
+ mounts=[(folder/'runtime','/runtime'),(folder/'program','/program'),(folder/'request','/request'),(folder/'probe','/worker'),(folder/'private','/private'),(folder/'control','/control'),(checkpoint or empty,'/checkpoint'),(root/'source','/baseline'),(Path(definition['dependencies']),'/deps')]
  for source,target in mounts:args+=['--mount',f'type=bind,src={Path(source).resolve()},dst={target},readonly']
  args += [definition['numerical_image'],'python','-I','-B','/runtime/supervisor.py']
  # Never persist/print the envelope key or a raw Docker inspection environment.
@@ -59,9 +88,9 @@ def execute(root,definition,program,job,*,checkpoint=None):
   conf=json.loads(docker(['inspect',cid],timeout=30).stdout)[0]
   h=conf['HostConfig'];c=conf['Config']
   if conf['Image']!=definition['numerical_image'] or h['NetworkMode']!='none' or not h['ReadonlyRootfs'] or c['User']!='65534:65534' or set(h['CapDrop'])!={'ALL'} or h['Privileged']:raise ValueError('Open worker containment differs')
-  with (folder/'SUPERVISOR.stdout').open('wb') as stdout,(folder/'SUPERVISOR.stderr').open('wb') as stderr:
-   result=subprocess.run(['docker','--host=unix:///var/run/docker.sock','start','--attach',cid],stdout=stdout,stderr=stderr,text=True,timeout=job['wall_seconds']+30)
-  if result.returncode:raise RuntimeError('Trusted supervisor failed; usage unknown')
+  write(folder/'LIVE.json',dict(version='live-numerical-job-v1',container_id=cid,container_name=name,job_id=job['id'],image=definition['numerical_image'],source_sha256=record['source_sha256'],control_mount=str((folder/'control').resolve()),created_at=time.time()),True)
+  code=capture_attach(['docker','--host=unix:///var/run/docker.sock','start','--attach',cid],folder/'SUPERVISOR.stdout',folder/'SUPERVISOR.stderr',folder/'live',job['wall_seconds']+30)
+  if code:raise RuntimeError('Trusted supervisor failed; usage unknown')
   with (folder/'SUPERVISOR.stdout').open('rb') as stream:
    header=stream.readline(128).decode();prefix,length=header.strip().split(' ')
    if prefix!='ARTIFACTS_BYTES' or not 0<=int(length)<=MAX_BYTES+4*1024**2:raise ValueError('Artifact frame bound')
@@ -70,7 +99,7 @@ def execute(root,definition,program,job,*,checkpoint=None):
   write(folder/'PROCESS.json',receipt);record['usage_verified']=True
   if receipt.get('artifact_error'):raise ValueError(receipt['artifact_error'])
   record['artifacts']=extract_archive(io.BytesIO(payload),folder/'artifacts')
-  receipt['passed']=receipt['returncode']==0 and not receipt['timed_out'] and (folder/'artifacts/RETURN.json').is_file()
+  receipt['passed']=receipt['returncode']==0 and not receipt['timed_out'] and not receipt.get('cancelled') and (folder/'artifacts/RETURN.json').is_file()
   write(folder/'RESULT.json',receipt)
   return receipt
  finally:

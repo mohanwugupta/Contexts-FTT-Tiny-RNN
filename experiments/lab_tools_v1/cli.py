@@ -11,7 +11,7 @@ def main(argv=None):
   a=sub.add_parser(name);a.add_argument('--run',required=True)
   if name in ['logs','results','verify']:a.add_argument('job')
   if name in ['results','report']:a.add_argument('--out',required=name=='report')
-  if name=='logs':a.add_argument('--offset',type=int,default=0);a.add_argument('--length',type=int,default=64000)
+  if name=='logs':a.add_argument('--live',action='store_true');a.add_argument('--follow',action='store_true');a.add_argument('--duration',type=float,default=30);a.add_argument('--offset',type=int,default=0);a.add_argument('--length',type=int,default=64000)
   if name=='report':a.add_argument('--job',action='append',dest='jobs')
   if name=='status':a.add_argument('--job')
   if name=='compare':
@@ -19,6 +19,12 @@ def main(argv=None):
   if name=='run':a.add_argument('experiment');a.add_argument('--dry-run',action='store_true')
  a=sub.add_parser('rehearse');a.add_argument('--out',required=True);a.add_argument('--runtime-from',help='Optional existing prepared run: execute a CPU-only no-training sandbox fixture with its pinned numerical image')
  a=sub.add_parser('reference');a.add_argument('--out',required=True);a.add_argument('--runtime-from',required=True);a.add_argument('--program',default='srn_context_gradient_v1')
+ for name in ['inspect','cancel','wait']:
+  a=sub.add_parser(name);a.add_argument('--run',required=True);a.add_argument('job')
+  if name=='cancel':a.add_argument('--reason',required=True)
+  if name=='wait':a.add_argument('--timeout',type=float,default=30)
+ a=sub.add_parser('operations-rehearsal');a.add_argument('--out',required=True);a.add_argument('--runtime-from',required=True)
+ a=sub.add_parser('rescore');a.add_argument('--run',required=True);a.add_argument('job');a.add_argument('--out',required=True);a.add_argument('--evaluation');a.add_argument('--version',default='development-rescore-v1')
  a=sub.add_parser('benchmark-replay');a.add_argument('--run',required=True);a.add_argument('--out',required=True)
  a=sub.add_parser('revision');a.add_argument('--run',required=True);a.add_argument('before');a.add_argument('after');a.add_argument('--keys',required=True);a.add_argument('--out',required=True)
  a=sub.add_parser('design');a.add_argument('spec')
@@ -26,7 +32,18 @@ def main(argv=None):
  a=sub.add_parser('pattern-report',aliases=['human-report']);a.add_argument('--run',required=True);a.add_argument('--job',action='append',required=True,dest='jobs');a.add_argument('--human');a.add_argument('--out',required=True)
  args=p.parse_args(argv)
  try:
-  if args.command=='benchmark-replay':
+  if args.command in ['inspect','cancel','wait']:
+   from . import operations
+   if args.command=='inspect':value=operations.inspect(args.run,args.job)
+   elif args.command=='cancel':value=operations.cancel(args.run,args.job,args.reason)
+   else:value=operations.wait(args.run,args.job,args.timeout)
+  elif args.command=='operations-rehearsal':
+   from .job_operations_rehearsal import rehearse
+   value=rehearse(args.out,args.runtime_from)
+  elif args.command=='rescore':
+   from .rescore import rescore
+   value=rescore(args.run,args.job,args.out,evaluation=args.evaluation,version=args.version)
+  elif args.command=='benchmark-replay':
    from .benchmark_replay import replay
    value=replay(args.run,args.out)
   elif args.command=='revision':
@@ -42,7 +59,15 @@ def main(argv=None):
    from .human_comparison import report
    value=report(args.run,args.jobs,args.out,args.human)
   elif args.command=='status':value=api.job(args.run,args.job) if args.job else api.status(args.run)
-  elif args.command=='logs':value=api.logs(args.run,args.job,args.offset,args.length)
+  elif args.command=='logs':
+   if args.follow:
+    from .operations import follow
+    for frame in follow(args.run,args.job,args.duration,length=args.length):print(json.dumps(dict(schema='lab-command-v1',command='logs',ok=True,result=frame),allow_nan=False),flush=True)
+    return 0
+   if args.live:
+    from .operations import logs
+    value=logs(args.run,args.job,args.offset,args.length)
+   else:value=api.logs(args.run,args.job,args.offset,args.length)
   elif args.command=='results':value=api.results(args.run,args.job,args.out)
   elif args.command=='verify':value=api.verify(args.run,args.job)
   elif args.command=='report':

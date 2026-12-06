@@ -22,6 +22,7 @@ def main():
  for n in [56,57,58,62,129,200,234,297,424,435]:rules += [F(0x15,0,1,n),F(0x06,0,0,0x50001)]
  rules.append(F(0x06,0,0,0x7fff0000));array=(F*len(rules))(*rules)
  if libc.prctl(22,2,ctypes.byref(P(len(rules),array)),0,0):raise RuntimeError('Process restrictions failed')
+ Path('/output/ISOLATION.json').write_text(json.dumps(isolation))
  resource.setrlimit(resource.RLIMIT_AS,(3*1024**3,3*1024**3))
  request=json.loads(Path('/request/REQUEST.json').read_text())
  spec=importlib.util.spec_from_file_location('experiment','/program/experiment.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)

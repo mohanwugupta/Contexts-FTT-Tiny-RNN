@@ -131,11 +131,11 @@ def run_job(root,definition,store,plan,deadline,*,mode=None):
    if path.is_file():
     with path.open('rb') as stream:
      stream.seek(max(0,path.stat().st_size-2000));logs[name]=stream.read().decode(errors='replace')
-  result=dict(untrusted_claims=claims,untrusted_log_tails=logs,artifact_files=list(manifest),job_id=job['id'],program=plan['program'],mode=job['mode'],passed=receipt['passed'],CPU_seconds=receipt['cpu_seconds'],optimizer_updates=None,artifact_manifest_sha256=sha(directory.parent/'ARTIFACTS.json'),status='development_only',source_sha256=sha_source(source['source']),program_manifest_sha256=digest(source))
+  result=dict(cancelled=bool(receipt.get('cancelled')),untrusted_claims=claims,untrusted_log_tails=logs,artifact_files=list(manifest),job_id=job['id'],program=plan['program'],mode=job['mode'],passed=receipt['passed'],CPU_seconds=receipt['cpu_seconds'],optimizer_updates=None,artifact_manifest_sha256=sha(directory.parent/'ARTIFACTS.json'),status='development_only',source_sha256=sha_source(source['source']),program_manifest_sha256=digest(source))
   if job['mode']!='evaluate' and definition.get('human_protocol_file'):
    from experiments.srn_human_matched_v1.audit import audit_job
    result['human_protocol_audit']=audit_job(root,definition,job['id'],manifest)
-  with store.transaction():store.db.execute('UPDATE open_jobs SET status=?,result=? WHERE id=?',('completed' if receipt['passed'] else 'failed',json.dumps(result),job['id']));store.event('open_job_finished',result)
+  with store.transaction():store.db.execute('UPDATE open_jobs SET status=?,result=? WHERE id=?',('cancelled' if receipt.get('cancelled') else 'completed' if receipt['passed'] else 'failed',json.dumps(result),job['id']));store.event('open_job_finished',result)
   return result
  except BaseException:
   # Preserve trusted CPU receipt even when artifacts fail validation.
