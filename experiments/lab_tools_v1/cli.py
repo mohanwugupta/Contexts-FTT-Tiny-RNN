@@ -31,9 +31,20 @@ def main(argv=None):
  a=sub.add_parser('decisions');a.add_argument('--run',required=True);a.add_argument('--out',required=True)
  a=sub.add_parser('pattern-report',aliases=['human-report']);a.add_argument('--run',required=True);a.add_argument('--job',action='append',required=True,dest='jobs');a.add_argument('--human');a.add_argument('--out',required=True)
  a=sub.add_parser('efficiency');a.add_argument('--run',required=True);a.add_argument('--adjudications');a.add_argument('--out',required=True)
+ for name in ['saved-compare','behavior-summary','assay-summary','evidence-locate']:
+  a=sub.add_parser(name);a.add_argument('--run',required=True);a.add_argument('--out',required=True)
+  if name=='saved-compare':
+   a.add_argument('--left-job',required=True);a.add_argument('--right-job',required=True);a.add_argument('--keys',default='configuration,seed,condition');a.add_argument('--checkpoints',action='store_true')
+  else:a.add_argument('--job',required=True)
+  if name=='evidence-locate':a.add_argument('--field',required=True)
  args=p.parse_args(argv)
  try:
-  if args.command=='efficiency':
+  if args.command in ['saved-compare','behavior-summary','assay-summary','evidence-locate']:
+   from .saved_analysis import execute,compact,export_result
+   payload=dict(left_job=args.left_job,right_job=args.right_job,keys=args.keys.split(','),checkpoints=args.checkpoints) if args.command=='saved-compare' else dict(job_id=args.job,field=getattr(args,'field',None))
+   full=execute(args.run,args.command,payload)
+   value=dict(summary=compact(full),exports=export_result(args.run,full,args.out))
+  elif args.command=='efficiency':
    from .efficiency import report
    value=report(args.run,args.adjudications)
    folder=api.output_directory(args.out,[args.run])
