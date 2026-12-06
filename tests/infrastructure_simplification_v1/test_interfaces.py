@@ -31,7 +31,10 @@ def test_prompt_bytes_match_frozen_pre_refactor_roles():
  from pathlib import Path
  expected=json.loads((Path(__file__).parents[2]/'docs/infrastructure_simplification_v1/PROMPT_PARITY.json').read_text())
  for arm,roles in expected.items():
-  task=scaffolding_task({'research_scaffolding':{'version':'srn-scaffolding-ab-v1','arm':arm}})
+  # This fixture verifies the retained legacy layout; future preparations
+  # intentionally opt in to focused-v1 under the new owner request.
+  from dataclasses import replace
+  task=replace(scaffolding_task({'research_scaffolding':{'version':'srn-scaffolding-ab-v1','arm':arm}}),prompt_organization='legacy-v1')
   for role,identity in roles.items():
    prompt=task.prompt(role,{'sample_saved_evidence':{'signed':-.125,'missing':None}},[])
    # Owner-authorized absolute-primary reporting instruction is the only

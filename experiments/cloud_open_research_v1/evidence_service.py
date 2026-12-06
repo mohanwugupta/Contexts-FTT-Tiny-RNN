@@ -43,10 +43,13 @@ def export_query(root,result):
 
 def execute_query(root,data,request,parent=None):
  """Dispatch every supported saved-data request through one schema owner."""
- kinds=[k for k in ['table_query','diagnostic_query','literature_query'] if k in request]
+ kinds=[k for k in ['table_query','diagnostic_query','literature_query','help_query'] if k in request]
  if len(kinds)!=1:raise ValueError('Select exactly one saved-evidence query kind')
  kind=kinds[0];spec=request[kind]
  if not isinstance(spec,dict):raise ValueError('Query specification must be an object')
+ if kind=='help_query':
+  from .tool_registry import help_query
+  return help_query(root,spec)
  if kind=='literature_query':
   from experiments.srn_scaffolding_ab_v1.literature import search
   return search(root,spec)
@@ -61,7 +64,7 @@ def execute_query(root,data,request,parent=None):
 def analyze_query(root,plan):
  """Same arithmetic route for synchronous analyze and deferred inbox queries."""
  jid=plan['parent'];data={}
- if 'literature_query' not in plan['request']:
+ if not any(k in plan['request'] for k in ['literature_query','help_query']):
   if not isinstance(jid,str):raise ValueError('Saved job required')
   from research_search.common import identifier
   identifier(jid)

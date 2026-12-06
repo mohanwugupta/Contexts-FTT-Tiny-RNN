@@ -37,9 +37,13 @@ def main(argv=None):
    a.add_argument('--left-job',required=True);a.add_argument('--right-job',required=True);a.add_argument('--keys',default='configuration,seed,condition');a.add_argument('--checkpoints',action='store_true')
   else:a.add_argument('--job',required=True)
   if name=='evidence-locate':a.add_argument('--field',required=True)
+ a=sub.add_parser('tool-help');a.add_argument('topic',nargs='?',default='index');a.add_argument('--run')
  args=p.parse_args(argv)
  try:
-  if args.command in ['saved-compare','behavior-summary','assay-summary','evidence-locate']:
+  if args.command=='tool-help':
+   from experiments.cloud_open_research_v1.tool_registry import help_for
+   value=help_for(args.topic,args.run)
+  elif args.command in ['saved-compare','behavior-summary','assay-summary','evidence-locate']:
    from .saved_analysis import execute,compact,export_result
    payload=dict(left_job=args.left_job,right_job=args.right_job,keys=args.keys.split(','),checkpoints=args.checkpoints) if args.command=='saved-compare' else dict(job_id=args.job,field=getattr(args,'field',None))
    full=execute(args.run,args.command,payload)

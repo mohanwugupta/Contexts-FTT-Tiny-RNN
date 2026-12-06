@@ -7,12 +7,11 @@ from .contract import digest
 
 VERSION='analysis-owner-v1'
 RETRIEVAL_VERSION='analysis-retrieval-repair-v1'
-INSTRUCTIONS='''You are the existing evidence-review agent acting as ANALYSIS OWNER for this question. Own it across retrievals until you give an evidence-linked supported, unsupported or unresolved conclusion. Direct saved-data commands execute between your turns without forwarding pages through PI. Use complete retained tables, matched configuration/seed/condition/initialization identities, all relevant controls and adverse observations. Prioritize absolute primary transition magnitudes (absolute before averaging), retaining signed transition diagnostics and signed learning/transfer gains separately. Do not infer separate representations or causal switching from endpoint loss, geometry, coverage or delivery. Compare early/late trajectories with remaining headroom and expose missing pairings.
-For exhaustive saved-data arithmetic prefer these complete-computation tools before raw paging: kind=behavior-summary with {"job_id":"..."} computes block/phase CE, absolute/signed boundaries, matched controls and signed gains; kind=assay-summary with {"job_id":"..."} extracts every nested update_assay; kind=saved-compare with {"left_job":"...","right_job":"...","keys":["configuration","seed","condition"],"checkpoints":false} compares all primary probabilities, initialization identities and optional safely loaded checkpoint tensors; kind=evidence-locate with {"job_id":"...","field":"update_assay"} returns artifact JSON paths without following pointers. Full results are retained after complete computation; model previews are not complete coverage. Inspect coverage/missing/ambiguous identities and use retained-source field selection for concise results. Do not request repeated raw pages to do joins or equality checks already covered by these operations. Matching keys do not establish all configuration fields equal; no tool certifies a scientific conclusion.
-Commands: kind=query, payload_json is an object containing table_query, diagnostic_query or literature_query under the existing saved-evidence schema; kind=page uses {"query_id":"<evidence id>","offset":<next_slice_row_offset>}; kind=artifact uses {"job_id":"...","artifact":"report.json","json_path":[],"offset":0,"limit":100}; kind=plot uses {"query_id":"...","x":"block","y":"absolute","group_by":["condition"],"title":"..."}. Only existing completed/failed saved jobs in this run are readable. Follow data.next_command exactly to continue artifact pages; large nested JSON is delivered as lossless path/value fragments and complete selected values are retained. Follow kind=retained next_command cursors; you may change json_path within that retained object for a narrower saved-data question. Repeating the same request returns the same evidence, not new information. You may use kind=source with {"program":"id","source_symbol":"function"} or source_offset/source_limit to inspect saved registered source. No training, generated Python, hidden evaluations, credentials, network search or budget changes. Tables/figures are arithmetic, not scientific validation. Full exports and exact identities are retained. A partial page is not complete evidence; retrieve subsequent pages or request a decision-relevant aggregation.
-Return status=working with commands for additional evidence, or status=concluded and verdict supported/unsupported/unresolved. Cite evidence_ids in each claim; identify missing evidence and limitations. Unresolved is a valid conclusion, never fabricate absent results. With no available read that resolves the question, conclude unresolved and explain exactly which comparison is missing. The critic independently challenges your report; PI owns subsequent experimental choices. This does not create a new scientific acceptance threshold.'''
+from .tool_registry import command_schema,brief,help_for
+from .prompt_organization import ANALYST
+INSTRUCTIONS=ANALYST+'\nAVAILABLE TOOLS\n'+brief()
+COMMAND=command_schema()
 
-COMMAND=dict(type='object',additionalProperties=False,required=['kind','payload_json'],properties=dict(kind=dict(type='string',enum=['query','page','artifact','plot','source','retained','saved-compare','behavior-summary','assay-summary','evidence-locate']),payload_json=dict(type='string')))
 SCHEMA=dict(type='object',additionalProperties=False,required=['status','verdict','assessment','next_test','uncertainties','claims','missing_evidence','commands'],properties=dict(status=dict(type='string',enum=['working','concluded']),verdict=dict(type='string',enum=['supported','unsupported','unresolved']),assessment=dict(type='string'),next_test=dict(type='string'),uncertainties=dict(type='string'),claims=dict(type='array',items=dict(type='object',additionalProperties=False,required=['claim','evidence_ids'],properties=dict(claim=dict(type='string'),evidence_ids=dict(type='array',items=dict(type='string'))))),missing_evidence=dict(type='array',items=dict(type='string')),commands=dict(type='array',items=COMMAND)))
 
 def base(root):return Path(root)/'research_records/analysis_owner_v1'
@@ -29,6 +28,9 @@ def save(root,value):
 
 def assign(root,plan,initial_context,evidence_identity=None):
  root=Path(root).resolve();request=plan.get('request',{});question=request.get('question') or request.get('analysis_task') or plan.get('reason','')
+ related=request.get('related_job_ids',[])
+ if not isinstance(related,list) or any(not isinstance(j,str) for j in related):raise ValueError('related_job_ids must be explicit saved job IDs')
+ for j in related:identifier(j)
  evidence_identity=evidence_identity or digest(initial_context)
  qid=request.get('analysis_owner_id') or 'analysis-'+digest(dict(program=plan['program'],question=question))[:24];identifier(qid)
  if (base(root)/qid/'CURRENT.json').exists():
@@ -40,7 +42,7 @@ def assign(root,plan,initial_context,evidence_identity=None):
    if old.get('handoff') and request.get('reanalysis_reason'):
     old=dict(old,handoff=None,working_notes=old['working_notes']+' PI reassignment: '+request['reanalysis_reason']);save(root,old)
    return old
- return save(root,dict(version=VERSION,id=qid,owner_role='existing_evidence_review',question=question,program=plan['program'],parent=plan.get('parent'),decision_it_informs=plan.get('reason'),initial_context=initial_context,evidence_identity=evidence_identity,status='working',turn=0,evidence=[],reports=[],working_notes='',verdict='unresolved',missing_evidence=[],authority='Analyst judgment; critic review and PI decisions remain separate'))
+ return save(root,dict(version=VERSION,id=qid,owner_role='existing_evidence_review',question=question,program=plan['program'],parent=plan.get('parent'),related_job_ids=related,decision_it_informs=plan.get('reason'),initial_context=initial_context,evidence_identity=evidence_identity,status='working',turn=0,evidence=[],reports=[],working_notes='',verdict='unresolved',missing_evidence=[],authority='Analyst judgment; critic review and PI decisions remain separate'))
 
 def _saved_job(root,jid):
  identifier(jid)
@@ -84,6 +86,10 @@ def execute_command(root,state,command,index):
  root=Path(root).resolve();payload=json.loads(command['payload_json']);kind=command['kind']
  if not isinstance(payload,dict):raise ValueError('Command payload must be an object')
  identity=next_evidence_id(state)
+ if kind=='help':
+  from .prompt_transport import page as fragment_page
+  full=help_for(payload.get('topic'),root);path=base(root)/state['id']/'artifacts'/'help'/(digest(full)+'.json');records.seal(path,full)
+  return dict(id=identity,data=fragment_page(full,str(path.relative_to(root)),sha(path)),source_identity=digest(full),retained_source=str(path.relative_to(root)),retained_sha256=sha(path))
  if kind in ['saved-compare','behavior-summary','assay-summary','evidence-locate']:
   from experiments.lab_tools_v1.saved_analysis import execute,compact
   from .prompt_transport import page as fragment_page
@@ -151,7 +157,7 @@ def run_question(root,qid,number,ask):
  root=Path(root).resolve();state=read_question(root,qid)
  while state['status']=='working' and not state.get('handoff'):
   turn=state['turn']+1;role='open_review_owner_'+qid[-12:]+'_t'+str(turn)
-  context=dict(analysis_owner=dict(instructions=INSTRUCTIONS,id=qid,question=state['question'],decision_it_informs=state['decision_it_informs'],program=state['program'],parent=state['parent'],initial_context=state['initial_context'],initial_evidence_id='initial-'+state['evidence_identity'][:12],prior_notes=state['working_notes'],accumulated_findings=state.get('findings',[]),retrieval_protocol=RETRIEVAL_VERSION,evidence=state['evidence'][-state.get('latest_evidence_count',len(state['evidence'])):] if state.get('latest_evidence_count',len(state['evidence'])) else [],evidence_index=[{k:v for k,v in e.items() if k!='data'} for e in state['evidence']],prior_reports=state['reports'],missing_evidence=state['missing_evidence']))
+  context=dict(analysis_owner=dict(instructions=INSTRUCTIONS,id=qid,question=state['question'],related_job_ids=state.get('related_job_ids',[]),decision_it_informs=state['decision_it_informs'],program=state['program'],parent=state['parent'],initial_context=state['initial_context'],initial_evidence_id='initial-'+state['evidence_identity'][:12],prior_notes=state['working_notes'],accumulated_findings=state.get('findings',[]),retrieval_protocol=RETRIEVAL_VERSION,evidence=state['evidence'][-state.get('latest_evidence_count',len(state['evidence'])):] if state.get('latest_evidence_count',len(state['evidence'])) else [],evidence_index=[{k:v for k,v in e.items() if k!='data'} for e in state['evidence']],prior_reports=state['reports'],missing_evidence=state['missing_evidence']))
   reply=ask(role,context,number);jsonschema.validate(reply,SCHEMA)
   # Reference integrity is checked, not scientific correctness or preferred outcome.
   valid_ids={x['id'] for x in state['evidence']}|({'initial-'+state['evidence_identity'][:12]} if state['initial_context'] else set())

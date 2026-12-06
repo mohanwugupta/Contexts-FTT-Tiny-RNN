@@ -13,9 +13,14 @@ class Task:
  roles: tuple
  scaffolding_json: str='null'
  literature_json: str='null'
+ prompt_organization: str='legacy-v1'
 
  def prompt(self,role,context,guidance):
   from experiments.srn_behavior_discovery_v2.protocol import safe_prompt
+  if self.prompt_organization=='focused-v1':
+   from .prompt_organization import render
+   prompt=render(self,role,context,guidance);safe_prompt(prompt);return prompt
+  if self.prompt_organization!='legacy-v1':raise ValueError('Unknown prompt organization version')
   local=dict(context);scaffold=json.loads(self.scaffolding_json);literature=json.loads(self.literature_json)
   if scaffold is not None:local.setdefault('research_scaffolding',scaffold)
   if literature is not None:local['literature_access']=literature
@@ -51,7 +56,7 @@ def human_task(*,scaffolding=False):
  from .decision_support import GUIDANCE
  roles=dict(b.TASKS,open_learning='Independently consider learning dynamics and competing context mechanisms under the fixed human schedule.')
  prefix='This is a fresh human-task-matched cohort under '+('a new owner-authorized two-hour pilot window.' if scaffolding else 'the inherited resource window.')
- return Task('human-matched',h.patterns(neutral=scaffolding),h.INTERFACE+'\n'+h.CONTRACT,prefix+b.METHODS_GUIDANCE+'\n'+GUIDANCE,tuple(roles.items()))
+ return Task('human-matched',h.patterns(neutral=scaffolding),h.INTERFACE+'\n'+h.CONTRACT,prefix+b.METHODS_GUIDANCE+'\n'+GUIDANCE,tuple(roles.items()),prompt_organization='focused-v1')
 
 def scaffolding_task(definition):
  from dataclasses import replace

@@ -54,6 +54,9 @@ def load_page(root,payload):
  return page(value,payload['source'],payload['sha256'],route,payload.get('offset',0))
 
 def assemble(root,label,task,role,context,guidance):
+ if getattr(task,'prompt_organization','legacy-v1')=='focused-v1':
+  from .prompt_organization import prepare
+  context,guidance=prepare(root,label,task,role,context,guidance)
  prompt=task.prompt(role,context,guidance)
  if characters(prompt)<=PREFERRED_PROMPT_CHARACTERS:return prompt
  root=Path(root);full=dict(context=context,owner_messages=guidance);record=root/'research_records/prompt_transport_v1'/(label+'-'+digest(full)+'.json');records.seal(record,full)
@@ -71,6 +74,15 @@ def assemble(root,label,task,role,context,guidance):
      yield from candidates(x,(*path,i))
  while characters(prompt)>PREFERRED_PROMPT_CHARACTERS:
   options=list(candidates(working))
+  if getattr(task,'prompt_organization','legacy-v1')=='focused-v1':
+   # PI transport acknowledgements require the exact frozen message object.
+   # Owner-authored instructions also remain inline, regardless of role.
+   def mutable(path):
+    if not path or path[0]!='owner_messages':return True
+    if role=='open_pi' or len(path)<2:return False
+    index=path[1]
+    return isinstance(index,int) and str(working['owner_messages'][index].get('id','')).startswith('evtbl-')
+   options=[item for item in options if mutable(item[1])]
   if not options:
    # Fixed task text is pinned and small; retain both dynamic roots as pages.
    options=[(characters(encoded(working['context'])),('context',),working['context'])]

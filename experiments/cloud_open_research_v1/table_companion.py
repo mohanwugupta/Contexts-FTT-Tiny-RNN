@@ -84,8 +84,8 @@ def _cycle(root,structured=False):
   for index,plan in enumerate(decision.get('plans',[])):
    try:request=json.loads(plan.get('request_json','{}')) if 'request_json' in plan else plan.get('request',{})
    except (ValueError,TypeError):continue
-   if not isinstance(request,dict) or plan.get('action')!='defer' or not any(k in request for k in ['table_query','diagnostic_query','literature_query']):continue
-   key=digest(dict(decision_sha256=sha(p),plan_index=index));diagnostic='diagnostic_query' in request;literature='literature_query' in request;spec=request['literature_query'] if literature else request['diagnostic_query'] if diagnostic else request['table_query']
+   if not isinstance(request,dict) or plan.get('action')!='defer' or not any(k in request for k in ['table_query','diagnostic_query','literature_query','help_query']):continue
+   key=digest(dict(decision_sha256=sha(p),plan_index=index));diagnostic='diagnostic_query' in request;literature='literature_query' in request;spec=request['help_query'] if 'help_query' in request else request['literature_query'] if literature else request['diagnostic_query'] if diagnostic else request['table_query']
    if key in queries and queries[key].get('engine_version')==QUERY_VERSION:continue
    supersedes=queries.get(key)
    jid=spec.get('job_id',plan.get('parent')) if isinstance(spec,dict) else None
