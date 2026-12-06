@@ -1,0 +1,127 @@
+{
+  "context_sha256": "c2792f2597c1be5996e0714eab5ef6d7b2957e11fa00f417d707dcbb066a3530",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000003-p00",
+        "comparison": "Configuration 6 shows active gains exceeding inactive gains throughout alternating practice across both seeds and starting orders. Seed 1 alternating mean absolute boundaries are 0.080214 and 0.114682 versus control means 0.005689, 0.010203 and 0.008532. However, seed 2 alternating_B block 10 has magnitude 0.00806511, below every matched control.",
+        "interpretation": "The sweep identifies a useful candidate with persistent preferential learning and positive transfer, alongside an adverse late boundary result. Full behavioral reproduction remains unresolved.",
+        "implications": "Complete exposure-matched trajectory comparisons, refine the candidate region across independent seeds, and test local update effects separately from prediction offsets.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "exp-r000002-p02",
+        "comparison": "The newly delivered single-context probes retain broad transfer. B_only block 10 gains are 0.05736614 active and 0.05658462 inactive. A_only block 10 gains are 0.05412751 active and 0.05912366 inactive.",
+        "interpretation": "Broadly shared learning at the initial setting persists through meaningful practice; inactive improvement can exceed active improvement.",
+        "implications": "Preserve this comparison against stronger-cue candidates. Endpoint learning and context-linked boundaries do not establish restricted transfer or separate representations.",
+        "verdict": "supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "analyze",
+        "program": "open_capacity_srn_v1",
+        "parent": "open-f0a24c1e5f15ffe52f6e02b1aa56c630",
+        "cpu_seconds": 60,
+        "wall_seconds": 90,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000003-p00 identifies configuration 6 as informative but leaves exposure-matched trajectories and probability-level zero-cue identity unresolved.",
+            "Existing analysis owner analysis-bb26d3198fd22afdc240ee54 has concluded its configuration-selection question; its findings and adverse outcomes should be retained."
+          ],
+          "changes": "Analyze existing raw probabilities without model execution or further training, focusing on the two outstanding measurement checks.",
+          "rationale": "Trajectory comparisons are necessary for behavioral assessment; identical boundary summaries alone do not verify probability-level identity.",
+          "predictions": [
+            {
+              "metric": "Zero-cue maximum probability difference",
+              "effect": "All five schedules should agree within each seed and learning rate at every matched presentation.",
+              "basis": "Inputs, initialization, targets, resets and optimizer updates are identical when cue scale is zero."
+            },
+            {
+              "metric": "Configuration-6 trajectory comparisons",
+              "effect": "Preferential contextual learning may produce an advantage for single-context controls at matched contextual exposure, while alternating practice may benefit from positive cross-context transfer.",
+              "basis": "Both active and inactive gains are positive, but active gains are consistently larger."
+            }
+          ],
+          "interpretation_criteria": "Exclude sequence 1 from primary curves. Preserve seed, order, context and block identities. Compare total-practice controls and controls indexed by cumulative presentations in the active context; explicitly report unmatched observations rather than extrapolating. Report numerical differences and full curves, retaining adverse pairings. Probability disagreements in zero-cue trials trigger an implementation audit, not a mechanism conclusion."
+        },
+        "reason": "Resolve specific missing measurements using saved data before judging the complete behavioral match.",
+        "outcomes": "Expected outputs are exposure-matched trajectory summaries and exact maximum probability discrepancies; these measurements are presently unknown.",
+        "request_json": "{\"files\":[\"human_sequence_trace.json\",\"RESEARCH_METADATA.json\",\"report.json\"],\"analysis_owner_id\":\"analysis-bb26d3198fd22afdc240ee54\",\"question\":\"Do configuration-6 learning trajectories differ from total-practice and context-exposure-matched controls, and do zero-cue schedules agree at the probability level?\",\"reanalysis_reason\":\"The prior concluded review explicitly identified these two measurement checks as missing. This follow-up resolves them without repeating configuration selection or training.\",\"analysis_task\":\"From saved probabilities, recompute seven-target CE and configuration-6 curves excluding sequence 1. Compare both alternating orders with A_only/B_only/NoContext within seed at matched total presentation counts. Separately compare each active-context presentation with the corresponding single-context control at matched cumulative exposure to that context; retain the actual sequence positions and distinguish this auxiliary matching from primary curves. Save blockwise and sequencewise differences without extrapolation. For configurations 0,1,2, compute maximum absolute probability differences across all five schedules at matched block/sequence/target/class within each seed and learning rate, including sequence 1 for this implementation check. Report coverage, hashes and any discrepancy locations. Preserve existing adverse boundary and transfer findings.\"}"
+      },
+      {
+        "action": "pilot",
+        "program": "open_capacity_srn_v1",
+        "parent": null,
+        "cpu_seconds": 180,
+        "wall_seconds": 240,
+        "research_log": {
+          "prior_observations": [
+            "open-f0a24c1e5f15ffe52f6e02b1aa56c630 completed 90 schedules in approximately 62 CPU seconds.",
+            "Configuration 6, cue scale 4 and learning rate 0.03, retains preferential gains with substantial late headroom but inconsistent late boundary excess.",
+            "Configuration 3, cue scale 1 and learning rate 0.03, has broad transfer despite larger mean alternating boundaries."
+          ],
+          "changes": "Cross cue scales 2 and 4 with learning rates 0.015, 0.03 and 0.06 across fresh seeds 3, 4 and 5, retaining all five conditions.",
+          "rationale": "A local crossed refinement tests cue-by-update-size interactions and starting-order robustness without changing architecture or primary exposure.",
+          "predictions": [
+            {
+              "metric": "Signed block gains",
+              "effect": "Stronger cues may increase the active advantage, while reduced learning rates may preserve headroom; weak learning and inactive deterioration remain possible.",
+              "basis": "The coarse sweep shows interacting changes in transfer, learning and boundary magnitudes."
+            },
+            {
+              "metric": "Absolute boundaries relative to controls",
+              "effect": "If the candidate region is robust, excess magnitudes should recur across fresh seeds and both orders beyond the first switch; failures may expose initialization dependence.",
+              "basis": "The existing candidate succeeds strongly in seed 1 but has late failures in seed 2."
+            }
+          ],
+          "interpretation_criteria": "Exploratory refinement, never confirmation. Assess all configurations and seeds without selecting by endpoint CE. Require complete 100-presentation traces, matched initialization within seed, sequence-1 exclusion, mean individual absolute boundary changes, separate signed directions, and signed active/inactive gains with starting losses. Compare early and late practice and matched controls. Preserve poor learning, deterioration and order-specific failures. Do not infer representations from this experiment."
+        },
+        "reason": "Test whether the informative parameter region generalizes while retaining the fixed human task.",
+        "outcomes": "Ninety planned primary schedules; robustness and the joint behavioral pattern remain prospective.",
+        "request_json": "{\"seed\":3,\"seeds\":[3,4,5],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hidden_size\":8,\"context_encoding\":\"onehot\",\"cue_policy\":\"every_symbol\",\"optimizer\":\"sgd\",\"momentum\":0.0,\"weight_decay\":0.0,\"sweep\":[{\"cue_scale\":2.0,\"learning_rate\":0.015},{\"cue_scale\":2.0,\"learning_rate\":0.03},{\"cue_scale\":2.0,\"learning_rate\":0.06},{\"cue_scale\":4.0,\"learning_rate\":0.015},{\"cue_scale\":4.0,\"learning_rate\":0.03},{\"cue_scale\":4.0,\"learning_rate\":0.06}],\"budget\":{\"cpu_seconds\":180,\"wall_seconds\":240},\"decision_question\":{\"uncertainty\":\"Does the candidate joint behavioral pattern persist across nearby cue/rate settings, independent seeds and both starting orders?\",\"alternatives\":[\"Context-dependent shared-network plasticity produces a reproducible region of preferential learning and excess boundaries.\",\"The apparent joint pattern depends strongly on initialization, order or update size.\"],\"diagnosis\":\"Compare full trajectories, signed block gains and absolute boundaries against matched controls for every setting and seed.\",\"intervention\":\"Cross cue magnitude and learning rate locally with three fresh counterbalanced seeds and unchanged primary schedules.\",\"predictions\":\"A robust region should retain learning and preferential gains through practice while producing excess alternating boundary magnitudes across orders; failures remain informative.\",\"if_supported\":\"Select a region for further exploratory replication and local computational interventions.\",\"if_contradicted\":\"Retain failures and reconsider cue sensitivity and ordinary optimization as explanations; do not claim full reproduction.\",\"inconclusive\":\"Retrieve specific missing measurements or distinguish poor optimization from absent contextual effects.\"}}"
+      },
+      {
+        "action": "develop",
+        "program": "open_capacity_update_assay_v2",
+        "parent": null,
+        "cpu_seconds": 120,
+        "wall_seconds": 180,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000003-p00 separates configuration-6 preferential gains from configuration-3 broadly shared gains.",
+            "Pre-update context offsets and gradient alignment have not established the effect of changing update context at identical weights and history.",
+            "Cue magnitude changes both recurrent processing and parameter sensitivity."
+          ],
+          "changes": "Add an optional isolated one-update assay at initial state and before blocks 2, 5 and 10; preserve the primary training path and all existing artifacts.",
+          "rationale": "Cloned A-update, B-update and no-update branches directly test local update consequences. A separately labeled equal-update-norm comparison addresses update magnitude as a competing explanation.",
+          "predictions": [
+            {
+              "metric": "Context-by-update-context signed gain interaction",
+              "effect": "Preferential plasticity predicts that the favored probe context reverses when update context changes; an offset-dominated account predicts predominantly shared improvements despite initial loss differences.",
+              "basis": "Branches share weights, optimizer state and exposure history before the intervention."
+            },
+            {
+              "metric": "Equal-update-norm gain interaction",
+              "effect": "Persistence after matching displacement norm would weaken a pure update-size explanation; attenuation would implicate parameter sensitivity.",
+              "basis": "Raw SGD displacements can differ in magnitude when contextual input scale changes."
+            }
+          ],
+          "interpretation_criteria": "Development only; do not assume the assay runs until a later interface pilot succeeds. Keep primary predictions and training identical with assays enabled or disabled. Record probabilities and signed changes, raw displacement vectors or named tensors, norms and gradient products. Equal-norm displacements are auxiliary interventions, never primary training. Local effects cannot establish a human switching mechanism or independent representations."
+        },
+        "reason": "Prepare the smallest intervention distinguishing update selectivity from contextual prediction offsets and update magnitude.",
+        "outcomes": "An anchored patch and declared assay artifacts, followed by a separately scheduled execution if valid.",
+        "request_json": "{\"source_program\":\"open_capacity_srn_v1\",\"base_source_sha256\":\"7c26e1c20adfac3af990c1d3d9b1f3adba7bd9602bf7ed9b7a9b34df77657308\",\"patch_task\":\"Preserve unchanged functions and existing reports, segments, checkpoints, prediction interface and primary schedule. In at most four anchored edits, add optional request-controlled auxiliary one-update assays, disabled by default. At initial state and before requested blocks (default 2,5,10), clone model and optimizer state into A-update, B-update and no-update branches. Apply exactly one normal sequence SGD update to each update branch using identical supplied tokens/targets, then probe A/B without learning. Save pre/post probabilities, starting losses, signed gains, parameter displacement norms and tensors, gradient norms/dot products and actual learning rate. Add separately labeled equal-displacement-norm branches by scaling both raw A/B parameter displacements to their smaller nonzero norm from the common starting weights; record target norm and undefined zero-norm cases. Never substitute these branches into primary training. Preserve and restore RNG, model/optimizer state and gradients so enabling assays does not alter primary training. Count auxiliary optimizer calls separately from primary updates and include them in the total program report. Save bounded assay data and configuration provenance under output_dir; respect budget reserve and report skipped assays. Document local causal scope, visible-sequence prediction abstraction and omissions. Do not run a new cohort during development; report deferred validation and execution.\"}"
+      }
+    ],
+    "reason": "The evidence supports sequence learning and parameter-dependent contextual modulation, with a useful candidate but unresolved joint behavioral reproduction. Saved-data checks, a small crossed refinement and an isolated update intervention address distinct remaining uncertainties.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-answer0-b130aa870be9",
+      "evtbl-answer1-18d07ce9e72e",
+      "evtbl-answer2-ea37cb41e100",
+      "evtbl-decision-support-da7c819245da"
+    ]
+  }
+}
