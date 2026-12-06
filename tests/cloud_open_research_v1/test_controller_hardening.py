@@ -25,7 +25,7 @@ def test_persistent_backup_failure_keeps_prior_success_receipt(tmp_path,monkeypa
   seen.append(cmd[3]);return subprocess.CompletedProcess(cmd,1 if cmd[3]=='push' else 0,stdout='commit',stderr='private diagnostic must not appear')
  monkeypatch.setattr(b.subprocess,'run',run)
  with pytest.raises(RuntimeError):b.checkpoint(root,None,8,dict(repository=str(repo),github_config='existing',branch='archive'))
- assert seen.count('push')==3 and read(root/'DURABLE_BACKUP.json')['commit']=='previous'
+ assert seen.count('push')==5 and read(root/'DURABLE_BACKUP.json')['commit']=='previous'
 
 def test_large_list_item_returns_nested_paths_and_remains_partial(tmp_path):
  from experiments.cloud_open_research_v1.evidence import artifact_view
