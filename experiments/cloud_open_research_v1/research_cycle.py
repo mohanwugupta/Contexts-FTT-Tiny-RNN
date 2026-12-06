@@ -144,9 +144,9 @@ def build(root,store,history):
   v=records.unseal(p);plan=v.get('raw_plan',{});notes=v.get('research_log',{});design,advice=_design(plan)
   outcomes=[dict(source=str(x.relative_to(root)),value=records.unseal(x)) for x in sorted((root/'research_records/outcomes'/p.stem).glob('*.json'))]
   proposals.append(dict(experiment_id=v['experiment_id'],job_id=v.get('job_id'),program=plan.get('program'),action=plan.get('action'),parent_experiment_ids=v.get('parent_experiment_ids',[]),recorded_at=v.get('recorded_at'),timing=v.get('timing'),source=str(p.relative_to(root)),prior_observations=notes.get('prior_observations',[]),predictions=notes.get('predictions',[]),interpretation_criteria=notes.get('interpretation_criteria'),design=design,advisories=advice,outcomes=outcomes))
- experiments=[];repairs=[]
+ experiments=[];repairs=[];decision_jobs={}
  for row in store.db.execute('SELECT * FROM open_jobs ORDER BY rowid'):
-  job=dict(row);warnings=[];result=json.loads(job['result'] or '{}');claims=result.get('untrusted_claims') or {}
+  job=dict(row);decision_jobs[job['id']]=job;warnings=[];result=json.loads(job['result'] or '{}');claims=result.get('untrusted_claims') or {}
   returned=_artifact(root,job['id'],'RETURN.json',warnings)
   report=_artifact(root,job['id'],'report.json',warnings)
   switch=_artifact(root,job['id'],'longitudinal_switching.json',warnings)
@@ -184,7 +184,10 @@ def build(root,store,history):
   linked=[e for e in experiments if e['design'].get('repair_of') in [repair.get('job_id'),repair.get('experiment_id')] and e['design'].get('repair_of')]
   repair['followup_jobs']=[dict(job_id=e['job_id'],status=e['status']) for e in linked]
   repair['resolution']='followup_completed_runtime_only' if any(e['status']=='completed' for e in linked) else 'unresolved_or_no_linked_followup'
- return dict(version=VERSION,programs=[dict(id=k,hypothesis=v['hypothesis'],alternative=v['alternative']) for k,v in programs.items()],proposals=proposals,experiments=experiments,interpretations=interpretations,assessments=assessments,repairs=repairs,counts=dict(executions_by_status=dict(Counter(e['status'] for e in experiments)),completed_by_kind=dict(Counter(e['kind'] for e in experiments if e['status']=='completed'))),confirmation_authorized=False,full_target_status='unassessed',notice='Derived index, not a new authority or candidate archive. Predictions, observations and interpretations remain separate. No automatic promotion, retry, new threshold or dispatch requirement.')
+ board=dict(version=VERSION,programs=[dict(id=k,hypothesis=v['hypothesis'],alternative=v['alternative']) for k,v in programs.items()],proposals=proposals,experiments=experiments,interpretations=interpretations,assessments=assessments,repairs=repairs,counts=dict(executions_by_status=dict(Counter(e['status'] for e in experiments)),completed_by_kind=dict(Counter(e['kind'] for e in experiments if e['status']=='completed'))),confirmation_authorized=False,full_target_status='unassessed',notice='Derived index, not a new authority or candidate archive. Predictions, observations and interpretations remain separate. No automatic promotion, retry, new threshold or dispatch requirement.')
+ from experiments.lab_tools_v1.science import project
+ board['scientific_decisions']=project(root,board,decision_jobs)
+ return board
 
 
 def context(board,max_experiments=8):
@@ -225,6 +228,8 @@ def context(board,max_experiments=8):
  # Measured bodies are last to shrink; keep at least the newest execution visible.
  while len(json.dumps(v,ensure_ascii=False).encode())>24000 and len(v['experiments'])>1:
   v['experiments'].pop(0);v['omitted_experiments']=len(board['experiments'])-len(v['experiments'])
+ decisions=board.get('scientific_decisions',{});contradictions=decisions.get('contradictions',[])
+ v['scientific_decisions']=dict(version=decisions.get('version'),hypotheses=decisions.get('hypotheses',[])[-8:],omitted_hypotheses=max(0,len(decisions.get('hypotheses',[]))-8),contradictions=contradictions[-4:],omitted_contradictions=max(0,len(contradictions)-4),prediction_count=len(decisions.get('predictions',[])),instruction='Earlier contradictions remain in the full board. Compare predictions with results and retain prior evidence when revising. Numerical agreement is not a mechanism verdict.')
  return v
 
 
@@ -265,3 +270,6 @@ Prefer the smallest informative pilot, then broader development or independent r
 Engineering errors create local repair work and do not contradict a scientific hypothesis. Reference the failed job in repair_of, preserve its records, repair one coherent issue, and let PI select a newly identified bounded test or a different branch. Never replay an unknown/failed call, clear an accounting hold, or bypass existing isolation. Reuse working checkpoints and code branches. Record unresolved questions and how the next result changes a decision; do not optimize round/job counts. Explanations and experimental methods remain open-ended.'''
 
 if __name__=='__main__':main()
+
+from experiments.lab_tools_v1.science import GUIDANCE as SCIENTIFIC_DECISION_GUIDANCE
+GUIDANCE+='\n'+SCIENTIFIC_DECISION_GUIDANCE

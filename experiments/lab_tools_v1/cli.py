@@ -19,9 +19,29 @@ def main(argv=None):
   if name=='run':a.add_argument('experiment');a.add_argument('--dry-run',action='store_true')
  a=sub.add_parser('rehearse');a.add_argument('--out',required=True);a.add_argument('--runtime-from',help='Optional existing prepared run: execute a CPU-only no-training sandbox fixture with its pinned numerical image')
  a=sub.add_parser('reference');a.add_argument('--out',required=True);a.add_argument('--runtime-from',required=True);a.add_argument('--program',default='srn_context_gradient_v1')
+ a=sub.add_parser('benchmark-replay');a.add_argument('--run',required=True);a.add_argument('--out',required=True)
+ a=sub.add_parser('revision');a.add_argument('--run',required=True);a.add_argument('before');a.add_argument('after');a.add_argument('--keys',required=True);a.add_argument('--out',required=True)
+ a=sub.add_parser('design');a.add_argument('spec')
+ a=sub.add_parser('decisions');a.add_argument('--run',required=True);a.add_argument('--out',required=True)
+ a=sub.add_parser('pattern-report',aliases=['human-report']);a.add_argument('--run',required=True);a.add_argument('--job',action='append',required=True,dest='jobs');a.add_argument('--human');a.add_argument('--out',required=True)
  args=p.parse_args(argv)
  try:
-  if args.command=='status':value=api.job(args.run,args.job) if args.job else api.status(args.run)
+  if args.command=='benchmark-replay':
+   from .benchmark_replay import replay
+   value=replay(args.run,args.out)
+  elif args.command=='revision':
+   from .science import revision
+   value=revision(args.run,args.before,args.after,args.keys.split(','),args.out)
+  elif args.command=='design':
+   from .science import design
+   value=design(json.loads(Path(args.spec).read_text()))
+  elif args.command=='decisions':
+   from .science import export
+   value=export(args.run,args.out)
+  elif args.command in ['pattern-report','human-report']:
+   from .human_comparison import report
+   value=report(args.run,args.jobs,args.out,args.human)
+  elif args.command=='status':value=api.job(args.run,args.job) if args.job else api.status(args.run)
   elif args.command=='logs':value=api.logs(args.run,args.job,args.offset,args.length)
   elif args.command=='results':value=api.results(args.run,args.job,args.out)
   elif args.command=='verify':value=api.verify(args.run,args.job)

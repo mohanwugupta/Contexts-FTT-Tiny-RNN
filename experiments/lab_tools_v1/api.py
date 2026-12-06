@@ -205,7 +205,7 @@ def run(root,spec,*,dry_run=False):
    auth_bytes=refresh_auth('/workspace/private-lab-login-v2/auth.json',root,deadline)
    controller.quota_check(root,d,store,read(d['runtime']),auth_bytes,'lab-'+uuid.uuid4().hex,deadline)
    engine.register(store,program)
-   record=dict(schema='lab-experiment-v1',plan=candidate,prospective=spec.get('prospective'),replication_notice='Use distinct explicit seed/configuration/replicate_id in request for independent replicates; never replay failed IDs')
+   record=dict(schema='lab-experiment-v1',timing='prospective',recorded_at=time.time(),plan=candidate,prospective=spec.get('prospective'),replication_notice='Use distinct explicit seed/configuration/replicate_id in request for independent replicates; never replay failed IDs')
    from experiments.cloud_open_research_v1.records import seal
    seal(root/'research_records/lab_experiments_v1'/(jid+'.json'),record)
    value=engine.run_job(root,d,store,candidate,deadline)
