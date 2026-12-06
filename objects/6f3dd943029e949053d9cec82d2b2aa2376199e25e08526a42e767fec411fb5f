@@ -1,0 +1,145 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-1a1aba32429b2134e0c60ab4e3ea87ec",
+        "comparison": "Configuration 5, seed 0, both alternating orders and single-context controls.",
+        "interpretation": "Delivered matched probes show selective learning through block 10. In alternating_A block 10, active B gain is 0.012035 and inactive A gain is 0.001701. Alternating_B includes inactive deterioration in blocks 4 and 5. Single-context practice also produces late inactive deterioration. These observations support selective update consequences in this setting, with both beneficial and adverse transfer.",
+        "implications": "Selectivity extends beyond the first switch, but these rows do not establish the refined candidate's trajectory match or independent representations. Late alternating losses approach a floor.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-2d63025e022b0a1fd7543b255726e9a2",
+        "comparison": "Delivered configuration 0, seed 3, alternating and single-context block probes.",
+        "interpretation": "Active and inactive losses both improve throughout alternating practice. Active gains generally exceed inactive gains, but transfer remains substantial. Single-context inactive gains sometimes exceed active gains late in practice. These configuration-0 observations cannot establish configuration-3 performance.",
+        "implications": "Retain shared learning and unequal headroom as competing explanations. Inspect the selected configuration separately and preserve all signed gains.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_shared_context_v1",
+        "parent": "open-2d63025e022b0a1fd7543b255726e9a2",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Reviews a505a119cd229daecea999a6f0b151ef658ea4694b94eca340bde7f7669a51b7 and fbfcd86f07e930942bd4a2a3b47245d0033f70a2d3d7180f588d3d89247fc49f identify unread configuration-3 trajectories as the obstacle.",
+            "Configuration 3 uses context strength 3 and learning rate 0.06; delivered configuration-0 rows do not resolve its behavior."
+          ],
+          "changes": "Retrieve compact block trajectories for only configuration 3, retaining seed and condition.",
+          "rationale": "The obstacle is incomplete evidence inspection. Block means exclude sequence 1 and permit chronological and context-exposure comparisons without another training run.",
+          "predictions": [
+            {
+              "metric": "Block mean predictive CE",
+              "effect": "Learning should occur in both alternating orders, with context-linked trajectories and differences from matched single-context controls.",
+              "basis": "Candidate-specific retained assessments; complete trajectories remain uninspected."
+            }
+          ],
+          "interpretation_criteria": "Compare each seed and starting order across all ten blocks. Match alternating context occurrence k to the corresponding single-context block k, while also retaining chronological comparisons. Missing groups remain unavailable."
+        },
+        "reason": "Resolve the primary trajectory comparison with a compact saved-data query.",
+        "outcomes": "Pending; no additional training.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2d63025e022b0a1fd7543b255726e9a2\",\"table\":\"human_sequences\",\"where\":{\"configuration_index\":3,\"primary\":true},\"group_by\":[\"seed\",\"condition\",\"block\",\"context\"],\"aggregates\":{\"mean_loss\":{\"op\":\"mean\",\"column\":\"loss\"},\"n\":{\"op\":\"count\"}},\"limit\":150}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_shared_context_v1",
+        "parent": "open-2d63025e022b0a1fd7543b255726e9a2",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Retained critique reports configuration-3 seed-5 block-10 alternating boundary magnitudes of 0.021610 and 0.042994, exceeding the three controls.",
+            "The same critique preserves a negative signed alternating_B block-3 change of -0.055500."
+          ],
+          "changes": "Retrieve all selected-candidate boundaries across seeds and controls, without unrelated configurations.",
+          "rationale": "Individual absolute changes must be inspected before averaging; signed directions cannot cancel in the primary metric.",
+          "predictions": [
+            {
+              "metric": "Mean individual absolute boundary change",
+              "effect": "Alternating magnitudes should exceed matched controls beyond the first switch and diminish with practice.",
+              "basis": "Delivered seed-5 example; consistency across the cohort is unresolved."
+            }
+          ],
+          "interpretation_criteria": "Calculate early blocks 2\u20134 and late blocks 8\u201310 means of individual absolute changes within seed and condition. Retain every signed change and compare controls at identical boundaries. Inconsistent attenuation or control contrasts count against generality."
+        },
+        "reason": "Establish persistence and attenuation across the selected cohort.",
+        "outcomes": "Pending; published boundary differences remain behavioral measurements, not causal switching costs.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2d63025e022b0a1fd7543b255726e9a2\",\"table\":\"human_boundaries\",\"where\":{\"configuration_index\":3},\"limit\":135}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_shared_context_v1",
+        "parent": "open-2d63025e022b0a1fd7543b255726e9a2",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Delivered earlier-sweep configuration-5 rows show persistent selective gains, small positive transfer, and inactive deterioration.",
+            "Refined configuration-3 selectivity and remaining headroom are incompletely inspected."
+          ],
+          "changes": "Retrieve configuration-3 matched before/after probes for every seed, condition and block.",
+          "rationale": "Starting losses and signed gains distinguish preferential improvement from floor effects and preserve adverse transfer.",
+          "predictions": [
+            {
+              "metric": "Active minus inactive signed CE gain",
+              "effect": "Positive differences should persist in later alternating blocks while both contexts retain measurable loss headroom.",
+              "basis": "The shared-context learning account predicts preferential update benefits, rather than uniformly absent transfer."
+            }
+          ],
+          "interpretation_criteria": "Inspect gains and starting losses jointly within each trial. Preserve negative gains. Compare alternating practice with corresponding single-context exposure; unequal starting loss alone does not establish selective acquisition."
+        },
+        "reason": "Resolve candidate-specific selective learning before choosing further interventions.",
+        "outcomes": "Pending; no inference of independent representations.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-2d63025e022b0a1fd7543b255726e9a2\",\"table\":\"human_learning\",\"where\":{\"configuration_index\":3},\"columns\":[\"seed\",\"condition\",\"block\",\"active_context\",\"A_before\",\"A_after\",\"A_gain\",\"B_before\",\"B_after\",\"B_gain\",\"trial_id\"],\"limit\":150}}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_cloned_update_v2",
+        "parent": "open-4bb15d05f267a05cf4ee199ab8818368",
+        "cpu_seconds": 30,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "Review c911c624d11c30d8e91d65b5cb6d37578487ddab3f8734db276ea915c7ed20c9 identifies cloned_update_assay.json and 80 expected outcomes.",
+            "Retained reviews report matching primary trace hashes, but complete probability-based branch verification remains unfinished."
+          ],
+          "changes": "Produce a compact numerical verification from saved assay probabilities instead of transporting raw probability arrays.",
+          "rationale": "Matched-start branches can test whether changing update context changes subsequent improvement on identical fixed probes. This addresses an offset-only account more directly than endpoint loss.",
+          "predictions": [
+            {
+              "metric": "Fixed-probe gain after A versus B branch updates",
+              "effect": "Branch context should change the gain on the same probe, including at later checkpoints.",
+              "basis": "Context-dependent update consequences are predicted from identical starting weights and optimizer states."
+            }
+          ],
+          "interpretation_criteria": "Verify all expected outcomes independently from seven-target probabilities. Report missing or invalid outcomes explicitly. Different branch effects support context-dependent learning consequences within this model; they do not identify separate representations or uniquely explain the human boundary metric."
+        },
+        "reason": "Finish the existing discriminating assay using saved evidence.",
+        "outcomes": "Pending independent arithmetic verification.",
+        "request_json": "{\"artifact\":\"cloned_update_assay.json\",\"question\":\"Independently recompute CE from every saved branch before/after probability array using targets [3,0,2,1,3,0,1]. Return a compact table retaining trial, checkpoint, update count, update context, probe context, before CE, after CE and signed gain for all 80 expected branch outcomes. Report coverage, invalid probabilities and maximum discrepancy from logged gains. Compare A-update versus B-update gains on each identical fixed probe at matched starting states. Do not return raw probability arrays or infer independent representations.\",\"reanalysis_reason\":\"Prior reviews left independent probability verification incomplete; compact computed results address the delivery obstacle without rerunning training.\"}"
+      }
+    ],
+    "reason": "The current obstacle is unread saved evidence. Delivered observations support selective learning in particular settings, but complete candidate trajectories, cohort boundary comparisons and cloned-update verification remain unresolved. Focused saved-data summaries are the cheapest informative next step.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-answer0-470dbe9ba882",
+      "evtbl-answer1-afad8481c1f0",
+      "evtbl-answer2-043fb92fc808",
+      "evtbl-answer3-b17fd202ae08",
+      "evtbl-decision-support-7f92192506b5"
+    ]
+  },
+  "usage": {
+    "input_tokens": 59021,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2577,
+    "reasoning_output_tokens": 278
+  },
+  "weekly_percent": 62,
+  "receipt": "calls/round-0016-open_pi-exec/RECEIPT.json"
+}
