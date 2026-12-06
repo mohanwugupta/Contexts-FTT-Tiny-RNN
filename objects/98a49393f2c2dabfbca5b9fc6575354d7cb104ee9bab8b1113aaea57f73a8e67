@@ -1,0 +1,155 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000017-p00",
+        "comparison": "All 40 schedules completed. Reference A/B CE decreased from 1.8382/1.5603 to 0.4574/0.4521. Pooled summaries contain 12/160 A-active and 26/160 B-active blocks with nonpositive selectivity.",
+        "interpretation": "The reference trial learned substantially, but persistent preferential learning is heterogeneous. Configuration-specific trajectories and boundary comparisons remain unavailable.",
+        "implications": "Inspect all settings, seeds and conditions before selecting an operating region. Retain reversed selectivity; endpoint accuracy does not establish behavioral reproduction.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "exp-r000017-p01",
+        "comparison": "The interventions index returned no rows although assays are documented in diagnostics.json.",
+        "interpretation": "This is an evidence-access gap, not a null intervention result.",
+        "implications": "Keep mechanism conclusions conditional on the existing artifact and isolation reviews. Additional training would not repair this indexing gap.",
+        "verdict": "inconclusive"
+      },
+      {
+        "experiment_id": "exp-r000009-p00",
+        "comparison": "Delivered c1 seed-9 alternating_A boundaries include absolute changes of 0.147565 at block 2, 0.058135 at block 4 and 0.003836 at block 10, with both signed directions.",
+        "interpretation": "This order shows attenuation beyond the first switch. Matched seed-9 controls and complete opposite-order measurements are still needed.",
+        "implications": "Continue existing delivery and compare mean individual absolute changes with controls. Do not interpret attenuation as a causal switching mechanism.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "analyze",
+        "program": "open_capacity_srn_v1",
+        "parent": "open-218a4531e6dce17fd34217b182308eb2",
+        "cpu_seconds": 60,
+        "wall_seconds": 90,
+        "research_log": {
+          "prior_observations": [
+            "open-218a4531e6dce17fd34217b182308eb2 completed 40 schedules; the reference checkpoint shows substantial learning.",
+            "exp-r000017-p00 pooled summaries include reversed selectivity and cannot identify its configuration or phase."
+          ],
+          "changes": "Analyze saved higher-rate cohort artifacts without training.",
+          "rationale": "The uncertainty concerns unread configuration-specific evidence. A compact numerical synthesis can distinguish persistent selective learning from early offsets, ordinary progress and loss-floor effects.",
+          "predictions": [
+            {
+              "metric": "Late signed active-minus-inactive probe gains",
+              "effect": "Persistent selective plasticity predicts positive advantages in both alternating orders while permitting transfer and adverse blocks.",
+              "basis": "Prospective prediction in exp-r000017-p00."
+            },
+            {
+              "metric": "Mean individual absolute boundary changes relative to matched controls",
+              "effect": "The behavioral account predicts excess alternating magnitudes beyond the first boundary; ordinary progress may instead account for comparable control magnitudes.",
+              "basis": "Registered competing explanations for open_capacity_srn_v1."
+            }
+          ],
+          "interpretation_criteria": "Resolve settings from explicit saved records. Report each seed and order, preserve signed gains and negative transitions, and distinguish remaining headroom from loss floors. Mixed effects restrict the operating range; missing evidence remains inconclusive."
+        },
+        "reason": "Assess the completed consequential-learning sweep before scheduling further training.",
+        "outcomes": "Configuration-specific numerical comparisons and an evidence-linked decision about refinement.",
+        "request_json": "{\"files\":[\"RESEARCH_METADATA.json\",\"report.json\",\"human_sequence_trace.json\"],\"question\":\"For this newly completed higher-rate cohort, resolve every trial's effective configuration from saved records. Produce compact numerical rows for all 40 trials: configuration, seed, condition, initialization identity, schedule coverage, initial/final A/B CE; mean CE over sequences 2\u201310 separately for each block; signed active/inactive probe gains with their starting losses for every block; and all nine signed/absolute boundaries. Also summarize boundaries separately for blocks 2\u20134 and 5\u201310, averaging individual absolute changes. Pair alternating orders with A_only, B_only and NoContext within setting/seed, and compare context-exposure-matched learning. Recompute CE from trace probabilities using supplied identical targets. Preserve deteriorating and reversed-selectivity blocks. State which configurations exhibit meaningful learning together with persistent selectivity and excess boundary magnitudes, which fail, and which remain ambiguous. Do not infer separate representations or a causal switch cost.\",\"analysis_task\":\"New-cohort configuration resolution and compact full-trajectory behavioral comparison; no fitting or model execution.\"}"
+      },
+      {
+        "action": "defer",
+        "program": "open_capacity_srn_v1",
+        "parent": "open-218a4531e6dce17fd34217b182308eb2",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "The host coverage audit reports 40 complete schedules for open-218a4531e6dce17fd34217b182308eb2."
+          ],
+          "changes": "Retrieve an initial host-recomputed sequence slice.",
+          "rationale": "Check independent CE records and identities against the saved-artifact synthesis before expanding numerical delivery.",
+          "predictions": [
+            {
+              "metric": "Sequence CE and identity agreement",
+              "effect": "Host and artifact arithmetic should agree for matched records.",
+              "basis": "Both should use the same saved four-class probabilities and targets."
+            }
+          ],
+          "interpretation_criteria": "Treat this as a coverage and arithmetic check only. A short slice cannot establish cohort-wide behavioral reproduction."
+        },
+        "reason": "Obtain independently recomputed sequence measurements.",
+        "outcomes": "A bounded numerical sequence slice.",
+        "request_json": "{\"table_query\":{\"table\":\"human_sequences\",\"job_id\":\"open-218a4531e6dce17fd34217b182308eb2\",\"offset\":0,\"limit\":20}}"
+      },
+      {
+        "action": "defer",
+        "program": "open_capacity_srn_v1",
+        "parent": "open-218a4531e6dce17fd34217b182308eb2",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "Higher-rate cohort boundary predictions remain unassessed despite completed schedules."
+          ],
+          "changes": "Retrieve the first matched group of host-recomputed boundaries.",
+          "rationale": "Forty-five records cover nine boundaries in each of five conditions if the table follows trial order; verify actual identities rather than assume ordering.",
+          "predictions": [
+            {
+              "metric": "Signed and absolute boundary arithmetic",
+              "effect": "Each absolute value should equal the magnitude of its signed change.",
+              "basis": "Prespecified sequence-2 versus preceding sequence-10 definition."
+            }
+          ],
+          "interpretation_criteria": "Verify actual coverage. Compare only matched settings and seeds; retain both signs and average individual magnitudes. This slice cannot establish generalization."
+        },
+        "reason": "Check primary boundary measurements against the saved-artifact analysis.",
+        "outcomes": "A bounded boundary slice with explicit pairing identities.",
+        "request_json": "{\"table_query\":{\"table\":\"human_boundaries\",\"job_id\":\"open-218a4531e6dce17fd34217b182308eb2\",\"offset\":0,\"limit\":45}}"
+      },
+      {
+        "action": "defer",
+        "program": "open_capacity_srn_v1",
+        "parent": "open-218a4531e6dce17fd34217b182308eb2",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000017-p00 contains nonpositive selectivity blocks in pooled summaries.",
+            "An example late B-active block improved the inactive context more than the active context."
+          ],
+          "changes": "Retrieve host-recomputed before/after learning probes for an initial bounded slice.",
+          "rationale": "Check signed gains, starting losses and identities independently, including adverse outcomes.",
+          "predictions": [
+            {
+              "metric": "A/B signed gains",
+              "effect": "Host gains should agree with before CE minus after CE; preferential learning need not hold in every block.",
+              "basis": "Saved matched no-update probes and observed heterogeneous selectivity."
+            }
+          ],
+          "interpretation_criteria": "Preserve negative gains and reversed advantages. Inspect starting losses before attributing differences to selective plasticity; slice coverage is not cohort coverage."
+        },
+        "reason": "Verify learning and transfer measurements without another training run.",
+        "outcomes": "A bounded numerical learning slice.",
+        "request_json": "{\"table_query\":{\"table\":\"human_learning\",\"job_id\":\"open-218a4531e6dce17fd34217b182308eb2\",\"offset\":0,\"limit\":50}}"
+      }
+    ],
+    "reason": "The latest sweep resolves the concern about insufficient learning for its reference trial, but the joint behavioral target remains uncertain. Analyze the completed cohort and verify host arithmetic before choosing another intervention.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-answer0-35d2b64607c9",
+      "evtbl-answer1-3055ad373014",
+      "evtbl-answer2-4f8952f2106b",
+      "evtbl-answer3-e53a033dfee0",
+      "evtbl-decision-support-37e7a6192dcf"
+    ]
+  },
+  "usage": {
+    "input_tokens": 62800,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2612,
+    "reasoning_output_tokens": 466
+  },
+  "weekly_percent": 48,
+  "receipt": "calls/round-0018-open_pi-exec/RECEIPT.json"
+}
