@@ -66,3 +66,7 @@ PYTHONPATH=.:src OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m experiments.
 ```
 
 The final destination must be empty. Full tests/reproduction require predecessor evidence from the release bundle. Historical Phase1K import checks were blocked in the recorded environment; do not report them as passing. Acquisition tests18/19 train models and are excluded from read-only validation.
+
+## Autonomous experimental harness review
+
+For the consolidated future harness, actual-study source distinctions, postmortem, selected saved evidence and validation, start with [SYSTEM_REVIEW.md](SYSTEM_REVIEW.md). Later harness changes are not evidence of deployment into earlier scientific studies.
