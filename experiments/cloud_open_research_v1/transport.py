@@ -33,7 +33,8 @@ def extract_archive(stream,destination):
  return dict(files=count,bytes=total)
 
 def docker(args,**kwargs):
- return subprocess.run(['docker','--host=unix:///var/run/docker.sock',*args],check=True,text=True,capture_output=True,**kwargs)
+ try:return subprocess.run(['docker','--host=unix:///var/run/docker.sock',*args],check=True,text=True,capture_output=True,**kwargs)
+ except subprocess.SubprocessError:raise RuntimeError('Numerical backend command failed or timed out; inspect sanitized lifecycle receipts') from None
 
 def capture_attach(args,stdout_path,stderr_path,live_directory,timeout):
  """Demultiplex only labeled experiment chunks; never publish receipt streams."""

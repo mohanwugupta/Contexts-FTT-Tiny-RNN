@@ -86,3 +86,12 @@ def test_rescore_cannot_import_running_or_cancelled_work(tmp_path):
  s,job,plan=fixture(tmp_path)
  with pytest.raises(ValueError,match='completed'):rescore(tmp_path,job['id'],tmp_path.parent/(tmp_path.name+'-out'))
  s.close()
+
+
+def test_backend_error_never_exposes_receipt_key(monkeypatch):
+ import subprocess
+ from experiments.cloud_open_research_v1 import transport
+ def fail(*a,**k):raise subprocess.CalledProcessError(1,['docker','--env','OPEN_RECEIPT_KEY=PRIVATE'])
+ monkeypatch.setattr(transport.subprocess,'run',fail)
+ with pytest.raises(RuntimeError) as e:transport.docker(['create'])
+ assert 'PRIVATE' not in str(e.value) and 'OPEN_RECEIPT' not in str(e.value)
