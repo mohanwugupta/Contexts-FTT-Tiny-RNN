@@ -1,0 +1,103 @@
+{
+  "context_sha256": "0c6c8cd1dcd7f2b6dada6e8e61ed4fa53d7f3d961a089181652e1c8cc3f5d877",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "open-b85de627da0e6f636c5dcbce20075c43",
+        "comparison": "Configuration c1, seed 8: alternating orders and matched single-context controls.",
+        "interpretation": "Alternating_A has absolute boundary changes of 0.07819 at block 2 and 0.001744 at block 10, with both positive and negative signed changes during practice. Alternating_B instead ends with a 0.02391 change. A_only boundary magnitudes range from approximately 0.00289 to 0.01091. These observations support context-linked discontinuities and attenuation in some trajectories, but not uniform attenuation across starting orders.",
+        "implications": "Retain both orders and individual boundaries. Cohort-wide attenuation and full behavioral reproduction remain unresolved; absolute changes alone do not establish a causal switching mechanism.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-b85de627da0e6f636c5dcbce20075c43",
+        "comparison": "Configuration c1, seed 7, alternating_A: matched before/after probes across blocks 1\u20137.",
+        "interpretation": "Active-context gains exceed inactive gains beyond the first switch. At block 7, active A improves by 0.02768 while inactive B improves by 0.01059, with both starting losses above 1.29. Selectivity therefore persists with substantial loss headroom, alongside positive shared transfer.",
+        "implications": "This supports preferential learning, but does not distinguish gradient direction from unequal update magnitude or contextual loss sensitivity.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "open-5165ec3c8ef9f0d573045d441db3b2e0_vs_open-32f814711054adf49c8c393d4d9f418b",
+        "comparison": "Existing auxiliary assay enabled versus disabled.",
+        "interpretation": "Reported update counts and displayed endpoint summaries agree. Complete numerical assay outcomes and exhaustive primary-trace/checkpoint equality remain unavailable in the delivered evidence.",
+        "implications": "Assay isolation and the norm-matched intervention prediction remain inconclusive. Retrieve retained measurements rather than repeat these jobs.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "pilot",
+        "program": "open_capacity_srn_v1",
+        "parent": null,
+        "cpu_seconds": 120,
+        "wall_seconds": 180,
+        "research_log": {
+          "prior_observations": [
+            "open-b85de627da0e6f636c5dcbce20075c43: hidden size 8, cue scale 4 and learning rates 0.015/0.03 produced persistent preferential gains, but displayed late losses retain substantial headroom.",
+            "The delivered c1 seed 8 boundaries attenuate strongly in alternating_A but not consistently in alternating_B.",
+            "Existing broader-sweep summaries retain nonpositive selectivity blocks; behavioral success is not universal."
+          ],
+          "changes": "Cross cue scales 2 and 4 with SGD learning rates 0.1 and 0.3, using fresh seeds 10 and 11 and all five conditions. Preserve the existing architecture, reset policy, 100-presentation schedule and measurements.",
+          "rationale": "Test whether selective learning and excess boundary magnitudes survive more consequential learning within the fixed primary exposure. Crossing cue strength with learning rate tests their interaction rather than extending training or treating slow learning as success.",
+          "predictions": [
+            {
+              "metric": "Predictive CE trajectory excluding sequence 1 of each block",
+              "effect": "Higher learning rates should produce greater within-schedule learning, unless instability or contextual saturation limits progress.",
+              "basis": "Previous low-rate runs improved while retaining substantial loss headroom."
+            },
+            {
+              "metric": "Signed active and inactive block-probe gains",
+              "effect": "The selective-plasticity account predicts an active advantage beyond early blocks while allowing positive transfer and occasional deterioration.",
+              "basis": "Preferential gains persisted in delivered low-rate examples."
+            },
+            {
+              "metric": "Mean absolute boundary changes relative to matched controls",
+              "effect": "A robust behavioral account predicts excess alternating magnitudes beyond the first switch; attenuation may accompany learning but must be evaluated separately by order and seed.",
+              "basis": "Existing trajectories show heterogeneous attenuation and signed changes in both directions."
+            }
+          ],
+          "interpretation_criteria": "Assess every configuration and seed, retaining instability and learning failures. Compare mean of individual absolute changes with all matched controls, and show signed changes separately. Examine early and late gains with starting losses and exposure-matched trajectories. A loss floor, persistent high loss or inconsistent orders limits interpretation; no endpoint or boundary result establishes separate representations."
+        },
+        "reason": "Resolve whether the partial pattern survives meaningful learning through a small crossed parameter intervention.",
+        "outcomes": "Forty primary trials with raw predictions, block probes, signed gains, configuration identities and checkpoints; exploratory evidence only.",
+        "request_json": "{\"seed\":10,\"seeds\":[10,11],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hidden_size\":8,\"context_encoding\":\"onehot\",\"cue_policy\":\"every_symbol\",\"optimizer\":\"sgd\",\"momentum\":0.0,\"weight_decay\":0.0,\"gradient_clip\":null,\"sweep\":[{\"cue_scale\":2.0,\"learning_rate\":0.1},{\"cue_scale\":2.0,\"learning_rate\":0.3},{\"cue_scale\":4.0,\"learning_rate\":0.1},{\"cue_scale\":4.0,\"learning_rate\":0.3}],\"budget\":{\"cpu_seconds\":120,\"wall_seconds\":180},\"decision_question\":{\"uncertainty\":\"Does the partial context-dependent behavioral pattern persist when substantially more learning occurs within 100 presentations?\",\"alternatives\":[\"Persistent preferential plasticity with shared transfer\",\"Transient prediction offsets or slow-learning effects\"],\"intervention\":\"Cross cue strength and learning rate while preserving schedule, matched initialization and controls\",\"if_supported\":\"Refine the informative region and assess the existing local-update interventions\",\"if_contradicted\":\"Retain the failure and revise the claimed operating range\",\"inconclusive\":\"Separate instability, loss floors and insufficient learning from absent context dependence\"}}"
+      },
+      {
+        "action": "defer",
+        "program": "open_capacity_local_update_v4",
+        "parent": null,
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "open-5165ec3c8ef9f0d573045d441db3b2e0 saved an auxiliary norm-matched update assay.",
+            "The supplied evidence does not yet contain its numerical intervention outcomes.",
+            "The assay-on/off isolation audit remains incomplete."
+          ],
+          "changes": "Retrieve a bounded slice of existing intervention measurements without training.",
+          "rationale": "Distinguish directional selectivity from unequal update magnitude using already collected evidence. Treat the unresolved isolation audit as a limitation.",
+          "predictions": [
+            {
+              "metric": "Active versus inactive CE gain following norm-matched local updates",
+              "effect": "Persistent active advantage would weaken the unequal-magnitude-only account; disappearance would weaken the proposed directional account.",
+              "basis": "Equal displacement norms remove one plausible source of apparent selectivity, while leaving loss sensitivity and nonlinear effects relevant."
+            }
+          ],
+          "interpretation_criteria": "Require starting losses, update direction, displacement norm and signed A/B gains. Missing values remain unknown. Auxiliary effects do not establish independent representations or explain the published boundary measure by themselves."
+        },
+        "reason": "Read existing discriminating evidence before commissioning another mechanism assay.",
+        "outcomes": "A numerical intervention slice, or an explicit identification of unavailable measurements.",
+        "request_json": "{\"diagnostic_query\":{\"job_id\":\"open-5165ec3c8ef9f0d573045d441db3b2e0\",\"section\":\"interventions\",\"limit\":8}}"
+      }
+    ],
+    "reason": "Partial reproduction is supported, but attenuation, generality and computational explanation remain unresolved. Continue evidence delivery while testing a small crossed parameter sweep within the unchanged human schedule.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-answer0-35d2b64607c9",
+      "evtbl-answer1-aea004c87719",
+      "evtbl-answer2-46b736f2902e",
+      "evtbl-decision-support-c8005cade699"
+    ]
+  }
+}
