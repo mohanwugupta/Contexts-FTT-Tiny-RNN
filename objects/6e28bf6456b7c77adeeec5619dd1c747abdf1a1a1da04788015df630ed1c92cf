@@ -1,0 +1,112 @@
+{
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000044-p00",
+        "comparison": "Alternating absolute boundary changes versus matched single-context controls.",
+        "interpretation": "The switching diagnostic returned no rows. This is unavailable evidence, not zero boundary change. Retained control observations show attenuation can arise from ordinary learning.",
+        "implications": "Retrieve human_boundaries directly and compare individual absolute changes within seed and block before averaging.",
+        "verdict": "inconclusive"
+      },
+      {
+        "experiment_id": "exp-r000044-p01",
+        "comparison": "Active and inactive signed learning gains across practice.",
+        "interpretation": "Delivered phase means favor active learning, including late practice, but pool conditions. Earlier condition-specific assessments support persistence across seeds 6\u20138 and both orders. Inactive improvement and deterioration both occur.",
+        "implications": "Supports selective acquisition within the tested setting, with partial transfer. The pooled summary cannot identify its computational cause or establish separate representations.",
+        "verdict": "partially_supported"
+      },
+      {
+        "experiment_id": "exp-r000044-p02",
+        "comparison": "Reciprocal preferences following cloned A and B updates.",
+        "interpretation": "The intervention diagnostic returned no rows. Recorded initial-snapshot contrasts are positive, but probability-derived validation remains unavailable.",
+        "implications": "Preserve the recorded contrasts as provisional auxiliary observations. Do not describe them as independently validated or infer representational independence.",
+        "verdict": "inconclusive"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_cloned_update_v2",
+        "parent": "open-25e7c8a090b5f816ca50089a09519fd7",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000044-p00 returned an empty switching diagnostic.",
+            "Retained seed-8 control observations show nonzero absolute boundaries that attenuate with practice.",
+            "Condition-specific learning assessments support persistent selectivity across seeds 6\u20138."
+          ],
+          "changes": "Replace the empty diagnostic with the host-recomputed human_boundaries table.",
+          "rationale": "The obstacle is missing numerical control comparisons. Existing trials contain the required measurements; additional training cannot repair this retrieval gap.",
+          "predictions": [
+            {
+              "metric": "Alternating-minus-control absolute boundary magnitude",
+              "effect": "May remain positive during later practice despite attenuation.",
+              "basis": "The contextual-learning account predicts excess discontinuities; ordinary learning predicts nonzero control boundaries."
+            }
+          ],
+          "interpretation_criteria": "Pair by seed and block against each control. Summarize blocks 2\u20135 and 6\u201310 using mean of individual absolute changes. Retain signed directions and every adverse pairing. Missing coverage remains unknown."
+        },
+        "reason": "Repair access to the primary boundary comparison without additional exposure.",
+        "outcomes": "135 boundary records covering three seeds, five conditions and nine boundaries, subject to actual table coverage.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-25e7c8a090b5f816ca50089a09519fd7\",\"table\":\"human_boundaries\",\"columns\":[\"seed\",\"condition\",\"block\",\"absolute\",\"signed\",\"trial_id\"],\"limit\":135}}"
+      },
+      {
+        "action": "pilot",
+        "program": "srn_cloned_update_v2",
+        "parent": null,
+        "cpu_seconds": 180,
+        "wall_seconds": 240,
+        "research_log": {
+          "prior_observations": [
+            "open-25e7c8a090b5f816ca50089a09519fd7 used cue strength 3 and learning rate 0.06; saved assessments support selective learning across seeds 6\u20138 and both orders.",
+            "open-4bb15d05f267a05cf4ee199ab8818368 measured cloned updates at learning rate 0.015, with numerical probability validation still unresolved.",
+            "Endpoint agreement and behavioral selectivity alone do not distinguish prediction offsets from context-dependent update consequences."
+          ],
+          "changes": "Enable the existing cloned-update assay at the behaviorally informative learning rate 0.06, retaining matched seeds, both starting orders and all controls. Measure initial and post-block 1, 5 and 10 snapshots at horizons 1 and 10.",
+          "rationale": "This tests whether the proposed update dependence occurs in the same learning regime as the behavioral pattern. Existing lower-rate auxiliary observations cannot establish that interaction. Auxiliary branches are discarded and their exposures remain separate from each primary 100-presentation schedule.",
+          "predictions": [
+            {
+              "metric": "A-probe gain after A updates minus A-probe gain after B updates",
+              "effect": "Positive at matched snapshots if update consequences preferentially benefit A.",
+              "basis": "Branches share starting weights and optimizer state; each gain uses its own before probe."
+            },
+            {
+              "metric": "B-probe gain after B updates minus B-probe gain after A updates",
+              "effect": "Positive reciprocally if update dependence persists across contexts.",
+              "basis": "A fixed prediction offset with effectively shared learning need not produce reciprocal update preferences."
+            },
+            {
+              "metric": "Primary sequence probabilities with assay enabled versus existing disabled run",
+              "effect": "Identical for matched configuration, seed and condition.",
+              "basis": "Discarded auxiliary branches should preserve the primary model, optimizer and RNG state."
+            }
+          ],
+          "interpretation_criteria": "Check primary trace identity against the completed disabled-assay cohort before interpretation. Compute reciprocal contrasts from saved probabilities, preserving negative gains and failures. Positive preferences at middle and late snapshots with remaining loss headroom support context-dependent update consequences locally. Absent preferences weaken that account; mixed effects, loss floors or unavailable arithmetic remain inconclusive. Neither outcome establishes separate representations."
+        },
+        "reason": "Test the explanation in the behavioral learning regime rather than extrapolating from a different step size.",
+        "outcomes": "Matched primary traces and separately labeled auxiliary branch probabilities across seeds and practice phases; all adverse outcomes retained.",
+        "request_json": "{\"seed\":6,\"seeds\":[6,7,8],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hidden_size\":24,\"context_strength\":3.0,\"recurrent_gain\":0.8,\"learning_rate\":0.06,\"momentum\":0.0,\"weight_decay\":0.0,\"gradient_clip\":5.0,\"cloned_update_assay\":{\"enabled\":true,\"initial\":true,\"blocks\":[1,5,10],\"updates\":[1,10]}}"
+      }
+    ],
+    "reason": "Continue with a precise saved-data repair and a bounded intervention at the behaviorally informative setting. Preserve unresolved trajectory, exposure-matching and probability-validation questions.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-answer0-9d81bcc0941b",
+      "evtbl-answer1-b8fa1a7b397b",
+      "evtbl-answer2-489b402cdd37",
+      "evtbl-answer3-df19743a2c69",
+      "evtbl-decision-support-dd68c6d4cfc9"
+    ]
+  },
+  "usage": {
+    "input_tokens": 63670,
+    "cached_input_tokens": 8576,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1949,
+    "reasoning_output_tokens": 335
+  },
+  "weekly_percent": 67,
+  "receipt": "calls/round-0045-open_pi-exec/RECEIPT.json"
+}
