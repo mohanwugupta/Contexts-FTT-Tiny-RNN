@@ -1,7 +1,7 @@
 """Fresh internal network, trusted CONNECT relay and nonroot per-role container."""
 import math,errno,base64,fcntl,json,os,re,selectors,shutil,signal,socket,subprocess,time,uuid
 from pathlib import Path
-from .contract import ROOT,sha,save,redact,FIXTURE_MODES
+from .contract import ROOT,sha,save,redact,FIXTURE_MODES,PROGRESS_PHASES
 from .timing import OperationClock,SETUP_SECONDS
 SOCKETS=['/var/run/docker.sock','/run/codex-docker/docker.sock']
 IMAGE=re.compile(r'sha256:[a-f0-9]{64}')
@@ -79,6 +79,16 @@ def stage_runtime_source(source,destination,expected_codex):
 def harvest_output(job,receipt,auth):
  """Retain all available evidence even when one final receipt is absent."""
  output=Path(job)/'output';receipt.setdefault('CPU_seconds',None);errors=[]
+ progress=output/'EXECUTION_PROGRESS.json'
+ if progress.is_symlink():receipt['progress_status']='invalid'
+ elif progress.exists():
+  try:
+   v=json.loads(progress.read_text())
+   if not isinstance(v,dict):raise ValueError('Invalid progress record')
+   if v.get('version')!='role-progress-v1' or v.get('phase') not in PROGRESS_PHASES or type(v.get('pid')) is not int or type(v.get('monotonic')) not in [int,float] or not math.isfinite(v['monotonic']):raise ValueError('Invalid progress record')
+   receipt['execution_progress']={k:v[k] for k in ['version','phase','pid','monotonic']}
+   receipt['progress_notice']='Diagnostic stage only; not usage, CPU measurement or isolation proof'
+  except (OSError,ValueError,TypeError):receipt['progress_status']='invalid'
  process=None
  try:
   process=json.loads((output/'PROCESS.json').read_text())
@@ -99,7 +109,9 @@ def harvest_output(job,receipt,auth):
  except (OSError,ValueError,TypeError):errors.append('ISOLATION.json unavailable or invalid; actual isolation remains unverified')
  for filename,key in [('events.jsonl','stdout'),('stderr.log','stderr')]:
   path=output/filename
-  if path.is_file():receipt[key]=redact(path.read_text(),auth)
+  if path.is_file():
+   try:receipt[key]=redact(path.read_text(),auth)
+   except OSError:errors.append(filename+' unavailable; retain independent process/isolation receipts')
  receipt['receipt_errors']=errors
  return process
 
@@ -131,6 +143,7 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
  out=Path(out).absolute()
  if out.exists() or out.is_symlink() or any(p.is_symlink() for p in out.parents):raise ValueError('New canonical attempt path required; no retry')
  validate_mode(runtime,mode)
+ if mode=='exec' and runtime.get('prompt_transport')!='readonly-prompt-file-v1':raise ValueError('Readonly prompt-file role runtime required; prepare a new pinned runtime')
  cpu_limit=None if cpu_seconds is None else int(cpu_seconds)//4
  if cpu_limit is not None and cpu_limit<1:raise ValueError('CPU allocation too small')
  for name,h in runtime['source_hashes'].items():
@@ -140,6 +153,7 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
  out.mkdir(parents=True,mode=0o700);out=out.resolve();job=out/'stage';job.mkdir(mode=0o755)
  capture_streams(out,b'',b'',auth)
  stage_runtime_source(runtime['source'],job/'source',runtime['source_hashes'].get('codex'));(job/'request').mkdir();save(job/'request/schema.json',schema)
+ prompt_file=job/'request/prompt.txt';prompt_file.write_bytes(prompt.encode());prompt_file.chmod(0o444)
  for p in [job,job/'source',job/'request']:p.chmod(0o755)
  for name in ['output','relay']:(job/name).mkdir(mode=0o777);(job/name).chmod(0o777)
  docker=[shutil.which('docker') or 'docker','--host=unix://'+runtime['socket']];env={k:os.environ[k] for k in ['PATH','HOME','LANG','DOCKER_CONFIG'] if k in os.environ}
@@ -190,7 +204,7 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
   conf=json.loads(call([*docker,'inspect',role]).stdout)[0];verify(conf,rc,'role',runtime['image'],net,job,cpu_limit)
   if cancel_check and cancel_check():raise TimeoutError('Call cancelled during setup; no role start requested')
   clock.begin_execution();phase='execution';receipt['setup_wall_seconds']=clock.execution_started-start
-  value=dict(mode=mode,proxy=ip,auth=base64.b64encode(auth).decode() if mode not in FIXTURE_MODES else '',no_proxy=os.environ.get('NO_PROXY',os.environ.get('no_proxy','')),cpu_seconds=min(cpu_limit or 60,60 if mode=='exec' else 10),wall_seconds=clock.execution_remaining(),execution_deadline_monotonic=clock.execution_deadline)
+  value=dict(mode=mode,proxy=ip,auth=base64.b64encode(auth).decode() if mode not in FIXTURE_MODES else '',no_proxy=os.environ.get('NO_PROXY',os.environ.get('no_proxy','')),cpu_seconds=min(cpu_limit or 60,60 if mode=='exec' else 10),wall_seconds=clock.execution_remaining(),execution_deadline_monotonic=clock.execution_deadline,prompt_bytes=len(prompt.encode()),prompt_sha256=sha(prompt_file))
   role_args=[*docker,'start','--attach','--interactive',role];role_began=time.monotonic()
   role_entry=dict(command=role_args,phase='execution',started_after_seconds=role_began-start,timeout=value['wall_seconds']);calls.append(role_entry);receipt['role_start_requested']=True
   proc=subprocess.Popen(role_args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
@@ -200,7 +214,7 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
     try:left=clock.execution_remaining()
     except TimeoutError:timed=True;break
     if cancel_check and cancel_check():cancelled=True;break
-    try:stdout,stderr=proc.communicate(frame(value)+prompt.encode() if first else None,timeout=min(.5,left));break
+    try:stdout,stderr=proc.communicate(frame(value) if first else None,timeout=min(.5,left));break
     except subprocess.TimeoutExpired:first=False
    if timed or cancelled:
     # Give the trusted wrapper a chance to stop/reap its child and publish

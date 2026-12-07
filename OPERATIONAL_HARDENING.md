@@ -11,3 +11,7 @@ Assay-summary discovers published JSON and supports both legacy nested assays an
 Validation: 118 relevant regression checks passed; a contained fixture_timeout worker produced PROCESS/ISOLATION receipts, measured role CPU, measured relay CPU and verified cleanup without a provider/model call. Saved-data rehearsal recovered all 80 + 240 enabled catalogue branches and explicit disabled status; maximum reported CE/gain discrepancy 2.3466789245141229e-7. These are infrastructure and arithmetic checks, not proof of improved agent decisions.
 
 Remaining limitations: missing historical usage/CPU/isolation cannot be reconstructed; actual agent use of new tools/prompts and decision yield need prospective verification; legacy unsupported checkpoint tensors remain unavailable; mechanism discrimination and independent laboratory replication remain unfinished.
+
+## Read-only prompt handoff and progress receipts
+
+A later same-size contained rehearsal exposed a pre-child EOF wait at prompt intake. Future source stages the complete prompt in the existing read-only request mount and verifies its byte count and SHA256, avoiding large Docker stdin forwarding. It retains an atomic phase-only progress record and preserves process/isolation evidence when an optional private stream is unreadable. Live execution requires the matching pinned readonly-prompt-file runtime. See [diagnosis and repair](docs/cloud_role_setup_recovery_v1/receipt_recovery_v1/REPORT.md). Historical usage remains unknown; no active study was migrated.

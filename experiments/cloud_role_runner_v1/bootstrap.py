@@ -1,9 +1,9 @@
 """Trusted wrapper plus child-only inherited process filter; no Landlock dependency."""
-import base64,ctypes,errno,io,json,os,platform,resource,selectors,signal,socket,subprocess,sys,threading,time
+import base64,ctypes,errno,hashlib,io,json,os,platform,resource,selectors,signal,socket,subprocess,sys,threading,time
 from pathlib import Path
 sys.path.insert(0,'/runtime')
-try:from contract import auth_bytes,codex_argv,redact,save,FIXTURE_MODES,PROMPT_MAX_BYTES
-except ImportError:from .contract import auth_bytes,codex_argv,redact,save,FIXTURE_MODES,PROMPT_MAX_BYTES
+try:from contract import auth_bytes,codex_argv,redact,save,FIXTURE_MODES,PROMPT_MAX_BYTES,PROGRESS_PHASES
+except ImportError:from .contract import auth_bytes,codex_argv,redact,save,FIXTURE_MODES,PROMPT_MAX_BYTES,PROGRESS_PHASES
 try:from preflight import PreflightSession,PreflightError,private_home,redaction_credentials,fixture_rpc
 except ImportError:from .preflight import PreflightSession,PreflightError,private_home,redaction_credentials,fixture_rpc
 RULES={'fork':57,'vfork':58,'clone':56,'clone3':435}
@@ -16,9 +16,20 @@ def read_prompt(stream):
   print('Prompt size advisory: recommended '+str(PROMPT_MAX_BYTES)+' bytes exceeded; full input retained.',file=sys.stderr)
  return payload
 
+
+def read_prompt_file(path,byte_count,identity):
+ # The role sees only its already-mounted readonly request, never a host path.
+ path=Path(path)
+ if path.is_symlink() or type(byte_count) is not int or byte_count<0:raise ValueError('Invalid prompt file metadata')
+ payload=path.read_bytes()
+ if len(payload)!=byte_count or hashlib.sha256(payload).hexdigest()!=identity:raise ValueError('Pinned prompt file changed')
+ return read_prompt(io.BytesIO(payload))
+
+
 def startup_guard(entry,out=Path('/work')):
  """Retain failures that occur before the normal process receipt exists."""
  began=time.monotonic();cpu=time.process_time()
+ if not (len(sys.argv)>1 and sys.argv[1]=='child'):save_progress(out,'wrapper_started')
  try:return entry()
  except Exception as error:
   try:message=redact(str(error),_auth_for_redaction)
@@ -163,43 +174,60 @@ def monitor_child(p,payload,session,mode,auth,deadline,cancelled=None):
  return dict(out=out,err=err,timed_out=timed,cancelled=cancel,protocol_error=protocol_error)
 
 
-def save_process(out,value):
- """Publish a complete final receipt atomically, never a partial JSON write."""
- out=Path(out);out.mkdir(parents=True,exist_ok=True);tmp=out/('.PROCESS-'+str(os.getpid())+'.tmp')
+def save_atomic(out,name,value):
+ """Publish diagnostic/final records without partial JSON writes."""
+ out=Path(out);out.mkdir(parents=True,exist_ok=True);tmp=out/('.'+name+'-'+str(os.getpid())+'.tmp')
  try:
   with tmp.open('w') as stream:
    stream.write(json.dumps(value,indent=2,allow_nan=False)+'\n');stream.flush();os.fsync(stream.fileno())
-  tmp.chmod(0o644);os.replace(tmp,out/'PROCESS.json')
+  tmp.chmod(0o644);os.replace(tmp,out/name)
  finally:
   if tmp.exists():tmp.unlink()
+
+
+def save_process(out,value):
+ save_atomic(out,'PROCESS.json',value)
+
+
+def save_progress(out,phase):
+ if phase not in PROGRESS_PHASES:raise ValueError('Unknown wrapper progress phase')
+ save_atomic(out,'EXECUTION_PROGRESS.json',dict(version='role-progress-v1',phase=phase,pid=os.getpid(),monotonic=time.monotonic()))
 
 
 def main():
  global _auth_for_redaction,_child_start_requested,_stop_requested
  if len(sys.argv)>1 and sys.argv[1]=='child':return child(sys.argv[2],sys.argv[3],sys.argv[4]=='fixture')
  signal.signal(signal.SIGTERM,request_stop)
- frame=read_frame();mode=frame['mode'];synthetic=mode in FIXTURE_MODES;proxy=frame['proxy'];auth=base64.b64decode(frame.get('auth','')) if not synthetic else b'{}'
+ frame=read_frame();save_progress('/work','frame_received');mode=frame['mode'];synthetic=mode in FIXTURE_MODES;proxy=frame['proxy'];auth=base64.b64decode(frame.get('auth','')) if not synthetic else b'{}'
  _auth_for_redaction=auth
  if not synthetic:auth_bytes(auth)
  # Validate the complete remaining prompt before creating the CLI child.
- payload=read_prompt(sys.stdin.buffer) if mode not in ['quota','preflight','fixture_preflight','fixture_preflight_error'] else None
- os.environ.clear();os.environ.update(PATH='/usr/local/bin:/usr/bin:/bin',HOME='/run/private',CODEX_HOME='/run/private/codex',CODEX_SQLITE_HOME='/tmp/state',TMPDIR='/tmp',LANG='C.UTF-8',HTTP_PROXY='http://'+proxy+':3128',HTTPS_PROXY='http://'+proxy+':3128',NO_PROXY=frame.get('no_proxy',''),SSL_CERT_FILE='/runtime/ca.pem',REQUESTS_CA_BUNDLE='/runtime/ca.pem',RUST_LOG='error')
- home=private_home(os.environ['CODEX_HOME'],None if synthetic else auth)
- start=time.monotonic();cpu=time.process_time();before=resource.getrusage(resource.RUSAGE_CHILDREN);cap=frame['cpu_seconds']
  try:from timing import inner_deadline
  except ImportError:from .timing import inner_deadline
+ payload=None
+ if mode not in ['quota','preflight','fixture_preflight','fixture_preflight_error']:
+  if 'prompt_bytes' not in frame or 'prompt_sha256' not in frame:raise ValueError('Pinned prompt file metadata required before role start')
+  payload=read_prompt_file('/request/prompt.txt',frame['prompt_bytes'],frame['prompt_sha256'])
+ save_progress('/work','prompt_received')
+ os.environ.clear();os.environ.update(PATH='/usr/local/bin:/usr/bin:/bin',HOME='/run/private',CODEX_HOME='/run/private/codex',CODEX_SQLITE_HOME='/tmp/state',TMPDIR='/tmp',LANG='C.UTF-8',HTTP_PROXY='http://'+proxy+':3128',HTTPS_PROXY='http://'+proxy+':3128',NO_PROXY=frame.get('no_proxy',''),SSL_CERT_FILE='/runtime/ca.pem',REQUESTS_CA_BUNDLE='/runtime/ca.pem',RUST_LOG='error')
+ home=private_home(os.environ['CODEX_HOME'],None if synthetic else auth)
+ save_progress('/work','private_home_ready')
+ start=time.monotonic();cpu=time.process_time();before=resource.getrusage(resource.RUSAGE_CHILDREN);cap=frame['cpu_seconds']
  deadline=inner_deadline(start,frame['wall_seconds'],frame.get('execution_deadline_monotonic'))
  if _stop_requested or deadline<=time.monotonic():raise TimeoutError('Execution allowance exhausted before child start')
  def limits():resource.setrlimit(resource.RLIMIT_CPU,(cap,cap));restrict_processes()
  argv=[sys.executable,'-I','-B','/runtime/bootstrap.py','child',mode,proxy,'fixture' if synthetic else 'live']
+ save_progress('/work','child_start_requested')
  _child_start_requested=True
  p=subprocess.Popen(argv,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True,preexec_fn=limits)
- # Frame is consumed with unbuffered os.read: all remaining stdin belongs to CLI.
+ save_progress('/work','child_started')
+ # The verified complete file payload is forwarded only through the monitored child pipe.
  session=PreflightSession('preflight' if mode.startswith('fixture_preflight') else mode) if mode in ['quota','preflight','fixture_preflight','fixture_preflight_error'] else None
  if session:
   # Fixed read-only RPC sequence; no turn, thread, purchase or credit method.
   payload=(json.dumps(session.initial())+'\n').encode()
  result=monitor_child(p,payload,session,mode,auth,deadline,cancelled=lambda:_stop_requested)
+ save_progress('/work','child_reaped')
  out,err=result['out'],result['err'];timed=result['timed_out'];protocol_error=result['protocol_error']
  masks=redaction_credentials(auth,home)
  after=resource.getrusage(resource.RUSAGE_CHILDREN);ok=session is not None and session.done and protocol_error is None
@@ -207,6 +235,7 @@ def main():
  if session:r.update(session.summary())
  if protocol_error:r['protocol_error']=protocol_error|dict(message=redact(protocol_error['message'],masks))
  save_process('/work',r)
+ save_progress('/work','process_receipt_written')
  (Path('/work')/'events.jsonl').write_text(redact(out.decode(errors='replace'),masks));(Path('/work')/'stderr.log').write_text(redact(err.decode(errors='replace'),masks))
  print(json.dumps(r))
  if r['returncode'] or timed or result['cancelled']:raise SystemExit(3)

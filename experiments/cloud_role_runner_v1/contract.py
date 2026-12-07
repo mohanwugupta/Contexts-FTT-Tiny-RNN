@@ -4,6 +4,7 @@ _parents=Path(__file__).resolve().parents
 ROOT=_parents[min(2,len(_parents)-1)]
 HOSTS={'chatgpt.com','auth.openai.com'}
 FIXTURE_MODES={'fixture','fixture_preflight','fixture_preflight_error','fixture_timeout'}
+PROGRESS_PHASES={'wrapper_started','frame_received','prompt_received','private_home_ready','child_start_requested','child_started','child_reaped','process_receipt_written'}
 # Legacy constant name retained for compatibility; this is a recommendation,
 # not an input rejection threshold or a model-provider context limit.
 PROMPT_MAX_BYTES=131072
