@@ -1,0 +1,13 @@
+# Analysis closure fixes
+
+These are changes to existing tools and handoffs, for future preparations. They do not restart the completed catalogue pilot or prove improved scientific discovery.
+
+- Repeated help: sealed records compare their canonical JSON bytes after verifying the saved hash. Tuple/list serialization differences are harmless; changed content, type differences and corrupted hashes still fail. Existing files remain untouched.
+- Report citations: each pending report includes a `citation` object containing the exact `question_id`, `report_sha256` and `comparison_sha256`. Critic and PI copy these values into their existing outputs. Validation remains strict; no stale report is silently repaired or accepted.
+- Exact comparisons: existing help topic `comparisons` provides templates. PI places the chosen contract in `analyze` plan `request_json.comparison`; the existing owner passes it to `behavior-summary`/`assay-summary` and retains its identity through review. Expected cells come from the intended design, not the successful subset. Templates require replacing the zero placeholder. Prose questions remain allowed; no contrast is guessed automatically.
+- Whole-grid evidence: behavior-summary first includes every observed configuration/condition group, with phase-level means/ranges, available/missing counts, incomplete schedules, deterioration and reversals. Column names describe the compact arrays; displayed values use six significant digits. Full precision, individual trials, matched controls and explicit comparison issues remain in the hash-linked export. Observed-group coverage is distinct from expected-cell coverage. Larger outputs still use existing lossless paging.
+- Reflection: in the existing PI turn, repeated analysis prompts a concrete change in retrieval, computation or question scope, judged against the original objective and remaining resources. If no useful action is available, the PI can preserve the unresolved finding and defer. There is no forced pivot, extra role, call or stopping threshold.
+
+Example implementation path: PI asks an explicit supported boundary comparison → saved tool computes every selected cell → overview shows the full grid and missing/adverse cases → critic uses supplied citation → PI accepts/revises the claim or issues a concrete linked follow-up. Tool coverage alone is never a scientific verdict.
+
+Validation uses synthetic fixtures, existing regression suites and a read-only replay of published saved pilot summaries. No model calls, training, ledger mutation or live deployment occurs. Behavioral benefit remains untested until a separately authorized pilot.

@@ -30,7 +30,7 @@ def seal(path,value):
   os.chmod(tmp,0o444)
   try:os.link(tmp,path)
   except FileExistsError:
-   if unseal(path)!=value:raise ValueError('Immutable research record changed: '+str(path))
+   if encoded(unseal(path))!=encoded(value):raise ValueError('Immutable research record changed: '+str(path))
   directory=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)
   try:os.fsync(directory)
   finally:os.close(directory)

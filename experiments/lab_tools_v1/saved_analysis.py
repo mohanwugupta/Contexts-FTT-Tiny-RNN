@@ -388,6 +388,31 @@ def execute(root,operation,payload):
     return result
 
 
+def behavior_overview(trials):
+    """Traverse every trial; report descriptive groups without treating cells as labs."""
+    groups=defaultdict(list)
+    for row in trials:
+        groups[json.dumps([row['configuration'],row['condition']],sort_keys=True)].append(row)
+    def stats(values):
+        values=list(values);valid=[x for x in values if type(x) in (int,float) and math.isfinite(x)]
+        return dict(mean=mean(valid),min=min(valid) if valid else None,max=max(valid) if valid else None,
+            available=len(valid),missing=len(values)-len(valid))
+    overview=[]
+    for key,rows in sorted(groups.items()):
+        config,condition=json.loads(key);phases=[]
+        for label in ['early','middle','late']:
+            values=[p for r in rows for p in r['phases'] if p['phase']==label]
+            phases.append(dict(phase=label,observed_trials=len(values),expected_trials=len(rows),
+                incomplete_boundary_trials=sum(not p['boundary_complete'] for p in values),
+                incomplete_gain_trials=sum(not p['gain_complete'] for p in values),
+                active_deterioration_count=sum(p['active_deterioration_count'] for p in values),
+                selectivity_reversal_count=sum(p['selectivity_reversal_count'] for p in values),
+                **{k:stats(p[k] for p in values) for k in ['mean_absolute_boundary','mean_signed_boundary','active_gain','inactive_gain','active_minus_inactive']}))
+        overview.append(dict(configuration=config,condition=condition,trials=len(rows),seeds=sorted({r['seed'] for r in rows},key=str),
+            incomplete_schedules=sum(not r['schedule_complete'] for r in rows),phases=phases))
+    return overview
+
+
 def compact(result):
     """Small computed summaries, never an abbreviated computational traversal."""
     operation=result['operation'];summary={}
@@ -404,7 +429,20 @@ def compact(result):
                 checkpoint_available=r['checkpoint']['available'],checkpoint_comparison=r['checkpoint'].get('comparison')))
         summary['unequal_trial_count']=sum(any(c['equal'] is False for c in r['checks'].values()) for r in result['rows'])
     elif operation=='behavior-summary':
-        summary['question_answer']=result.get('question_answer')
+        summary['question_answer']=({k:v for k,v in result['question_answer'].items() if k not in ['rows','issues']} if result.get('question_answer') else None)
+        if result.get('question_answer'):summary['comparison_issue_count']=len(result['question_answer']['issues'])
+        summary['phase_columns']=['phase','observed_trials','expected_trials','incomplete_boundary_trials','incomplete_gain_trials','active_deterioration_count','selectivity_reversal_count','mean_absolute_boundary','mean_signed_boundary','active_gain','inactive_gain','active_minus_inactive']
+        summary['stat_columns']=['mean','min','max','available','missing']
+        summary['display_precision']='Six significant digits in overview only; full precision in retained export. Phase windows are early blocks2–4, middle5–7, late8–10.'
+        groups=behavior_overview(result['trials'])
+        def display(value):
+            if isinstance(value,dict):return [display(value[c]) for c in summary['stat_columns']]
+            return float(format(value,'.6g')) if isinstance(value,float) else value
+        for group in groups:
+            group['phases']=[[display(phase[k]) for k in summary['phase_columns']] for phase in group['phases']]
+        summary['all_groups']=groups
+        summary['overview_complete']=True
+        summary['overview_scope']='All observed configuration/condition groups; per-phase descriptive means/ranges across available trials, with missing counts. Not independent labs or proof of expected-cell coverage. Full trial/control rows and comparison issues remain in retained export.'
         rows=[{k:r[k] for k in ['trial_id','seed','condition','configuration','schedule_complete','blocks','phases']} for r in result['trials']]
     elif operation=='assay-summary':
         rows=result['pairs'];summary['comparison']=result.get('comparison');summary['unavailable_count']=len(result['unavailable'])
