@@ -1,0 +1,136 @@
+{
+  "context_sha256": "56b86afed2b6fe646c4f56045701d7285ed396c1bdde6b5cf842b20b0365261f",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000001-p00",
+        "comparison": "Seed-0 pilot versus prospective coverage, learning, selectivity and boundary predictions.",
+        "interpretation": "Five complete schedules and independently scored endpoint CE of 0.1092 support execution and learning. Program-reported pooled active/inactive gains show substantial transfer, with reversed selectivity in seven of twenty segments for each active context. Condition-specific boundaries and persistence remain unknown.",
+        "implications": "Retain the pilot as evidence of executable learning, without claiming behavioral reproduction. Retrieve existing measurements, preserve adverse blocks, and test cue-strength by learning-rate interactions across seeds.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "srn_context_dynamics_v1",
+        "parent": "open-28c6b55fc92113c811c493db79bc71ee",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 has five complete schedules; boundary results are absent from the supplied numerical evidence."
+          ],
+          "changes": "Retrieve saved host-recomputed boundary measurements without training.",
+          "rationale": "Determine whether alternating schedules have larger absolute changes than ordinary learning in matched controls.",
+          "predictions": [
+            {
+              "metric": "Absolute boundary changes",
+              "effect": "The context-dependent account predicts excess alternating-condition magnitudes that may diminish with practice; this remains unverified.",
+              "basis": "Persistent cues can change predictions, while ordinary learning also produces boundary changes."
+            }
+          ],
+          "interpretation_criteria": "Compare mean(abs(each boundary change)) across conditions and early versus late practice. Retain each signed change, seed, direction and incoming block. Missing rows remain unknown."
+        },
+        "reason": "Use retained evidence before repeating measurements.",
+        "outcomes": "Host-recomputed boundaries for all five pilot conditions.",
+        "request_json": "{\"table_query\":{\"table\":\"human_boundaries\",\"job_id\":\"open-28c6b55fc92113c811c493db79bc71ee\",\"limit\":100,\"offset\":0}}"
+      },
+      {
+        "action": "defer",
+        "program": "srn_context_dynamics_v1",
+        "parent": "open-28c6b55fc92113c811c493db79bc71ee",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 pooled summaries contain substantial inactive transfer and reversed selectivity; they mix schedules and starting losses."
+          ],
+          "changes": "Retrieve condition-specific block learning measurements.",
+          "rationale": "Distinguish selective learning from starting difficulty, shared improvement and loss-floor effects.",
+          "predictions": [
+            {
+              "metric": "Signed active and inactive block gains",
+              "effect": "Some early selective gains may coexist with strong transfer and late reversals.",
+              "basis": "The pilot's pooled summaries already contain both favorable and adverse selectivity."
+            }
+          ],
+          "interpretation_criteria": "Inspect before/after A/B losses and signed gains by condition and block. Assess persistence where loss headroom remains, using single-context controls and retaining deterioration. Do not average absolute learning gains."
+        },
+        "reason": "Resolve whether pooled selectivity survives condition-specific inspection.",
+        "outcomes": "Block-level learning and transfer evidence with starting losses.",
+        "request_json": "{\"table_query\":{\"table\":\"human_learning\",\"job_id\":\"open-28c6b55fc92113c811c493db79bc71ee\",\"limit\":100,\"offset\":0}}"
+      },
+      {
+        "action": "analyze",
+        "program": "srn_context_dynamics_v1",
+        "parent": "open-28c6b55fc92113c811c493db79bc71ee",
+        "cpu_seconds": 30,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 has independently scoreable predictions and complete schedules.",
+            "Initialization identity, readout timing, modeled breaks and familiarization handling have not been verified in the supplied evidence."
+          ],
+          "changes": "Audit execution semantics and initialization identities using saved source and artifacts.",
+          "rationale": "A valid behavioral comparison requires matched initialization and readouts with declared exposure and reset policies.",
+          "predictions": [
+            {
+              "metric": "Measurement provenance",
+              "effect": "All five conditions should share the initial parameter hash; sequence predictions should precede their associated update and probes should perform no updates.",
+              "basis": "These are implementation declarations requiring verification."
+            }
+          ],
+          "interpretation_criteria": "Report exact supporting source locations and artifact values. Separate verified properties, contradictions and unavailable evidence. Familiarization omission is acceptable if declared and no additional primary exposure is introduced."
+        },
+        "reason": "Check the remaining measurement assumptions with saved evidence.",
+        "outcomes": "An evidence-linked implementation audit and any narrowly identified repair needs.",
+        "request_json": "{\"files\":[\"RESEARCH_METADATA.json\",\"configuration.json\",\"report.json\",\"human_sequence_trace.json\"],\"source_symbols\":[\"run\",\"predict\",\"SRN\",\"checkpoint_file\"],\"include_helpers\":true,\"question\":\"Are initialization matching, pre-update sequence readouts, no-update probes, prediction without fitting, sequence resets, modeled breaks and familiarization handling consistent with the declared primary comparison?\",\"competing_explanations\":[\"Observed differences reflect valid context-conditioned training\",\"Apparent differences arise from unmatched initialization, readout timing or undeclared exposure\"],\"discriminating_evidence\":\"Check initial hashes across all five trials; audit update/readout ordering, checkpoint loading, prediction semantics and metadata against the saved trace. This is a measurement audit, not a mechanism verdict.\"}"
+      },
+      {
+        "action": "pilot",
+        "program": "srn_context_dynamics_v1",
+        "parent": null,
+        "cpu_seconds": 300,
+        "wall_seconds": 360,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 completed five schedules in 5.51 CPU seconds at hidden size 16, context scale 2 and learning rate 0.1.",
+            "Endpoint learning succeeded, but substantial inactive transfer and reversed selectivity limit the current behavioral claim.",
+            "Boundary magnitudes and their persistence remain unassessed."
+          ],
+          "changes": "Cross context scales 0, 2 and 6 with learning rates 0.03, 0.1 and 0.3, using seeds 0, 1 and 2 and all five fixed schedules. Preserve width, recurrent gain, reset policy and objective.",
+          "rationale": "Cue strength changes contextual activation and gradient overlap; learning rate changes acquisition speed and loss headroom. Their interaction can distinguish context dependence from ordinary learning curvature. Zero cue supplies an exact context-absence comparison within the same architecture.",
+          "predictions": [
+            {
+              "metric": "Zero-cue condition agreement",
+              "effect": "Within each seed and learning rate, all five schedules should have identical prediction trajectories and corresponding boundary changes.",
+              "basis": "Context labels then produce identical inputs, initialization and updates."
+            },
+            {
+              "metric": "Learning and signed transfer",
+              "effect": "Increasing cue strength may reduce inactive transfer, but strong cues may also impair sequence learning or produce deterioration.",
+              "basis": "Context-dependent operating points can alter gradient overlap and activation saturation."
+            },
+            {
+              "metric": "Absolute boundary changes relative to controls",
+              "effect": "If contextual learning contributes beyond ordinary curvature, some nonzero-cue settings should show excess alternating magnitudes across repeated boundaries; attenuation may depend on acquisition speed.",
+              "basis": "The crossed manipulation separates contextual input strength from optimizer step size."
+            }
+          ],
+          "interpretation_criteria": "Treat this as exploration. Compare complete trajectories excluding sequence1, all individual absolute boundaries and signed directions, early/late practice, and active/inactive gains with headroom. Compare each setting against its matched controls and zero cue. Retain unsuccessful settings and reversals. Seed-0/context-2/lr-0.1 overlaps the pilot and is not independent replication. Strong-cue learning failure cannot count as separation. Behavioral effects and local diagnostics cannot establish separate representations or a causal recurrent mechanism."
+        },
+        "reason": "Advance empirical discrimination while the saved-data retrieval resolves the pilot's missing measurements.",
+        "outcomes": "Up to 135 complete trials covering nine parameter combinations, three seeds and five schedules, with raw probabilities, probes and checkpoints.",
+        "request_json": "{\"seed\":0,\"seeds\":[0,1,2],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hyperparameters\":{\"hidden_size\":16,\"recurrent_gain\":0.8,\"gradient_clip\":5.0},\"parameter_grid\":{\"context_scale\":[0.0,2.0,6.0],\"learning_rate\":[0.03,0.1,0.3]},\"research_design\":{\"stage\":\"exploratory_parameter_sweep\",\"question\":\"Does cue strength interact with acquisition speed to yield persistent contextual learning and excess absolute boundaries beyond shared learning controls?\"},\"decision_question\":{\"uncertainty\":\"Are contextual behavioral effects robust to consequential parameter changes and seeds?\",\"alternatives\":[\"Context-conditioned learning reduces transfer and produces excess alternating boundaries\",\"Ordinary shared learning, loss floors and initial calibration explain apparent effects\"],\"diagnosis\":\"Compare signed gains with starting losses, complete trajectories, and absolute boundaries against matched single-context and zero-cue controls.\",\"intervention\":\"Cross three cue strengths with three logarithmically spaced learning rates across three matched seeds and all five schedules.\",\"predictions\":\"Zero-cue trajectories coincide; nonzero cues may change selectivity and excess boundaries, with possible saturation-related learning failures.\",\"if_supported\":\"Select informative regions for additional seeds and a full-trajectory intervention testing output-calibration sufficiency.\",\"if_contradicted\":\"Narrow the contextual-gradient account and retain ordinary shared learning as sufficient within the tested region.\",\"inconclusive\":\"Identify whether inadequate learning, loss floors, inconsistent seeds or missing measurements prevent discrimination; target that specific limitation.\"}}"
+      }
+    ],
+    "reason": "Continue toward the original behavioral objective. The pilot establishes executable learning, while substantial transfer and selectivity reversals weaken any immediate replication claim. Retrieve missing behavioral evidence and test a consequential parameter interaction; endpoint optimization alone would not advance the objective.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-decision-support-dd5898e4bf22"
+    ],
+    "analysis_dispositions": []
+  }
+}
