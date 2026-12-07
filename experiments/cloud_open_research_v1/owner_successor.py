@@ -24,6 +24,13 @@ def copy_cli_snapshots(previous,root,runtime_path):
   if saved.get('resources_removed') is not True:continue
   rel=receipt.relative_to(root).parent/'stage/source/codex';source=previous/rel
   if not source.exists() and not source.is_symlink():
+   lineage=previous/'research_records/owner_ceiling85/original/LINEAGE.json'
+   if lineage.exists():
+    prior=records.unseal(lineage);ancestor=Path(prior['previous_root']).resolve()
+    if sha(ancestor/'data/campaign.sqlite')!=prior['previous_ledger_sha256']:raise ValueError('Original donor ledger identity differs')
+    ancestor_receipt=ancestor/receipt.relative_to(root)
+    if ancestor_receipt.exists() and sha(ancestor_receipt)==sha(receipt):source=ancestor/rel
+  if not source.exists() and not source.is_symlink():
    if saved.get('failure_stage')=='setup' and saved.get('role_start_requested') is False and saved.get('execution_wall_seconds')==0:
     prestart.append(str(rel));continue
    raise ValueError('Historical CLI snapshot unavailable; no provenance is invented')
@@ -37,12 +44,14 @@ def copy_cli_snapshots(previous,root,runtime_path):
  return proof
 
 
-def clone_history(previous,root):
+def clone_history(previous,root,*,allow_snapshot_failure=False):
  from .status import project
  from .durable_backup import selected_files
  previous=Path(previous).resolve();root=Path(root).resolve();status=project(previous)
- if not status['drained'] or status['state'].get('phase')!='budget_boundary':raise ValueError('A drained quota-stopped proposal stage is required')
- if status['weekly_allowance']['last_percent']<read(previous/'definition.json')['stop_dispatch_percent']:raise ValueError('Previous phase did not reach quota dispatch stop')
+ snapshot_failure=(allow_snapshot_failure and status['state'].get('status')=='blocked' and status['state'].get('phase')=='open_failure' and read(previous/'BLOCKED.json').get('error')=='Runtime snapshot integrity failure: Missing CLI snapshot for completed execution' and not status['controller'].get('alive',False) and not status['companion'].get('alive',False))
+ if not snapshot_failure:
+  if not status['drained'] or status['state'].get('phase')!='budget_boundary':raise ValueError('A drained quota-stopped proposal stage is required')
+  if status['weekly_allowance']['last_percent']<read(previous/'definition.json')['stop_dispatch_percent']:raise ValueError('Previous phase did not reach quota dispatch stop')
  if status['unknown_calls'] or status['active_jobs']:raise ValueError('Unresolved original work; no successor')
  if len(status['pending_CPU'])!=1 or any(r['id']!='inherited_unknown_preflight_CPU' or r['reserved']!=320 or r['actual'] is not None for r in status['pending_CPU']):raise ValueError('New/changed unknown CPU; no successor')
  if status['state'].get('round')!=1 or (previous/'open_rounds/1/DECISION.json').exists():raise ValueError('Only partial initial-proposal continuation is supported')
@@ -64,19 +73,23 @@ def clone_history(previous,root):
   root.mkdir(mode=0o700,parents=True);archive=root/'research_records/owner_ceiling85/original';archive.mkdir(parents=True)
   for source in selected_files(previous):
    rel=source.relative_to(previous)
-   target=(archive/rel if len(rel.parts)==1 and source.name in CONTROL else root/rel)
+   target=(archive/rel if len(rel.parts)==1 and source.name in CONTROL else archive/'prior_owner_records'/Path(*rel.parts[2:]) if rel.parts[:2]==('research_records','owner_ceiling85') else root/rel)
    target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,target)
+  for rel in ['research_records/decision_support_v1/STOP_COMPANION','research_records/evidence_tables_v1/FINISHED.json','research_records/evidence_tables_v1/HEARTBEAT.json']:
+   p=root/rel
+   if p.exists():
+    archived=archive/'service_controls'/rel;archived.parent.mkdir(parents=True,exist_ok=True);p.rename(archived)
   copy_cli_snapshots(previous,root,read(previous/'definition.json')['runtime'])
   (root/'data').mkdir(exist_ok=True)
   with sqlite3.connect(root/'data/campaign.sqlite') as destination:db.backup(destination)
  with sqlite3.connect(root/'data/campaign.sqlite') as db:
   if rows(db)!=original_rows:raise ValueError('Copied usage or work rows changed')
  if sha(previous/'data/campaign.sqlite')!=original_sha:raise ValueError('Original ledger changed')
- proof=dict(previous_root=str(previous),previous_ledger_sha256=original_sha,original_start=read(previous/'START.json'),original_finish=read(previous/'FINISHED.json'),cached_roles=expected,retained_rows=original_rows,scientific_lab_lineage='same lab, explicit successor phase; not an independent replicate')
+ proof=dict(previous_root=str(previous),previous_ledger_sha256=original_sha,original_start=read(previous/'START.json'),original_finish=read(previous/'FINISHED.json') if (previous/'FINISHED.json').exists() else None,original_blocked=read(previous/'BLOCKED.json') if snapshot_failure else None,cached_roles=expected,retained_rows=original_rows,scientific_lab_lineage='same lab, explicit successor phase; not an independent replicate')
  records.seal(archive/'LINEAGE.json',proof)
  return proof
 
-def prepare(previous,root,control,owner_instruction):
+def prepare(previous,root,control,owner_instruction,*,allow_snapshot_failure=False):
  from experiments.cloud_development_search_v1.resource_policy import ResourcePolicy
  from experiments.srn_scaffolding_ab_v1.launch import known_resources
  from .manifest import save,validate
@@ -84,11 +97,11 @@ def prepare(previous,root,control,owner_instruction):
  previous=Path(previous).resolve();root=Path(root).resolve();control=Path(control).resolve()
  resources=known_resources(control,{'inherited_unknown_preflight_CPU':320})
  if resources['allowance']['last_percent']>=83:raise ValueError('No remaining83percent dispatch allowance')
- proof=clone_history(previous,root);old=read(previous/'definition.json');d=dict(old)
+ proof=clone_history(previous,root,allow_snapshot_failure=allow_snapshot_failure);old=read(previous/'definition.json');d=dict(old)
  if old.get('resource_window_started_at') or old['limits']['wall_seconds']!=1800:raise ValueError('Expected original30minute partial pilot')
  project=Path(__file__).resolve().parents[2]
  d.update(ResourcePolicy.catalogue85(resources['allowance'],owner_instruction).definition())
- d.update(output_root=str(root),role_call_prefix='ceiling85',resource_scope='Owner-authorized30minute continuation phase of same catalogue lab; original clock retained in lineage',owner_successor=dict(version='owner-ceiling85-v1',previous_root=str(previous),original_start_sha256=sha(previous/'START.json'),original_ledger_sha256=proof['previous_ledger_sha256'],user_authorized=True))
+ d.update(output_root=str(root),role_call_prefix='restart85' if allow_snapshot_failure else 'ceiling85',resource_scope='Owner-authorized30minute continuation phase of same catalogue lab; original clock retained in lineage',owner_successor=dict(version='owner-ceiling85-v1',previous_root=str(previous),original_start_sha256=sha(previous/'START.json'),original_ledger_sha256=proof['previous_ledger_sha256'],user_authorized=True))
  d['quota_provenance']['inherited_resources']=resources
  d['open_source_hashes']={p.name:sha(p) for p in (project/'experiments/cloud_open_research_v1').glob('*.py')}
  d['controller_hashes']={str(p.relative_to(project)):sha(p) for p in (project/'experiments/cloud_development_search_v1').glob('*.py')}

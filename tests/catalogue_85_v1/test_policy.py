@@ -80,3 +80,34 @@ def test_cli_snapshots_are_copied_and_verified_without_private_state(tmp_path):
   assert (new/rel).is_file() and sha(new/rel)==sha(old/rel)
  assert not (new/private.relative_to(old)).exists()
  assert read(new/'research_records/owner_ceiling85/CLI_SNAPSHOTS.json')['value']['credentials_read_or_copied'] is False
+
+
+def test_explicit_snapshot_failure_restart_is_narrow_and_preserves_calls(tmp_path):
+ from research_search.common import write,sha,read
+ from experiments.cloud_open_research_v1.owner_successor import clone_history
+ old=donor(tmp_path);(old/'FINISHED.json').unlink()
+ write(old/'state.json',dict(status='blocked',phase='open_failure',round=1))
+ write(old/'BLOCKED.json',dict(error='Runtime snapshot integrity failure: Missing CLI snapshot for completed execution'))
+ before=sha(old/'data/campaign.sqlite')
+ with pytest.raises(ValueError,match='quota-stopped'):clone_history(old,tmp_path/'rejected')
+ proof=clone_history(old,tmp_path/'authorized',allow_snapshot_failure=True)
+ assert proof['original_finish'] is None and proof['original_blocked']
+ assert sha(old/'data/campaign.sqlite')==before
+ assert not (tmp_path/'authorized/FINISHED.json').exists()
+ write(old/'BLOCKED.json',dict(error='Some other error'))
+ with pytest.raises(ValueError,match='quota-stopped'):clone_history(old,tmp_path/'wrong-error',allow_snapshot_failure=True)
+
+
+def test_nested_successor_restores_only_hash_linked_ancestor_binary(tmp_path):
+ from research_search.common import write,sha
+ from experiments.cloud_open_research_v1.owner_successor import clone_history
+ old=donor(tmp_path);middle=tmp_path/'middle';clone_history(old,middle)
+ write(middle/'definition.json',__import__('json').loads((old/'definition.json').read_text()))
+ write(middle/'state.json',dict(status='blocked',phase='open_failure',round=1))
+ write(middle/'START.json',dict(started_at=300,deadline=2100,completion_grace_ends=3000))
+ write(middle/'BLOCKED.json',dict(error='Runtime snapshot integrity failure: Missing CLI snapshot for completed execution'))
+ for cli in (middle/'calls').glob('*/stage/source/codex'):cli.unlink()
+ new=tmp_path/'new';proof=clone_history(middle,new,allow_snapshot_failure=True)
+ assert len(proof['cached_roles'])==2
+ assert (new/'research_records/owner_ceiling85/original/prior_owner_records/original/LINEAGE.json').exists()
+ assert sha(new/'calls/round-0001-open_learning-exec/stage/source/codex')==sha(old/'calls/round-0001-open_learning-exec/stage/source/codex')
