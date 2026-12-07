@@ -125,7 +125,8 @@ def prepare(previous,root,control,owner_instruction,*,allow_snapshot_failure=Fal
   db.commit()
  write(root/'state.json',dict(status='ready',round=1,phase='owner_successor_prepared',original_root=str(previous)),True)
  # Operator clock/cap update only; no scientific strategy or prior outcomes.
- write(root/'communication/messages/owner-ceiling85.json',dict(id='owner-ceiling85',at=time.time(),target='all',request_report=False,kind='guidance',persistent=True,text='Owner authorized continuing this same catalogue lab from saved work under total weekly ceiling85percent, dispatch stop83percent, and a new30minute phase. Completed proposal calls are cached, not rerun. CPU ceiling and scientific objective are unchanged. Actual phase deadline/remaining_wall_seconds govern.'),True)
+ message_id='owner-restart85-v2' if allow_snapshot_failure else 'owner-ceiling85'
+ write(root/('communication/messages/'+message_id+'.json'),dict(id=message_id,at=time.time(),target='all',request_report=False,kind='guidance',persistent=True,text='Owner authorized continuing this same catalogue lab from saved work under total weekly ceiling85percent, dispatch stop83percent, and a new30minute phase. Completed proposal calls are cached, not rerun. CPU ceiling and scientific objective are unchanged. Actual phase deadline/remaining_wall_seconds govern.'),True)
  records.seal(root/'research_records/owner_ceiling85/PREPARED.json',dict(at=time.time(),source_checkout=str(project),original_ledger_sha256=proof['previous_ledger_sha256'],original_clock=proof['original_start'],new_phase_starts_at_actual_admission=True,cached_roles=proof['cached_roles'],preflight_CPU_added=incremental,original_rows_retained=True,CPU_ceiling_unchanged=True))
  validate(root,d)
  return d
