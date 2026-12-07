@@ -49,7 +49,7 @@ def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,resu
   from .manifest import validate
   validate(root,definition)
  store=open_usage_store(root/'data',definition)
- if task is None and definition.get('task_manifest'):
+ if definition.get('task_manifest'):
   from experiments.cloud_open_research_v1.tasks import Task
   task=Task.load(root,definition['task_manifest'])
  if task is None:

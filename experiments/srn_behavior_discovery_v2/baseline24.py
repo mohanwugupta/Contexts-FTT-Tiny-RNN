@@ -50,6 +50,9 @@ def prepare(root,*,checkpoint_path=CHECKPOINT,runtime_path=RUNTIME,backup_reposi
  definition['task_manifest']=task.save(root)
  definition['infrastructure_version']='consolidated-lab-v1'
  definition['analysis_owner_version']='analysis-owner-v1'
+ if task.scientific_skills is not None:
+  definition['decision_loop_version']='decision-loop-v1'
+  definition['question_fidelity_version']='question-fidelity-v1'
  from experiments.cloud_open_research_v1.manifest import save as save_manifest
  definition['run_manifest']=save_manifest(root,definition)
  write(root/'definition.json',definition,True)

@@ -90,6 +90,10 @@ def assemble(root,label,task,role,context,guidance):
   for key in path[:-1]:parent=parent[key]
   replacement=page(value,source,identity,path)
   parent[path[-1]]=replacement
+  # Keep the short pinned reasoning cue visible even when the whole context
+  # becomes a retained page. The complete original remains in the archive.
+  if context.get('scientific_reasoning') is not None:
+   working['context']['scientific_reasoning']=context['scientific_reasoning']
   new=task.prompt(role,working['context'],working['owner_messages'])
   if characters(new)>=characters(prompt):
    if characters(prompt)<=HARD_CHARACTERS:break

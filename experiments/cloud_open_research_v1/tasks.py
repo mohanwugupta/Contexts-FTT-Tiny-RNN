@@ -14,6 +14,7 @@ class Task:
  scaffolding_json: str='null'
  literature_json: str='null'
  prompt_organization: str='legacy-v1'
+ scientific_skills: dict | None=None
 
  def prompt(self,role,context,guidance):
   from experiments.srn_behavior_discovery_v2.protocol import safe_prompt
@@ -35,6 +36,9 @@ class Task:
   safe_prompt(prompt);return prompt
 
  def save(self,root):
+  if self.scientific_skills is not None:
+   from .scientific_skills import validate
+   validate(self.scientific_skills)
   path=Path(root)/'TASK.json';write(path,dict(version='explicit-task-v1',**asdict(self)),True)
   return dict(file='TASK.json',sha256=sha(path),version='explicit-task-v1')
 
@@ -44,7 +48,11 @@ class Task:
   if not p.is_relative_to(root) or sha(p)!=manifest['sha256']:raise ValueError('Pinned task changed')
   value=read(p)
   if value.pop('version')!='explicit-task-v1':raise ValueError('Unknown task version')
-  value['roles']=tuple(tuple(x) for x in value['roles']);return cls(**value)
+  value['roles']=tuple(tuple(x) for x in value['roles'])
+  if value.get('scientific_skills') is not None:
+   from .scientific_skills import validate
+   validate(value['scientific_skills'])
+  return cls(**value)
 
 def baseline_task():
  from experiments.srn_behavior_discovery_v2 import baseline24 as b
@@ -54,9 +62,10 @@ def human_task(*,scaffolding=False):
  from experiments.srn_behavior_discovery_v2 import baseline24 as b
  from experiments.srn_human_matched_v1 import protocol as h
  from .decision_support import GUIDANCE
+ from .scientific_skills import snapshot
  roles=dict(b.TASKS,open_learning='Independently consider learning dynamics and competing context mechanisms under the fixed human schedule.')
  prefix='This is a fresh human-task-matched cohort under '+('a new owner-authorized two-hour pilot window.' if scaffolding else 'the inherited resource window.')
- return Task('human-matched',h.patterns(neutral=scaffolding),h.INTERFACE+'\n'+h.CONTRACT,prefix+b.METHODS_GUIDANCE+'\n'+GUIDANCE,tuple(roles.items()),prompt_organization='focused-v1')
+ return Task('human-matched',h.patterns(neutral=scaffolding),h.INTERFACE+'\n'+h.CONTRACT,prefix+b.METHODS_GUIDANCE+'\n'+GUIDANCE,tuple(roles.items()),prompt_organization='focused-v1',scientific_skills=snapshot())
 
 def scaffolding_task(definition):
  from dataclasses import replace

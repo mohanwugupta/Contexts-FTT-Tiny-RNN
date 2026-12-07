@@ -27,3 +27,7 @@ Tests use scripted role replies and synthetic run directories, not provider call
 This verifies integration and record integrity. Actual model adoption and scientific decision quality require a separately authorized prospective run. Historical missing usage/CPU/isolation stays unknown; this feature neither repairs those receipts nor authorizes replay or restart.
 
 Recorded validation: **206 relevant tests passed**. Full RED/GREEN logs, scripted rehearsal and historical read-only reports: `/workspace/work/srn-decision-loop-validation-v1/`. Both original study ledger hashes were unchanged by reporting. Offline rehearsal used 1.9132875829999998 process CPU seconds; no provider model calls or numerical jobs.
+
+## Scientific direction and reflection
+
+Scientific-skills tasks use existing PI `reason`, plans and dispositions for reflection. The next packet retains source-linked direction reasons and compact plan identities, including decisions without an analysis report. Ordinary planning, stalled analysis, repeated follow-ups, new findings and branch decisions surface advisory reflection cues. Continuing an informative investigation is valid. This does not resolve outstanding actions, rewrite questions, require extra model calls or measure scientific benefit. See [scientific skills](docs/cloud_open_research_v1/scientific_skills_v1/README.md).

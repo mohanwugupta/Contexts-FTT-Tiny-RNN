@@ -52,8 +52,8 @@ def run(root):
  d=read(Path(root)/'definition.json')
  for name,expected in d['human_task_source_hashes'].items():
   if sha(Path(__file__).parent/name)!=expected:raise ValueError('Pinned human-task source changed')
- from experiments.cloud_open_research_v1.tasks import human_task
- return baseline.run(root,task=human_task())
+ # Always use the existing pinned task, including legacy skill selection.
+ return baseline.run(root)
 
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('action',choices=['prepare','run']);p.add_argument('--out',required=True);p.add_argument('--previous');p.add_argument('--backup');a=p.parse_args()

@@ -44,9 +44,10 @@ def _report(root,question):
 def packet(root):
  from .analysis_owner import base,read_question
  from .followup_actions import enabled as fidelity_enabled,outstanding
- root=Path(root).resolve();reports=[];history=[];decisions=[];legacy_missing=[];prior_checks={}
+ root=Path(root).resolve();reports=[];history=[];decisions=[];legacy_missing=[];prior_checks={};direction_history=[]
  for path in sorted((root/'research_records/decision_loop_v1/rounds').glob('*.json'),key=lambda p:int(p.stem)):
   value=records.unseal(path);decisions.extend(value['accepted'])
+  direction_history.append(dict(round=value['round'],reason=value['decision'].get('reason',''),plans=[{k:p[k] for k in ['action','program','parent','reason'] if k in p} for p in value['decision'].get('plans',[])],stop=value['decision'].get('stop'),source=str(path.relative_to(root)),sha256=sha(path)))
   for check in value.get('validated_checks',[]):prior_checks[(check['question_id'],check['report_sha256'])]=check
   history.append(dict(source=str(path.relative_to(root)),sha256=sha(path),round=value['round'],accepted_count=len(value['accepted']),issues=value['issues']))
  acknowledged={(a['question_id'],a['report_sha256']) for a in decisions}
@@ -61,7 +62,7 @@ def packet(root):
       analyst_reply=report['reply'],unverified_evidence_ids=report.get('unverified_evidence_ids',[]),
       evidence_index=[{k:e[k] for k in ['id','source_identity','content_identity','retained_source','retained_sha256','result_source','result_sha256','error','repeat_of'] if k in e} for e in q['evidence']],
       initial_evidence_identity=q['evidence_identity'],status=q['status'],handoff=q.get('handoff')))
- return dict(outstanding_actions=outstanding(root) if fidelity_enabled(root) else [],version=VERSION,pending=reports,decisions=decisions,history=history,unavailable_reports=legacy_missing,instructions=INSTRUCTIONS,
+ return dict(research_direction_history=direction_history[-3:],research_direction_records=len(direction_history),research_direction_coverage='Latest three direction decisions; complete immutable rounds referenced in history',outstanding_actions=outstanding(root) if fidelity_enabled(root) else [],version=VERSION,pending=reports,decisions=decisions,history=history,unavailable_reports=legacy_missing,instructions=INSTRUCTIONS,
      scientific_yield='unreviewed',notice='Actual saved handoffs only; reported outcomes are workflow proxies, not scientific confirmation or efficiency adjudications.')
 
 def record(root,number,critique,decision,context=None):

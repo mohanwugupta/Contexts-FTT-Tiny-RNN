@@ -36,8 +36,11 @@ def brief():
 
 
 def help_for(topic=None,root=None):
+    if topic=='scientific-skills' or isinstance(topic,str) and topic.startswith('skill:'):
+        from .scientific_skills import help_for as skill_help
+        return skill_help(topic,root)
     if topic in [None,'','index']:
-        return dict(version=VERSION,tools=[dict(name=x,purpose=REGISTRY[x]['purpose']) for x in tools()],task_help='topic=task retrieves the full pinned task and its scientific/execution contract')
+        return dict(version=VERSION,tools=[dict(name=x,purpose=REGISTRY[x]['purpose']) for x in tools()],scientific_skills_help='topic=scientific-skills lists pinned guidance; topic=skill:<name> retrieves exact text',task_help='topic=task retrieves the full pinned task and its scientific/execution contract')
     if topic=='task':
         if root is None:raise ValueError('Task help requires an existing run')
         from .tasks import Task

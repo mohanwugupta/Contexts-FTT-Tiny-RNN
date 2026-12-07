@@ -45,6 +45,9 @@ def route(role,context,messages):
 
 def prepare(root,label,task,role,context,guidance):
     root=Path(root)
+    from .scientific_skills import guidance as skill_guidance
+    skill_view=skill_guidance(task,role,context)
+    if skill_view is not None:context=dict(context,scientific_reasoning=skill_view)
     full=dict(version=VERSION,task=asdict(task),context=context,owner_messages=guidance)
     path=root/'research_records/prompt_transport_v1'/(label+'-organized-'+digest(full)+'.json')
     records.seal(path,full);ref=dict(source=str(path.relative_to(root)),sha256=sha(path))
@@ -75,6 +78,8 @@ def prepare(root,label,task,role,context,guidance):
         instruction='Retrieve through kind=retained with full_context source/hash plus json_path. Full history and deferred packets remain exact and accessible. Deferred does not mean irrelevant or false.')
     audit=dict(version=VERSION,role=role,source=ref,selected_message_ids=[m.get('id') for m in selected],deferred_message_ids=[m.get('id') for m in deferred],
         full_input_characters=len(json.dumps(full)),view_context_characters=len(json.dumps(local)),no_values_deleted_from_archive=True)
+    if skill_view is not None:
+        audit['scientific_skills']=dict(version=skill_view['version'],skill_set_sha256=skill_view['skill_set_sha256'],presented=skill_view['presented'],guidance=skill_view,input_source=ref)
     records.seal(root/'research_records/prompt_transport_v1'/(label+'-ORGANIZATION.json'),audit)
     return local,selected
 
@@ -98,4 +103,5 @@ def render(task,role,context,guidance):
     local=dict(context);scaffold=json.loads(task.scaffolding_json);literature=json.loads(task.literature_json)
     if scaffold is not None:local.setdefault('research_scaffolding',scaffold)
     if literature is not None:local['literature_access']=literature
-    return task.patterns+'\nSTABLE CONTRACT\n'+contract+'\nSTAGE '+stage+'\nROLE '+role+': '+role_task+'\nOWNER MESSAGES '+json.dumps(guidance)+'\nCONTEXT '+json.dumps(local,separators=(',',':'))
+    objective_label='ORIGINAL RESEARCH OBJECTIVE\n' if role=='open_pi' and task.scientific_skills is not None else ''
+    return objective_label+task.patterns+'\nSTABLE CONTRACT\n'+contract+'\nSTAGE '+stage+'\nROLE '+role+': '+role_task+'\nOWNER MESSAGES '+json.dumps(guidance)+'\nCONTEXT '+json.dumps(local,separators=(',',':'))
