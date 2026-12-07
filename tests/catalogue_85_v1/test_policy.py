@@ -24,13 +24,17 @@ def donor(tmp_path):
  from research_search.orchestration.store import Store
  from experiments.cloud_open_research_v1 import engine
  root=tmp_path/'old';root.mkdir()
+ from research_search.common import sha
+ binary=tmp_path/'static-codex';binary.write_bytes(b'fixture-public-CLI-binary')
+ runtime=tmp_path/'runtime.json';write(runtime,{'source_hashes':{'codex':sha(binary)}})
  limits=dict(tokens=1000000,cpu_seconds=10000,wall_seconds=1800,optimizer_steps=0,proposals=10)
- write(root/'definition.json',dict(ResourcePolicy.catalogue({'last_percent':77,'spent':129,'reset':123},'original80approval').definition(),limits=limits))
+ write(root/'definition.json',dict(ResourcePolicy.catalogue({'last_percent':77,'spent':129,'reset':123},'original80approval').definition(),limits=limits,runtime=str(runtime)))
  store=Store(root/'data',limits);engine.install(store)
  store.reserve_cpu('inherited_unknown_preflight_CPU',320)
  for role in ['open_initialization','open_learning']:
   label='round-0001-'+role;store.reserve_call(label,'pilot_agent',32000,False);store.reconcile_call(label,{'input_tokens':1,'output_tokens':1,'cached_input_tokens':0})
   reply={'id':role};write(root/'open_rounds/1'/(role+'.json'),{'context_sha256':'exact-original','reply':reply});write(root/'replies'/(label+'.json'),{'call_id':label,'reply':reply})
+  cli=root/'calls'/(label+'-exec')/'stage/source/codex';cli.parent.mkdir(parents=True);cli.write_bytes(binary.read_bytes())
   write(root/'calls'/(label+'-exec')/'RECEIPT.json',dict(passed=True,resources_removed=True,effective_configuration_verified=True,isolation={'passed':True}))
  store.set('weekly_allowance',dict(last_percent=78,spent=130,reset=123));store.control('stopped');store.close()
  write(root/'state.json',dict(status='completed',phase='budget_boundary',round=1))
@@ -64,3 +68,15 @@ def test_unknown_usage_or_cleanup_prevents_successor(tmp_path):
  with sqlite3.connect(old/'data/campaign.sqlite') as db:db.execute("update calls set status='reconciled' where id='round-0001-open_learning'")
  write(old/'calls/round-0001-open_learning-exec/RECEIPT.json',{'passed':True,'resources_removed':False})
  with pytest.raises(ValueError,match='cleanup'):clone_history(old,tmp_path/'new')
+
+
+def test_cli_snapshots_are_copied_and_verified_without_private_state(tmp_path):
+ from experiments.cloud_open_research_v1.owner_successor import clone_history
+ from research_search.common import read,sha
+ old=donor(tmp_path);private=old/'calls/round-0001-open_learning-exec/stage/private/auth.json';private.parent.mkdir();private.write_text('synthetic secret fixture never copied')
+ new=tmp_path/'new';clone_history(old,new)
+ for role in ['open_initialization','open_learning']:
+  rel='calls/round-0001-'+role+'-exec/stage/source/codex'
+  assert (new/rel).is_file() and sha(new/rel)==sha(old/rel)
+ assert not (new/private.relative_to(old)).exists()
+ assert read(new/'research_records/owner_ceiling85/CLI_SNAPSHOTS.json')['value']['credentials_read_or_copied'] is False

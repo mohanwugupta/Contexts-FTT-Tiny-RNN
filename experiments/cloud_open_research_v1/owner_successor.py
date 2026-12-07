@@ -2,7 +2,7 @@
 
 The donor remains immutable. This is not automatic retry or a new scientific lab.
 """
-import json,sqlite3,shutil,time
+import json,sqlite3,shutil,time,os,stat,re
 from pathlib import Path
 from research_search.common import read,write,sha
 from . import records
@@ -12,6 +12,30 @@ CONTROL={'definition.json','START.json','FINISHED.json','BLOCKED.json','state.js
 def rows(db):
  db.row_factory=sqlite3.Row
  return {table:[dict(r) for r in db.execute('select * from '+table+' order by rowid')] for table in TABLES}
+
+def copy_cli_snapshots(previous,root,runtime_path):
+ """Copy only the verified static CLI binary, never an agent/private directory."""
+ previous=Path(previous).resolve();root=Path(root).resolve()
+ expected=read(runtime_path)['source_hashes']['codex']
+ if not isinstance(expected,str) or not re.fullmatch('[a-f0-9]{64}',expected):raise ValueError('Invalid CLI identity')
+ cache=root/'runtime_cache'/expected/'codex';copied=[];prestart=[]
+ for receipt in sorted((root/'calls').glob('*/RECEIPT.json')):
+  saved=read(receipt)
+  if saved.get('resources_removed') is not True:continue
+  rel=receipt.relative_to(root).parent/'stage/source/codex';source=previous/rel
+  if not source.exists() and not source.is_symlink():
+   if saved.get('failure_stage')=='setup' and saved.get('role_start_requested') is False and saved.get('execution_wall_seconds')==0:
+    prestart.append(str(rel));continue
+   raise ValueError('Historical CLI snapshot unavailable; no provenance is invented')
+  if source.is_symlink() or source.resolve()!=source or not stat.S_ISREG(source.stat().st_mode) or sha(source)!=expected:raise ValueError('Historical CLI snapshot identity differs')
+  if not cache.exists():
+   cache.parent.mkdir(parents=True,exist_ok=True,mode=0o700);shutil.copyfile(source,cache);cache.chmod(0o555)
+  if sha(cache)!=expected:raise ValueError('Successor CLI cache identity differs')
+  destination=root/rel;destination.parent.mkdir(parents=True,exist_ok=True);os.link(cache,destination);copied.append(str(rel))
+ proof=dict(binary_sha256=expected,verified_completed_snapshot_paths=copied,missing_prestart_paths=prestart,credentials_read_or_copied=False,static_binary_only=True)
+ records.seal(root/'research_records/owner_ceiling85/CLI_SNAPSHOTS.json',proof)
+ return proof
+
 
 def clone_history(previous,root):
  from .status import project
@@ -25,19 +49,24 @@ def clone_history(previous,root):
  original_sha=sha(previous/'data/campaign.sqlite')
  with sqlite3.connect((previous/'data/campaign.sqlite').as_uri()+'?mode=ro',uri=True) as db:
   original_rows=rows(db)
-  if original_rows['open_jobs'] or len(original_rows['calls'])!=2 or any(r['status']!='reconciled' for r in original_rows['calls']):raise ValueError('Expected exactly two reconciled proposals and no numerical work')
-  expected=['open_initialization','open_learning']
+  if original_rows['open_jobs'] or not 1<=len(original_rows['calls'])<=4 or any(r['status']!='reconciled' for r in original_rows['calls']):raise ValueError('Expected reconciled partial proposals only, with no numerical work')
+  expected=[role for role in ['open_initialization','open_learning','open_capacity','open_alternative'] if (previous/'open_rounds/1'/(role+'.json')).exists()]
+  if len(expected)!=len(original_rows['calls']):raise ValueError('Proposal/call counts differ')
   for role in expected:
-   receipt=read(previous/'calls'/('round-0001-'+role+'-exec')/'RECEIPT.json')
+   call_ids=[r['id'] for r in original_rows['calls'] if r['id'].endswith('round-0001-'+role)]
+   if len(call_ids)!=1:raise ValueError('Proposal has ambiguous call lineage')
+   call_id=call_ids[0]
+   receipt=read(previous/'calls'/(call_id+'-exec')/'RECEIPT.json')
    if not (receipt.get('passed') and receipt.get('resources_removed') and receipt.get('effective_configuration_verified') and receipt.get('isolation',{}).get('passed')):raise ValueError('Completed proposal lacks validated isolation/cleanup receipt')
-   phase=read(previous/'open_rounds/1'/(role+'.json'));reply=read(previous/'replies'/('round-0001-'+role+'.json'))
-   if phase.get('reply')!=reply.get('reply') or not any(r['id']=='round-0001-'+role for r in original_rows['calls']):raise ValueError('Cached role/call identity differs')
+   phase=read(previous/'open_rounds/1'/(role+'.json'));reply=read(previous/'replies'/(call_id+'.json'))
+   if phase.get('reply')!=reply.get('reply') or reply.get('call_id')!=call_id:raise ValueError('Cached role/call identity differs')
   if root.exists():raise ValueError('Fresh successor root required')
   root.mkdir(mode=0o700,parents=True);archive=root/'research_records/owner_ceiling85/original';archive.mkdir(parents=True)
   for source in selected_files(previous):
    rel=source.relative_to(previous)
    target=(archive/rel if len(rel.parts)==1 and source.name in CONTROL else root/rel)
    target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,target)
+  copy_cli_snapshots(previous,root,read(previous/'definition.json')['runtime'])
   (root/'data').mkdir(exist_ok=True)
   with sqlite3.connect(root/'data/campaign.sqlite') as destination:db.backup(destination)
  with sqlite3.connect(root/'data/campaign.sqlite') as db:
