@@ -1,0 +1,154 @@
+{
+  "call_id": "round-0002-open_pi",
+  "reply": {
+    "experiment_assessments": [
+      {
+        "experiment_id": "exp-r000001-p00",
+        "comparison": "Five-condition interface pilot against prospective execution, learning, transfer and boundary predictions.",
+        "interpretation": "The host reports five complete schedules and endpoint CE 0.16385. This supports execution feasibility and predictive learning. Pooled active/inactive gains show substantial transfer and multiple selectivity reversals; they do not establish selective learning in alternating conditions. Condition-specific boundaries, persistence and initialization identity remain unresolved.",
+        "implications": "Retain the adverse selectivity observations. Retrieve condition-specific host measurements and test cue-strength-by-learning-rate interactions across independent seeds. Neither endpoint performance nor coverage establishes human-pattern reproduction or separate representations.",
+        "verdict": "partially_supported"
+      }
+    ],
+    "plans": [
+      {
+        "action": "defer",
+        "program": "open_learning_srn_v1",
+        "parent": "open-3c4198cd4c26d7441186d755df5f8309",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 has five complete schedules; primary boundary measurements have not been delivered.",
+            "Endpoint learning does not distinguish switching-associated changes from ordinary learning."
+          ],
+          "changes": "Retrieve saved host-recomputed boundary rows without model execution.",
+          "rationale": "Compare both alternating orders against single-context controls throughout practice before interpreting boundary behavior.",
+          "predictions": [
+            {
+              "metric": "Signed and absolute boundary changes",
+              "effect": "Context-conditioned predictions may produce larger alternating magnitudes; ordinary learning may also produce boundaries in controls.",
+              "basis": "The prescribed measure includes both contextual prediction differences and intervening learning."
+            }
+          ],
+          "interpretation_criteria": "Calculate mean of individual absolute changes, retain signed directions, and compare early and late boundaries by condition and seed. Missing rows remain unknown; these measures alone do not identify a causal switching cost."
+        },
+        "reason": "Resolve missing primary behavioral evidence using existing predictions.",
+        "outcomes": "Pending retrieval of condition-specific boundary measurements.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-3c4198cd4c26d7441186d755df5f8309\",\"table\":\"human_boundaries\",\"offset\":0,\"limit\":100}}"
+      },
+      {
+        "action": "defer",
+        "program": "open_learning_srn_v1",
+        "parent": "open-3c4198cd4c26d7441186d755df5f8309",
+        "cpu_seconds": 1,
+        "wall_seconds": 2,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 pooled A-active gains average 0.13576 versus inactive gains 0.12174.",
+            "Pooled B-active gains average 0.13462 versus inactive gains 0.11893.",
+            "Six A-active and five B-active blocks have nonpositive selectivity; pooling obscures condition-specific behavior."
+          ],
+          "changes": "Retrieve host-recomputed learning measurements separately by trial, condition and block.",
+          "rationale": "Distinguish persistent preferential learning from shared learning, starting-loss differences and loss floors.",
+          "predictions": [
+            {
+              "metric": "Signed active and inactive block gains",
+              "effect": "Selective learning predicts preferential active gains beyond the first switch while loss headroom remains; shared learning predicts substantial inactive gains.",
+              "basis": "Matched before/after probes evaluate both contexts at the same block endpoints."
+            }
+          ],
+          "interpretation_criteria": "Inspect starting CE, both signed gains, reversals and block progression separately for alternating and single-context conditions. Do not take absolute values of learning gains or interpret floor-limited differences as selective learning."
+        },
+        "reason": "The pooled pilot summary cannot answer the transfer prediction.",
+        "outcomes": "Pending condition-specific learning and headroom evidence.",
+        "request_json": "{\"table_query\":{\"job_id\":\"open-3c4198cd4c26d7441186d755df5f8309\",\"table\":\"human_learning\",\"offset\":0,\"limit\":100}}"
+      },
+      {
+        "action": "full",
+        "program": "open_learning_srn_v1",
+        "parent": null,
+        "cpu_seconds": 480,
+        "wall_seconds": 600,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 completed five conditions in 7.62 CPU seconds and showed substantial predictive learning.",
+            "The pilot's pooled gains show substantial transfer and selectivity reversals.",
+            "Only seed 0, context gain 2 and learning rate 0.1 have been executed; parameter dependence and robustness remain unknown."
+          ],
+          "changes": "Cross context gains 0, 2 and 8 with learning rates 0.03, 0.1 and 0.3 at hidden size 8, using independent seeds 1, 2 and 3 and all five conditions. Preserve the 100-presentation schedule and presentation-level reset policy.",
+          "rationale": "Cue strength changes contextual drive and potentially saturation; learning rate changes adaptation over the fixed exposure schedule. Their interaction can distinguish persistent context-conditioned learning from transient prediction offsets and inadequate learning. Zero cue supplies an implementation control.",
+          "predictions": [
+            {
+              "metric": "Zero-cue condition trajectories",
+              "effect": "Within each seed and learning rate, all five conditions should have identical predictions and learning trajectories.",
+              "basis": "Context is absent, initialization is matched, and the deterministic training sequence and reset policy are identical."
+            },
+            {
+              "metric": "Absolute boundaries relative to controls",
+              "effect": "Nonzero cues may increase alternating boundary magnitudes, with dependence on learning rate and practice phase.",
+              "basis": "Contextual drive changes predictions and update trajectories; boundary magnitudes also contain ordinary learning changes."
+            },
+            {
+              "metric": "Signed active/inactive gains and loss headroom",
+              "effect": "Context-conditioned learning predicts preferential active gains persisting beyond initial switches. Similar gains despite larger boundaries favor shared learning with prediction offsets.",
+              "basis": "The competing accounts make different predictions for matched before/after probes."
+            },
+            {
+              "metric": "Learning failures and saturation",
+              "effect": "Strong cues may impair sequence learning or increase saturation, particularly in interaction with learning rate.",
+              "basis": "A sustained large input can constrain the operating range of tanh units; this is an adverse prediction, not evidence of separation."
+            }
+          ],
+          "interpretation_criteria": "Treat this as exploratory. Compare complete trajectories excluding sequence1, individual absolute boundaries and their early/late evolution against matched controls. Retain signed gains, deterioration, failures and every seed. Require remaining loss headroom when interpreting transfer. Examine exposure-matched context practice separately from total-exposure comparisons. Zero-cue discrepancies trigger implementation diagnosis. No setting is a successful reproduction solely because endpoint CE is low or boundaries are large."
+        },
+        "reason": "The implementation runs, and the behavioral objective now requires consequential crossed empirical tests rather than another single-setting review.",
+        "outcomes": "Pending exploratory sweep; no winning configuration or mechanism is established.",
+        "request_json": "{\"seed\":1,\"seeds\":[1,2,3],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"configurations\":[{\"hidden_size\":8,\"context_gain\":0.0,\"learning_rate\":0.03,\"recurrent_gain\":0.8,\"gradient_clip\":5.0},{\"hidden_size\":8,\"context_gain\":0.0,\"learning_rate\":0.1,\"recurrent_gain\":0.8,\"gradient_clip\":5.0},{\"hidden_size\":8,\"context_gain\":0.0,\"learning_rate\":0.3,\"recurrent_gain\":0.8,\"gradient_clip\":5.0},{\"hidden_size\":8,\"context_gain\":2.0,\"learning_rate\":0.03,\"recurrent_gain\":0.8,\"gradient_clip\":5.0},{\"hidden_size\":8,\"context_gain\":2.0,\"learning_rate\":0.1,\"recurrent_gain\":0.8,\"gradient_clip\":5.0},{\"hidden_size\":8,\"context_gain\":2.0,\"learning_rate\":0.3,\"recurrent_gain\":0.8,\"gradient_clip\":5.0},{\"hidden_size\":8,\"context_gain\":8.0,\"learning_rate\":0.03,\"recurrent_gain\":0.8,\"gradient_clip\":5.0},{\"hidden_size\":8,\"context_gain\":8.0,\"learning_rate\":0.1,\"recurrent_gain\":0.8,\"gradient_clip\":5.0},{\"hidden_size\":8,\"context_gain\":8.0,\"learning_rate\":0.3,\"recurrent_gain\":0.8,\"gradient_clip\":5.0}],\"research_design\":{\"stage\":\"exploratory_parameter_sweep\",\"question\":\"Do cue strength and learning rate jointly produce sustained context-dependent trajectories and preferential learning beyond shared-learning controls?\"},\"decision_question\":{\"uncertainty\":\"Whether context-dependent boundaries accompany persistent preferential learning across consequential settings and seeds.\",\"alternatives\":[\"Context-conditioned learning dynamics\",\"Shared learning with contextual prediction offsets\",\"Saturation or insufficient sequence learning\"],\"diagnosis\":\"Compare signed block gains, starting losses, full trajectories, absolute boundaries, saturation and gradient alignment by configuration, condition, seed and practice phase.\",\"intervention\":\"Cross cue strength and learning rate with matched initialization, zero cue and all five conditions.\",\"predictions\":\"Zero-cue conditions coincide; preferential active gains beyond initial switches support context-conditioned learning, whereas boundaries with similar gains favor offsets.\",\"if_supported\":\"Select informative regions for a targeted same-weight update intervention and further independent replication.\",\"if_contradicted\":\"Retain failures and use learning and saturation diagnostics to choose a different consequential intervention.\",\"inconclusive\":\"Retrieve missing measurements or refine the region with meaningful loss headroom; do not infer separation from failed learning.\"}}"
+      },
+      {
+        "action": "analyze",
+        "program": "open_learning_srn_v1",
+        "parent": "open-3c4198cd4c26d7441186d755df5f8309",
+        "cpu_seconds": 30,
+        "wall_seconds": 60,
+        "research_log": {
+          "prior_observations": [
+            "exp-r000001-p00 has complete schedule coverage and a declared checkpoint.",
+            "Matched initialization identity, prediction semantics and modeled-break implementation remain unverified in the supplied results.",
+            "The evaluator annotation says linear activation, whereas the source preview uses tanh."
+          ],
+          "changes": "Perform a focused saved-source and metadata audit, without training or checkpoint deserialization.",
+          "rationale": "Resolve implementation provenance and measurement semantics so subsequent behavioral comparisons refer to the declared shared SRN.",
+          "predictions": [
+            {
+              "metric": "Implementation and trace consistency",
+              "effect": "Source and records should show shared tanh recurrence, matched initialization within seed, no-update readouts and breaks, and presentation-level hidden-state resets.",
+              "basis": "These properties are declared in the source preview and prospective pilot design."
+            }
+          ],
+          "interpretation_criteria": "Separate directly inspected source behavior from trace declarations and unavailable runtime verification. Resolve the activation annotation explicitly. Report concrete defects for narrow repair; an audit cannot establish the behavioral hypothesis."
+        },
+        "reason": "Clarify specific unresolved implementation facts alongside the empirical sweep.",
+        "outcomes": "Pending focused audit; architecture and execution claims remain limited to inspected evidence.",
+        "request_json": "{\"files\":[\"RESEARCH_METADATA.json\",\"report.json\",\"human_sequence_trace.json\"],\"source_symbols\":[\"SRN\",\"run\",\"predict\"],\"include_helpers\":true,\"question\":\"Does the saved implementation support the declared shared tanh SRN, matched initialization, prediction without updates, and modeled ten-second breaks with presentation resets? Explain the conflicting linear-activation evaluator annotation.\",\"analysis_task\":\"Inspect targeted source and metadata. For the trace, inspect trial identities, initial parameter hashes, reset declarations and coverage without reproducing all probability arrays. Distinguish verified source semantics, recorded declarations and unavailable execution evidence. Do not unpickle checkpoints or rerun the model.\",\"competing_explanations\":[\"The source and traces implement the declared minimal shared tanh SRN and matched controls\",\"A metadata annotation or implementation defect compromises interpretation\"],\"discriminating_evidence\":[\"Actual recurrent activation and shared prediction head\",\"Initialization hashes across five conditions within seed\",\"Readout and predict paths contain no optimizer updates\",\"Break scheduling and hidden-state reset code\",\"Explicit familiarization exposure or its declared omission\"]}"
+      }
+    ],
+    "reason": "Continue toward the original behavioral objective: the pilot establishes feasible execution and learning, while substantial pooled transfer and selectivity reversals weaken an immediate selective-learning claim. Retrieve the missing condition-specific evidence and test consequential parameter interactions across independent seeds. Predictive CE remains an abstraction of anticipation during visible sequence execution; it does not measure motor time or identify separate representations.",
+    "stop": false,
+    "addressed_message_ids": [
+      "evtbl-dashboard-06aaf234b139",
+      "evtbl-decision-support-8d5a8bf9b915"
+    ],
+    "analysis_dispositions": []
+  },
+  "usage": {
+    "input_tokens": 33635,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3248,
+    "reasoning_output_tokens": 368
+  },
+  "weekly_percent": 76,
+  "receipt": "calls/round-0002-open_pi-exec/RECEIPT.json"
+}
