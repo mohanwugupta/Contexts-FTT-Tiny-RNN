@@ -52,8 +52,21 @@ def prepare(root,label,task,role,context,guidance):
     path=root/'research_records/prompt_transport_v1'/(label+'-organized-'+digest(full)+'.json')
     records.seal(path,full);ref=dict(source=str(path.relative_to(root)),sha256=sha(path))
     selected,deferred=route(role,context,guidance);local=copy.deepcopy(context)
+    from .evidence_registry import enabled as deterministic_enabled
+    if role=='open_pi' and deterministic_enabled(root):
+        from .tool_registry import REGISTRY
+        tool=REGISTRY['behavior-query']
+        local['saved_analysis_interface']=dict(placement='analyze plan request_json.saved_behavior_query; job_id must equal parent',payload_schema=tool['payload_schema'],example=tool['example'],
+            execution='Host computes the explicit saved request once before the existing analyst turn, using the same CPU ledger. No scientific verdict or extra role is added.',
+            followups='Use followup_owner_id for an explicitly linked same-job question; analysis_owner_id plus exact question and reanalysis_reason resumes an owner. Durable analysis_state retains answers/cursors. Select exact offered report_handle for reviews; host binds identities.')
+
     if is_analyst(role):
         owner=local.get('analysis_owner',{})
+        from .evidence_registry import enabled,register
+        if enabled(root) and owner.get('id'):
+            delivered=register(root,owner,selected)
+            owner['delivered_citations']=[{k:e[k] for k in ['id','source_identity','retained_source','retained_sha256']} for e in delivered]
+            owner.setdefault('evidence_index',[]).extend(owner['delivered_citations'])
         owner.pop('instructions',None)
         if 'initial_context' in owner:
             owner['initial_context']=dict(retained_reference=ref,json_path=['context','analysis_owner','initial_context'],notice='Complete initial evidence retained. Read needed fields or run complete saved-data tools; a reference is not inspected content.')

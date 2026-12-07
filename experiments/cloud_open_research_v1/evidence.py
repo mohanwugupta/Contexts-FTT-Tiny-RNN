@@ -12,7 +12,7 @@ def install(store):
 
 
 def _selection(request):
- return {k:request[k] for k in ['files','json_path','offset','limit','source_symbol','include_source','source_offset','source_limit','source_symbols','include_helpers','catalog_offset'] if k in request}
+ return {k:request[k] for k in ['files','json_path','offset','limit','source_symbol','include_source','source_offset','source_limit','source_symbols','include_helpers','catalog_offset','saved_behavior_query','comparison','followup_owner_id'] if k in request}
 
 
 def artifact_view(folder,name,request,max_chars=32000):
@@ -133,7 +133,14 @@ def analyze(root,store,plan,number,index,ask,history):
  if row is None:raise ValueError('Unknown program for saved-evidence review')
  program=json.loads(row[0]);request=dict(plan['request']);source_only=False
  if not request.get('question') and request.get('analysis_task'):request['question']=request['analysis_task']
- if request.get('files') is not None:
+ if request.get('saved_behavior_query') is not None:
+  from .evidence_registry import enabled as deterministic_enabled
+  from experiments.lab_tools_v1.behavior_query import specification
+  if not deterministic_enabled(root):raise ValueError('Typed saved behavior requires a future deterministic-analysis preparation')
+  selected=specification(request['saved_behavior_query'])
+  if selected['job_id']!=plan.get('parent'):raise ValueError('Saved behavior request must match parent job')
+  identity=digest(selected);view=dict(kind='explicit_saved_behavior_request',sha256=identity,complete=False,notice='Complete selected computation supplied separately in owned evidence/analysis_state; source review is not requested.')
+ elif request.get('files') is not None:
   if not plan.get('parent') or request.get('artifact') or request.get('history_round') is not None:raise ValueError('Multi-file retrieval requires one parent job and no other artifact selector')
   folder=engine.artifacts(root,plan['parent'])
   if request.get('artifact_directory') is not None and request['artifact_directory']!=str(folder.relative_to(root)):raise ValueError('Artifact directory differs from parent job')
@@ -168,7 +175,7 @@ def analyze(root,store,plan,number,index,ask,history):
  if definition.get('analysis_owner_version')=='analysis-owner-v1':
   from .analysis_owner import assign,run_question
   owned=assign(root,plan,context,evidence_identity=identity)
-  owned=run_question(root,owned['id'],number,ask)
+  owned=run_question(root,owned['id'],number,ask,store=store)
   review=dict(assessment=owned['working_notes'],next_test='See owned report for next action; PI retains experimental decisions',uncertainties='; '.join(owned['missing_evidence']),analysis_owner_id=owned['id'],analysis_status=owned['status'],verdict=owned['verdict'],report_sources=owned['reports'])
  else:review=ask('open_review_'+str(index),context,number)
  value=dict(at=time.time(),round=number,role='open_review_'+str(index),program=program['id'],program_source_sha256=engine.sha_source(program['source']),question=request.get('question',''),evidence_sha256=identity,evidence_complete=view['complete'],selection=_selection(request),review=review)

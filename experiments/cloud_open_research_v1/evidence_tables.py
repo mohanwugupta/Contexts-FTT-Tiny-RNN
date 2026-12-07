@@ -5,19 +5,18 @@ from pathlib import Path
 from research_search.common import read,sha,write
 from .contract import ID,digest
 from . import records
-VERSION='saved-evidence-tables-v3'
+VERSION='saved-evidence-tables-v4'
 TABLES=['trials','blocks','phases','switches','controls','interventions','human_sequences','human_boundaries','human_learning']
 MAX_BYTES=64*1024**2
 
 
 def setting_metadata(item):
- fields={k:item[k] for k in ['setting_index','configuration_index','configuration_id'] if item.get(k) is not None}
- result=dict(fields)
- if not fields:return dict(setting_index=None,setting_index_status='not_reported',setting_index_source=None)
- if any(type(v) not in [int,float,str,bool] for v in fields.values()):return dict(result,setting_index=None,setting_index_status='non_scalar_index',setting_index_source=None)
- if len({digest(v) for v in fields.values()})!=1:return dict(result,setting_index=None,setting_index_status='conflicting_explicit_fields',setting_index_source=None)
- source=next(iter(fields))
- return dict(result,setting_index=fields[source],setting_index_status='explicit',setting_index_source=source)
+ from .trial_identity import normalize
+ n=normalize(item);issues=n['issues']
+ status=('non_scalar_index' if 'non_scalar_index' in issues else 'conflicting_explicit_fields') if issues else 'explicit' if n['configuration_id'] is not None else 'not_reported'
+ return dict(n['index_fields'],setting_index=n['configuration_id'],setting_index_status=status,
+     setting_index_source=next(iter(n['index_fields']),None) if status=='explicit' else None,
+     configuration_parameters=n['parameters'],configuration_identity_issues=issues)
 
 
 def number(v):return type(v) in (int,float) and math.isfinite(v)
@@ -135,7 +134,9 @@ def build(root,jid,*,program=None,status='unknown'):
    base=dict(job_id=jid,trial_id=trial['trial_id'],seed=trial['seed'],condition=trial['condition'],schedule_complete=trial['schedule_complete'],source=reader.ref('human_sequence_trace.json',[]))
    explicit=metadata.get(trial['trial_id'],[])
    if len(explicit)==1:
-    item=explicit[0];spec=item.get('model_spec',{})
+    item=explicit[0]
+    from .trial_identity import normalize
+    spec=normalize(item)['parameters'] or {}
     base.update(setting_metadata(item));base.update(initial_parameter_sha256=item.get('initial_parameter_sha256'),reset_policy=item.get('reset_policy'))
     if isinstance(spec,dict):base.update({'config_'+str(k):v for k,v in spec.items() if type(v) in [str,int,float,bool,type(None)]})
    for row in trial['analyzed_sequences']:tables['human_sequences'].append(dict(base,**row))

@@ -100,7 +100,13 @@ def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,resu
   guidance=freeze_guidance(root,label,role)
   from .prompt_transport import assemble
   prompt=assemble(root,label,task,role,local,guidance)
-  try:return roles.call(label,schema_for(role,decision_loop=definition.get('decision_loop_version')=='decision-loop-v1',question_fidelity=definition.get('question_fidelity_version')=='question-fidelity-v1'),prompt,True)
+  review_packets=local.get('decision_loop',{}).get('pending',[]) if definition.get('deterministic_analysis_version')=='deterministic-analysis-v1' and role in ['open_pi','open_critic'] else None
+  evidence_ids=None
+  if definition.get('deterministic_analysis_version')=='deterministic-analysis-v1' and role.startswith('open_review_owner_'):
+   from .evidence_registry import entries
+   owner=local['analysis_owner'];evidence_ids=[e['id'] for e in owner.get('evidence_index',[])]+[e['id'] for e in entries(root,owner['id'])]
+   if owner.get('initial_context'):evidence_ids.append(owner['initial_evidence_id'])
+  try:return roles.call(label,schema_for(role,decision_loop=definition.get('decision_loop_version')=='decision-loop-v1',question_fidelity=definition.get('question_fidelity_version')=='question-fidelity-v1',review_packets=review_packets,evidence_ids=evidence_ids),prompt,True)
   except Exception as error:
    allowance=store.get('weekly_allowance')
    row=store.db.execute('select status from calls where id=?',(label,)).fetchone();p=root/'calls'/(label+'-exec')/'RECEIPT.json';receipt=read(p) if p.exists() else {};unknown=store.db.execute("select 1 from cpu where status!='reconciled' and id!='inherited_unknown_preflight_CPU'").fetchone()

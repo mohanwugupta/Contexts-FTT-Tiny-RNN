@@ -30,13 +30,30 @@ def assign(root,plan,initial_context,evidence_identity=None):
  from experiments.lab_tools_v1.comparisons import specification,identity as comparison_identity
  from .followup_actions import enabled as fidelity_enabled
  root=Path(root).resolve();predecessors=[];request=plan.get('request',{});comparison=specification(request.get('comparison'));question=request.get('question') or request.get('analysis_task') or plan.get('reason','')
- related=request.get('related_job_ids',[])
+ from .evidence_registry import enabled as deterministic_enabled
+ linked=None
+ analysis_spec=request.get('saved_behavior_query')
+ if deterministic_enabled(root) and analysis_spec is not None:
+  from experiments.lab_tools_v1.behavior_query import specification as query_specification
+  analysis_spec=query_specification(analysis_spec)
+  if analysis_spec['job_id']!=plan.get('parent'):raise ValueError('Saved behavior request must match parent job')
+ if deterministic_enabled(root) and request.get('followup_owner_id'):
+  linked=read_question(root,request['followup_owner_id'])
+  if linked['program']!=plan['program'] or linked.get('parent')!=plan.get('parent'):raise ValueError('Followup evidence must retain exact program/job scope')
+  if 'related_job_ids' in request and set(request['related_job_ids'])!=set(linked.get('related_job_ids',[])):raise ValueError('Followup evidence must retain comparator scope')
+  predecessors=[linked['id']]
+  for e in linked['evidence']:
+   if e.get('retained_source'):
+    p=(root/e['retained_source']).resolve()
+    if not p.is_relative_to(root) or sha(p)!=e['retained_sha256']:raise ValueError('Followup evidence changed')
+ related=request.get('related_job_ids',linked.get('related_job_ids',[]) if linked else [])
  if not isinstance(related,list) or any(not isinstance(j,str) for j in related):raise ValueError('related_job_ids must be explicit saved job IDs')
  for j in related:identifier(j)
  evidence_identity=evidence_identity or digest(initial_context)
  qid=request.get('analysis_owner_id') or 'analysis-'+digest(dict(program=plan['program'],question=question))[:24];identifier(qid)
  if (base(root)/qid/'CURRENT.json').exists():
   old=read_question(root,qid)
+  if analysis_spec is not None and analysis_spec!=old.get('analysis_spec') and not request.get('reanalysis_reason'):raise ValueError('Changed saved operation requires explicit reanalysis_reason')
   if old['question']!=question or old['program']!=plan['program']:raise ValueError('Question identity differs; use a new owner id')
   if old['status']=='concluded' and (request.get('reanalysis_reason') or old.get('evidence_identity')!=evidence_identity):
    predecessors=[qid]+(old.get('question_record') or {}).get('predecessor_owner_ids',[])
@@ -44,6 +61,7 @@ def assign(root,plan,initial_context,evidence_identity=None):
   else:
    if old.get('handoff') and request.get('reanalysis_reason'):
     old=dict(old,handoff=None,working_notes=old['working_notes']+' PI reassignment: '+request['reanalysis_reason'])
+    if analysis_spec is not None:old['analysis_spec']=analysis_spec
     if fidelity_enabled(root):
      prior_ref=read(base(root)/qid/'CURRENT.json')
      archive=base(root)/qid/'artifacts/assignments'/(digest(old['evidence_identity'])+'.json')
@@ -58,7 +76,7 @@ def assign(root,plan,initial_context,evidence_identity=None):
     save(root,old)
    return old
  question_record=dict(predecessor_owner_ids=predecessors,comparison=comparison,comparison_sha256=comparison_identity(comparison) or 'unspecified',competing_explanations=request.get('competing_explanations',[]),discriminating_evidence=request.get('discriminating_evidence','Not specified; exploratory question'),decision_it_informs=plan.get('reason'),reanalysis_reason=request.get('reanalysis_reason'))
- return save(root,dict(question_record=question_record,version=VERSION,id=qid,owner_role='existing_evidence_review',question=question,program=plan['program'],parent=plan.get('parent'),related_job_ids=related,decision_it_informs=plan.get('reason'),initial_context=initial_context,evidence_identity=evidence_identity,status='working',turn=0,evidence=[],reports=[],working_notes='',verdict='unresolved',missing_evidence=[],authority='Analyst judgment; critic review and PI decisions remain separate'))
+ return save(root,dict(analysis_spec=analysis_spec,analysis_steps=dict(linked.get('analysis_steps',{})) if linked else {},question_record=question_record,version=VERSION,id=qid,owner_role='existing_evidence_review',question=question,program=plan['program'],parent=plan.get('parent'),related_job_ids=related,decision_it_informs=plan.get('reason'),initial_context=initial_context,evidence_identity=evidence_identity,status='working',turn=0,evidence=list(linked['evidence']) if linked else [],reports=[],working_notes='',verdict='unresolved',missing_evidence=[],authority='Analyst judgment; critic review and PI decisions remain separate'))
 
 def _saved_job(root,jid):
  identifier(jid)
@@ -102,11 +120,23 @@ def execute_command(root,state,command,index):
  root=Path(root).resolve();payload=json.loads(command['payload_json']);kind=command['kind']
  if not isinstance(payload,dict):raise ValueError('Command payload must be an object')
  identity=next_evidence_id(state)
+ from .evidence_registry import enabled as deterministic_enabled
+ if deterministic_enabled(root):
+  import jsonschema
+  from .tool_registry import REGISTRY
+  try:jsonschema.validate(payload,REGISTRY[kind]['payload_schema'])
+  except (jsonschema.ValidationError,KeyError) as error:raise ValueError('Tool arguments invalid: '+str(error)) from error
+  previous=next((e for e in state.get('evidence',[]) if e.get('request')==command and not e.get('error')),None)
+  if previous:
+   if previous.get('retained_source'):
+    p=(root/previous['retained_source']).resolve()
+    if not p.is_relative_to(root) or sha(p)!=previous['retained_sha256']:raise ValueError('Cached evidence changed')
+   return dict(previous,id=identity,repeat_of=previous['id'])
  if kind=='help':
   from .prompt_transport import page as fragment_page
   full=help_for(payload.get('topic'),root);path=base(root)/state['id']/'artifacts'/'help'/(digest(full)+'.json');records.seal(path,full)
   return dict(id=identity,data=fragment_page(full,str(path.relative_to(root)),sha(path)),source_identity=digest(full),retained_source=str(path.relative_to(root)),retained_sha256=sha(path))
- if kind in ['saved-compare','behavior-summary','assay-summary','evidence-locate']:
+ if kind in ['saved-compare','behavior-summary','assay-summary','evidence-locate','behavior-query']:
   from experiments.lab_tools_v1.saved_analysis import execute,compact
   from .prompt_transport import page as fragment_page
   from .followup_actions import enabled as fidelity_enabled
@@ -174,22 +204,43 @@ def execute_command(root,state,command,index):
  result=execute_query(root,data,payload,state['parent']);exports=export_query(root,result)
  return dict(id=identity,data=_page(result),source_identity=result['source_identity'],result_source=exports['json'],result_sha256=exports['json_sha256'],exports=exports)
 
-def run_question(root,qid,number,ask):
+def run_question(root,qid,number,ask,store=None):
  import jsonschema
  from . import decision_loop
  from .followup_actions import enabled as fidelity_enabled
  root=Path(root).resolve();state=read_question(root,qid);loop=decision_loop.enabled(root);fidelity=fidelity_enabled(root)
+ from .evidence_registry import enabled as deterministic_enabled,entries as delivered_entries
+ from .analysis_state import remember,view as operation_view,metered
+ deterministic=deterministic_enabled(root)
+ if deterministic and state.get('analysis_spec'):
+  payload=dict(state['analysis_spec'])
+  if payload.get('job_id')!=state.get('parent'):raise ValueError('Saved behavior request must match the owned parent job')
+  command=dict(kind='behavior-query',payload_json=json.dumps(payload,sort_keys=True))
+  if digest(command) not in state.get('analysis_steps',{}):
+   item=metered(root,state,command,-1,store,execute_command);item.update(request=command,request_identity=digest(command));item['content_identity']=content_identity(item)
+   state['evidence'].append(item);remember(state,item);state['latest_evidence_count']=len(state['evidence']);save(root,state)
  while state['status']=='working' and not state.get('handoff'):
   turn=state['turn']+1;role='open_review_owner_'+qid[-12:]+'_t'+str(turn)
   context=dict(analysis_owner=dict(comparison_sha256=(state.get('question_record') or {}).get('comparison_sha256','unspecified'),question_record=state.get('question_record'),decision_loop_instructions=decision_loop.INSTRUCTIONS if loop else None,instructions=INSTRUCTIONS,id=qid,question=state['question'],related_job_ids=state.get('related_job_ids',[]),decision_it_informs=state['decision_it_informs'],program=state['program'],parent=state['parent'],initial_context=state['initial_context'],initial_evidence_id='initial-'+state['evidence_identity'][:12],prior_notes=state['working_notes'],accumulated_findings=state.get('findings',[]),retrieval_protocol=RETRIEVAL_VERSION,evidence=state['evidence'][-state.get('latest_evidence_count',len(state['evidence'])):] if state.get('latest_evidence_count',len(state['evidence'])) else [],evidence_index=[{k:v for k,v in e.items() if k!='data'} for e in state['evidence']],prior_reports=state['reports'],missing_evidence=state['missing_evidence']))
-  reply=ask(role,context,number);jsonschema.validate(reply,decision_loop.analyst_schema(fidelity) if loop else SCHEMA)
+  if deterministic:
+   from .tool_registry import REGISTRY
+   context['analysis_owner']['tool_arguments']={k:v['payload_schema'] for k,v in REGISTRY.items()}
+   context['analysis_owner']['analysis_state']=operation_view(state)
+  reply=ask(role,context,number)
+  if deterministic:
+   existing={e['id']:e for e in state['evidence']}
+   for entry in delivered_entries(root,qid):
+    if entry['id'] in existing and existing[entry['id']].get('source_identity')!=entry['source_identity']:raise ValueError('Evidence alias identity changed')
+    existing[entry['id']]=entry
+   state['evidence']=list(existing.values())
+  jsonschema.validate(reply,decision_loop.analyst_schema(fidelity) if loop else SCHEMA)
   previous_synthesis=state.get('synthesis_identity')
   synthesis=digest({k:reply.get(k) for k in ['assessment','verdict','uncertainties','claims','missing_evidence','observations','interpretation','coverage','competing_explanations','adverse_findings','next_test']})
   # Reference integrity is checked, not scientific correctness or preferred outcome.
   valid_ids={x['id'] for x in state['evidence']}|({'initial-'+state['evidence_identity'][:12]} if state['initial_context'] else set())
   invalid=sorted({eid for claim in reply['claims'] for eid in claim['evidence_ids'] if eid not in valid_ids})
   wrong_comparison=fidelity and reply.get('answered_comparison_sha256')!=(state.get('question_record') or {}).get('comparison_sha256','unspecified')
-  report=dict(answered_requested_comparison=not wrong_comparison,round=number,turn=turn,role=role,reply=reply,unverified_evidence_ids=invalid)
+  report=dict(analysis_state_snapshot=operation_view(state) if deterministic else None,answered_requested_comparison=not wrong_comparison,round=number,turn=turn,role=role,reply=reply,unverified_evidence_ids=invalid)
   path=base(root)/qid/'turns'/(str(turn)+'.json');records.seal(path,report)
   state=dict(state,turn=turn,working_notes=reply['assessment'],verdict=reply['verdict'],missing_evidence=reply['missing_evidence'],reports=state['reports']+[dict(source=str(path.relative_to(root)),sha256=sha(path))])
   structural_issue=(reply['verdict'] in ['supported','unsupported'] and (not reply['claims'] or any(not c['evidence_ids'] for c in reply['claims']))) or (reply['verdict']=='unresolved' and not reply['missing_evidence'])
@@ -208,7 +259,7 @@ def run_question(root,qid,number,ask):
   prior=len(state['evidence'])
   known={e.get('content_identity') for e in state['evidence'] if e.get('content_identity')}
   for i,command in enumerate(reply['commands']):
-   try:item=execute_command(root,state,command,i)
+   try:item=metered(root,state,command,i,store,execute_command) if deterministic else execute_command(root,state,command,i)
    except (ValueError,KeyError,TypeError,OSError,RecursionError,OverflowError) as e:item=dict(id=next_evidence_id(state),error=str(e),missing_measurement=True)
    item['request']=command
    item['request_identity']=digest(command)
@@ -216,8 +267,10 @@ def run_question(root,qid,number,ask):
    previous=next((e['id'] for e in state['evidence'] if e.get('content_identity')==item['content_identity']),None)
    if previous:item['repeat_of']=previous
    state['evidence']=state['evidence']+[item]
+   if deterministic:remember(state,item)
   state['latest_evidence_count']=len(state['evidence'])-prior
-  if reply['commands'] and all(e['content_identity'] in known or 'error' in e for e in state['evidence'][prior:]):
+  scientific=[e for e in state['evidence'][prior:] if not deterministic or e.get('request',{}).get('kind')!='help']
+  if scientific and all(e['content_identity'] in known or 'error' in e for e in scientific):
    state['handoff']=dict(reason='no_new_evidence',round=number,turn=turn,question_still_owned=True,instruction='PI: inspect partial findings and missing evidence. Existing reviewer retains ownership, paused pending explicit reanalysis_reason with a new retrieval or narrower question. Repeated reads are not progress.')
   save(root,state)
   # Retain ownership across rounds/resources without generating empty extra turns.
@@ -231,6 +284,8 @@ def view(root):
  rows=[]
  for p in sorted(base(root).glob('*/CURRENT.json')):
   v=read_question(root,p.parent.name);item={k:v[k] for k in ['id','question','owner_role','status','turn','verdict','working_notes','missing_evidence','reports']}
+  from .analysis_state import view as operation_view
+  item['analysis_state']=operation_view(v)
   item['handoff']=v.get('handoff');item['accumulated_findings']=v.get('findings',[])
   item['evidence_index']=[{k:e[k] for k in ['id','source_identity','result_source','result_sha256','figure','figure_sha256','error','request','request_identity','content_identity','repeat_of','retained_source','retained_sha256'] if k in e} for e in v['evidence']]
   if v['reports']:

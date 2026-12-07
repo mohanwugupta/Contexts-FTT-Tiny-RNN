@@ -24,8 +24,8 @@ def specification(value=None):
     if type(value['expected_cells']) is not int or value['expected_cells']<0:raise ValueError('Nonnegative expected comparison-cell count required')
     if not isinstance(value['filters'],dict) or set(value['filters'])-{'trial_id','block','when','configuration','seed','condition'}:raise ValueError('Unsupported comparison filters')
     if not isinstance(value['windows'],dict):raise ValueError('Named windows required')
-    for window in value['windows'].values():
-        if not isinstance(window,list) or len(window)!=2 or any(type(x) is not int for x in window) or not 1<=window[0]<=window[1]<=10:raise ValueError('Window must name inclusive block bounds1..10')
+    from .behavior_query import windows
+    value=dict(value,windows=windows(value['windows']))
     return copy.deepcopy(value)
 
 def identity(value):return digest(value) if value is not None else None
@@ -69,7 +69,8 @@ def boundary_comparison(trials,metadata,comparison):
     rows=[];issues=[];signed=[];windows=defaultdict(list)
     def config(t):
         m=metadata.get(t['trial_id'],{})
-        return m.get('configuration',m.get('config_index',m.get('configuration_index')))
+        from experiments.cloud_open_research_v1.trial_identity import identity
+        return identity(m)
     for t in trials:
         ident=dict(trial_id=t['trial_id'],seed=t.get('seed'),condition=t.get('condition'),configuration=config(t))
         if not str(t.get('condition','')).startswith('alternating'):continue

@@ -14,6 +14,7 @@ def save(root,definition,filename='RUN_MANIFEST.json'):
  if definition.get('decision_loop_version'):
   value['decision_loop_version']=definition['decision_loop_version'];value['authorities']['analysis_handoffs']='research_records/decision_loop_v1'
  if definition.get('question_fidelity_version'):value['question_fidelity_version']=definition['question_fidelity_version']
+ if definition.get('deterministic_analysis_version'):value['deterministic_analysis_version']=definition['deterministic_analysis_version']
  if skills is not None:value['scientific_skills']=skills
  path=root/filename;write(path,value,True)
  return dict(file=path.name,sha256=sha(path),version=value['version'])
@@ -27,6 +28,7 @@ def validate(root,definition):
  if value['resource_policy']!=ResourcePolicy.from_definition(definition).definition():raise ValueError('Resource policy differs from manifest')
  if value['resource_limits']!=definition['limits']:raise ValueError('Resource limits differ from manifest')
  if value['task']!=definition.get('task_manifest'):raise ValueError('Task differs from manifest')
+ if value.get('deterministic_analysis_version')!=definition.get('deterministic_analysis_version'):raise ValueError('Deterministic analysis differs from manifest')
  if value.get('question_fidelity_version')!=definition.get('question_fidelity_version'):raise ValueError('Question fidelity differs from manifest')
  if value.get('decision_loop_version')!=definition.get('decision_loop_version'):raise ValueError('Decision loop differs from manifest')
  for name,identity in value['protected_files'].items():

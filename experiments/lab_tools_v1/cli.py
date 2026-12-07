@@ -17,6 +17,7 @@ def main(argv=None):
   if name=='compare':
    a.add_argument('left_job');a.add_argument('right_job');a.add_argument('--right-run');a.add_argument('--keys',required=True);a.add_argument('--out')
   if name=='run':a.add_argument('experiment');a.add_argument('--dry-run',action='store_true')
+ a=sub.add_parser('behavior-query');a.add_argument('--run',required=True);a.add_argument('--request-json',required=True);a.add_argument('--out',required=True)
  a=sub.add_parser('rehearse');a.add_argument('--out',required=True);a.add_argument('--runtime-from',help='Optional existing prepared run: execute a CPU-only no-training sandbox fixture with its pinned numerical image')
  a=sub.add_parser('reference');a.add_argument('--out',required=True);a.add_argument('--runtime-from',required=True);a.add_argument('--program',default='srn_context_gradient_v1')
  for name in ['inspect','cancel','wait']:
@@ -48,6 +49,10 @@ def main(argv=None):
   elif args.command=='tool-help':
    from experiments.cloud_open_research_v1.tool_registry import help_for
    value=help_for(args.topic,args.run)
+  elif args.command=='behavior-query':
+   from .saved_analysis import execute,compact,export_result
+   full=execute(args.run,args.command,json.loads(args.request_json))
+   value=dict(summary=compact(full),exports=export_result(args.run,full,args.out))
   elif args.command in ['saved-compare','behavior-summary','assay-summary','evidence-locate']:
    from .saved_analysis import execute,compact,export_result
    payload=dict(left_job=args.left_job,right_job=args.right_job,keys=args.keys.split(','),checkpoints=args.checkpoints) if args.command=='saved-compare' else dict(job_id=args.job,field=getattr(args,'field',None))

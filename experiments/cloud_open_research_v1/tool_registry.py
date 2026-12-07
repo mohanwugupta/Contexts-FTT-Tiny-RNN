@@ -9,7 +9,9 @@ def entry(name,purpose,example,required=(),properties=None,details=''):
     return dict(name=name,purpose=purpose,example=example,payload_schema=dict(type='object',required=list(required),properties=properties or {},additionalProperties=True),details=details)
 
 STRING=dict(type='string');ARRAY=dict(type='array');INT=dict(type='integer',minimum=0)
+from experiments.lab_tools_v1.behavior_query import SCHEMA as BEHAVIOR_QUERY_SCHEMA
 REGISTRY={x['name']:x for x in [
+ entry('behavior-query','Compute an explicit saved trial/configuration selection with requested windows and metrics.',{'job_id':'saved-job','selection':{'configurations':[6]},'windows':{'early':[2,5],'late':[6,10]},'metrics':['identity','learning','boundaries','trajectories']},BEHAVIOR_QUERY_SCHEMA['required'],BEHAVIOR_QUERY_SCHEMA['properties'],'Complete selected trials and per-trial signed gains, starting losses, trajectories and matched-control contrasts. Expected coverage comes from explicit selection/saved design. No winner or scientific judgment is inferred.'),
  entry('help','Get exact tool inputs/examples or the pinned task contract.',{'topic':'saved-compare'},properties={'topic':STRING}),
  entry('saved-compare','Compare complete paired primary traces and optional safe checkpoint tensors.',{'left_job':'enabled-job','right_job':'disabled-job','checkpoints':True},['left_job','right_job'],{'left_job':STRING,'right_job':STRING,'keys':ARRAY,'checkpoints':dict(type='boolean')},'Default keys: explicit configuration, seed, condition. Missing/duplicate pairings and equally incomplete traces are not equality. Full retained output includes coverage, max discrepancy and first mismatch. Serialization hashes are not tensor equality.'),
  entry('behavior-summary','Compute complete host-scored trajectories, boundaries, gains and matched controls.',{'job_id':'saved-job'},['job_id'],{'job_id':STRING,'comparison':dict(type='object')},'Help topic comparisons provides templates. Optional comparison-v1 specifies metric, varies, held_fixed, match_keys, filters, windows, expected_cells; preserves the exact question. Seq2–10 block means; incoming boundary phases2–4/5–7/8–10. Mean absolute per-boundary change is separate from mean signed change. Retains starting losses, deterioration, reversals and coverage. CE is not RT.'),
@@ -32,7 +34,7 @@ def command_schema():
 
 
 def brief():
-    return '\n'.join(name+': '+REGISTRY[name]['purpose'] for name in tools())+'\nUse kind=help, payload_json={"topic":"tool-name"} for exact arguments and examples. Commands are JSON objects with kind and payload_json (a JSON OBJECT STRING).'
+    return '\n'.join(name+': '+REGISTRY[name]['purpose'] for name in tools())+'\nExact argument schemas are supplied in analysis_owner.tool_arguments when enabled; use them directly. Use kind=help, payload_json={"topic":"tool-name"} for exact arguments and examples. Commands are JSON objects with kind and payload_json (a JSON OBJECT STRING).'
 
 
 def help_for(topic=None,root=None):

@@ -59,9 +59,8 @@ def compare_values(a,b):
 
 
 def config_identity(t):
-    for k in ['config_index','config_id','configuration_id','setting_index','configuration','config']:
-        if k in t and t[k] is not None:return t[k]
-    return None
+    from experiments.cloud_open_research_v1.trial_identity import identity
+    return identity(t)
 
 
 def keyed(items,keys):
@@ -371,6 +370,9 @@ def assay_summary(root,jid,comparison=None):
 
 def execute(root,operation,payload):
     if operation=='saved-compare':result=saved_compare(root,payload['left_job'],payload['right_job'],payload.get('keys'),payload.get('checkpoints',False))
+    elif operation=='behavior-query':
+        from .behavior_query import execute as behavior_query
+        result=behavior_query(root,payload)
     elif operation=='behavior-summary':result=behavior_summary(root,payload['job_id'],payload.get('comparison'))
     elif operation=='assay-summary':result=assay_summary(root,payload['job_id'],payload.get('comparison'))
     elif operation=='evidence-locate':result=evidence_locate(root,payload['job_id'],payload['field'])
@@ -384,7 +386,9 @@ def execute(root,operation,payload):
     result=clean(result);result['nonfinite_output_fields']=invalid
     from experiments.srn_human_matched_v1 import protocol
     from experiments.cloud_open_research_v1 import contract
-    result['computation_source_hashes']={Path(x).name:sha(Path(x)) for x in [__file__,api.__file__,protocol.__file__,contract.__file__]}
+    from experiments.cloud_open_research_v1 import trial_identity
+    from . import behavior_query,comparisons
+    result['computation_source_hashes']={Path(x).name:sha(Path(x)) for x in [__file__,api.__file__,protocol.__file__,contract.__file__,trial_identity.__file__,behavior_query.__file__,comparisons.__file__]}
     return result
 
 
@@ -428,6 +432,9 @@ def compact(result):
             rows.append(dict(key=r['key'],initialization_equal=r['initialization_equal'],checks=checks,
                 checkpoint_available=r['checkpoint']['available'],checkpoint_comparison=r['checkpoint'].get('comparison')))
         summary['unequal_trial_count']=sum(any(c['equal'] is False for c in r['checks'].values()) for r in result['rows'])
+    elif operation=='behavior-query':
+        from .behavior_query import compact as compact_query
+        return compact_query(result)
     elif operation=='behavior-summary':
         summary['question_answer']=({k:v for k,v in result['question_answer'].items() if k not in ['rows','issues']} if result.get('question_answer') else None)
         if result.get('question_answer'):summary['comparison_issue_count']=len(result['question_answer']['issues'])

@@ -2,9 +2,10 @@
 from pathlib import Path
 from research_search.common import read,sha
 from . import records
+from .contract import digest
 
 VERSION='decision-loop-v1'
-INSTRUCTIONS='''For every pending analysis report, copy its citation fields verbatim into the check/disposition; do not derive them from content hashes or evidence IDs. Independently check that exact question_id/report_sha256. Critic: assess controls, competing alternatives, coverage and whether the conclusion follows; missing evidence is not a negative effect. An unchanged report may reuse a prior hash-linked critic check supplied in prior_critic_check; inspect it and revise it if needed. PI: explicitly accept, revise_claim, request_analysis, schedule_experiment or defer each reviewed report, naming the reason, claim change, next action and remaining uncertainty. A schedule_experiment disposition is documentation: actual bounded plans are still required. A partial unresolved report is a valid handoff. Give a stable decision_key for the underlying decision; do not count restatements as new outcomes. Requested outcome labels are self-reports, not reviewed scientific yield. Reopening a question requires new evidence or an explicit defect/reanalysis_reason. No report hash or citation validates scientific reasoning. When a comparison contract is supplied, echo its comparison_sha256; the analyst uses answered_comparison_sha256. Preserve what varies, what stays fixed, windows and expected cells. For request_analysis/schedule_experiment link followup_plan_indices to actual plans. Outstanding actions remain pending after acknowledgement or execution. Resolve only using a later answering report, accept/revise_claim and explicit resolves_action_ids. Missing plans and failed work are not resolution.'''
+INSTRUCTIONS='''When report_handle is required by the supplied schema, select the exact offered handle; the host binds question/report/comparison identities. Never invent a handle or supply another report's judgment. For legacy identity schemas, copy each pending report's citation fields verbatim into the check/disposition; do not derive them from content hashes or evidence IDs. Independently check that exact question_id/report_sha256. Critic: assess controls, competing alternatives, coverage and whether the conclusion follows; missing evidence is not a negative effect. An unchanged report may reuse a prior hash-linked critic check supplied in prior_critic_check; inspect it and revise it if needed. PI: explicitly accept, revise_claim, request_analysis, schedule_experiment or defer each reviewed report, naming the reason, claim change, next action and remaining uncertainty. A schedule_experiment disposition is documentation: actual bounded plans are still required. A partial unresolved report is a valid handoff. Give a stable decision_key for the underlying decision; do not count restatements as new outcomes. Requested outcome labels are self-reports, not reviewed scientific yield. Reopening a question requires new evidence or an explicit defect/reanalysis_reason. No report hash or citation validates scientific reasoning. When a comparison contract is supplied, echo its comparison_sha256; the analyst uses answered_comparison_sha256. Preserve what varies, what stays fixed, windows and expected cells. For request_analysis/schedule_experiment link followup_plan_indices to actual plans. Outstanding actions remain pending after acknowledgement or execution. Resolve only using a later answering report, accept/revise_claim and explicit resolves_action_ids. Missing plans and failed work are not resolution.'''
 
 def enabled(root):
  p=Path(root)/'definition.json'
@@ -26,10 +27,37 @@ def schemas(fidelity=False):
    disposition['properties'][key]=dict(type='array',items=items);disposition['required'].append(key)
  return check,disposition
 
-def analyst_schema(fidelity=False):
+def bound_schema(schema,pending):
+ import copy
+ value=copy.deepcopy(schema)
+ for key in ['question_id','report_sha256','comparison_sha256']:
+  value['properties'].pop(key,None)
+  value['required']=[k for k in value['required'] if k!=key]
+ value['properties']['report_handle']=dict(type='string',enum=[p['report_handle'] for p in pending] or ['__no_pending_reports__'])
+ value['required'].append('report_handle')
+ return value
+
+
+def bind(value,pending):
+ if 'report_handle' not in value:return value # Legacy saved responses remain readable.
+ matches=[p for p in pending if p.get('report_handle')==value['report_handle']]
+ if len(matches)!=1:raise ValueError('Unknown/stale report handle')
+ packet=matches[0];bound=dict(value);bound.pop('report_handle')
+ identities=dict(question_id=packet['question_id'],report_sha256=packet['report']['sha256'])
+ if 'comparison_sha256' in packet:identities['comparison_sha256']=packet['comparison_sha256']
+ for key,expected in identities.items():
+  if key in bound and bound[key]!=expected:raise ValueError('Report handle conflicts with supplied identity')
+  bound[key]=expected
+ # Legacy checks have no comparison field; accept explicit binding only in fidelity schemas.
+ return bound
+
+
+def analyst_schema(fidelity=False,evidence_ids=None):
  import copy
  from .analysis_owner import SCHEMA
  s=copy.deepcopy(SCHEMA)
+ if evidence_ids is not None:
+  s['properties']['claims']['items']['properties']['evidence_ids']['items']=dict(type='string',enum=sorted(set(evidence_ids)) or ['__no_evidence__'])
  for k in ['observations','interpretation','coverage']:s['properties'][k]=dict(type='string');s['required'].append(k)
  for k in ['competing_explanations','adverse_findings']:s['properties'][k]=dict(type='array',items=dict(type='string'));s['required'].append(k)
  if fidelity:s['properties']['answered_comparison_sha256']=dict(type='string');s['required'].append('answered_comparison_sha256')
@@ -58,8 +86,9 @@ def packet(root):
   if q['status']!='concluded' and not q.get('handoff'):continue
   ref,report=_report(root,q)
   if (q['id'],ref['sha256']) in acknowledged:continue
+  from .analysis_state import view as operation_view
   citation=dict(question_id=q['id'],report_sha256=ref['sha256'],comparison_sha256=(q.get('question_record') or {}).get('comparison_sha256','unspecified'))
-  reports.append(dict(citation=citation,prior_critic_check=prior_checks.get((q['id'],ref['sha256'])),question_id=q['id'],question=q['question'],question_record=q.get('question_record'),comparison_sha256=citation['comparison_sha256'],answered_comparison_sha256=report['reply'].get('answered_comparison_sha256'),answered_requested_comparison=report.get('answered_requested_comparison'),report=ref,
+  reports.append(dict(analysis_state=report.get('analysis_state_snapshot') or operation_view(q),report_handle='report-'+digest(citation)[:20],citation=citation,prior_critic_check=prior_checks.get((q['id'],ref['sha256'])),question_id=q['id'],question=q['question'],question_record=q.get('question_record'),comparison_sha256=citation['comparison_sha256'],answered_comparison_sha256=report['reply'].get('answered_comparison_sha256'),answered_requested_comparison=report.get('answered_requested_comparison'),report=ref,
       analyst_reply=report['reply'],unverified_evidence_ids=report.get('unverified_evidence_ids',[]),
       evidence_index=[{k:e[k] for k in ['id','source_identity','content_identity','retained_source','retained_sha256','result_source','result_sha256','error','repeat_of'] if k in e} for e in q['evidence']],
       initial_evidence_identity=q['evidence_identity'],status=q['status'],handoff=q.get('handoff')))
@@ -74,6 +103,8 @@ def record(root,number,critique,decision,context=None):
  checks={(p['question_id'],p['report']['sha256']):p['prior_critic_check'] for p in offered if p.get('prior_critic_check') and (not fidelity or p['prior_critic_check'].get('comparison_sha256')==p.get('comparison_sha256'))};accepted=[];issues=[];seen=set();seen_checks=set()
  for check in critique.get('analysis_checks',[]):
   try:
+   check=bind(check,offered)
+   if not fidelity:check.pop('comparison_sha256',None)
    jsonschema.validate(check,check_schema);key=(check['question_id'],check['report_sha256'])
    if key not in expected or key in seen_checks:raise ValueError('Unknown/stale or duplicate critic report')
    if fidelity and check['comparison_sha256']!=next(p['comparison_sha256'] for p in offered if p['question_id']==key[0]):raise ValueError('Critic answered a different comparison')
@@ -81,6 +112,8 @@ def record(root,number,critique,decision,context=None):
   except (jsonschema.ValidationError,ValueError) as e:issues.append(dict(stage='critic',reason=str(e),entry=check))
  for item in decision.get('analysis_dispositions',[]):
   try:
+   item=bind(item,offered)
+   if not fidelity:item.pop('comparison_sha256',None)
    jsonschema.validate(item,disposition_schema);key=(item['question_id'],item['report_sha256'])
    if key not in expected or key in seen:raise ValueError('Unknown/stale or duplicate PI report')
    seen.add(key)

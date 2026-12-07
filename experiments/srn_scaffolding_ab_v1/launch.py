@@ -89,6 +89,7 @@ def prepare_arm(root,arm,resources,allocation,backup,branch,*,runtime_path=basel
  d['analysis_owner_version']='analysis-owner-v1'
  d['decision_loop_version']='decision-loop-v1'
  d['question_fidelity_version']='question-fidelity-v1'
+ d['deterministic_analysis_version']='deterministic-analysis-v1'
  from experiments.cloud_open_research_v1.manifest import save as save_manifest
  d['run_manifest']=save_manifest(root,d)
  write(root/'definition.json',d,True)
