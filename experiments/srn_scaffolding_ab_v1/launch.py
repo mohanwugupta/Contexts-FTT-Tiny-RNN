@@ -47,16 +47,23 @@ def task_configuration(definition):
    yield
   finally:baseline.make_prompt=original;baseline.GUIDANCE=old_guidance
 
-def prepare_arm(root,arm,resources,allocation,backup,branch,*,runtime_path=baseline.RUNTIME,owner_instruction=None,closed_output_continuation=False,window_seconds=7200):
+def prepare_arm(root,arm,resources,allocation,backup,branch,*,runtime_path=baseline.RUNTIME,owner_instruction=None,closed_output_continuation=False,window_seconds=7200,weekly_ceiling=75):
  if type(window_seconds) is not int or window_seconds<=0:raise ValueError('Positive authorized window required')
  if window_seconds!=7200 and not owner_instruction:raise ValueError('Non-pilot window requires owner instruction')
+ if weekly_ceiling==80:
+  from experiments.cloud_development_search_v1.resource_policy import ResourcePolicy
+  if arm!='catalogue':raise ValueError('Eighty-percent approval is catalogue-only')
+  policy=ResourcePolicy.catalogue(resources['allowance'],owner_instruction).definition()
+  if allocation!=policy['arm_additional_percentage_points']:raise ValueError('Catalogue allocation must preserve the78percent dispatch stop')
+ elif weekly_ceiling==75:policy=budget_policy(resources['allowance'],allocation)
+ else:raise ValueError('Explicit supported weekly ceiling required')
  root=Path(root).resolve();root.mkdir(mode=0o700,exist_ok=False);runtime_path=Path(runtime_path);runtime=read(runtime_path)
  project=Path(__file__).resolve().parents[2]
  source=root/'source';source.mkdir()
  shutil.copytree(project/'experiments/worker_isolation_preflight_v1',source/'experiments/worker_isolation_preflight_v1',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
  from experiments.known_result_benchmark_v1.reproduction import readable_tree
  readable_tree(source)
- d=budget_policy(resources['allowance'],allocation)
+ d=policy
  d.update(version='cloud-development-search-v1',new_run=True,baseline_version=VERSION,experiment_protocol='open-research-v1',output_root=str(root),limits=dict(c.LIMITS,wall_seconds=window_seconds,cpu_seconds=resources['actual_CPU_seconds']+math.ceil(6000*window_seconds/7200)+sum(x['reserved'] for x in resources['holds'])),runtime=str(runtime_path),runtime_sha256=sha(runtime_path),numerical_image=runtime['image'],dependencies='/workspace/lab-restart-assets/python-deps',source_hashes={str(p.relative_to(source)):sha(p) for p in source.rglob('*.py')},controller_hashes={str(p.relative_to(project)):sha(p) for p in (project/'experiments/cloud_development_search_v1').glob('*.py')},open_source_hashes={p.name:sha(p) for p in (project/'experiments/cloud_open_research_v1').glob('*.py')},max_rounds=math.ceil(1000*window_seconds/7200),numerical_workers=4,storage_max_bytes=8*1024**3,evidence_throughput_version='evidence-throughput-v1',research_records_version=records.VERSION,research_cycle_version='evidence-cycle-v1',custom_role_snapshot_maintenance=True,research_scaffolding=dict(version=VERSION,arm=arm),evaluation_version='human-task-endpoint-development-v1',evaluation_file='EVALUATION.json',evaluation_output_directory='open_evaluations',open_confirmation_authorized=False,confirmation_authorized=False,evaluation_contract='Identical four-symbol targets in A/B/NoContext. Primary human schedule, complete learning curves and absolute boundaries independently recomputed; CE proxy not motor RT.',durable_backup=dict(repository=str(backup),github_config='/workspace/private-lab-github-v2',branch=branch),resource_scope=f'Fresh authorized {window_seconds/3600:g}-hour A/B arm; inherited accounting, no prior science',role_tail_admission_buffer_seconds=120)
  d['scientific_decisions_version']='scientific-decisions-v1'
  d['toolkit_source_hashes']={str(p.relative_to(project)):sha(p) for p in (project/'experiments/lab_tools_v1').glob('*') if p.suffix in ['.py','.json']}
@@ -74,7 +81,7 @@ def prepare_arm(root,arm,resources,allocation,backup,branch,*,runtime_path=basel
  write(root/'PRIOR_EVIDENCE.json',dict(interpretation='Fresh isolated scientific history. Prior usage is inherited separately; no previous programs, outcomes or task-paper recipe supplied.'),True)
  d.update(training_sha256=sha(root/'TRAINING.json'),evaluation_sha256=sha(root/'EVALUATION.json'),prior_evidence_sha256=sha(root/'PRIOR_EVIDENCE.json'))
  d['scaffolding_source_hashes']={str(p.relative_to(project)):sha(p) for p in Path(__file__).parent.glob('*') if p.suffix in ['.py','.json','.md']}
- write(root/'AUTHORIZATION.json',dict(prepared_at=time.time(),user_instruction=owner_instruction or INSTRUCTION,window_seconds=window_seconds,weekly_ceiling=75,dispatch_stop=73,arm_additional_percentage_points=allocation,inherited_CPU_holds_unresolved=resources['holds'],credits_or_reset_authorized=False),True)
+ write(root/'AUTHORIZATION.json',dict(prepared_at=time.time(),user_instruction=owner_instruction or INSTRUCTION,window_seconds=window_seconds,weekly_ceiling=d['owner_weekly_limit'],dispatch_stop=d['stop_dispatch_percent'],arm_additional_percentage_points=allocation,inherited_CPU_holds_unresolved=resources['holds'],credits_or_reset_authorized=False),True)
  write(root/'BASELINE_PROTOCOL.json',dict(version=VERSION,arm=arm,scaffolding=payload(arm),human_protocol=p,task_prompt=human.PATTERNS.replace('Investigate contextual encoding/presentation mechanisms','Investigate competing computational explanations'),paper_recipe_supplied=False,prior_scientific_outcomes_supplied=False,literature=LITERATURE),True)
  from experiments.cloud_open_research_v1.tasks import scaffolding_task
  d['task_manifest']=scaffolding_task(d).save(root)

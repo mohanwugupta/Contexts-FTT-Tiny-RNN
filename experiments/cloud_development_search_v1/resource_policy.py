@@ -28,6 +28,13 @@ class ResourcePolicy:
   return cls('scaffolding-pair-75-v1',75,73,maximum,min(max(0,maximum-2),spent+allocation),percent,spent,reset,allocation,instruction)
 
  @classmethod
+ def catalogue(cls,previous,instruction):
+  percent,spent,reset=cls._checkpoint(previous)
+  if not isinstance(instruction,str) or not instruction.strip():raise ValueError('Explicit owner eighty-percent authorization required')
+  maximum=spent+max(0,80-percent)
+  return cls('catalogue-total-80-v1',80,78,maximum,max(0,maximum-2),percent,spent,reset,max(0,78-percent),instruction)
+
+ @classmethod
  def total(cls,previous):
   percent,spent,reset=cls._checkpoint(previous);maximum=spent+max(0,50-percent)
   return cls('weekly-total-ceiling-v2',50,48,maximum,max(0,maximum-2),percent,spent,reset)
@@ -40,7 +47,7 @@ class ResourcePolicy:
   if self.previous_percent is not None:
    previous=dict(spent=self.previous_spent,last_percent=self.previous_percent,reset=self.reset)
    approval=dict(total_weekly_ceiling=self.ceiling,inherited_allowance=previous)
-   if self.instruction:approval.update(user_instruction=self.instruction,scope='Total weekly usage including other activity; not75percent per arm')
+   if self.instruction:approval.update(user_instruction=self.instruction,scope='Total weekly usage including other activity; catalogue-only, no allowance reset' if self.version=='catalogue-total-80-v1' else 'Total weekly usage including other activity; not75percent per arm')
    d.update(weekly_limit_owner_approval=approval,quota_provenance=dict(checkpoint=previous,no_allowance_reset=True))
   if self.allocation is not None:d['arm_additional_percentage_points']=self.allocation
   return d
@@ -48,9 +55,9 @@ class ResourcePolicy:
  @classmethod
  def from_definition(cls,d):
   version=d.get('percentage_policy_version');approval=d.get('weekly_limit_owner_approval') or {};previous=approval.get('inherited_allowance') or {}
-  if version in ['scaffolding-pair-75-v1','weekly-total-ceiling-v2']:
+  if version in ['scaffolding-pair-75-v1','weekly-total-ceiling-v2','catalogue-total-80-v1']:
    if d.get('quota_provenance',{}).get('checkpoint')!=previous:raise ValueError('Approved total ceiling provenance required')
-   p=cls.pair(previous,d.get('arm_additional_percentage_points'),approval.get('user_instruction')) if version=='scaffolding-pair-75-v1' else cls.total(previous)
+   p=cls.pair(previous,d.get('arm_additional_percentage_points'),approval.get('user_instruction')) if version=='scaffolding-pair-75-v1' else cls.catalogue(previous,approval.get('user_instruction')) if version=='catalogue-total-80-v1' else cls.total(previous)
    if approval.get('total_weekly_ceiling')!=p.ceiling:raise ValueError('Owner ceiling approval differs')
   else:p=cls(version or 'legacy-percentage-v1',95,93,37,35)
   if any(k not in d or d[k]!=v for k,v in p.fields().items()):raise ValueError('Explicit owner-approved percentage budget policy required')
