@@ -96,6 +96,21 @@ def prepare_arm(root,arm,resources,allocation,backup,branch,*,runtime_path=basel
  c.state(root,status='ready',round=1,phase='prepared')
  return d
 
+def prepare_catalogue(root,previous,backup,branch,*,owner_instruction,runtime_path,window_seconds=3600):
+ """Future owner-authorized single catalogue lab; no pair or allowance reset.
+
+ Historical A/B preparation remains available for restoration. A new instruction
+ does not silently reconcile old unknown usage or replace its resource checkpoint.
+ """
+ resources=known_resources(previous,{'inherited_unknown_preflight_CPU':200})
+ if read(Path(previous)/'state.json').get('status')=='running':
+  raise ValueError('Prior lab must drain before a successor preparation')
+ allocation=max(0,73-resources['allowance']['last_percent'])
+ if allocation<=0:raise ValueError('No remaining approved weekly dispatch allowance')
+ return prepare_arm(root,'catalogue',resources,allocation,backup,branch,
+     runtime_path=runtime_path,owner_instruction=owner_instruction,window_seconds=window_seconds)
+
+
 def run_arm(root):
  root=Path(root);d=read(root/'definition.json');project=Path(__file__).resolve().parents[2]
  for name,h in d['scaffolding_source_hashes'].items():

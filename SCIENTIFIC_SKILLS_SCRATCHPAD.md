@@ -8,3 +8,6 @@
 
 - RED/implementation/negative-case/whole-context-adaptation checks retained. Whole-context paging initially hid the reflection cue; pin its short view inline while retaining complete evidence. Final 259 regressions pass, with no provider/numerical dispatch. Saved-input replay leaves named historical files unchanged.
 - Direction memory previews latest three decisions with full round references; this is display coverage, never a scientific turn or stopping rule. Skill exposure does not establish use or discovery.
+
+- Owner authorized a fresh one-hour pilot and catalogue-only future experiments. Add a single-arm preparation entry point over existing preparation, preserve the historical A/B code for archived runs, and update the future-source preference. No old-study restart/migration.
+- Admission recheck: catalogue round53 critic still has unknown actual tokens/CPU and missing isolation receipt. Existing known_resources rejects it. Preserve the hold and prepare only a blocked launch plan; do not manufacture a clean resource checkpoint or start from an older ledger to evade it.

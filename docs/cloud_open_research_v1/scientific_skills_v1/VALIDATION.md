@@ -28,3 +28,7 @@ This reuses the complete published question-fidelity arithmetic fixtures and sav
 Final replay outputs, prompts and hashes remain outside scientific roots at `/workspace/work/srn-scientific-skills-validation-v1/final-adaptation-replay/`. Before/after hashes cover each historical arm's named `campaign.sqlite`, definition, START and TASK files. They are unchanged. No scientific SQLite writes, provider calls, numerical jobs, old-study restart, migration, runtime pointer change or new live run occurred. Replay process CPU is measured separately in REPLAY.json; it excludes pytest and other preparation, and is not a total cost claim.
 
 Full source/test and retained-log hashes are listed in `VERIFICATION.json`. The skills are ready for an explicitly authorized, fresh bounded scientific pilot; live scientific benefit remains unmeasured. See `PILOT_PROPOSAL.md`.
+
+## Catalogue-default successor
+
+After the skills implementation, the owner requested catalogue-only future experiments and a one-hour pilot. The thin catalogue preparation entry point and its refusal to bypass unresolved prior usage were checked with the skills/scaffolding suites: **34 passed**. The original 259-check result and VERIFICATION.json describe the preceding skills implementation; they are not a claim that a live pilot ran. The launch request remains blocked by the original catalogue critic's unknown usage/CPU/isolation. No old records were reconciled or edited.

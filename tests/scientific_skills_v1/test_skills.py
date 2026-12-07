@@ -173,3 +173,27 @@ def test_reflection_stays_inline_when_entire_context_is_paged(tmp_path):
  text=assemble(tmp_path,'wide-pi',t,'open_pi',context,[])
  assert 'stagnation_handoff' in text
  assert 'Within this existing PI turn' in text
+
+
+def test_catalogue_successor_defaults_to_one_hour_without_pair(tmp_path,monkeypatch):
+ from experiments.srn_scaffolding_ab_v1 import launch
+ (tmp_path/'prior').mkdir();(tmp_path/'prior/state.json').write_text('{"status":"completed"}')
+ resources={'allowance':{'last_percent':70,'spent':122,'reset':1796888287},'holds':[{'id':'inherited_unknown_preflight_CPU','reserved':200,'actual':None}],'actual_CPU_seconds':10}
+ monkeypatch.setattr(launch,'known_resources',lambda *a,**k:resources)
+ seen=[]
+ monkeypatch.setattr(launch,'prepare_arm',lambda *a,**k:seen.append((a,k)) or {'prepared':True})
+ launch.prepare_catalogue(tmp_path/'new',tmp_path/'prior',tmp_path/'backup','archive',owner_instruction='one hour, catalogue only',runtime_path=tmp_path/'runtime.json')
+ args,kwargs=seen[0]
+ assert args[1]=='catalogue' and args[3]==3
+ assert kwargs['window_seconds']==3600
+ assert len(seen)==1
+
+
+def test_catalogue_successor_cannot_bypass_unknown_usage(tmp_path,monkeypatch):
+ from experiments.srn_scaffolding_ab_v1 import launch
+ def held(*a,**k):raise ValueError('Unresolved model usage; no next arm')
+ monkeypatch.setattr(launch,'known_resources',held)
+ monkeypatch.setattr(launch,'prepare_arm',lambda *a,**k:pytest.fail('No launchable preparation from unknown resources'))
+ with pytest.raises(ValueError,match='Unresolved model usage'):
+  launch.prepare_catalogue(tmp_path/'new',tmp_path/'prior',tmp_path/'backup','archive',owner_instruction='one hour, catalogue only',runtime_path=tmp_path/'runtime.json')
+ assert not (tmp_path/'new').exists()
