@@ -27,11 +27,11 @@ def report(run, adjudications=None):
     root=Path(run).resolve()
     if not (root/'replies').is_dir():
         raise ValueError('Existing run replies required')
-    sources=[];usage={};questions=[];commands=Counter()
+    sources=[];usage={};questions=[];commands=Counter();reply_records=[]
     for scope in ['all','analysis']:
         usage[scope]=dict(replies=0,reported_tokens=0,input_tokens=0,output_tokens=0,cached_input_tokens=0,missing_usage_replies=0)
     for path in sorted((root/'replies').glob('*.json')):
-        data=json.loads(path.read_text());owner='review_owner' in path.stem
+        data=json.loads(path.read_text());reply_records.append((path,data));owner='review_owner' in path.stem
         sources.append(dict(path=str(path.relative_to(root)),sha256=hashed(path)))
         u=data.get('usage',{})
         valid=all(type(u.get(k)) is int and u[k]>=0 for k in ['input_tokens','output_tokens'])
@@ -55,10 +55,11 @@ def report(run, adjudications=None):
     if dbpath.exists():
         with sqlite3.connect(dbpath.as_uri()+'?mode=ro',uri=True) as db:
             ledger=dict(db.execute('select status,count(*) from calls group by status'))
-    # A partial reply export must never silently supply a complete cost denominator.
-    cost_complete=(usage['all']['complete'] and ledger is not None and
-                   ledger.get('reconciled',0)==usage['all']['replies'] and
-                   sum(ledger.values())==ledger.get('reconciled',0))
+    from .usage_identity import coverage as identity_coverage
+    call_coverage=identity_coverage(root,reply_records)
+    cost_complete=usage['all']['complete'] and call_coverage['complete']
+    for name in call_coverage['sources']:
+        path=root/name;sources.append(dict(path=name,sha256=hashed(path)))
     reviewed=None;coverage=None;review_source=None
     if adjudications:
         review_path=Path(adjudications);review=json.loads(review_path.read_text())
@@ -83,7 +84,7 @@ def report(run, adjudications=None):
     units=len(positive) if reviewed is not None else None
     tokens=usage['all']['reported_tokens']
     return dict(version=VERSION,run=str(root),resources=usage,ledger_call_statuses=ledger,
-        cost_denominator_complete=cost_complete,questions=questions,decision_loop_workflow=loop_workflow,
+        call_identity_coverage=call_coverage,cost_denominator_complete=cost_complete,questions=questions,decision_loop_workflow=loop_workflow,
         workflow=dict(question_count=len(questions),concluded=sum(q['status']=='concluded' for q in questions),
             paused=sum(q['paused'] for q in questions),retrieval_commands=sum(commands.values()),
             distinct_exact_commands=len(commands),repeat_exact_command_occurrences=sum(v-1 for v in commands.values())),

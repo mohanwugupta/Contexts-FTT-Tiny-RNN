@@ -103,6 +103,29 @@ def harvest_output(job,receipt,auth):
  receipt['receipt_errors']=errors
  return process
 
+def harvest_relay(path,receipt):
+ """A broken independent relay receipt must not erase known host evidence."""
+ receipt['relay_CPU_seconds']=None
+ try:
+  value=json.loads(Path(path).read_text());cpu=value['CPU_seconds']
+  if type(cpu) not in [int,float] or not math.isfinite(cpu) or cpu<0:raise ValueError('Invalid relay CPU')
+  receipt.update(relay_CPU_seconds=cpu,relay_receipt_status='available')
+ except (OSError,ValueError,KeyError,TypeError):
+  receipt.update(passed=False,relay_receipt_status='invalid' if Path(path).exists() else 'missing')
+  receipt.setdefault('receipt_errors',[]).append('Relay CPU unavailable; preserve known role CPU and hold unknown component')
+ return receipt
+
+
+def finalize_host(out,receipt,calls,lock):
+ try:
+  harvest_relay(Path(out)/'stage/relay/PROXY_USAGE.json',receipt)
+  # Independent host observations survive malformed relay JSON.
+  target=Path(out)/'RECEIPT.json';tmp=Path(out)/'.RECEIPT.pending'
+  save(tmp,{k:v for k,v in receipt.items() if k not in ['stdout','stderr']});os.replace(tmp,target)
+  save(Path(out)/'DOCKER_COMMANDS.json',calls)
+ finally:lock.close()
+
+
 def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check=None,cpu_seconds=None,setup_timeout=SETUP_SECONDS,campaign_timeout=None):
  clock=OperationClock(timeout,setup_timeout,campaign_timeout)
  out=Path(out).absolute()
@@ -223,12 +246,13 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
    r=call([*docker,'network','rm',net],check=False,cleanup=True);removed.append(r.returncode==0 or b'not found' in r.stderr)
   except Exception:removed.append(False)
   receipt['resources_removed']=all(removed)
-  if not all(removed):save(marker,dict(network=net,containers=[role,relay]));receipt['passed']=False
-  if (job/'relay/PROXY_USAGE.json').exists():receipt['relay_CPU_seconds']=json.loads((job/'relay/PROXY_USAGE.json').read_text())['CPU_seconds']
-  elif receipt['passed']:receipt.update(passed=False,reason='Relay CPU receipt missing')
+  if not all(removed):
+   receipt['passed']=False
+   try:save(marker,dict(network=net,containers=[role,relay]))
+   except OSError:receipt.setdefault('receipt_errors',[]).append('Cleanup marker could not be saved; cleanup remains unverified')
   receipt['wall_seconds']=time.monotonic()-start
   receipt['cleanup_wall_seconds']=time.monotonic()-cleanup_start
-  save(out/'RECEIPT.json',{k:v for k,v in receipt.items() if k not in ['stdout','stderr']});save(out/'DOCKER_COMMANDS.json',calls);lock.close()
+  finalize_host(out,receipt,calls,lock)
  return receipt
 
 def upstream():

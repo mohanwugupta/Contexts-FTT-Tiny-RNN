@@ -45,7 +45,7 @@ class RoleClient:
   self.store.reconcile_call(call_id,actual)
   if not result.get('passed') or not checked.get('passed') or actual is None:raise RuntimeError('Role failed or actual usage unavailable; no retry: '+label)
   reply=checked['reply'];jsonschema.validate(reply,schema)
-  write(self.root/'replies'/(label+'.json'),dict(reply=reply,usage=actual,weekly_percent=p,receipt='calls/'+label+'-exec/RECEIPT.json'),True)
+  write(self.root/'replies'/(label+'.json'),dict(call_id=call_id,reply=reply,usage=actual,weekly_percent=p,receipt='calls/'+label+'-exec/RECEIPT.json'),True)
   return reply
 
  def call(self,label,schema,prompt,withheld=False):
