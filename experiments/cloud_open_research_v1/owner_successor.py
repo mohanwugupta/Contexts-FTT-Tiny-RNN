@@ -1,0 +1,89 @@
+"""Explicit85percent owner successor for a quota-stopped partial proposal stage.
+
+The donor remains immutable. This is not automatic retry or a new scientific lab.
+"""
+import json,sqlite3,shutil,time
+from pathlib import Path
+from research_search.common import read,write,sha
+from . import records
+TABLES=('calls','cpu','open_jobs','open_programs')
+CONTROL={'definition.json','START.json','FINISHED.json','BLOCKED.json','state.json','DURABLE_BACKUP.json','RUN_MANIFEST.json','AUTHORIZATION.json'}
+
+def rows(db):
+ db.row_factory=sqlite3.Row
+ return {table:[dict(r) for r in db.execute('select * from '+table+' order by rowid')] for table in TABLES}
+
+def clone_history(previous,root):
+ from .status import project
+ from .durable_backup import selected_files
+ previous=Path(previous).resolve();root=Path(root).resolve();status=project(previous)
+ if not status['drained'] or status['state'].get('phase')!='budget_boundary':raise ValueError('A drained quota-stopped proposal stage is required')
+ if status['weekly_allowance']['last_percent']<read(previous/'definition.json')['stop_dispatch_percent']:raise ValueError('Previous phase did not reach quota dispatch stop')
+ if status['unknown_calls'] or status['active_jobs']:raise ValueError('Unresolved original work; no successor')
+ if len(status['pending_CPU'])!=1 or any(r['id']!='inherited_unknown_preflight_CPU' or r['reserved']!=320 or r['actual'] is not None for r in status['pending_CPU']):raise ValueError('New/changed unknown CPU; no successor')
+ if status['state'].get('round')!=1 or (previous/'open_rounds/1/DECISION.json').exists():raise ValueError('Only partial initial-proposal continuation is supported')
+ original_sha=sha(previous/'data/campaign.sqlite')
+ with sqlite3.connect((previous/'data/campaign.sqlite').as_uri()+'?mode=ro',uri=True) as db:
+  original_rows=rows(db)
+  if original_rows['open_jobs'] or len(original_rows['calls'])!=2 or any(r['status']!='reconciled' for r in original_rows['calls']):raise ValueError('Expected exactly two reconciled proposals and no numerical work')
+  expected=['open_initialization','open_learning']
+  for role in expected:
+   receipt=read(previous/'calls'/('round-0001-'+role+'-exec')/'RECEIPT.json')
+   if not (receipt.get('passed') and receipt.get('resources_removed') and receipt.get('effective_configuration_verified') and receipt.get('isolation',{}).get('passed')):raise ValueError('Completed proposal lacks validated isolation/cleanup receipt')
+   phase=read(previous/'open_rounds/1'/(role+'.json'));reply=read(previous/'replies'/('round-0001-'+role+'.json'))
+   if phase.get('reply')!=reply.get('reply') or not any(r['id']=='round-0001-'+role for r in original_rows['calls']):raise ValueError('Cached role/call identity differs')
+  if root.exists():raise ValueError('Fresh successor root required')
+  root.mkdir(mode=0o700,parents=True);archive=root/'research_records/owner_ceiling85/original';archive.mkdir(parents=True)
+  for source in selected_files(previous):
+   rel=source.relative_to(previous)
+   target=(archive/rel if len(rel.parts)==1 and source.name in CONTROL else root/rel)
+   target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,target)
+  (root/'data').mkdir(exist_ok=True)
+  with sqlite3.connect(root/'data/campaign.sqlite') as destination:db.backup(destination)
+ with sqlite3.connect(root/'data/campaign.sqlite') as db:
+  if rows(db)!=original_rows:raise ValueError('Copied usage or work rows changed')
+ if sha(previous/'data/campaign.sqlite')!=original_sha:raise ValueError('Original ledger changed')
+ proof=dict(previous_root=str(previous),previous_ledger_sha256=original_sha,original_start=read(previous/'START.json'),original_finish=read(previous/'FINISHED.json'),cached_roles=expected,retained_rows=original_rows,scientific_lab_lineage='same lab, explicit successor phase; not an independent replicate')
+ records.seal(archive/'LINEAGE.json',proof)
+ return proof
+
+def prepare(previous,root,control,owner_instruction):
+ from experiments.cloud_development_search_v1.resource_policy import ResourcePolicy
+ from experiments.srn_scaffolding_ab_v1.launch import known_resources
+ from .manifest import save,validate
+ if not owner_instruction:raise ValueError('Explicit owner continuation instruction required')
+ previous=Path(previous).resolve();root=Path(root).resolve();control=Path(control).resolve()
+ resources=known_resources(control,{'inherited_unknown_preflight_CPU':320})
+ if resources['allowance']['last_percent']>=83:raise ValueError('No remaining83percent dispatch allowance')
+ proof=clone_history(previous,root);old=read(previous/'definition.json');d=dict(old)
+ if old.get('resource_window_started_at') or old['limits']['wall_seconds']!=1800:raise ValueError('Expected original30minute partial pilot')
+ project=Path(__file__).resolve().parents[2]
+ d.update(ResourcePolicy.catalogue85(resources['allowance'],owner_instruction).definition())
+ d.update(output_root=str(root),role_call_prefix='ceiling85',resource_scope='Owner-authorized30minute continuation phase of same catalogue lab; original clock retained in lineage',owner_successor=dict(version='owner-ceiling85-v1',previous_root=str(previous),original_start_sha256=sha(previous/'START.json'),original_ledger_sha256=proof['previous_ledger_sha256'],user_authorized=True))
+ d['quota_provenance']['inherited_resources']=resources
+ d['open_source_hashes']={p.name:sha(p) for p in (project/'experiments/cloud_open_research_v1').glob('*.py')}
+ d['controller_hashes']={str(p.relative_to(project)):sha(p) for p in (project/'experiments/cloud_development_search_v1').glob('*.py')}
+ d['scaffolding_source_hashes']={str(p.relative_to(project)):sha(p) for p in (project/'experiments/srn_scaffolding_ab_v1').glob('*') if p.suffix in ['.py','.json','.md']}
+ d['toolkit_source_hashes']={str(p.relative_to(project)):sha(p) for p in (project/'experiments/lab_tools_v1').glob('*') if p.suffix in ['.py','.json']}
+ d['toolkit_source_hashes']['experiments/srn_human_matched_v1/audit.py']=sha(project/'experiments/srn_human_matched_v1/audit.py')
+ write(root/'AUTHORIZATION.json',dict(at=time.time(),user_instruction=owner_instruction,weekly_ceiling=85,dispatch_stop=83,window_seconds=1800,new_time_phase_explicit=True,original_clock_unchanged=True,CPU_ceiling_unchanged=old['limits']['cpu_seconds'],same_scientific_lab=True,no_credit_or_provisioning=True),True)
+ d['run_manifest']=save(root,d)
+ write(root/'definition.json',d,True)
+ with sqlite3.connect(control.as_uri()+'/data/campaign.sqlite?mode=ro',uri=True) as db:
+  db.row_factory=sqlite3.Row
+  incremental=[dict(r) for r in db.execute("select * from cpu where id not in ('prior_reconciled_CPU','inherited_unknown_preflight_CPU')")]
+  if any(r['status']!='reconciled' or r['actual'] is None for r in incremental):raise ValueError('Unresolved admission CPU')
+ with sqlite3.connect(root/'data/campaign.sqlite') as db:
+  db.execute('BEGIN IMMEDIATE')
+  for r in incremental:db.execute('insert into cpu values(?,?,?,?)',tuple(r[k] for k in ['id','reserved','actual','status']))
+  for key,value in dict(definition=d,weekly_allowance=resources['allowance'],status='ready',started=None).items():db.execute('insert or replace into meta values(?,?)',(key,json.dumps(value)))
+  after=rows(db)
+  if any(after[t]!=proof['retained_rows'][t] for t in ['calls','open_jobs','open_programs']):raise ValueError('Original work rows changed')
+  if after['cpu'][:len(proof['retained_rows']['cpu'])]!=proof['retained_rows']['cpu']:raise ValueError('Original CPU rows changed')
+  db.commit()
+ write(root/'state.json',dict(status='ready',round=1,phase='owner_successor_prepared',original_root=str(previous)),True)
+ # Operator clock/cap update only; no scientific strategy or prior outcomes.
+ write(root/'communication/messages/owner-ceiling85.json',dict(id='owner-ceiling85',at=time.time(),target='all',request_report=False,kind='guidance',persistent=True,text='Owner authorized continuing this same catalogue lab from saved work under total weekly ceiling85percent, dispatch stop83percent, and a new30minute phase. Completed proposal calls are cached, not rerun. CPU ceiling and scientific objective are unchanged. Actual phase deadline/remaining_wall_seconds govern.'),True)
+ records.seal(root/'research_records/owner_ceiling85/PREPARED.json',dict(at=time.time(),source_checkout=str(project),original_ledger_sha256=proof['previous_ledger_sha256'],original_clock=proof['original_start'],new_phase_starts_at_actual_admission=True,cached_roles=proof['cached_roles'],preflight_CPU_added=incremental,original_rows_retained=True,CPU_ceiling_unchanged=True))
+ validate(root,d)
+ return d

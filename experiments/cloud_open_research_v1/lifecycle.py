@@ -11,6 +11,13 @@ from .planning import schema_for
 from .evidence import _program_view
 from experiments.srn_behavior_discovery_v2.protocol import safe_prompt
 
+def call_label(definition,number,role):
+ from research_search.common import identifier
+ prefix=definition.get('role_call_prefix')
+ if prefix:identifier(prefix)
+ return (prefix+'-' if prefix else '')+'round-%04d-%s'%(number,role)
+
+
 def can_continue(status,receipt,new_cpu_unknown):
  return status=='reconciled' and not new_cpu_unknown and receipt.get('resources_removed') is True and receipt.get('effective_configuration_verified') is True and receipt.get('isolation',{}).get('passed') is True
 
@@ -92,7 +99,7 @@ def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,resu
  def call(role,context,number):
   if definition.get('role_tail_admission_buffer_seconds') and deadline-time.time()<definition['role_tail_admission_buffer_seconds']:raise BudgetError('Role admission closed for active-work drain before deadline')
   engine.storage_guard(root,extra_bytes=3*(Path(roles.runtime['source'])/'codex').stat().st_size)
-  label='round-%04d-%s'%(number,role);c.state(root,status='running',round=number,phase=role)
+  label=call_label(definition,number,role);c.state(root,status='running',round=number,phase=role)
   local=dict(context)
   if role in ['open_critic','open_pi']:
    local['source_previews']=[_program_view(json.loads(row['value']),{'include_source':True,'source_limit':9000}) for row in store.db.execute('select value from open_programs order by rowid desc limit 4')]

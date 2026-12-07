@@ -1,0 +1,66 @@
+import pytest
+from experiments.cloud_development_search_v1.resource_policy import ResourcePolicy
+
+def test_explicit_85_policy_keeps_cumulative_spend_and_buffer():
+ p=ResourcePolicy.catalogue85({'last_percent':78,'spent':130,'reset':123},'Owner explicitly raises ceiling85 and restarts')
+ d=p.definition();assert d['owner_weekly_limit']==85 and d['stop_dispatch_percent']==83
+ assert d['weekly_max_percentage_points']==137 and d['weekly_cumulative_dispatch_stop']==135
+ assert d['quota_provenance']['checkpoint']=={'last_percent':78,'spent':130,'reset':123}
+ assert ResourcePolicy.from_definition(d)==p
+ bad=dict(d,stop_dispatch_percent=85)
+ with pytest.raises(ValueError):ResourcePolicy.from_definition(bad)
+ assert ResourcePolicy.catalogue({'last_percent':78,'spent':130,'reset':123},'old80approval').ceiling==80
+
+def test_phase_labels_are_validated_and_distinct():
+ from experiments.cloud_open_research_v1.lifecycle import call_label
+ assert call_label({},1,'open_capacity')=='round-0001-open_capacity'
+ assert call_label({'role_call_prefix':'ceiling85'},1,'open_capacity')=='ceiling85-round-0001-open_capacity'
+ with pytest.raises(ValueError):call_label({'role_call_prefix':'../escape'},1,'open_capacity')
+
+
+def donor(tmp_path):
+ import time
+ from research_search.common import write
+ from research_search.orchestration.store import Store
+ from experiments.cloud_open_research_v1 import engine
+ root=tmp_path/'old';root.mkdir()
+ limits=dict(tokens=1000000,cpu_seconds=10000,wall_seconds=1800,optimizer_steps=0,proposals=10)
+ write(root/'definition.json',dict(ResourcePolicy.catalogue({'last_percent':77,'spent':129,'reset':123},'original80approval').definition(),limits=limits))
+ store=Store(root/'data',limits);engine.install(store)
+ store.reserve_cpu('inherited_unknown_preflight_CPU',320)
+ for role in ['open_initialization','open_learning']:
+  label='round-0001-'+role;store.reserve_call(label,'pilot_agent',32000,False);store.reconcile_call(label,{'input_tokens':1,'output_tokens':1,'cached_input_tokens':0})
+  reply={'id':role};write(root/'open_rounds/1'/(role+'.json'),{'context_sha256':'exact-original','reply':reply});write(root/'replies'/(label+'.json'),{'call_id':label,'reply':reply})
+  write(root/'calls'/(label+'-exec')/'RECEIPT.json',dict(passed=True,resources_removed=True,effective_configuration_verified=True,isolation={'passed':True}))
+ store.set('weekly_allowance',dict(last_percent=78,spent=130,reset=123));store.control('stopped');store.close()
+ write(root/'state.json',dict(status='completed',phase='budget_boundary',round=1))
+ write(root/'START.json',dict(started_at=100,deadline=1900,completion_grace_ends=2800))
+ write(root/'FINISHED.json',dict(status='completed',at=200))
+ return root
+
+
+def test_scientific_successor_preserves_donor_and_cached_replies(tmp_path):
+ import sqlite3
+ from research_search.common import sha,read
+ from experiments.cloud_open_research_v1.owner_successor import clone_history,rows
+ old=donor(tmp_path);old_hash=sha(old/'data/campaign.sqlite');new=tmp_path/'new'
+ proof=clone_history(old,new)
+ assert sha(old/'data/campaign.sqlite')==old_hash
+ assert not (new/'START.json').exists() and not (new/'FINISHED.json').exists()
+ assert read(new/'research_records/owner_ceiling85/original/START.json')==read(old/'START.json')
+ assert proof['cached_roles']==['open_initialization','open_learning']
+ for role in proof['cached_roles']:assert (old/'open_rounds/1'/(role+'.json')).read_bytes()==(new/'open_rounds/1'/(role+'.json')).read_bytes()
+ with sqlite3.connect(new/'data/campaign.sqlite') as db:assert rows(db)==proof['retained_rows']
+ with pytest.raises(ValueError,match='Fresh successor'):clone_history(old,new)
+
+
+def test_unknown_usage_or_cleanup_prevents_successor(tmp_path):
+ import sqlite3
+ from research_search.common import write
+ from experiments.cloud_open_research_v1.owner_successor import clone_history
+ old=donor(tmp_path)
+ with sqlite3.connect(old/'data/campaign.sqlite') as db:db.execute("update calls set status='unknown' where id='round-0001-open_learning'")
+ with pytest.raises(ValueError,match='Unresolved'):clone_history(old,tmp_path/'new')
+ with sqlite3.connect(old/'data/campaign.sqlite') as db:db.execute("update calls set status='reconciled' where id='round-0001-open_learning'")
+ write(old/'calls/round-0001-open_learning-exec/RECEIPT.json',{'passed':True,'resources_removed':False})
+ with pytest.raises(ValueError,match='cleanup'):clone_history(old,tmp_path/'new')
