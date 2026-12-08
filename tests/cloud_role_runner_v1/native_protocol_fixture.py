@@ -38,7 +38,7 @@ token=part({'alg':'none'})+'.'+part(claims)+'.synthetic'
 (home/'auth.json').write_text(json.dumps(dict(auth_mode='chatgpt',tokens=dict(id_token=token,access_token=token,refresh_token='synthetic-refresh',account_id='synthetic-account'),last_refresh='2026-12-08T00:00:00Z')))
 Path('/tmp/schema.json').write_text(json.dumps(dict(type='object',properties=dict(ok=dict(type='boolean')),required=['ok'],additionalProperties=False)))
 args=codex_argv('exec');args=[a.replace('/request/schema.json','/tmp/schema.json').replace('/work','/tmp') for a in args]
-args=args[:-1]+['-c','chatgpt_base_url="http://127.0.0.1:'+str(server.server_port)+'"','-c','model_providers.openai.supports_websockets=false','-']
+args=args[:-1]+['-c','chatgpt_base_url="http://127.0.0.1:'+str(server.server_port)+'"','-']
 if 'fixture-provider' in sys.argv:
  args=args[:-1]+['-c','model_provider="fixture"','-c','model_providers.fixture={name="Synthetic loopback fixture",base_url="http://127.0.0.1:'+str(server.server_port)+'",wire_api="responses",requires_openai_auth=false,supports_websockets=false}','-']
 if 'zero-retries' in sys.argv:
@@ -55,5 +55,8 @@ result=monitor_child(p,prompt.encode(),None,'exec',b'{}',time.monotonic()+(3 if 
 result=dict(returncode=p.returncode,stdout=result['out'].decode(errors='replace')[:5000],stderr=result['err'].decode(errors='replace')[:1500],timed_out=result['timed_out'],protocol_error=result['protocol_error'],execution_io=result['execution_io'],wall_seconds=time.monotonic()-started,seccomp_child_filter=True)
 import resource
 server.shutdown();result['requests']=metadata;result['provider_calls']=0
+result['provider_mode']='synthetic-responses-provider' if 'fixture-provider' in sys.argv else 'builtin-openai-with-synthetic-empty-routing'
+result['production_routing_exercised']=False
+result['websocket_path_exercised']=False
 u=resource.getrusage(resource.RUSAGE_SELF);c=resource.getrusage(resource.RUSAGE_CHILDREN);result['measured_container_CPU_seconds']=u.ru_utime+u.ru_stime+c.ru_utime+c.ru_stime
 print(json.dumps(result))

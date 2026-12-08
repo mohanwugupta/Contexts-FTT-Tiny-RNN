@@ -7,7 +7,7 @@ from . import records
 from .contract import digest
 
 VERSION='focused-v1'
-CORE='''Use the unchanged behavioral target and matched controls. Primary boundary change is abs(CE incoming block sequence2 - CE previous block sequence10). Mean absolute boundary change means mean(abs(each signed boundary)), not abs(mean(signed changes)); keep learning/transfer gains signed. Human-task runs retain10blocks x10sequences, both alternating orders and A_only/B_only/NoContext controls, modeled10second breaks and declared reset policy. CE is a performance analogue, not measured RT. Learning, coverage, geometry and transport acknowledgement do not establish separate representations or causal switching. Missing evidence stays unknown; retain failures, reversals, deterioration and competing explanations. Resource/deadline, privacy, source-integrity and execution rules remain enforced and are not editable. Return the supplied role's schema. Full pinned methods/execution contract is available through help(topic=task).'''
+CORE='''Use the unchanged behavioral target and matched controls. Primary boundary change is abs(CE incoming block sequence2 - CE previous block sequence10). Mean absolute boundary change means mean(abs(each signed boundary)), not abs(mean(signed changes)); keep learning/transfer gains signed. Human-task runs retain10blocks x10sequences, both alternating orders and A_only/B_only/NoContext controls, modeled10second breaks and declared reset policy. CE is a performance analogue, not measured RT. Learning, coverage, geometry and transport acknowledgement do not establish separate representations or causal switching. Missing evidence stays unknown; retain failures, reversals, deterioration and competing explanations. Resource/deadline, privacy, source-integrity and execution rules remain enforced and are not editable. Return the supplied role's schema.'''
 ANALYST='''Own the stated question and the decision it informs. Use complete computed summaries before raw pages for comparisons. Cite exact evidence IDs; inspect coverage, matched identities, adverse cases and missing controls. Distinguish unresolved access, execution failures and scientific uncertainty. Conclude supported/unsupported/unresolved with reasons and missing evidence; a partial conclusion is valid. Do not train, generate executable analysis code, change budgets, search the web, or access private data. PI schedules experiments and critic evaluates judgments. A retained reference is accessible evidence, not proof that you read or understood it.'''
 
 
@@ -88,7 +88,7 @@ def prepare(root,label,task,role,context,guidance):
     local['prompt_documents']=dict(version=VERSION,full_context=ref,
         deferred_messages=[dict(id=m.get('id'),json_path=['owner_messages',i],reason='Automatic structured result outside explicit question scope or scope unknown') for i,m in enumerate(guidance) if m in deferred],
         full_task_json_path=['task'],full_context_json_path=['context'],
-        instruction='Retrieve through kind=retained with full_context source/hash plus json_path. Full history and deferred packets remain exact and accessible. Deferred does not mean irrelevant or false.')
+        instruction='Full history and deferred packets remain exact in the retained record. Deferred does not mean irrelevant or false. Follow role_tool_access; a reference is not proof of inspection.')
     audit=dict(version=VERSION,role=role,source=ref,selected_message_ids=[m.get('id') for m in selected],deferred_message_ids=[m.get('id') for m in deferred],
         full_input_characters=len(json.dumps(full)),view_context_characters=len(json.dumps(local)),no_values_deleted_from_archive=True)
     if skill_view is not None:
@@ -113,7 +113,8 @@ def render(task,role,context,guidance):
         if role=='open_pi':role_task+=' For analyze plans, include competing_explanations and discriminating_evidence (or explicitly exploratory) in request_json. For cross-job analyze questions, set request_json.related_job_ids to the explicit additional saved jobs whose evidence should be routed to that question. For documentation use action=defer with request_json={"help_query":{"topic":"index"}}; this is a saved-data help response, not a model/numerical job.'
         stage='DECISION' if role=='open_pi' else 'INDEPENDENT CRITIQUE' if role=='open_critic' else 'IMPLEMENTATION / DESIGN'
     # Scaffolding treatment and bounded literature access are preserved, not summarized away.
-    local=dict(context);scaffold=json.loads(task.scaffolding_json);literature=json.loads(task.literature_json)
+    from .tool_registry import role_tool_access
+    local=dict(context);local['role_tool_access']=role_tool_access(role);scaffold=json.loads(task.scaffolding_json);literature=json.loads(task.literature_json)
     if scaffold is not None:local.setdefault('research_scaffolding',scaffold)
     if literature is not None:local['literature_access']=literature
     objective_label='ORIGINAL RESEARCH OBJECTIVE\n' if role=='open_pi' and task.scientific_skills is not None else ''

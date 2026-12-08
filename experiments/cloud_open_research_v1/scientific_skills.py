@@ -85,7 +85,7 @@ def guidance(task,role,context):
  names=role_names(role)
  presented=[dict(name=x['name'],source=x['source'],sha256=x['sha256'],text=excerpt(x),help_topic='skill:'+x['name']) for x in value['skills'] if x['name'] in names]
  result=dict(version=value['version'],skill_set_sha256=value['sha256'],presented=presented,
-     retrieval='Use existing help topic scientific-skills or skill:<name>. Any role may consult another skill through the pinned task/reference; PI may request help with its existing defer help_query plan.',
+     retrieval='Skill topics are scientific-skills and skill:<name>. Follow role_tool_access; this metadata does not grant a retrieval action to an assessment-only turn.',
      authority='Reasoning guidance only. No changed objectives, protocols, permissions, resources or required additional calls. No self-modification; propose generic lessons for future versions separately from task facts and code fixes.')
  if role=='open_pi':
   loop=context.get('decision_loop',{});triggers=['ordinary_planning_boundary']

@@ -65,3 +65,14 @@ def help_query(root,spec):
     from .contract import digest
     value=help_for(spec.get('topic'),root)
     return dict(identity=digest(value),table='tool_help',rows=[value],total_rows=1,offset=0,complete=True,source_identity=digest(value),query=spec,scope='Tool/task documentation only; no scientific judgment or execution')
+
+
+def role_tool_access(role):
+    """Describe only actions supported by the existing role response contract."""
+    if role.startswith('open_review_owner_'):
+        return 'Use kind=help for task/skill/tool documentation and kind=retained with actual source/hash plus json_path for retained evidence. Full exports remain available; a reference is not inspected evidence.'
+    if role=='open_pi':
+        return 'Use existing plans: action=defer with request_json.help_query for documentation, or action=analyze for a specific retained-evidence question. Host/analyst performs retrieval within that existing plan; do not claim a read before its result arrives.'
+    if role=='open_critic':
+        return 'This assessment turn has no direct tool calls. Judge supplied evidence only; put missing evidence in uncertainties and a retrieval/computation request for PI in next_test. Do not attempt analyst commands or claim retained references were inspected.'
+    return 'This turn has no direct tool calls. Use supplied source/evidence and the existing response schema; identify missing material for PI rather than inventing a retrieval or a result.'
