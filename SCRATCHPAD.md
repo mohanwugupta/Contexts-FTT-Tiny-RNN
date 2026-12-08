@@ -10,3 +10,5 @@
 
 Forensic integration: treat a missing pending-report packet as None, never as the host-owned empty-list fact. Only an explicitly supplied [] triggers omission/normalization; legacy/unknown metadata keeps its original path. No live model request.
 2026-12-08 optional exec completion observation: verified pinned CLI emits supported OTLP JSON SSE event kinds/status/timing while exec stdout is silent. Add an explicitly pinned optional loopback-only collector, no app-server replacement. Public metadata only; discard payload/error/resource/user attributes, no external telemetry, no new calls. Bind before child, start collector thread only after Popen to avoid Python preexec/thread fork hazard; keep stdout/accounting/deadlines unchanged. RED→GREEN and network-none pinned-native tests; no live provider/study deployment.
+
+Broad integration found a pre-existing test double assuming sha() only receives Path, while runtime pin validation passes a str. Confirmed failing unchanged on e539403; normalized Path in the monkeypatch so it actually tests changed toolkit rejection. Product integrity checks unchanged; failing baseline retained externally.

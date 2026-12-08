@@ -81,6 +81,11 @@ if 'app-server-probe' in sys.argv:args=args[:-1]
 env={'PATH':'/usr/local/bin:/usr/bin:/bin','HOME':str(private),'CODEX_HOME':str(home),'CODEX_SQLITE_HOME':'/tmp/state','TMPDIR':'/tmp','LANG':'C.UTF-8','RUST_LOG':'error'}
 env.update(HTTP_PROXY='http://127.0.0.1:'+str(relay.server_address[1]),HTTPS_PROXY='http://127.0.0.1:'+str(relay.server_address[1]),NO_PROXY='127.0.0.1',SSL_CERT_FILE='/public/ca.crt',CODEX_CA_CERTIFICATE='/public/ca.crt')
 from bootstrap import monitor_child,restrict_processes
+observer=None
+if 'observe' in sys.argv:
+ from observer import Collector,observed_args
+ observer=Collector('/tmp/completion-observer');args=observed_args(args,observer.endpoint)
+ env.update(OTEL_BLRP_SCHEDULE_DELAY='100',OTEL_METRIC_EXPORT_INTERVAL='1000')
 prompt='Synthetic transport fixture. Return {"ok":true}.'
 if 'bulk' in sys.argv:prompt='x'*150000+'END_SYNTHETIC_PROMPT'
 started=time.monotonic()
@@ -90,7 +95,10 @@ if 'app-server-probe' in sys.argv:
  from completion_boundary import BoundarySession
  session=BoundarySession(dict(model='gpt-6.1-sol',modelProvider='fixture',ephemeral=True,approvalPolicy='never',sandbox='read-only',cwd='/tmp'),dict(input=[dict(type='text',text=prompt)],outputSchema=json.loads(Path('/tmp/schema.json').read_text()),effort='medium'))
  payload=(json.dumps(session.initial())+'\n').encode();mode='boundary'
-result=monitor_child(p,payload,session,mode,b'{}',time.monotonic()+(4 if 'incomplete-stream' in sys.argv else 3 if 'silent-service' in sys.argv else 20))
+if observer:
+ from bootstrap import monitor_observed
+ result=monitor_observed(p,payload,session,mode,b'{}',time.monotonic()+(4 if 'incomplete-stream' in sys.argv else 20),observer=observer)
+else:result=monitor_child(p,payload,session,mode,b'{}',time.monotonic()+(4 if 'incomplete-stream' in sys.argv else 3 if 'silent-service' in sys.argv else 20))
 if session:result['boundary']=session.summary()
 boundary=result.get('boundary')
 result=dict(returncode=p.returncode,stdout=result['out'].decode(errors='replace')[:5000],stderr=result['err'].decode(errors='replace')[:1500],timed_out=result['timed_out'],protocol_error=result['protocol_error'],execution_io=result['execution_io'],wall_seconds=time.monotonic()-started,seccomp_child_filter=True)
@@ -98,6 +106,7 @@ import resource
 server.shutdown();relay.shutdown();managed.shutdown();result['managed_http_connect_transport']=managed.diagnostics();result['relay_transport']=relay.diagnostics();result['requests']=metadata;result['provider_calls']=0
 result['provider_mode']='synthetic-responses-provider' if 'fixture-provider' in sys.argv else 'builtin-openai-with-synthetic-empty-routing'
 result['boundary']=boundary
+result['service_boundary']=observer.summary.snapshot() if observer else None
 result['production_routing_exercised']=False
 result['websocket_path_exercised']=False
 result['native_TLS_and_production_CONNECT_pump_exercised']=True

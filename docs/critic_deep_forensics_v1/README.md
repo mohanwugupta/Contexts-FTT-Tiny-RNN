@@ -39,7 +39,7 @@ The installed CLI supports public OpenTelemetry events from its SAME `exec` path
 
 This avoids changing the scientific role to another client protocol just to see progress. It adds no model/agent turn, leaves model/provider/reasoning/auth routing intact, and does not turn telemetry into usage, isolation or cleanup proof. Missing exports are unknown instrumentation coverage, not evidence that a model never started. Presence of reasoning/output events is useful positive evidence; their absence cannot exclude unexposed internal reasoning or service queueing.
 
-The immutable observed runtime is prepared separately and is not deployed into a stopped study. Its final path/hash and native complete/incomplete/reasoning verification are recorded in `VERIFICATION.json` when integration completes.
+The immutable observed runtime is prepared separately and is not deployed into a stopped study. The final path is `/workspace/lab-restart-assets/role-runtime-v12-exec-observation/final/RUNTIME.json`, SHA256 `119f397c6f9a84ae7861effaeec90feda637dd6b1a2b640f576cce047fb1d0c6`. Every embedded runtime Python source hash matches the integrated checkout. Three native observer cases and three integrated observer+TLS+relay cases passed. `VERIFICATION.json` records the exact artifacts.
 
 ## Exact remaining test and actual resource gate
 
@@ -58,3 +58,7 @@ The point of the next observed request is to distinguish:
 5. Valid CLI terminal response followed by process cleanup failure.
 
 We have a stronger regression candidate, a safe candidate correction, full local transport tests and actual same-client boundary instrumentation. We have not yet reproduced the historical upstream root cause, and do not claim that a hypothetical missing-completion fixture proves it.
+
+## Integrated validation
+
+244 regression/unit checks passed, along with13 exact historical reply roundtrips. Six observed native cases distinguish output/completion, output without completion and reasoning-summary without output/completion; three of those also traverse verified TLS and the production double-CONNECT path, including150020byte input and an approximately824kB stream. Three additional transport-only cases passed. All use synthetic fixture providers in network-none containers; production built-in routing/generation remains untested by these fixtures. A pre-existing test monkeypatch incorrectly assumed all hash paths were Path objects; it failed unchanged on e539403 and was corrected without changing product integrity checks. The initial integrated fixture incorrectly counted an ancillary analytics POST as a second model request; model-POST-only counting matches the previously verified observer runner. Failing fixture evidence remains external and versioned. No real provider/model/numerical call or scientific ledger mutation occurred.

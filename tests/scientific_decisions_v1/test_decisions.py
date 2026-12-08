@@ -93,6 +93,7 @@ def test_live_context_includes_decision_memory_without_promoting_hypothesis(tmp_
 
 def test_future_preparation_pins_decision_helpers_without_launching(tmp_path,monkeypatch):
  import pytest
+ from pathlib import Path
  from experiments.srn_scaffolding_ab_v1.launch import prepare_arm
  from experiments.cloud_open_research_v1 import manifest
  from research_search.common import write
@@ -100,7 +101,7 @@ def test_future_preparation_pins_decision_helpers_without_launching(tmp_path,mon
  d=prepare_arm(tmp_path/'run','framing',dict(allowance=dict(spent=77,last_percent=25,reset=2000000000),actual_CPU_seconds=0,holds=[]),24,tmp_path/'backup','unused',runtime_path=runtime)
  assert 'experiments/lab_tools_v1/science.py' in d['toolkit_source_hashes']
  manifest.validate(tmp_path/'run',d);original=manifest.sha
- monkeypatch.setattr(manifest,'sha',lambda p:'changed' if p.name=='science.py' else original(p))
+ monkeypatch.setattr(manifest,'sha',lambda p:'changed' if Path(p).name=='science.py' else original(p))
  with pytest.raises(ValueError,match='toolkit source changed'):manifest.validate(tmp_path/'run',d)
 
 
