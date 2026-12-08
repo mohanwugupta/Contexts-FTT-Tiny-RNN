@@ -50,10 +50,10 @@ def task_configuration(definition):
 def prepare_arm(root,arm,resources,allocation,backup,branch,*,runtime_path=baseline.RUNTIME,owner_instruction=None,closed_output_continuation=False,window_seconds=7200,weekly_ceiling=75,cpu_ceiling=None):
  if type(window_seconds) is not int or window_seconds<=0:raise ValueError('Positive authorized window required')
  if window_seconds!=7200 and not owner_instruction:raise ValueError('Non-pilot window requires owner instruction')
- if weekly_ceiling in [80,85]:
+ if weekly_ceiling in [80,85,90]:
   from experiments.cloud_development_search_v1.resource_policy import ResourcePolicy
-  if arm!='catalogue':raise ValueError('Eighty-percent approval is catalogue-only')
-  policy=(ResourcePolicy.catalogue85 if weekly_ceiling==85 else ResourcePolicy.catalogue)(resources['allowance'],owner_instruction).definition()
+  if arm!='catalogue':raise ValueError('Raised-ceiling approval is catalogue-only')
+  policy=({80:ResourcePolicy.catalogue,85:ResourcePolicy.catalogue85,90:ResourcePolicy.catalogue90}[weekly_ceiling])(resources['allowance'],owner_instruction).definition()
   if allocation!=policy['arm_additional_percentage_points']:raise ValueError('Catalogue allocation must preserve the approved dispatch stop')
  elif weekly_ceiling==75:policy=budget_policy(resources['allowance'],allocation)
  else:raise ValueError('Explicit supported weekly ceiling required')

@@ -8,7 +8,8 @@ def test_spec_rejects_incomplete_or_expanding_pilot():
  value=dict(root='/tmp/new-lab',runtime='/tmp/RUNTIME.json',runtime_sha256='a'*64,resources_run='/tmp/control',authorization='/tmp/auth.json',authorization_sha256='b'*64,preflight='/tmp/quota.json',preflight_sha256='c'*64,backup_repository='/tmp/backup',backup_branch='archive',cpu_ceiling=23000,window_seconds=1800,weekly_ceiling=85,expected_CPU_holds={'inherited_unknown_preflight_CPU':320})
  assert Spec.parse(value).window_seconds==1800
  with pytest.raises(ValueError):Spec.parse(dict(value,window_seconds=1801))
- with pytest.raises(ValueError):Spec.parse(dict(value,weekly_ceiling=90))
+ assert Spec.parse(dict(value,weekly_ceiling=90)).weekly_ceiling==90
+ with pytest.raises(ValueError):Spec.parse(dict(value,weekly_ceiling=91))
  with pytest.raises((ValueError,TypeError)):Spec.parse(dict(value,resume=True))
 
 
@@ -30,7 +31,8 @@ def test_unknown_blocks_completion_and_active_reservation_is_not_unknown(tmp_pat
  assert 'unknown_usage' in kinds and 'completed' not in kinds
 
 
-def test_preparation_creates_empty_history_with_one_pinned_runtime(tmp_path,monkeypatch):
+@pytest.mark.parametrize('ceiling',[85,90])
+def test_preparation_creates_empty_history_with_one_pinned_runtime(tmp_path,monkeypatch,ceiling):
  from experiments.cloud_open_research_v1 import control,engine,records
  from research_search.orchestration.store import Store
  from research_search.common import write,sha
@@ -39,10 +41,10 @@ def test_preparation_creates_empty_history_with_one_pinned_runtime(tmp_path,monk
  runtime=source.parent/'RUNTIME.json';write(runtime,dict(version='linux-role-runtime-v1',directory=str(source.parent),source=str(source),source_hashes={'stub.py':sha(source/'stub.py')},synthetic=True,image='sha256:'+'a'*64,socket='/var/run/docker.sock'))
  allowance=dict(spent=134,last_percent=82,reset=2000000000)
  resources=tmp_path/'quota-control';s=Store(resources/'data',LIMITS);engine.install(s);s.set('weekly_allowance',allowance);s.reserve_cpu('prior',3);s.reconcile_cpu('prior',3);s.reserve_cpu('inherited_unknown_preflight_CPU',320);s.close()
- auth=tmp_path/'AUTHORIZATION.json';records.seal(auth,dict(instruction='Owner requests fresh catalogue pilot, original85/83 limits, unchanged CPU ceiling',weekly_ceiling=85,dispatch_stop=83,window_seconds=1800,cpu_ceiling=1000))
+ auth=tmp_path/'AUTHORIZATION.json';records.seal(auth,dict(instruction=f'Owner requests fresh catalogue pilot, {ceiling}/{ceiling-2} limits, unchanged CPU ceiling',weekly_ceiling=ceiling,dispatch_stop=ceiling-2,window_seconds=1800,cpu_ceiling=1000))
  q=tmp_path/'PREFLIGHT.json';write(q,dict(isolation_passed=True,resources_removed=True,model_calls=0,weekly_percent=82,allowance=allowance,CPU_accounting={'cpu_seconds':3}))
  spec=tmp_path/'spec.json';root=tmp_path/'fresh'
- write(spec,dict(root=str(root),runtime=str(runtime),runtime_sha256=sha(runtime),resources_run=str(resources),authorization=str(auth),authorization_sha256=sha(auth),preflight=str(q),preflight_sha256=sha(q),backup_repository=str(tmp_path/'backup'),backup_branch='archive',cpu_ceiling=1000,window_seconds=1800,weekly_ceiling=85,expected_CPU_holds={'inherited_unknown_preflight_CPU':320}))
+ write(spec,dict(root=str(root),runtime=str(runtime),runtime_sha256=sha(runtime),resources_run=str(resources),authorization=str(auth),authorization_sha256=sha(auth),preflight=str(q),preflight_sha256=sha(q),backup_repository=str(tmp_path/'backup'),backup_branch='archive',cpu_ceiling=1000,window_seconds=1800,weekly_ceiling=ceiling,expected_CPU_holds={'inherited_unknown_preflight_CPU':320}))
  monkeypatch.setattr(control,'source_identity',lambda:dict(checkout=str(control.PROJECT),commit='fixture'))
  assert control.prepare(spec)['model_calls']==0
  assert control.validate(root)['valid']
