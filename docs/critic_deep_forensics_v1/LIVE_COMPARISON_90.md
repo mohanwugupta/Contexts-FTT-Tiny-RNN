@@ -1,0 +1,5 @@
+# Authorized live comparison
+
+Both prepared arms completed on the exact retained failed critic prompt, using the same observed runtime/model/provider/reasoning. Old schema24.18s; candidate empty-review omission23.85s. Both replies validate, all61052 reported input+output tokens reconcile, isolation and resource cleanup pass. No new unknowns; historical unknowns and CPU320hold remain unchanged. Latest pre-call quota reading85percent, inherited spent137/reset1796888287. Owner approved90percent total ceiling; diagnostic dispatch stop88. This was an isolated two-call infrastructure test, not a study restart.
+
+The candidate is live-verified for this input once. The original failed maxItems0 schema was not a third arm, so this does not prove the historical root cause or establish full scientific loop success. Real transport used WebSockets; warmup completion metadata is not an extra model call. Raw replies, exact schemas/prompt hash, receipts, telemetry and full accounting are retained at `/workspace/work/critic-live-comparison-90-v1/`.
