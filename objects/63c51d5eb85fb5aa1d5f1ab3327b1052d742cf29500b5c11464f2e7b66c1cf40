@@ -1,0 +1,354 @@
+{
+  "round": 4,
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "open_paired_update_srn_v2",
+      "parent": null,
+      "cpu_seconds": 55,
+      "wall_seconds": 70,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000002-p02: gain 4 and learning rate 0.03 produced a favorable seed-specific conjunction, with a late boundary failure in seed 2.",
+          "exp-r000003-p01: paired-update development is complete; execution and primary-training invariance are unverified."
+        ],
+        "changes": "Execute the revision with its auxiliary assay disabled, using zero-cue and strong-cue configurations, existing seeds 1 and 2 and new seed 3, both orders and all controls.",
+        "rationale": "Create a matched reference for assay validation and obtain one additional independent seed without changing primary exposure.",
+        "predictions": [
+          {
+            "metric": "Primary execution coverage",
+            "effect": "Thirty complete 100-presentation trials with matched initial parameters within seed and configuration.",
+            "basis": "Two configurations, three seeds and five conditions under the unchanged protocol."
+          },
+          {
+            "metric": "Zero-cue trajectory differences",
+            "effect": "All five conditions should have identical pointwise predictions within seed.",
+            "basis": "Condition labels cannot affect identical inputs and updates when cue strength is zero."
+          },
+          {
+            "metric": "Strong-cue behavioral replication",
+            "effect": "Seed 3 may show preferential learning; excess early and late boundaries remain uncertain.",
+            "basis": "Existing seeds disagree on the joint behavioral pattern."
+          }
+        ],
+        "interpretation_criteria": "Treat this as an interface and exploratory replication pilot. Preserve failures, signed gains and deterioration. Compare primary boundaries using mean(abs(each signed boundary)) against each matched control, separately in blocks 2\u20135 and 6\u201310. Do not select conclusions from endpoint accuracy."
+      },
+      "reason": "Establish the assay-off reference needed to validate the new intervention while extending primary behavioral evidence cheaply.",
+      "outcomes": "Expected artifacts are complete primary traces, probes, checkpoints and initialization identities; no result is claimed prospectively.",
+      "request_json": "{\"seed\":1,\"seeds\":[1,2,3],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hidden_size\":16,\"symbol_gain\":1.0,\"recurrent_gain\":0.8,\"clip_norm\":5.0,\"configurations\":[{\"context_gain\":0.0,\"learning_rate\":0.03},{\"context_gain\":4.0,\"learning_rate\":0.03}],\"auxiliary_paired_updates\":false,\"auxiliary_blocks\":[1,5,10],\"auxiliary_update_count\":10,\"research_design\":{\"stage\":\"interface_check\",\"question\":\"Does the revised program execute complete matched primary schedules and provide an invariant reference for the paired-update assay?\"}}"
+    },
+    {
+      "action": "pilot",
+      "program": "open_paired_update_srn_v2",
+      "parent": null,
+      "cpu_seconds": 80,
+      "wall_seconds": 100,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000002-p02: strong cues can produce persistent descriptive specificity, but seed dependence and deterioration remain.",
+          "report-2fd422e5853728255594: prediction offsets, shared optimization and unequal headroom remain competing explanations.",
+          "exp-r000003-p01: branches are designed to copy weights, optimizer and RNG state; empirical validation is missing."
+        ],
+        "changes": "Repeat the exact primary design of plan 0 with auxiliary paired updates enabled after blocks 1, 5 and 10; apply ten equal updates in each A/B branch.",
+        "rationale": "Combine implementation validation with a small early-to-late intervention. Comparing different update contexts on the same probe from identical starting history removes pre-existing prediction offsets from that branch contrast.",
+        "predictions": [
+          {
+            "metric": "Primary assay-on/off invariance",
+            "effect": "Primary sequence probabilities, probes, model parameters, optimizer and RNG states should agree exactly with plan 0.",
+            "basis": "Auxiliary branches should never replace primary state and should restore primary RNG."
+          },
+          {
+            "metric": "Reciprocal within-probe update advantages",
+            "effect": "Cue-dependent learning predicts gain_A_after_A_updates minus gain_A_after_B_updates greater than zero, and gain_B_after_B_updates minus gain_B_after_A_updates greater than zero, potentially persisting late.",
+            "basis": "Both branches begin with identical losses, parameters and history; update context is the intervention."
+          },
+          {
+            "metric": "Zero-cue branch contrasts",
+            "effect": "A-update and B-update branches should coincide.",
+            "basis": "Their effective inputs, targets, optimizer states and RNG snapshots are identical."
+          },
+          {
+            "metric": "No-update reference",
+            "effect": "Probabilities should remain unchanged and signed gains should be zero.",
+            "basis": "The reference performs no optimization."
+          }
+        ],
+        "interpretation_criteria": "First verify exact primary invariance, matching branch-start hashes, equal actual update counts and unchanged no-update probabilities. Recompute branch CE from saved probabilities. If validation fails, withhold branch interpretation and diagnose the defect. Reciprocal advantages support local cue-dependent update effects within this SRN, not separate representations or a human switching mechanism. Similar branches favor shared learning at sampled histories; reversals count against reciprocal specificity there. Preserve starting CE, negative gains, loss floors, instability, omissions and partial branches. Auxiliary exposure never enters primary human curves."
+      },
+      "reason": "Test the main computational uncertainty empirically while validating that the assay leaves the unchanged behavioral experiment intact.",
+      "outcomes": "Expected evidence includes matched primary artifacts and early/late paired branch predictions. Validation failure or inadequate headroom leaves the scientific result inconclusive.",
+      "request_json": "{\"seed\":1,\"seeds\":[1,2,3],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"hidden_size\":16,\"symbol_gain\":1.0,\"recurrent_gain\":0.8,\"clip_norm\":5.0,\"configurations\":[{\"context_gain\":0.0,\"learning_rate\":0.03},{\"context_gain\":4.0,\"learning_rate\":0.03}],\"auxiliary_paired_updates\":true,\"auxiliary_blocks\":[1,5,10],\"auxiliary_update_count\":10,\"research_design\":{\"stage\":\"pilot\",\"question\":\"Does the assay preserve primary training, and do matched-history update branches show reciprocal cue-specific benefits through late practice?\"},\"decision_question\":{\"uncertainty\":\"Do training cues change learning benefits beyond pre-existing cue-dependent prediction offsets?\",\"alternatives\":[\"Cue-conditioned updates produce reciprocal probe-specific benefits\",\"Shared learning and prediction offsets account for descriptive specificity\"],\"diagnosis\":\"Validate on/off primary invariance, then inspect signed within-probe branch contrasts with starting CE and actual update counts.\",\"intervention\":\"Equal-count A and B updates from identical checkpoints after blocks 1, 5 and 10, with zero-cue controls.\",\"predictions\":\"Reciprocal advantages under strong cues and zero contrasts under absent cues; primary training remains identical.\",\"if_supported\":\"Accept local cue-dependent update effects while retaining unresolved boundary causality and seed-sensitive behavioral reproduction.\",\"if_contradicted\":\"Retain null or reversed effects and weaken the reciprocal-learning account at the sampled histories.\",\"inconclusive\":\"Diagnose implementation differences, incomplete branches, instability or insufficient loss headroom using saved artifacts.\"}}"
+    }
+  ],
+  "results": [
+    {
+      "cancelled": false,
+      "untrusted_claims": {
+        "report": "report.json",
+        "auxiliary_paired_updates": "auxiliary_paired_updates.json",
+        "completed_primary_optimizer_updates_this_run": 3000,
+        "completed_auxiliary_optimizer_updates_this_run": 0,
+        "completed_optimizer_updates_this_run": 3000,
+        "prediction_artifacts": [
+          "checkpoint.pt",
+          "config.json"
+        ],
+        "human_sequence_trace": "human_sequence_trace.json",
+        "stop_reason": null,
+        "checkpoint": "checkpoint.pt"
+      },
+      "untrusted_log_tails": {
+        "STDOUT.log": "",
+        "STDERR.log": ""
+      },
+      "artifact_files": [
+        "c0_s3_A_only.pt",
+        "c0_s3_alternating_B.pt",
+        "c1_s2_A_only.pt",
+        "c0_s1_alternating_B.pt",
+        "checkpoint.pt",
+        "c1_s3_A_only.pt",
+        "ISOLATION.json",
+        "segments.json",
+        "RESEARCH_METADATA.json",
+        "c0_s2_alternating_A.pt",
+        "c0_s3_B_only.pt",
+        "RETURN.json",
+        "STDERR.log",
+        "config.json",
+        "c1_s3_alternating_A.pt",
+        "c0_s1_B_only.pt",
+        "c0_s2_A_only.pt",
+        "c0_s1_alternating_A.pt",
+        "c1_s3_NoContext.pt",
+        "report.json",
+        "c1_s3_alternating_B.pt",
+        "allowed.txt",
+        "c0_s3_alternating_A.pt",
+        "c0_s1_NoContext.pt",
+        "c1_s1_NoContext.pt",
+        "human_sequence_trace.json",
+        "STDOUT.log",
+        "auxiliary_paired_updates.json",
+        "c1_s3_B_only.pt",
+        "c0_s2_B_only.pt",
+        "c0_s3_NoContext.pt",
+        "c1_s2_alternating_A.pt",
+        "c0_s2_alternating_B.pt",
+        "c1_s2_B_only.pt",
+        "c1_s1_B_only.pt",
+        "c1_s2_alternating_B.pt",
+        "c1_s1_A_only.pt",
+        "training_history.json",
+        "c0_s1_A_only.pt",
+        "c1_s1_alternating_B.pt",
+        "c0_s2_NoContext.pt",
+        "c1_s1_alternating_A.pt",
+        "c1_s2_NoContext.pt",
+        "diagnostics.json"
+      ],
+      "job_id": "open-6ad205a4fa8f163c3a17179e0715f533",
+      "program": "open_paired_update_srn_v2",
+      "mode": "pilot",
+      "passed": true,
+      "CPU_seconds": 16.886721723000004,
+      "optimizer_updates": null,
+      "artifact_manifest_sha256": "1c817814cbe98ac1f3ab0a39022e293c4ffd6530308242fbace2865cea94814b",
+      "status": "development_only",
+      "source_sha256": "468aad414db74a2367547d05315920b1cbff16a90a20cad2b560062798f51651",
+      "program_manifest_sha256": "11a595304509f5950d4db90540cdf2d4c6c29457d457bf865f97b00db12baba8",
+      "human_protocol_audit": {
+        "status": "coverage_audit",
+        "source": "human_protocol_audits/open-6ad205a4fa8f163c3a17179e0715f533.json",
+        "sha256": "a133f8f1ef9ea23cfdcde4dd7c85ffd9c4e31a91cd567db6080ddad15e30fff3",
+        "trials": 30,
+        "complete_schedules": 30,
+        "full_behavioral_target_verified": false,
+        "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+      },
+      "evaluation": {
+        "status": "development_only",
+        "evaluation_job": "open-9d6aea20afd2c0ccab401e04d1f3b402",
+        "evaluation_version": "human-task-endpoint-development-v1",
+        "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+        "scores": {
+          "ce": 0.5004375259933671,
+          "accuracy": 1.0,
+          "n": 21
+        },
+        "legacy_four_context_scores": {
+          "ce": 0.5004375259933671,
+          "accuracy": 1.0,
+          "n": 21
+        },
+        "by_context": {
+          "A": {
+            "ce": 0.5004375259933671,
+            "accuracy": 1.0,
+            "n": 7
+          },
+          "B": {
+            "ce": 0.5004375259933671,
+            "accuracy": 1.0,
+            "n": 7
+          },
+          "NoContext": {
+            "ce": 0.5004375259933671,
+            "accuracy": 1.0,
+            "n": 7
+          }
+        },
+        "prediction_readiness": {
+          "ready": true,
+          "files": [
+            "checkpoint.pt",
+            "config.json"
+          ],
+          "identity": "086d5ea6eb920d94a64a965e81546b86b190da1577ea7917eb8b9d3e694166bd",
+          "provenance": "program declaration checked against saved files; semantics remain unverified"
+        },
+        "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+        "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+        "optimizer_updates": "unverified",
+        "confirmation": false
+      },
+      "experiment_id": "exp-r000004-p00"
+    },
+    {
+      "cancelled": false,
+      "untrusted_claims": {
+        "report": "report.json",
+        "auxiliary_paired_updates": "auxiliary_paired_updates.json",
+        "completed_primary_optimizer_updates_this_run": 3000,
+        "completed_auxiliary_optimizer_updates_this_run": 1800,
+        "completed_optimizer_updates_this_run": 4800,
+        "prediction_artifacts": [
+          "checkpoint.pt",
+          "config.json"
+        ],
+        "human_sequence_trace": "human_sequence_trace.json",
+        "stop_reason": null,
+        "checkpoint": "checkpoint.pt"
+      },
+      "untrusted_log_tails": {
+        "STDOUT.log": "",
+        "STDERR.log": ""
+      },
+      "artifact_files": [
+        "c0_s3_A_only.pt",
+        "c0_s3_alternating_B.pt",
+        "c1_s2_A_only.pt",
+        "c0_s1_alternating_B.pt",
+        "checkpoint.pt",
+        "c1_s3_A_only.pt",
+        "ISOLATION.json",
+        "segments.json",
+        "RESEARCH_METADATA.json",
+        "c0_s2_alternating_A.pt",
+        "c0_s3_B_only.pt",
+        "RETURN.json",
+        "STDERR.log",
+        "config.json",
+        "c1_s3_alternating_A.pt",
+        "c0_s1_B_only.pt",
+        "c0_s2_A_only.pt",
+        "c0_s1_alternating_A.pt",
+        "c1_s3_NoContext.pt",
+        "report.json",
+        "c1_s3_alternating_B.pt",
+        "allowed.txt",
+        "c0_s3_alternating_A.pt",
+        "c0_s1_NoContext.pt",
+        "c1_s1_NoContext.pt",
+        "human_sequence_trace.json",
+        "STDOUT.log",
+        "auxiliary_paired_updates.json",
+        "c1_s3_B_only.pt",
+        "c0_s2_B_only.pt",
+        "c0_s3_NoContext.pt",
+        "c1_s2_alternating_A.pt",
+        "c0_s2_alternating_B.pt",
+        "c1_s2_B_only.pt",
+        "c1_s1_B_only.pt",
+        "c1_s2_alternating_B.pt",
+        "c1_s1_A_only.pt",
+        "training_history.json",
+        "c0_s1_A_only.pt",
+        "c1_s1_alternating_B.pt",
+        "c0_s2_NoContext.pt",
+        "c1_s1_alternating_A.pt",
+        "c1_s2_NoContext.pt",
+        "diagnostics.json"
+      ],
+      "job_id": "open-b87327a7ba82153f169f7055c63984e2",
+      "program": "open_paired_update_srn_v2",
+      "mode": "pilot",
+      "passed": true,
+      "CPU_seconds": 27.366732115,
+      "optimizer_updates": null,
+      "artifact_manifest_sha256": "46e06bbe47ee42a6ec2811be39bd2b3b172a2f2eabb576f614a4d9f7479f4ac1",
+      "status": "development_only",
+      "source_sha256": "468aad414db74a2367547d05315920b1cbff16a90a20cad2b560062798f51651",
+      "program_manifest_sha256": "11a595304509f5950d4db90540cdf2d4c6c29457d457bf865f97b00db12baba8",
+      "human_protocol_audit": {
+        "status": "coverage_audit",
+        "source": "human_protocol_audits/open-b87327a7ba82153f169f7055c63984e2.json",
+        "sha256": "a133f8f1ef9ea23cfdcde4dd7c85ffd9c4e31a91cd567db6080ddad15e30fff3",
+        "trials": 30,
+        "complete_schedules": 30,
+        "full_behavioral_target_verified": false,
+        "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+      },
+      "evaluation": {
+        "status": "development_only",
+        "evaluation_job": "open-7841c34f5aacd48a11d5ec5fab272928",
+        "evaluation_version": "human-task-endpoint-development-v1",
+        "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+        "scores": {
+          "ce": 0.5004375259933671,
+          "accuracy": 1.0,
+          "n": 21
+        },
+        "legacy_four_context_scores": {
+          "ce": 0.5004375259933671,
+          "accuracy": 1.0,
+          "n": 21
+        },
+        "by_context": {
+          "A": {
+            "ce": 0.5004375259933671,
+            "accuracy": 1.0,
+            "n": 7
+          },
+          "B": {
+            "ce": 0.5004375259933671,
+            "accuracy": 1.0,
+            "n": 7
+          },
+          "NoContext": {
+            "ce": 0.5004375259933671,
+            "accuracy": 1.0,
+            "n": 7
+          }
+        },
+        "prediction_readiness": {
+          "ready": true,
+          "files": [
+            "checkpoint.pt",
+            "config.json"
+          ],
+          "identity": "086d5ea6eb920d94a64a965e81546b86b190da1577ea7917eb8b9d3e694166bd",
+          "provenance": "program declaration checked against saved files; semantics remain unverified"
+        },
+        "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+        "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+        "optimizer_updates": "unverified",
+        "confirmation": false
+      },
+      "experiment_id": "exp-r000004-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
