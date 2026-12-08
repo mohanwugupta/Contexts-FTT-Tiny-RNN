@@ -6,11 +6,11 @@ from .docker import launch,SOCKETS
 
 def main():
  p=argparse.ArgumentParser(description='Linux role transport: no scientific worker or automatic role loop')
- p.add_argument('action',choices=['prepare','fixture','rpc-fixture','rpc-error-fixture','diagnose','approval','call']);p.add_argument('--out',type=Path);p.add_argument('--runtime',type=Path);p.add_argument('--image');p.add_argument('--codex');p.add_argument('--ca');p.add_argument('--socket',choices=SOCKETS,default=SOCKETS[0]);p.add_argument('--synthetic',action='store_true');p.add_argument('--cpu-seconds',type=int);p.add_argument('--campaign',type=Path);p.add_argument('--ticket');p.add_argument('--approval');p.add_argument('--auth-file',type=Path);p.add_argument('--attempt',type=Path)
+ p.add_argument('action',choices=['prepare','fixture','rpc-fixture','rpc-error-fixture','diagnose','approval','call']);p.add_argument('--out',type=Path);p.add_argument('--runtime',type=Path);p.add_argument('--image');p.add_argument('--codex');p.add_argument('--ca');p.add_argument('--socket',choices=SOCKETS,default=SOCKETS[0]);p.add_argument('--synthetic',action='store_true');p.add_argument('--observe-completion',action='store_true');p.add_argument('--cpu-seconds',type=int);p.add_argument('--campaign',type=Path);p.add_argument('--ticket');p.add_argument('--approval');p.add_argument('--auth-file',type=Path);p.add_argument('--attempt',type=Path)
  a=p.parse_args()
  if a.action=='prepare':
   if not a.out or not a.image:p.error('prepare requires --out and accepted --image')
-  result=prepare(a.out,a.image,a.codex,a.ca,a.socket,a.synthetic)
+  result=prepare(a.out,a.image,a.codex,a.ca,a.socket,a.synthetic,completion_observer=a.observe_completion)
  elif a.action=='diagnose':
   if not a.runtime or not a.attempt or not a.out:p.error('diagnose requires runtime, saved attempt and new output')
   from .diagnostics import diagnose

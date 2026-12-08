@@ -120,7 +120,13 @@ def child(mode,proxy,synthetic):
   if Path('/runtime/codex').is_file():
    sys.stdout.flush();os.execve('/runtime/codex',['/runtime/codex','exec','--help'],dict(os.environ))
   return
- os.execve('/runtime/codex',codex_argv(mode),dict(os.environ))
+ args=codex_argv(mode)
+ endpoint=os.environ.get('SRN_COMPLETION_OBSERVER_ENDPOINT')
+ if mode=='exec' and endpoint:
+  try:from observer import observed_args
+  except ImportError:from .observer import observed_args
+  args=observed_args(args,endpoint)
+ os.execve('/runtime/codex',args,dict(os.environ))
 
 
 _stop_requested=False
@@ -196,6 +202,20 @@ def monitor_child(p,payload,session,mode,auth,deadline,cancelled=None,publish=No
  return dict(out=out,err=err,timed_out=timed,cancelled=cancel,protocol_error=protocol_error,execution_io=trace.snapshot(time.monotonic()))
 
 
+
+def monitor_observed(p,payload,session,mode,auth,deadline,*,observer=None,cancelled=None,publish=None):
+ """Never orphan a child if optional observer startup fails after Popen."""
+ try:
+  if observer:observer.start()
+  return monitor_child(p,payload,session,mode,auth,deadline,cancelled,publish)
+ finally:
+  if p.poll() is None:
+   try:os.killpg(p.pid,signal.SIGKILL)
+   except ProcessLookupError:pass
+   p.wait(timeout=3)
+  if observer:observer.close()
+
+
 def save_atomic(out,name,value):
  """Publish diagnostic/final records without partial JSON writes."""
  out=Path(out);out.mkdir(parents=True,exist_ok=True);tmp=out/('.'+name+'-'+str(os.getpid())+'.tmp')
@@ -238,17 +258,27 @@ def main():
  deadline=inner_deadline(start,frame['wall_seconds'],frame.get('execution_deadline_monotonic'))
  if _stop_requested or deadline<=time.monotonic():raise TimeoutError('Execution allowance exhausted before child start')
  def limits():resource.setrlimit(resource.RLIMIT_CPU,(cap,cap));restrict_processes()
+ observer=None
+ if mode=='exec' and frame.get('completion_observer') is not None:
+  try:from observer import Collector,VERSION
+  except ImportError:from .observer import Collector,VERSION
+  if frame['completion_observer']!=VERSION:raise ValueError('Unsupported completion observer')
+  observer=Collector('/work')
+  os.environ.update(SRN_COMPLETION_OBSERVER_ENDPOINT=observer.endpoint,OTEL_BLRP_SCHEDULE_DELAY='100',OTEL_METRIC_EXPORT_INTERVAL='1000',NO_PROXY=','.join(filter(None,[os.environ.get('NO_PROXY',''),'127.0.0.1'])))
  argv=[sys.executable,'-I','-B','/runtime/bootstrap.py','child',mode,proxy,'fixture' if synthetic else 'live']
  save_progress('/work','child_start_requested')
  _child_start_requested=True
- p=subprocess.Popen(argv,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True,preexec_fn=limits)
+ try:p=subprocess.Popen(argv,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True,preexec_fn=limits)
+ except BaseException:
+  if observer:observer.close()
+  raise
  save_progress('/work','child_started')
  # The verified complete file payload is forwarded only through the monitored child pipe.
  session=PreflightSession('preflight' if mode.startswith('fixture_preflight') else mode) if mode in ['quota','preflight','fixture_preflight','fixture_preflight_error'] else None
  if session:
   # Fixed read-only RPC sequence; no turn, thread, purchase or credit method.
   payload=(json.dumps(session.initial())+'\n').encode()
- result=monitor_child(p,payload,session,mode,auth,deadline,cancelled=lambda:_stop_requested,publish=lambda value:save_atomic('/work','EXECUTION_IO.json',value))
+ result=monitor_observed(p,payload,session,mode,auth,deadline,observer=observer,cancelled=lambda:_stop_requested,publish=lambda value:save_atomic('/work','EXECUTION_IO.json',value))
  save_progress('/work','child_reaped')
  out,err=result['out'],result['err'];timed=result['timed_out'];protocol_error=result['protocol_error']
  masks=redaction_credentials(auth,home)
