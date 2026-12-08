@@ -120,7 +120,7 @@ def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,resu
   from experiments.cloud_development_search_v1.messaging import freeze_guidance
   guidance=freeze_guidance(root,label,role)
   from .prompt_transport import assemble
-  review_packets=local.get('decision_loop',{}).get('pending',[]) if definition.get('deterministic_analysis_version')=='deterministic-analysis-v1' and definition.get('decision_loop_version')=='decision-loop-v1' and role in ['open_pi','open_critic'] else None
+  review_packets=local.get('decision_loop',{}).get('pending') if definition.get('deterministic_analysis_version')=='deterministic-analysis-v1' and definition.get('decision_loop_version')=='decision-loop-v1' and role in ['open_pi','open_critic'] else None
   if review_packets==[]:local['review_response_contract']=dict(no_pending_reports=True,host_owned_field='analysis_dispositions' if role=='open_pi' else 'analysis_checks',instruction='No analyst reports are pending. The wire schema omits the empty report-review field; the host supplies [] deterministically. Experimental assessments remain separate and unchanged.')
   prompt=assemble(root,label,task,role,local,guidance)
   evidence_ids=None

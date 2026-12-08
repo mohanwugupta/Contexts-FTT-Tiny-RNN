@@ -50,3 +50,11 @@ def test_full_author_contract_remains_exact_in_retained_task(tmp_path):
  full=records.unseal(record)
  assert full['task']['interface']==interface and full['owner_messages']==messages
  assert full['context']['adverse']=='negative' and 'Scientific requirements stay fixed.' in prompt
+
+
+def test_missing_review_packet_is_not_an_empty_fact():
+ raw={'assessment':'missing review metadata'}
+ assert normalize_review_reply('open_critic',raw,None) is raw
+ schema=schema_for('open_critic',decision_loop=True,question_fidelity=True,review_packets=None)
+ assert 'analysis_checks' in schema['properties']
+ assert 'question_id' in schema['properties']['analysis_checks']['items']['required']
