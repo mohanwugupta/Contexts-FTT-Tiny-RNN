@@ -1,5 +1,5 @@
 """Trusted CONNECT relay. Role containers have no external network route."""
-import base64,json,os,resource,select,signal,socket,socketserver,ssl,sys,time
+import base64,json,math,os,resource,select,signal,socket,socketserver,ssl,sys,time,threading
 from pathlib import Path
 from urllib.parse import urlsplit,unquote
 sys.path.insert(0,'/runtime')
@@ -48,40 +48,78 @@ def connect_upstream(host,port,config):
  if head.split(b'\r\n',1)[0].split()[1]!=b'200':s.close();raise RuntimeError('Managed proxy denied CONNECT')
  return s
 
+def pump_tunnel(client,upstream,deadline,now=time.monotonic,progress=None):
+ """Forward opaque bytes under the inherited deadline; never inspect payloads."""
+ start=now();up=down=0;last_up=last_down=None;outcome='deadline'
+ def snapshot():
+  return dict(outcome=outcome,wall_seconds=max(0,now()-start),upstream_bytes=up,downstream_bytes=down,last_upload_seconds=last_up,last_download_seconds=last_down)
+ try:
+  while now()<deadline:
+   ready,_,_=select.select([client,upstream],[],[],min(1,max(0,deadline-now())))
+   for source in ready:
+    if now()>=deadline:break
+    data=source.recv(65536)
+    if not data:
+     outcome='client_eof' if source is client else 'upstream_eof';return snapshot()
+    target=upstream if source is client else client
+    target.settimeout(min(10,max(.001,deadline-now())))
+    target.sendall(data)
+    if source is client:up+=len(data);last_up=now()-start
+    else:down+=len(data);last_down=now()-start
+    if progress:progress(snapshot())
+ except (OSError,ValueError) as error:
+  outcome='io_timeout' if isinstance(error,(TimeoutError,socket.timeout)) else 'io_error'
+ return snapshot()
+
 class Handler(socketserver.BaseRequestHandler):
  def handle(self):
-  self.request.settimeout(10);head=b''
+  self.request.settimeout(10);head=b'';began=time.monotonic();index=self.server.begin()
+  result=dict(outcome='request_rejected',upstream_bytes=0,downstream_bytes=0)
   try:
-   while b'\r\n\r\n' not in head:
-    q=self.request.recv(1)
-    if not q:return
-    head+=q
-    if len(head)>8192:raise ValueError('Header bound')
-   method,target,version=head.split(b'\r\n',1)[0].decode('ascii').split()
-   if method!='CONNECT' or version!='HTTP/1.1':raise ValueError('CONNECT required')
-   host,port=authority(target)
-  except (ValueError,UnicodeError):self.request.sendall(b'HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n');return
-  try:s=connect_upstream(host,port,self.server.configuration)
-  except Exception:self.request.sendall(b'HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n');return
-  with s:
-   self.request.sendall(b'HTTP/1.1 200 Connection Established\r\n\r\n');deadline=time.monotonic()+310
-   while time.monotonic()<deadline:
-    ready,_,_=select.select([self.request,s],[],[],1)
-    for r in ready:
-     data=r.recv(65536)
-     if not data:return
-     (s if r is self.request else self.request).sendall(data)
+   try:
+    while b'\r\n\r\n' not in head:
+     q=self.request.recv(1)
+     if not q:result['outcome']='client_eof';return
+     head+=q
+     if len(head)>8192:raise ValueError('Header bound')
+    method,target,version=head.split(b'\r\n',1)[0].decode('ascii').split()
+    if method!='CONNECT' or version!='HTTP/1.1':raise ValueError('CONNECT required')
+    host,port=authority(target)
+   except (ValueError,UnicodeError):
+    self.request.sendall(b'HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n');return
+   try:s=connect_upstream(host,port,self.server.configuration)
+   except Exception:
+    result['outcome']='connect_error';self.request.sendall(b'HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n');return
+   with s:
+    self.request.sendall(b'HTTP/1.1 200 Connection Established\r\n\r\n')
+    result=pump_tunnel(self.request,s,self.server.configuration['deadline_monotonic'],progress=lambda v:self.server.update(index,dict(v,outcome='active')))
+  except OSError as error:
+   result['outcome']='io_timeout' if isinstance(error,(TimeoutError,socket.timeout)) else 'io_error'
+  finally:
+   result['connection_wall_seconds']=max(0,time.monotonic()-began);result['complete']=True;self.server.update(index,result)
 
 class Server(socketserver.ThreadingTCPServer):
  allow_reuse_address=True
  daemon_threads=True
+ def __init__(self,*args,**kwargs):
+  self.telemetry_lock=threading.Lock();self.connections=[]
+  super().__init__(*args,**kwargs)
+ def begin(self):
+  with self.telemetry_lock:
+   index=len(self.connections);self.connections.append(dict(outcome='active',complete=False));return index
+ def update(self,index,value):
+  with self.telemetry_lock:self.connections[index].update(value)
+ def diagnostics(self):
+  with self.telemetry_lock:return [dict(v) for v in self.connections]
 
 def main():
- config=read_frame();start=time.process_time()
+ config=read_frame();start=time.process_time();server=None
+ deadline=config.get('deadline_monotonic')
+ if type(deadline) not in [int,float] or not math.isfinite(deadline):raise ValueError('Inherited relay deadline required')
  def stop(*_):raise SystemExit(0)
  signal.signal(signal.SIGTERM,stop)
  try:
   with Server(('0.0.0.0',3128),Handler) as s:
-   s.configuration=config;print(json.dumps({'ready':True}),flush=True);s.serve_forever(poll_interval=.1)
- finally:save('/work/PROXY_USAGE.json',dict(CPU_seconds=time.process_time()))
+   server=s;s.configuration=config;print(json.dumps({'ready':True}),flush=True);s.serve_forever(poll_interval=.1)
+ finally:save('/work/PROXY_USAGE.json',dict(CPU_seconds=time.process_time(),transport=dict(version='relay-transport-v1',deadline_monotonic=deadline,connections=server.diagnostics() if server else [],payloads_recorded=False)))
 if __name__=='__main__':main()

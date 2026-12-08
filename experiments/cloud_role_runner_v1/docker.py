@@ -122,6 +122,18 @@ def harvest_relay(path,receipt):
   value=json.loads(Path(path).read_text());cpu=value['CPU_seconds']
   if type(cpu) not in [int,float] or not math.isfinite(cpu) or cpu<0:raise ValueError('Invalid relay CPU')
   receipt.update(relay_CPU_seconds=cpu,relay_receipt_status='available')
+  telemetry=value.get('transport')
+  if isinstance(telemetry,dict) and telemetry.get('version')=='relay-transport-v1':
+   outcomes={'active','deadline','client_eof','upstream_eof','connect_error','request_rejected','io_timeout','io_error'}
+   entries=[]
+   for item in telemetry.get('connections',[]) if isinstance(telemetry.get('connections'),list) else []:
+    if not isinstance(item,dict) or item.get('outcome') not in outcomes:continue
+    clean={'outcome':item['outcome'],'complete':item.get('complete') is True}
+    for key in ['wall_seconds','connection_wall_seconds','upstream_bytes','downstream_bytes','last_upload_seconds','last_download_seconds']:
+     n=item.get(key)
+     if type(n) in [int,float] and math.isfinite(n) and n>=0:clean[key]=n
+    entries.append(clean)
+   receipt['relay_transport']=dict(version='relay-transport-v1',connections=entries,payloads_recorded=False)
  except (OSError,ValueError,KeyError,TypeError):
   receipt.update(passed=False,relay_receipt_status='invalid' if Path(path).exists() else 'missing')
   receipt.setdefault('receipt_errors',[]).append('Relay CPU unavailable; preserve known role CPU and hold unknown component')
@@ -187,7 +199,7 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
   if proxy_url and mode not in FIXTURE_MODES:
    from urllib.parse import urlsplit
    u=urlsplit(proxy_url);address=socket.getaddrinfo(u.hostname,u.port or (443 if u.scheme=='https' else 80),socket.AF_INET,socket.SOCK_STREAM)[0][4][0]
-  relay_process.stdin.write(frame(dict(synthetic=mode in FIXTURE_MODES,upstream=proxy_url,upstream_connect_host=address)));relay_process.stdin.flush()
+  relay_process.stdin.write(frame(dict(synthetic=mode in FIXTURE_MODES,upstream=proxy_url,upstream_connect_host=address,deadline_monotonic=min(clock.total_deadline,clock.setup_deadline+clock.execution_seconds))));relay_process.stdin.flush()
   selector=selectors.DefaultSelector();selector.register(relay_process.stdout,selectors.EVENT_READ)
   try:
    relay_entry['timeout']=clock.setup_remaining(10)
