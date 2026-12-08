@@ -23,6 +23,8 @@ def save(root,definition,filename='RUN_MANIFEST.json'):
 def validate(root,definition):
  from research_search.common import read
  if definition.get('runtime_sha256') and sha(definition['runtime'])!=definition['runtime_sha256']:raise ValueError('Pinned role runtime definition changed')
+ from .owner_successor import validate_worker_source_permissions
+ validate_worker_source_permissions(root,definition)
  root=Path(root).resolve();ref=definition['run_manifest'];p=(root/ref['file']).resolve()
  if not p.is_relative_to(root) or sha(p)!=ref['sha256']:raise ValueError('Pinned run manifest changed')
  value=read(p)

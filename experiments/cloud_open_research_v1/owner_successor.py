@@ -13,6 +13,37 @@ def rows(db):
  db.row_factory=sqlite3.Row
  return {table:[dict(r) for r in db.execute('select * from '+table+' order by rowid')] for table in TABLES}
 
+def validate_worker_source_permissions(root,definition):
+ baseline=Path(root).resolve()/'source'
+ for rel,identity in definition.get('source_hashes',{}).items():
+  if Path(rel).is_absolute() or '..' in Path(rel).parts:raise ValueError('Escaped worker source pin')
+  path=baseline/rel
+  if baseline.is_symlink() or path.is_symlink() or not path.resolve().is_relative_to(baseline) or not path.is_file() or sha(path)!=identity:raise ValueError('Pinned worker source missing, escaped or changed')
+  if not path.stat().st_mode & stat.S_IROTH:raise ValueError('Pinned worker source is not readable by nonroot worker')
+  for parent in path.parents:
+   if not parent.is_relative_to(baseline):break
+   if parent.is_symlink() or not parent.stat().st_mode & stat.S_IXOTH:raise ValueError('Pinned worker source directory is not traversable by nonroot worker')
+
+
+def restore_worker_source_permissions(root,definition):
+ """Expose only verified public worker source to the nonroot readonly mount."""
+ baseline=Path(root).resolve()/'source';verified=[]
+ for rel,identity in definition.get('source_hashes',{}).items():
+  if Path(rel).is_absolute() or '..' in Path(rel).parts:raise ValueError('Escaped worker source pin')
+  path=baseline/rel
+  if baseline.is_symlink() or path.is_symlink() or not path.resolve().is_relative_to(baseline) or not path.is_file() or sha(path)!=identity:raise ValueError('Pinned worker source missing, escaped or changed')
+  if any(p.is_symlink() for p in path.parents if p.is_relative_to(baseline)):raise ValueError('Symlink in worker source')
+  verified.append(path)
+ # Validate the complete pin set before changing modes. Do not chmod the run
+ # root, private state, metadata, unpinned source or any original donor file.
+ for path in verified:
+  path.chmod(0o644)
+  for parent in path.parents:
+   if not parent.is_relative_to(baseline):break
+   parent.chmod(0o755)
+ return [str(p.relative_to(baseline)) for p in verified]
+
+
 def copy_cli_snapshots(previous,root,runtime_path):
  """Copy only the verified static CLI binary, never an agent/private directory."""
  previous=Path(previous).resolve();root=Path(root).resolve()
@@ -85,6 +116,7 @@ def clone_history(previous,root,*,allow_snapshot_failure=False,timeout_exception
    rel=source.relative_to(previous)
    target=(archive/rel if len(rel.parts)==1 and source.name in CONTROL else archive/'prior_owner_records'/Path(*rel.parts[2:]) if rel.parts[:2]==('research_records','owner_ceiling85') else root/rel)
    target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,target)
+  restore_worker_source_permissions(root,read(previous/'definition.json'))
   for rel in ['research_records/decision_support_v1/STOP_COMPANION','research_records/evidence_tables_v1/FINISHED.json','research_records/evidence_tables_v1/HEARTBEAT.json']:
    p=root/rel
    if p.exists():
