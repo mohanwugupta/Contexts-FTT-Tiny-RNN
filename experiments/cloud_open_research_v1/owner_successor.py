@@ -44,23 +44,33 @@ def copy_cli_snapshots(previous,root,runtime_path):
  return proof
 
 
-def clone_history(previous,root,*,allow_snapshot_failure=False):
+def clone_history(previous,root,*,allow_snapshot_failure=False,timeout_exception=None):
  from .status import project
  from .durable_backup import selected_files
  previous=Path(previous).resolve();root=Path(root).resolve();status=project(previous)
  snapshot_failure=(allow_snapshot_failure and status['state'].get('status')=='blocked' and status['state'].get('phase')=='open_failure' and read(previous/'BLOCKED.json').get('error')=='Runtime snapshot integrity failure: Missing CLI snapshot for completed execution' and not status['controller'].get('alive',False) and not status['companion'].get('alive',False))
- if not snapshot_failure:
+ timeout_restart=False
+ if timeout_exception:
+  from .owner_timeout_restart import validate_rows,validate_evidence
+  with sqlite3.connect((previous/'data/campaign.sqlite').as_uri()+'?mode=ro',uri=True) as db:
+   db.row_factory=sqlite3.Row
+   validate_rows(timeout_exception,[dict(r) for r in db.execute("select * from calls where status!='reconciled' order by rowid")],[dict(r) for r in db.execute("select * from cpu where status!='reconciled' order by id")])
+  validate_evidence(previous,timeout_exception)
+  if sha(previous/'data/campaign.sqlite')!=timeout_exception['previous_ledger_sha256'] or status['controller'].get('alive') or status['companion'].get('alive') or status['state'].get('status')!='blocked':raise ValueError('Timeout donor must be unchanged and services stopped')
+  timeout_restart=True
+ if not snapshot_failure and not timeout_restart:
   if not status['drained'] or status['state'].get('phase')!='budget_boundary':raise ValueError('A drained quota-stopped proposal stage is required')
   if status['weekly_allowance']['last_percent']<read(previous/'definition.json')['stop_dispatch_percent']:raise ValueError('Previous phase did not reach quota dispatch stop')
- if status['unknown_calls'] or status['active_jobs']:raise ValueError('Unresolved original work; no successor')
+ if (status['unknown_calls'] and not timeout_restart) or status['active_jobs']:raise ValueError('Unresolved original work; no successor')
  if len(status['pending_CPU'])!=1 or any(r['id']!='inherited_unknown_preflight_CPU' or r['reserved']!=320 or r['actual'] is not None for r in status['pending_CPU']):raise ValueError('New/changed unknown CPU; no successor')
  if status['state'].get('round')!=1 or (previous/'open_rounds/1/DECISION.json').exists():raise ValueError('Only partial initial-proposal continuation is supported')
  original_sha=sha(previous/'data/campaign.sqlite')
  with sqlite3.connect((previous/'data/campaign.sqlite').as_uri()+'?mode=ro',uri=True) as db:
   original_rows=rows(db)
-  if original_rows['open_jobs'] or not 1<=len(original_rows['calls'])<=4 or any(r['status']!='reconciled' for r in original_rows['calls']):raise ValueError('Expected reconciled partial proposals only, with no numerical work')
+  completed=[r for r in original_rows['calls'] if r['status']=='reconciled']
+  if original_rows['open_jobs'] or not 1<=len(completed)<=4 or len(original_rows['calls'])!=len(completed)+(1 if timeout_restart else 0):raise ValueError('Expected reconciled partial proposals only, with no numerical work')
   expected=[role for role in ['open_initialization','open_learning','open_capacity','open_alternative'] if (previous/'open_rounds/1'/(role+'.json')).exists()]
-  if len(expected)!=len(original_rows['calls']):raise ValueError('Proposal/call counts differ')
+  if len(expected)!=len(completed):raise ValueError('Proposal/call counts differ')
   for role in expected:
    call_ids=[r['id'] for r in original_rows['calls'] if r['id'].endswith('round-0001-'+role)]
    if len(call_ids)!=1:raise ValueError('Proposal has ambiguous call lineage')
@@ -85,11 +95,11 @@ def clone_history(previous,root,*,allow_snapshot_failure=False):
  with sqlite3.connect(root/'data/campaign.sqlite') as db:
   if rows(db)!=original_rows:raise ValueError('Copied usage or work rows changed')
  if sha(previous/'data/campaign.sqlite')!=original_sha:raise ValueError('Original ledger changed')
- proof=dict(previous_root=str(previous),previous_ledger_sha256=original_sha,original_start=read(previous/'START.json'),original_finish=read(previous/'FINISHED.json') if (previous/'FINISHED.json').exists() else None,original_blocked=read(previous/'BLOCKED.json') if snapshot_failure else None,cached_roles=expected,retained_rows=original_rows,scientific_lab_lineage='same lab, explicit successor phase; not an independent replicate')
+ proof=dict(previous_root=str(previous),previous_ledger_sha256=original_sha,original_start=read(previous/'START.json'),original_finish=read(previous/'FINISHED.json') if (previous/'FINISHED.json').exists() else None,original_blocked=read(previous/'BLOCKED.json') if snapshot_failure or timeout_restart else None,cached_roles=expected,retained_rows=original_rows,scientific_lab_lineage='same lab, explicit successor phase; not an independent replicate')
  records.seal(archive/'LINEAGE.json',proof)
  return proof
 
-def prepare(previous,root,control,owner_instruction,*,allow_snapshot_failure=False):
+def prepare(previous,root,control,owner_instruction,*,allow_snapshot_failure=False,timeout_exception=None,runtime_override=None):
  from experiments.cloud_development_search_v1.resource_policy import ResourcePolicy
  from experiments.srn_scaffolding_ab_v1.launch import known_resources
  from .manifest import save,validate
@@ -97,12 +107,22 @@ def prepare(previous,root,control,owner_instruction,*,allow_snapshot_failure=Fal
  previous=Path(previous).resolve();root=Path(root).resolve();control=Path(control).resolve()
  resources=known_resources(control,{'inherited_unknown_preflight_CPU':320})
  if resources['allowance']['last_percent']>=83:raise ValueError('No remaining83percent dispatch allowance')
- proof=clone_history(previous,root,allow_snapshot_failure=allow_snapshot_failure);old=read(previous/'definition.json');d=dict(old)
+ proof=clone_history(previous,root,allow_snapshot_failure=allow_snapshot_failure,timeout_exception=timeout_exception);old=read(previous/'definition.json');d=dict(old)
  if old.get('resource_window_started_at') or old['limits']['wall_seconds']!=1800:raise ValueError('Expected original30minute partial pilot')
  project=Path(__file__).resolve().parents[2]
  d.update(ResourcePolicy.catalogue85(resources['allowance'],owner_instruction).definition())
- d.update(output_root=str(root),role_call_prefix='restart85' if allow_snapshot_failure else 'ceiling85',resource_scope='Owner-authorized30minute continuation phase of same catalogue lab; original clock retained in lineage',owner_successor=dict(version='owner-ceiling85-v1',previous_root=str(previous),original_start_sha256=sha(previous/'START.json'),original_ledger_sha256=proof['previous_ledger_sha256'],user_authorized=True))
+ d.update(output_root=str(root),role_call_prefix='relayfix85' if timeout_exception else 'restart85' if allow_snapshot_failure else 'ceiling85',resource_scope='Owner-authorized30minute continuation phase of same catalogue lab; original clock retained in lineage',owner_successor=dict(version='owner-ceiling85-v1',previous_root=str(previous),original_start_sha256=sha(previous/'START.json'),original_ledger_sha256=proof['previous_ledger_sha256'],user_authorized=True))
  d['quota_provenance']['inherited_resources']=resources
+ if timeout_exception:
+  records.seal(root/'research_records/owner_timeout_restart/EXCEPTION.json',timeout_exception)
+  d['owner_timeout_exception']=sha(root/'research_records/owner_timeout_restart/EXCEPTION.json')
+  for rel in timeout_exception['evidence_sha256']:
+   target=root/rel
+   if not target.exists():target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(previous/rel,target)
+ if runtime_override:
+  runtime=read(runtime_override)
+  if runtime['codex_sha256']!=read(old['runtime'])['codex_sha256'] or not all(sha(Path(runtime['source'])/name)==identity for name,identity in runtime['source_hashes'].items()):raise ValueError('Pinned restart runtime differs')
+  d['runtime']=str(Path(runtime_override).resolve())
  d['open_source_hashes']={p.name:sha(p) for p in (project/'experiments/cloud_open_research_v1').glob('*.py')}
  d['controller_hashes']={str(p.relative_to(project)):sha(p) for p in (project/'experiments/cloud_development_search_v1').glob('*.py')}
  d['scaffolding_source_hashes']={str(p.relative_to(project)):sha(p) for p in (project/'experiments/srn_scaffolding_ab_v1').glob('*') if p.suffix in ['.py','.json','.md']}
@@ -125,7 +145,7 @@ def prepare(previous,root,control,owner_instruction,*,allow_snapshot_failure=Fal
   db.commit()
  write(root/'state.json',dict(status='ready',round=1,phase='owner_successor_prepared',original_root=str(previous)),True)
  # Operator clock/cap update only; no scientific strategy or prior outcomes.
- message_id='owner-restart85-v2' if allow_snapshot_failure else 'owner-ceiling85'
+ message_id='owner-relayfix85-v1' if timeout_exception else 'owner-restart85-v2' if allow_snapshot_failure else 'owner-ceiling85'
  write(root/('communication/messages/'+message_id+'.json'),dict(id=message_id,at=time.time(),target='all',request_report=False,kind='guidance',persistent=True,text='Owner authorized continuing this same catalogue lab from saved work under total weekly ceiling85percent, dispatch stop83percent, and a new30minute phase. Completed proposal calls are cached, not rerun. CPU ceiling and scientific objective are unchanged. Actual phase deadline/remaining_wall_seconds govern.'),True)
  records.seal(root/'research_records/owner_ceiling85/PREPARED.json',dict(at=time.time(),source_checkout=str(project),original_ledger_sha256=proof['previous_ledger_sha256'],original_clock=proof['original_start'],new_phase_starts_at_actual_admission=True,cached_roles=proof['cached_roles'],preflight_CPU_added=incremental,original_rows_retained=True,CPU_ceiling_unchanged=True))
  validate(root,d)

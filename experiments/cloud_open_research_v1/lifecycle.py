@@ -26,7 +26,11 @@ class LabRoles(RoleClient):
  prompt_validator=staticmethod(safe_prompt)
  def guard(self):
   definition=self.store.get('definition') or {}
-  if definition.get('closed_output_continuation'):
+  if definition.get('owner_timeout_exception'):
+   from .owner_timeout_restart import validate
+   self.store.check();validate(self.root,definition,self.store)
+   if time.time()>=self.deadline:raise RuntimeError('Authorized continuation deadline reached')
+  elif definition.get('closed_output_continuation'):
    from experiments.cloud_open_research_v1.role_recovery import validate
    self.store.check();validate(self.root,definition,self.store)
    if time.time()>=self.deadline:raise RuntimeError('Authorized continuation deadline reached')
@@ -92,7 +96,11 @@ def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,resu
   now=time.time();window_started=definition.get('resource_window_started_at',now);deadline=window_started+store.limits['wall_seconds']
   if time.time()>=deadline:raise ValueError('Original admission deadline expired')
   if definition.get('admission_deadline',deadline)!=deadline:raise ValueError('Inconsistent inherited deadline')
-  store.set('started',window_started);store.control('running')
+  store.set('started',window_started)
+  if definition.get('owner_timeout_exception'):
+   from .owner_timeout_restart import validate
+   validate(root,definition,store);store.set('status','running');store.event('owner_timeout_restart_started',dict(unknown_hold_unchanged=True))
+  else:store.control('running')
   write(root/'START.json',dict(started_at=window_started,cohort_started_at=now,deadline=deadline,completion_grace_ends=deadline+900,pid=os.getpid(),scope='new cohort under inherited window' if 'resource_window_started_at' in definition else definition.get('resource_scope','fresh authorized24hour baseline')),True)
  c.state(root,status='running',round=store.get('open_next_round') or 1,phase='starting',deadline=deadline)
  roles=LabRoles.__new__(LabRoles);roles.root=root;roles.runtime=read(definition['runtime']);roles.limits=definition['limits'];roles.store=store;roles.deadline=deadline;roles.cumulative_stop=definition['weekly_cumulative_dispatch_stop'];roles.auth=read(root/'AUTHORIZATION.json');roles.dispatch_percent=definition.get('stop_dispatch_percent',48)
@@ -123,6 +131,9 @@ def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,resu
      reopen(root,definition,store)
      raise c.RecoverableRoleError('Provider output limit; failed response retained and never replayed. Use a smaller anchored change or saved-data table query; actual usage unknown and reservation retained.') from error
    retained=set(r['id'] for r in store.db.execute("select id from calls where status!='reconciled'"))
+   if definition.get('owner_timeout_exception'):
+    from .owner_timeout_restart import validate
+    retained-=validate(root,definition,store)
    if unknown or (retained and not definition.get('closed_output_continuation')):raise RuntimeError('Unknown role usage/CPU retained, including at deadline; no further dispatch') from error
    if time.time()>=deadline or allowance['last_percent']>=definition.get('stop_dispatch_percent',48) or allowance['spent']>=roles.cumulative_stop:raise BudgetError('Baseline deadline or percentage dispatch boundary reached') from error
    if can_continue(row['status'] if row else None,receipt,bool(unknown)):

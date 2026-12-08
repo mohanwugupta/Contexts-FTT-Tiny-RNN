@@ -13,6 +13,9 @@ def _unknown(store):
 def validate_acknowledged_holds(root,definition,store):
  rows=_unknown(store)
  if not rows:return
+ if definition.get('owner_timeout_exception'):
+  from .owner_timeout_restart import validate
+  validate(root,definition,store);return
  if definition.get('closed_output_continuation'):
   from .role_recovery import validate
   validate(root,definition,store);return

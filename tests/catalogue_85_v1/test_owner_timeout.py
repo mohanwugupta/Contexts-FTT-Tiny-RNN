@@ -1,0 +1,36 @@
+import pytest
+from experiments.cloud_open_research_v1.owner_timeout_restart import validate_rows
+
+def test_exact_owner_exception_preserves_unknown_and_rejects_new_or_changed_holds():
+ from experiments.cloud_open_research_v1.contract import digest
+ row=dict(id='restart85-round-0001-open_critic',status='unknown',total=None,reserved=32000)
+ cpu=[dict(id='inherited_unknown_preflight_CPU',reserved=320,actual=None,status='reserved')]
+ ack=dict(user_authorized=True,failed_call_id=row['id'],row_sha256=digest(row),CPU_holds_sha256=digest(cpu),ceiling=85,dispatch_stop=83)
+ assert validate_rows(ack,[row],cpu)=={row['id']}
+ with pytest.raises(ValueError):validate_rows(ack,[dict(row,total=1)],cpu)
+ with pytest.raises(ValueError):validate_rows(ack,[row,dict(row,id='new')],cpu)
+ with pytest.raises(ValueError):validate_rows(ack,[row],cpu+[dict(id='new',reserved=1)])
+ with pytest.raises(ValueError):validate_rows(dict(ack,user_authorized=False),[row],cpu)
+
+
+def test_explicit_timeout_clone_keeps_failed_row_unknown_and_old_ledger_immutable(tmp_path):
+ import json,sqlite3,time
+ from research_search.common import read,write,sha
+ from research_search.orchestration.store import Store
+ from experiments.cloud_open_research_v1.contract import digest
+ from experiments.cloud_open_research_v1.owner_successor import clone_history,rows
+ from experiments.cloud_open_research_v1.owner_timeout_restart import FAILED
+ from test_policy import donor
+ old=donor(tmp_path);(old/'FINISHED.json').unlink()
+ store=Store(old/'data',read(old/'definition.json')['limits']);store.set('status','running');store.reserve_call(FAILED,'pilot_agent',32000,False);store.reconcile_call(FAILED,None);store.close()
+ write(old/'state.json',dict(status='blocked',phase='open_failure',round=1));write(old/'BLOCKED.json',dict(error='Unknown role usage/CPU retained, including at deadline; no further dispatch'))
+ receipt=old/'calls'/(FAILED+'-exec')/'RECEIPT.json';write(receipt,dict(timed_out=True,resources_removed=True,effective_configuration_verified=True,isolation={'passed':True},CPU_seconds=1,relay_CPU_seconds=1))
+ cli=receipt.parent/'stage/source/codex';cli.parent.mkdir(parents=True);cli.write_bytes((old/'calls/round-0001-open_learning-exec/stage/source/codex').read_bytes())
+ with sqlite3.connect((old/'data/campaign.sqlite').as_uri()+'?mode=ro',uri=True) as db:
+  db.row_factory=sqlite3.Row
+  row=dict(db.execute('select * from calls where id=?',(FAILED,)).fetchone());cpu=[dict(r) for r in db.execute("select * from cpu where status!='reconciled' order by id")]
+ before=sha(old/'data/campaign.sqlite');ack=dict(user_authorized=True,owner_instruction='yes',failed_call_id=FAILED,row_sha256=digest(row),CPU_holds_sha256=digest(cpu),ceiling=85,dispatch_stop=83,previous_ledger_sha256=before,evidence_sha256={str(receipt.relative_to(old)):sha(receipt)})
+ new=tmp_path/'new';proof=clone_history(old,new,timeout_exception=ack)
+ assert sha(old/'data/campaign.sqlite')==before and proof['original_blocked']
+ with sqlite3.connect(new/'data/campaign.sqlite') as db:
+  assert next(r for r in rows(db)['calls'] if r['id']==FAILED)==row

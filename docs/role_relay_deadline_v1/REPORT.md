@@ -21,3 +21,7 @@ Relay receipts retain fixed closure categories, duration and encrypted byte coun
 A future pinned runtime was prepared at `/workspace/lab-restart-assets/role-runtime-v10-relay-deadline/final/RUNTIME.json` using the same static CLI and immutable image. It has not been deployed into the stopped pilot. Evidence hashes and fixture records are at `/workspace/work/role-relay-deadline-repair-v1/VERIFICATION.json`.
 
 The old critic usage remains UNKNOWN; its32000token reservation is neither spend nor an upper bound. No ledger was reconciled from estimates and no expired pilot was restarted. Live success of this repair remains unverified. A future authorized pilot must use the new pinned runtime and retain complete timeout/usage evidence; another timeout should be classified from the new diagnostics rather than automatically retried.
+
+## Explicit owner restart
+
+Owner accepted the exact historical critic timeout hold and a new30minute attempt. The successor retains all five original call rows, including the unchanged UNKNOWN critic, four exact cached proposal replies and original CPU ceiling. A hash-pinned exception validates the old row, CPU holds and closed isolated timeout evidence before startup and every dispatch. All new unknown usage remains blocking. Generic Store/recovery policies are unchanged; new critic identities use relayfix85. The repaired runtime is used without altering the static CLI, model or scientific prompts. Admission observed79percent with83percent dispatch stop/85percent ceiling; no cumulative reset.
