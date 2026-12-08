@@ -7,7 +7,7 @@ from experiments.cloud_development_search_v1 import controller as c
 from experiments.cloud_development_search_v1.percentage_budget import open_usage_store
 from .role_client import RoleClient
 from . import manager,engine,evidence,records,research_cycle,durable_backup
-from .planning import schema_for
+from .planning import schema_for,normalize_review_reply
 from .evidence import _program_view
 from experiments.srn_behavior_discovery_v2.protocol import safe_prompt
 
@@ -120,14 +120,17 @@ def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,resu
   from experiments.cloud_development_search_v1.messaging import freeze_guidance
   guidance=freeze_guidance(root,label,role)
   from .prompt_transport import assemble
+  review_packets=local.get('decision_loop',{}).get('pending',[]) if definition.get('deterministic_analysis_version')=='deterministic-analysis-v1' and definition.get('decision_loop_version')=='decision-loop-v1' and role in ['open_pi','open_critic'] else None
+  if review_packets==[]:local['review_response_contract']=dict(no_pending_reports=True,host_owned_field='analysis_dispositions' if role=='open_pi' else 'analysis_checks',instruction='No analyst reports are pending. The wire schema omits the empty report-review field; the host supplies [] deterministically. Experimental assessments remain separate and unchanged.')
   prompt=assemble(root,label,task,role,local,guidance)
-  review_packets=local.get('decision_loop',{}).get('pending',[]) if definition.get('deterministic_analysis_version')=='deterministic-analysis-v1' and role in ['open_pi','open_critic'] else None
   evidence_ids=None
   if definition.get('deterministic_analysis_version')=='deterministic-analysis-v1' and role.startswith('open_review_owner_'):
    from .evidence_registry import entries
    owner=local['analysis_owner'];evidence_ids=[e['id'] for e in owner.get('evidence_index',[])]+[e['id'] for e in entries(root,owner['id'])]
    if owner.get('initial_context'):evidence_ids.append(owner['initial_evidence_id'])
-  try:return roles.call(label,schema_for(role,decision_loop=definition.get('decision_loop_version')=='decision-loop-v1',question_fidelity=definition.get('question_fidelity_version')=='question-fidelity-v1',review_packets=review_packets,evidence_ids=evidence_ids),prompt,True)
+  try:
+   reply=roles.call(label,schema_for(role,decision_loop=definition.get('decision_loop_version')=='decision-loop-v1',question_fidelity=definition.get('question_fidelity_version')=='question-fidelity-v1',review_packets=review_packets,evidence_ids=evidence_ids),prompt,True)
+   return normalize_review_reply(role,reply,review_packets)
   except Exception as error:
    allowance=store.get('weekly_allowance')
    row=store.db.execute('select status from calls where id=?',(label,)).fetchone();p=root/'calls'/(label+'-exec')/'RECEIPT.json';receipt=read(p) if p.exists() else {};unknown=store.db.execute("select 1 from cpu where status!='reconciled' and id!='inherited_unknown_preflight_CPU'").fetchone()

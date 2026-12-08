@@ -206,7 +206,7 @@ def test_no_pending_reports_and_evidence_schema_cannot_invent_handles():
  from experiments.cloud_open_research_v1.planning import schema_for
  schema=schema_for('open_critic',decision_loop=True,question_fidelity=True,review_packets=[])
  jsonschema.Draft202012Validator.check_schema(schema)
- assert schema['properties']['analysis_checks']['maxItems']==0
+ assert 'analysis_checks' not in schema['properties'] and 'analysis_checks' not in schema['required']
  schema=schema_for('open_review_owner_fixture',decision_loop=True,question_fidelity=True,evidence_ids=['q1','evtbl-known'])
  prop=schema['properties']['claims']['items']['properties']['evidence_ids']
  jsonschema.validate(['evtbl-known'],prop)
