@@ -53,3 +53,12 @@ def test_two_explicit_historical_timeouts_reject_any_additional_or_changed_hold(
  assert validate_rows(ack,[a,b],cpu)=={a['id'],b['id']}
  with pytest.raises(ValueError):validate_rows(ack,[a,b,dict(a,id='new')],cpu)
  with pytest.raises(ValueError):validate_rows(ack,[a,dict(b,reserved=1)],cpu)
+
+
+def test_three_known_historical_holds_do_not_authorize_a_fourth():
+ from experiments.cloud_open_research_v1.contract import digest
+ ids=['restart85-round-0001-open_critic','relayfix85-round-0002-open_critic','workerperm85-round-0002-open_critic']
+ rows=[dict(id=i,status='unknown',total=None,reserved=32000) for i in ids];cpu=[]
+ ack=dict(version='owner-three-timeout-holds-v1',user_authorized=True,failed_calls={r['id']:digest(r) for r in rows},CPU_holds_sha256=digest(cpu),ceiling=85,dispatch_stop=83)
+ assert validate_rows(ack,rows,cpu)==set(ids)
+ with pytest.raises(ValueError):validate_rows(ack,rows+[dict(rows[0],id='fourth')],cpu)

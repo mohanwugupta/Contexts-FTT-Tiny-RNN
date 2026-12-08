@@ -17,7 +17,8 @@ def clone_saved_progress(previous,root,ack):
  with sqlite3.connect((previous/'data/campaign.sqlite').as_uri()+'?mode=ro',uri=True) as db:
   db.row_factory=sqlite3.Row;original=rows(db)
   validate_rows(ack,[r for r in original['calls'] if r['status']!='reconciled'],[dict(r) for r in db.execute("select * from cpu where status!='reconciled' order by id")])
-  if len(original['calls'])!=8 or len(original['open_jobs'])!=1 or original['open_jobs'][0]['status']!='failed':raise ValueError('Exact saved round2 donor required')
+  expected_calls=9 if ack.get('version')=='owner-three-timeout-holds-v1' else 8
+  if len(original['calls'])!=expected_calls or len(original['open_jobs'])!=1 or original['open_jobs'][0]['status']!='failed':raise ValueError('Exact saved round2 donor required')
   next_round=__import__('json').loads(db.execute("select value from meta where key='open_next_round'").fetchone()[0])
   if next_round!=2:raise ValueError('Saved next round changed')
   if root.exists():raise ValueError('Fresh successor root required')
@@ -38,5 +39,5 @@ def clone_saved_progress(previous,root,ack):
  with sqlite3.connect(root/'data/campaign.sqlite') as db:
   if rows(db)!=original:raise ValueError('Copied accounting/work changed')
  if sha(previous/'data/campaign.sqlite')!=before:raise ValueError('Original donor changed')
- proof=dict(previous_root=str(previous),previous_ledger_sha256=before,original_start=read(previous/'START.json'),original_blocked=read(previous/'OWNER_CONTINUATION_BLOCKED.json'),next_round=2,cached_roles=['open_initialization','open_learning','open_capacity','open_alternative','round1-open_critic','round1-open_pi'],retained_rows=original,same_scientific_lab=True,no_failed_job_replayed=True)
+ proof=dict(previous_root=str(previous),previous_ledger_sha256=before,original_start=read(previous/'START.json'),original_blocked=read(previous/('OWNER_CONTINUATION_BLOCKED.json' if (previous/'OWNER_CONTINUATION_BLOCKED.json').exists() else 'BLOCKED.json')),next_round=2,cached_roles=['open_initialization','open_learning','open_capacity','open_alternative','round1-open_critic','round1-open_pi'],retained_rows=original,same_scientific_lab=True,no_failed_job_replayed=True)
  records.seal(archive/'LINEAGE.json',proof);return proof
