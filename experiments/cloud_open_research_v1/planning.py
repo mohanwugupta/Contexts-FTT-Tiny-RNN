@@ -11,8 +11,9 @@ def schema_for(role,decision_loop=False,question_fidelity=False,review_packets=N
   if role.startswith("open_review_owner_"):return loop.analyst_schema(question_fidelity,evidence_ids)
   if role in ["open_pi","open_critic"]:
    value=schema_for(role);key="analysis_dispositions" if role=="open_pi" else "analysis_checks"
+   # No offered report means the empty field is a known host fact.
+   if review_packets==[]:return value
    value["properties"][key]=dict(type="array",items=(loop.bound_schema(loop.schemas(question_fidelity)[1 if role=="open_pi" else 0],review_packets) if review_packets is not None else loop.schemas(question_fidelity)[1 if role=="open_pi" else 0]));value["required"].append(key)
-   if review_packets==[]:value['properties'][key]['maxItems']=0
    return value
  if role.startswith('open_review_owner_'):
   from .analysis_owner import SCHEMA
@@ -28,6 +29,17 @@ def schema_for(role,decision_loop=False,question_fidelity=False,review_packets=N
  if role=='open_critic':
   value['required'].append('experiment_assessments');value['properties']['experiment_assessments']=copy.deepcopy(ASSESSMENT_SCHEMA)
  return value
+
+
+def normalize_review_reply(role,reply,review_packets):
+ """Restore known empty review fields after wire validation, without erasing work.
+ Raw replies/usage stay exact in replies/. Canonical manager records retain the
+ legacy shape; old saved replies remain readable without migration.
+ """
+ if review_packets!=[] or role not in ['open_pi','open_critic']:return reply
+ key='analysis_dispositions' if role=='open_pi' else 'analysis_checks'
+ if key in reply and reply[key]!=[]:raise ValueError('No report offered for supplied review')
+ return dict(reply,**{key:[]})
 
 def build_prompt(role,context,guidance):
  text='''OPEN EXPERIMENT DEVELOPMENT, VERSION open-research-v1.

@@ -109,7 +109,10 @@ def render(task,role,context,guidance):
         if role.startswith('open_patch_'):role_task='Return anchored edits against the supplied exact source and patch_task; preserve unchanged code and base hash.'
         elif role.startswith('open_revision_'):role_task='Return a complete runnable program for the supplied coherent revision request.'
         elif role.startswith('open_review_'):role_task='Analyze only supplied saved evidence and the specific question; retain adverse results and report incomplete coverage.'
-        contract=CORE+'\n'+task.interface+'\n'+task.guidance
+        interface=task.interface
+        if role in ['open_pi','open_critic'] or role.startswith('open_review_'):
+            interface=interface.replace('Operational contract (not a proposed scientific mechanism): return executable Python with run(request, output_dir) and predict(request, checkpoint_dir).', 'Candidate implementation requirements (review criteria, not this turn\'s output): candidate programs implement run(request, output_dir) and predict(request, checkpoint_dir).')
+        contract=CORE+'\n'+interface+'\n'+task.guidance
         if role=='open_pi':role_task+=' For analyze plans, include competing_explanations and discriminating_evidence (or explicitly exploratory) in request_json. For cross-job analyze questions, set request_json.related_job_ids to the explicit additional saved jobs whose evidence should be routed to that question. For documentation use action=defer with request_json={"help_query":{"topic":"index"}}; this is a saved-data help response, not a model/numerical job.'
         stage='DECISION' if role=='open_pi' else 'INDEPENDENT CRITIQUE' if role=='open_critic' else 'IMPLEMENTATION / DESIGN'
     # Scaffolding treatment and bounded literature access are preserved, not summarized away.
