@@ -34,3 +34,12 @@ def test_explicit_timeout_clone_keeps_failed_row_unknown_and_old_ledger_immutabl
  assert sha(old/'data/campaign.sqlite')==before and proof['original_blocked']
  with sqlite3.connect(new/'data/campaign.sqlite') as db:
   assert next(r for r in rows(db)['calls'] if r['id']==FAILED)==row
+
+
+def test_manifest_rejects_stale_runtime_pin_before_any_launch(tmp_path):
+ from research_search.common import sha
+ from experiments.cloud_open_research_v1.manifest import validate
+ runtime=tmp_path/'runtime.json';runtime.write_text('old-runtime')
+ old=sha(runtime);runtime.write_text('new-runtime')
+ with pytest.raises(ValueError,match='runtime definition changed'):
+  validate(tmp_path,dict(runtime=str(runtime),runtime_sha256=old))

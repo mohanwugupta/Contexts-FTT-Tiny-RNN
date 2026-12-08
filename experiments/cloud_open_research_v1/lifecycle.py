@@ -78,8 +78,14 @@ def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,resu
   if auth.get('user_authorized') is not True or sha(root/'definition.json')!=auth['definition_sha256'] or store.get('started')!=auth['original_started'] or time.time()>=auth['deadline']:raise ValueError('Owner continuation invalid or expired')
   if (root/'OWNER_CONTINUATION_LAUNCH.json').exists():raise ValueError('Owner continuation already launched')
   deadline=auth['deadline']
-  from experiments.cloud_open_research_v1.role_recovery import reopen
-  reopen(root,definition,store)
+  if definition.get('owner_timeout_exception'):
+   start=read(root/'START.json')
+   if start['started_at']!=store.get('started') or start['deadline']!=deadline or start['deadline']!=store.get('started')+store.limits['wall_seconds']:raise ValueError('Owner timeout continuation changed original clock')
+   from .owner_timeout_restart import validate
+   validate(root,definition,store);store.set('status','running')
+  else:
+   from experiments.cloud_open_research_v1.role_recovery import reopen
+   reopen(root,definition,store)
   write(root/'OWNER_CONTINUATION_LAUNCH.json',dict(at=time.time(),pid=os.getpid(),deadline=deadline,next_round=store.get('open_next_round')),True)
  elif resume_repair:
   deadline=validate_repair_resume(root,definition,store)

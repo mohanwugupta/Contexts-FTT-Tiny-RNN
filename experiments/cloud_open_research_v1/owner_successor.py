@@ -122,7 +122,7 @@ def prepare(previous,root,control,owner_instruction,*,allow_snapshot_failure=Fal
  if runtime_override:
   runtime=read(runtime_override)
   if runtime['codex_sha256']!=read(old['runtime'])['codex_sha256'] or not all(sha(Path(runtime['source'])/name)==identity for name,identity in runtime['source_hashes'].items()):raise ValueError('Pinned restart runtime differs')
-  d['runtime']=str(Path(runtime_override).resolve())
+  d['runtime']=str(Path(runtime_override).resolve());d['runtime_sha256']=sha(runtime_override)
  d['open_source_hashes']={p.name:sha(p) for p in (project/'experiments/cloud_open_research_v1').glob('*.py')}
  d['controller_hashes']={str(p.relative_to(project)):sha(p) for p in (project/'experiments/cloud_development_search_v1').glob('*.py')}
  d['scaffolding_source_hashes']={str(p.relative_to(project)):sha(p) for p in (project/'experiments/srn_scaffolding_ab_v1').glob('*') if p.suffix in ['.py','.json','.md']}
