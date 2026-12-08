@@ -1,0 +1,160 @@
+{
+  "round": 1,
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "srn_context_initialization_v1",
+      "parent": null,
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "No completed numerical experiments exist in this fresh cohort.",
+          "The supplied critic found both shared-SRN candidates plausible but execution, independent prediction scoring and artifact completeness remain unverified.",
+          "Invalid-program feedback concerns other submissions and provides no behavioral evidence about this candidate."
+        ],
+        "changes": "Execute one configuration with seed 0 across alternating_A, alternating_B, A_only, B_only and NoContext, retaining the complete fixed human schedule and raw artifacts.",
+        "rationale": "First establish that the implementation produces independently scoreable learning trajectories and matched controls. The original objective requires persistent context-dependent learning and boundary magnitudes relative to controls; endpoint proficiency alone cannot answer it. A single configuration is an interface and feasibility pilot, not a parameter-dependent mechanism test.",
+        "predictions": [
+          {
+            "metric": "Execution and artifact coverage",
+            "effect": "Five complete trials, each with 100 sequence predictions and before/after A/B probes for every block, with identical initial parameter hashes across conditions.",
+            "basis": "The implementation declares deterministic seeded initialization and the fixed five-condition schedule."
+          },
+          {
+            "metric": "Predictive CE",
+            "effect": "Training should reduce active-context CE overall, although reversals and unsuccessful learning remain possible.",
+            "basis": "Shared tanh recurrence is trained directly on the seven identical next-symbol targets using SGD."
+          },
+          {
+            "metric": "Signed active and inactive probe gains",
+            "effect": "Contextual inputs may produce greater active than inactive improvement; the size, persistence and direction remain uncertain.",
+            "basis": "Context can alter nonlinear features and update alignment, while shared targets and parameters also favor transfer."
+          },
+          {
+            "metric": "Absolute boundary changes",
+            "effect": "Alternating conditions may exceed single-context controls, but neither excess nor attenuation over practice is established prospectively.",
+            "basis": "Cue-dependent prediction differences compete with ordinary learning curvature and initial difficulty."
+          }
+        ],
+        "interpretation_criteria": "Verify host-scored probabilities, all 100 presentations per trial, initialization identity, checkpoint prediction without fitting, and complete probes before scientific interpretation. Compute each boundary as abs(CE incoming sequence2 minus CE preceding sequence10), retain signed changes, and average absolute changes without cancellation. Inspect sequences2\u201310 trajectories and early/late signed learning gains with starting losses. Missing measurements require targeted retrieval or repair. One seed and one setting cannot establish reliable reproduction or identify a mechanism."
+      },
+      "reason": "Continue toward the behavioral objective by obtaining the first empirical evidence. Use one implementation before spending resources on a crossed parameter sweep. Sequence resets make persistent hidden-state carryover unnecessary in this candidate, leaving cue-dependent learning versus shared learning with prediction bias as competing accounts.",
+      "outcomes": "An executable, independently scoreable pilot or a specific implementation/artifact defect. If valid, use its runtime and observed loss headroom to select a bounded crossed context-strength by learning-rate sweep including zero cue, followed by independent seeds. Preserve failures and negative transfer.",
+      "request_json": "{\"seed\":0,\"seeds\":[0],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"configurations\":[{\"hidden_size\":24,\"context_strength\":1.0,\"symbol_strength\":1.0,\"recurrent_gain\":0.9,\"lr\":0.08,\"momentum\":0.0,\"weight_decay\":0.0,\"gradient_clip\":5.0}],\"decision_question\":{\"uncertainty\":\"Does this implementation execute the unchanged protocol and yield usable trajectories, probes and independently scoreable predictions?\",\"alternatives\":[\"Cue-dependent nonlinear updates produce selective learning\",\"Shared learning plus initial cue bias and ordinary learning curvature produces apparent context differences\",\"Implementation or artifact defects prevent interpretation\"],\"diagnosis\":\"Check complete trial coverage, matched initialization, saved checkpoint predictions, signed probe gains and host-recomputed boundaries against controls.\",\"intervention\":\"One bounded five-condition interface pilot with sequence-level zero-state resets and no momentum.\",\"predictions\":\"Learning is plausible; persistent selective gains and boundary excess remain uncertain.\",\"if_supported\":\"Proceed to a crossed cue-strength by learning-rate sweep including zero cue and matched controls.\",\"if_contradicted\":\"Retain adverse learning results and choose a consequential parameter interaction rather than claiming separation.\",\"inconclusive\":\"Retrieve missing saved measurements or repair the specific interface defect before further training.\"}}"
+    }
+  ],
+  "results": [
+    {
+      "cancelled": false,
+      "untrusted_claims": {
+        "omitted": true,
+        "preview": "{\"program_id\": \"srn_context_initialization_v1\", \"initial_losses\": {\"A\": 1.2381443573614916, \"B\": 1.2910041991000154, \"NoContext\": 1.2533569651609837}, \"final_losses\": {\"A\": 0.05819330930520274, \"B\": 0.062346674417969816, \"NoContext\": 0.06797816257398238}, \"selected_trial\": \"cfg0_seed0_alternating_A\", \"trials\": [{\"trial_id\": \"cfg0_seed0_alternating_A\", \"config\": {\"hidden_size\": 24, \"context_strength\": 1.0, \"symbol_strength\": 1.0, \"recurrent_gain\": 0.9, \"lr\": 0.08, \"momentum\": 0.0, \"weight_decay\": 0.0, \"gradient_clip\": 5.0}, \"seed\": 0, \"condition\": \"alternating_A\", \"initial_parameter_sha256\": \"ec258abcf49e085ed2586b9f3cdb3bc0b71c3a6e1a5835c65b15e98f9de953ab\", \"initial_losses\": {\"A\": 1.2381443573614916, \"B\": 1.2910041991000154, \"NoContext\": 1.2533569651609837}, \"final_losses\": {\"A\": 0.05819330930520274, \"B\": 0.062346674417969816, \"NoContext\": 0.06797816257398238}, \"segments\": [{\"trial_id\": \"cfg0_seed0_alternating_A\", \"block\": 1, \"start_step\": 0, \"end_step\": 10, \"active_context\": \"A\", \"active_loss_gain\": 0.6149561495349466, \"inactive_loss_gain\": 0.4427983743217304, \"inactive_context\": \"B\", \"before_losses\": {\"A\": 1.2381443573614916, \"B\": 1.2910041991000154, \"NoContext\": 1.2533569651609837}, \"after_losses\": {\"A\": 0.623188207826545, \"B\": 0.848205824778285, \"NoContext\": 0.6875904695512627}, \"signed_loss_gains\": {\"A\": 0.6149561495349466, \"B\": 0.4427983743217304, \"NoContext\": 0.565766495609721}, \"signed_loss_changes\": {\"A\": -0.6149561495349466, \"B\": -0.4427983743217304, \"NoContext\": -0.565766495609721}, \"complete_block\": true, \"gain_convention\": \"before CE minus after CE; negative means deterioration\"}, {\"trial_id\": \"cfg0_seed0_alternating_A\", \"block\": 2, \"start_step\": 10, \"end_step\": 20, \"active_context\": \"B\", \"active_loss_gain\": 0.39419365451160315, \"inactive_loss_gain\": 0.22816005657237415, \"inactive_context\": \"A\", \"before_losses\": {\"A\": 0.623188207826545, \"B\": 0.848205824778285, \"NoContext\": 0.6875904695512627}, \"after_losses\": {\"A\": 0.3950281512541709, \"B\": 0.45401217026",
+        "artifact_sha256": "5a8017fd16cd6245156e49f08652eef9dac787d36574ef3f03aa1f46166eefc9"
+      },
+      "untrusted_log_tails": {
+        "STDOUT.log": "",
+        "STDERR.log": ""
+      },
+      "artifact_files": [
+        "prediction_probabilities.json",
+        "cfg0_seed0_A_only.pt",
+        "cfg0_seed0_alternating_B.pt",
+        "checkpoint.pt",
+        "ISOLATION.json",
+        "segments.json",
+        "RESEARCH_METADATA.json",
+        "RETURN.json",
+        "STDERR.log",
+        "cfg0_seed0_B_only.pt",
+        "cfg0_seed0_alternating_A.pt",
+        "report.json",
+        "allowed.txt",
+        "human_sequence_trace.json",
+        "STDOUT.log",
+        "training_history.jsonl",
+        "cfg0_seed0_NoContext.pt"
+      ],
+      "job_id": "open-59b1a6d62b603b545c98afc570d127b3",
+      "program": "srn_context_initialization_v1",
+      "mode": "pilot",
+      "passed": true,
+      "CPU_seconds": 5.973069303,
+      "optimizer_updates": null,
+      "artifact_manifest_sha256": "72f6f5533b4c41315ca8562158bc2bb47a2a018ab46dda01268358677ece06c8",
+      "status": "development_only",
+      "source_sha256": "2985380f5dff5eb755b73e377fdde89fb92255a0b146800206a91f41c7733702",
+      "program_manifest_sha256": "dd1e847fc14b94ce2e257b8235f36f78e930258fda1d9b551f66b2386df9c207",
+      "human_protocol_audit": {
+        "status": "coverage_audit",
+        "source": "human_protocol_audits/open-59b1a6d62b603b545c98afc570d127b3.json",
+        "sha256": "ea82ec7ecf5e629cad0b429804fc26cce4dfea9f39588c183451527ab414607c",
+        "trials": 5,
+        "complete_schedules": 5,
+        "full_behavioral_target_verified": false,
+        "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+      },
+      "evaluation": {
+        "status": "development_only",
+        "evaluation_job": "open-99a3ca7f959fe3e0161216600c066bb0",
+        "evaluation_version": "human-task-endpoint-development-v1",
+        "evaluation_sha256": "dc8fb7c18f65078e868ec6d16cf20e4206ccb9c727c75889d21b34e1af5ca9ce",
+        "scores": {
+          "ce": 0.06283938209905164,
+          "accuracy": 1.0,
+          "n": 21
+        },
+        "legacy_four_context_scores": {
+          "ce": 0.06283938209905164,
+          "accuracy": 1.0,
+          "n": 21
+        },
+        "by_context": {
+          "A": {
+            "ce": 0.05819330930520273,
+            "accuracy": 1.0,
+            "n": 7
+          },
+          "B": {
+            "ce": 0.062346674417969816,
+            "accuracy": 1.0,
+            "n": 7
+          },
+          "NoContext": {
+            "ce": 0.0679781625739824,
+            "accuracy": 1.0,
+            "n": 7
+          }
+        },
+        "prediction_readiness": {
+          "ready": true,
+          "files": [
+            "prediction_probabilities.json",
+            "human_sequence_trace.json"
+          ],
+          "identity": "87c2463d6bc592d58c2f9279e0019864d29554beaeb8d6276b36f62c41623632",
+          "provenance": "program declaration checked against saved files; semantics remain unverified"
+        },
+        "owner_target_status": "unassessed: switching/selective-learning/representation assays require prospective definitions",
+        "activation_scope": "linear required by instructions; arbitrary source is not a formal proof of linearity",
+        "optimizer_updates": "unverified",
+        "confirmation": false
+      },
+      "experiment_id": "exp-r000001-p00"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [
+    {
+      "role": "open_learning",
+      "status": "invalid_program",
+      "reason": "invalid syntax (<unknown>, line 1)"
+    },
+    {
+      "role": "open_alternative",
+      "status": "invalid_program",
+      "reason": "invalid character '\u2013' (U+2013) (<unknown>, line 1)"
+    }
+  ],
+  "scientific_status": "development_only"
+}
