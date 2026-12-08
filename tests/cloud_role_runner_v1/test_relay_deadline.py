@@ -62,3 +62,10 @@ def test_relay_receipt_exposes_only_numeric_diagnostics_and_fixed_categories(tmp
     assert receipt['relay_CPU_seconds']==1.5
     assert receipt['relay_transport']['connections']==[dict(outcome='upstream_eof',complete=True,upstream_bytes=12,wall_seconds=350)]
     assert 'secret' not in json.dumps(receipt) and 'private' not in json.dumps(receipt)
+
+
+def test_shutdown_diagnostics_preserve_silent_active_connection_age():
+    with proxy.Server(('127.0.0.1',0),proxy.Handler) as server:
+        with patch.object(proxy.time,'monotonic',return_value=100):server.begin()
+        with patch.object(proxy.time,'monotonic',return_value=450):value=server.diagnostics()
+    assert value==[dict(outcome='active',complete=False,connection_wall_seconds=350)]

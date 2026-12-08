@@ -106,11 +106,17 @@ class Server(socketserver.ThreadingTCPServer):
   super().__init__(*args,**kwargs)
  def begin(self):
   with self.telemetry_lock:
-   index=len(self.connections);self.connections.append(dict(outcome='active',complete=False));return index
+   index=len(self.connections);self.connections.append(dict(outcome='active',complete=False,started_monotonic=time.monotonic()));return index
  def update(self,index,value):
   with self.telemetry_lock:self.connections[index].update(value)
  def diagnostics(self):
-  with self.telemetry_lock:return [dict(v) for v in self.connections]
+  with self.telemetry_lock:
+   result=[]
+   for v in self.connections:
+    entry=dict(v);began=entry.pop('started_monotonic')
+    if not entry.get('complete'):entry['connection_wall_seconds']=max(0,time.monotonic()-began)
+    result.append(entry)
+   return result
 
 def main():
  config=read_frame();start=time.process_time();server=None
