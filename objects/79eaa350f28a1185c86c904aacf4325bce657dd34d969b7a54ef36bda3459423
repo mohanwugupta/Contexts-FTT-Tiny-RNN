@@ -1,0 +1,78 @@
+{
+  "round": 1,
+  "plans": [
+    {
+      "action": "pilot",
+      "program": "open_learning_srn_v1",
+      "parent": null,
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "No completed numerical experiments are supplied in research_memory.",
+          "The critic identifies execution, checkpoint prediction and complete protocol artifacts as unverified for all four candidate programs."
+        ],
+        "changes": "Execute one shared tanh SRN configuration with seed 0, both alternating orders and A_only, B_only and NoContext controls. Use width 12, cue strength 1, learning rate 0.1 and zero momentum. Preserve the fixed 100-presentation schedule in each condition.",
+        "rationale": "The immediate uncertainty is whether this implementation produces independently scoreable, complete human-task traces. A single matched five-condition pilot also provides an initial comparison between cue-dependent learning and ordinary shared learning. Teacher-forced next-symbol prediction abstracts sequence preparation in the visible movement task; CE does not measure motor execution time. Verify execution before committing to a joint parameter sweep.",
+        "predictions": [
+          {
+            "metric": "Protocol and prediction coverage",
+            "effect": "Five complete trials, each with 100 sequence predictions, 20 before/after block probes and seven four-class probability rows per presentation.",
+            "basis": "The supplied implementation explicitly implements the prescribed schedule and no-update probes; execution remains unverified."
+          },
+          {
+            "metric": "Predictive CE across practice",
+            "effect": "CE is expected to decrease, with possible cue-dependent differences in trajectories and transfer.",
+            "basis": "Shared recurrent predictive training can learn the fixed sequence; contextual inputs may alter gradients. Neither outcome is established."
+          },
+          {
+            "metric": "Absolute boundary changes and signed active/inactive gains",
+            "effect": "Alternating conditions may show larger absolute boundaries and greater active than inactive gains, but ordinary learning drift, reversals or no differences remain plausible.",
+            "basis": "Cue-dependent operating points compete with shared learning and cue-dependent prediction offsets; this pilot cannot identify a unique mechanism."
+          }
+        ],
+        "interpretation_criteria": "First verify saved prediction scoring, checkpoint readout without fitting, matched initialization hashes across conditions, complete traces, modeled breaks and reset policy. Missing artifacts require targeted repair rather than a scientific verdict. Then inspect full curves excluding sequence1, signed before/after gains and starting losses, and mean(abs(each boundary change)) using incoming sequence2 versus preceding sequence10. Retain signed boundary directions and early/late comparisons against single-context controls. One seed cannot establish reliable reproduction or mechanism. Use runtime and observed learning headroom to choose the subsequent cue-strength \u00d7 learning-rate sweep, including zero cue."
+      },
+      "reason": "Continue toward the original behavioral objective by obtaining the first empirical trajectories. Execution validity is currently the specific obstacle; further source-only reviews would not resolve it. Zero momentum limits optimizer-history complications in this initial test.",
+      "outcomes": "Pending execution. Establish artifact validity, runtime and preliminary learning behavior; preserve all failures and adverse effects.",
+      "request_json": "{\"seed\":0,\"seeds\":[0],\"widths\":[12],\"context_strengths\":[1.0],\"learning_rates\":[0.1],\"recurrent_gain\":0.8,\"momentum\":0.0,\"gradient_clip\":5.0,\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"],\"decision_question\":{\"uncertainty\":\"Does the implementation execute the complete matched protocol and produce independently scoreable learning trajectories?\",\"alternatives\":[\"Cue-dependent update sensitivity produces selective learning\",\"Shared sequence learning plus cue-dependent prediction offsets and ordinary learning drift explains apparent differences\"],\"diagnosis\":\"Check initialization identities, checkpoint probabilities, complete traces, signed block gains and early/late absolute boundaries against controls.\",\"intervention\":\"One matched five-condition configuration with zero momentum and sequence resets.\",\"predictions\":\"Complete artifacts and decreasing CE are expected; context selectivity and excess alternating boundaries remain uncertain.\",\"if_supported\":\"Proceed to a small joint cue-strength \u00d7 learning-rate sweep with zero cue and counterbalanced independent seeds.\",\"if_contradicted\":\"Retain learning failures and use measured runtime, losses and diagnostics to select a coherent revision.\",\"inconclusive\":\"Repair specific missing outputs or retrieve saved measurements; do not interpret missing evidence as a null effect.\"}}"
+    }
+  ],
+  "results": [
+    {
+      "cancelled": false,
+      "untrusted_claims": null,
+      "untrusted_log_tails": {
+        "STDOUT.log": "",
+        "STDERR.log": "Traceback (most recent call last):\n  File \"/runtime/child.py\", line 37, in <module>\n    if __name__=='__main__':main()\n                            ^^^^^^\n  File \"/runtime/child.py\", line 11, in main\n    from experiments.worker_isolation_preflight_v1.container_probe import probe\nModuleNotFoundError: No module named 'experiments'\n"
+      },
+      "artifact_files": [
+        "STDERR.log",
+        "STDOUT.log"
+      ],
+      "job_id": "open-c2a7b145d6abfc7b0f9f8bac7823697b",
+      "program": "open_learning_srn_v1",
+      "mode": "pilot",
+      "passed": false,
+      "CPU_seconds": 2.676355584,
+      "optimizer_updates": null,
+      "artifact_manifest_sha256": "29da924341ab8829dbc71dbb775065cb8d46448de3dfed600c801a197bb09cda",
+      "status": "development_only",
+      "source_sha256": "6f76e7617bf5953b2a13dcfd731d0c319e270b13ab17cbc6113ce4723fc9be32",
+      "program_manifest_sha256": "b5b6db3e9c84443e3f34c4721c50849c37f24856d5002aafc02e945535e1da91",
+      "human_protocol_audit": {
+        "status": "unavailable",
+        "source": "human_protocol_audits/open-c2a7b145d6abfc7b0f9f8bac7823697b.json",
+        "sha256": "1145b1bb89564a981aa3578489011e58265900f77db13d422257215690388193",
+        "trials": 0,
+        "complete_schedules": 0,
+        "full_behavioral_target_verified": false,
+        "notice": "Coverage/host CE, not a success verdict; incomplete evidence is advisory"
+      },
+      "experiment_id": "exp-r000001-p00"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}
