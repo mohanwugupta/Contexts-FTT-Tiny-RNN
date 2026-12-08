@@ -89,6 +89,12 @@ def harvest_output(job,receipt,auth):
    receipt['execution_progress']={k:v[k] for k in ['version','phase','pid','monotonic']}
    receipt['progress_notice']='Diagnostic stage only; not usage, CPU measurement or isolation proof'
   except (OSError,ValueError,TypeError):receipt['progress_status']='invalid'
+ trace=output/'EXECUTION_IO.json'
+ if trace.exists() and not trace.is_symlink():
+  try:
+   from .execution_trace import safe_snapshot
+   receipt['execution_io']=safe_snapshot(json.loads(trace.read_text()));receipt['execution_io_status']='available'
+  except (OSError,ValueError,TypeError):receipt['execution_io_status']='invalid'
  process=None
  try:
   process=json.loads((output/'PROCESS.json').read_text())

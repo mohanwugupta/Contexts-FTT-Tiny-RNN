@@ -131,47 +131,69 @@ def request_stop(signum,frame):
  if not _child_start_requested:raise InterruptedError('Cooperative cancellation before child start')
 
 
-def monitor_child(p,payload,session,mode,auth,deadline,cancelled=None):
+def monitor_child(p,payload,session,mode,auth,deadline,cancelled=None,publish=None):
  """Nonblocking prompt/RPC I/O with wall/cancel checks, always reaping child."""
+ try:from execution_trace import ExecutionTrace,RetryAnnounced
+ except ImportError:from .execution_trace import ExecutionTrace,RetryAnnounced
+ trace=ExecutionTrace(len(payload or b''),time.monotonic());last_publish=0
+ def emit(force=False):
+  nonlocal last_publish
+  at=time.monotonic()
+  if publish and (force or at-last_publish>=1):
+   try:publish(trace.snapshot(at))
+   except OSError:pass # Diagnostics cannot override independent process/accounting evidence.
+   last_publish=at
  sel=selectors.DefaultSelector();out=bytearray();err=bytearray();pending=bytearray(payload or b'');timed=False;cancel=False;protocol_error=None
  for stream in [p.stdout,p.stderr]:sel.register(stream,selectors.EVENT_READ)
  os.set_blocking(p.stdin.fileno(),False)
  if pending:sel.register(p.stdin,selectors.EVENT_WRITE)
- elif not session:p.stdin.close()
+ elif not session:p.stdin.close();trace.closed()
  try:
   while sel.get_map() or p.poll() is None:
+   emit()
    if cancelled and cancelled():cancel=True;break
    if time.monotonic()>=deadline:timed=True;break
    for key,_ in sel.select(min(.1,max(0,deadline-time.monotonic()))):
     if key.fileobj is p.stdin:
-     try:sent=os.write(key.fd,pending[:65536]);del pending[:sent]
+     try:sent=os.write(key.fd,pending[:65536]);del pending[:sent];trace.wrote(sent)
      except BlockingIOError:continue
-     except BrokenPipeError:sel.unregister(p.stdin);p.stdin.close();pending.clear();continue
+     except BrokenPipeError:
+      sel.unregister(p.stdin);p.stdin.close()
+      if pending:raise BrokenPipeError('CLI closed stdin before complete pinned input delivery')
+      continue
      if not pending:
       sel.unregister(p.stdin)
-      if not session:p.stdin.close()
+      if not session:p.stdin.close();trace.closed()
      continue
     b=os.read(key.fd,65536)
     if not b:sel.unregister(key.fileobj);continue
+    stream='stdout' if key.fileobj is p.stdout else 'stderr';trace.received(stream,b,time.monotonic())
     (out if key.fileobj is p.stdout else err).extend(b)
+    if mode=='exec' and trace.retry_notice:raise RetryAnnounced('CLI announced a reconnect; role policy prohibits automatic replay')
     if len(out)>4194304 or len(err)>1048576:raise ValueError('Event stream bound')
     if session and key.fileobj is p.stdout:
-     for q in session.feed(b):pending.extend((json.dumps(q)+'\n').encode())
+     for q in session.feed(b):
+      outgoing=(json.dumps(q)+'\n').encode();pending.extend(outgoing);trace.expected+=len(outgoing)
      if pending and not p.stdin.closed:
       try:sel.get_key(p.stdin)
       except KeyError:sel.register(p.stdin,selectors.EVENT_WRITE)
    if session and session.done:break
   if session and not timed and not cancel:session.eof()
  except Exception as e:
-  protocol_error=dict(stage=session.stage if session else mode,error_type=type(e).__name__,message=redact(str(e),auth)[:2000])
+  protocol_error=dict(stage='cli_retry' if isinstance(e,RetryAnnounced) else 'stdin_delivery' if isinstance(e,BrokenPipeError) else session.stage if session else mode,error_type=type(e).__name__,message=redact(str(e),auth)[:2000])
  finally:
   sel.close()
   try:os.killpg(p.pid,signal.SIGKILL)
   except ProcessLookupError:pass
   p.wait(timeout=3)
   if not p.stdin.closed:p.stdin.close()
- out.extend(p.stdout.read(max(0,4194304-len(out))));err.extend(p.stderr.read(max(0,1048576-len(err))))
- return dict(out=out,err=err,timed_out=timed,cancelled=cancel,protocol_error=protocol_error)
+  trace.closed()
+ tail=p.stdout.read(max(0,4194304-len(out)));out.extend(tail)
+ if tail:trace.received('stdout',tail,time.monotonic())
+ tail=p.stderr.read(max(0,1048576-len(err)));err.extend(tail)
+ if tail:trace.received('stderr',tail,time.monotonic())
+ emit(True)
+ return dict(out=out,err=err,timed_out=timed,cancelled=cancel,protocol_error=protocol_error,execution_io=trace.snapshot(time.monotonic()))
 
 
 def save_atomic(out,name,value):
@@ -226,12 +248,13 @@ def main():
  if session:
   # Fixed read-only RPC sequence; no turn, thread, purchase or credit method.
   payload=(json.dumps(session.initial())+'\n').encode()
- result=monitor_child(p,payload,session,mode,auth,deadline,cancelled=lambda:_stop_requested)
+ result=monitor_child(p,payload,session,mode,auth,deadline,cancelled=lambda:_stop_requested,publish=lambda value:save_atomic('/work','EXECUTION_IO.json',value))
  save_progress('/work','child_reaped')
  out,err=result['out'],result['err'];timed=result['timed_out'];protocol_error=result['protocol_error']
  masks=redaction_credentials(auth,home)
  after=resource.getrusage(resource.RUSAGE_CHILDREN);ok=session is not None and session.done and protocol_error is None
  r=dict(returncode=0 if ok else (p.returncode or (3 if protocol_error else 0)),CLI_returncode=p.returncode,timed_out=timed,cancelled=result['cancelled'],receipt_policy='deadline-finalization-v1',CPU_seconds=time.process_time()+after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,wall_seconds=time.monotonic()-start,synthetic=synthetic)
+ r['execution_io']=result['execution_io']
  if session:r.update(session.summary())
  if protocol_error:r['protocol_error']=protocol_error|dict(message=redact(protocol_error['message'],masks))
  save_process('/work',r)

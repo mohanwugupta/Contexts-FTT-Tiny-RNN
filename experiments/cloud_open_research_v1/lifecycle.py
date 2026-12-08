@@ -136,11 +136,17 @@ def run(root,*,resume_prestart=False,resume_repair=False,resume_owner=False,resu
     if eligible_output_failure(root,label):
      reopen(root,definition,store)
      raise c.RecoverableRoleError('Provider output limit; failed response retained and never replayed. Use a smaller anchored change or saved-data table query; actual usage unknown and reservation retained.') from error
+   from experiments.cloud_role_runner_v1.execution_trace import failure_kind
+   failure=failure_kind(receipt)
+   diagnostic=dict(call_id=label,role=role,round=number,failure_kind=failure,timed_out=receipt.get('timed_out'),CLI_returncode=receipt.get('process',{}).get('CLI_returncode'),resources_removed=receipt.get('resources_removed'),isolation_passed=receipt.get('isolation',{}).get('passed'),actual_token_usage_not_inferred=True,receipt='calls/'+label+'-exec/RECEIPT.json')
+   try:write(root/'research_records/transport_failures'/(label+'.json'),diagnostic,True)
+   except OSError:pass
    retained=set(r['id'] for r in store.db.execute("select id from calls where status!='reconciled'"))
    if definition.get('owner_timeout_exception'):
     from .owner_timeout_restart import validate
-    retained-=validate(root,definition,store)
-   if unknown or (retained and not definition.get('closed_output_continuation')):raise RuntimeError('Unknown role usage/CPU retained, including at deadline; no further dispatch') from error
+    try:retained-=validate(root,definition,store)
+    except ValueError as hold_error:raise RuntimeError(label+': '+failure+'; new or changed unknown usage retained; no further dispatch') from error
+   if unknown or (retained and not definition.get('closed_output_continuation')):raise RuntimeError(label+': '+failure+'; unknown role usage/CPU retained, including at deadline; no further dispatch') from error
    if time.time()>=deadline or allowance['last_percent']>=definition.get('stop_dispatch_percent',48) or allowance['spent']>=roles.cumulative_stop:raise BudgetError('Baseline deadline or percentage dispatch boundary reached') from error
    if can_continue(row['status'] if row else None,receipt,bool(unknown)):
     raise c.RecoverableRoleError('Known metered role response error preserved; no replay: '+type(error).__name__+': '+str(error)[:500]) from error
