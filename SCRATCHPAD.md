@@ -1,0 +1,2 @@
+
+2026-12-08 clean catalogue diagnostic preparation: retain absolute CPU ceiling through an optional pre-creation override, bounded by inherited accounting and the existing helper default. The first operator preparation attempted to narrow a created store and correctly failed immutable ceilings before any model/job launch; retain that preparation unchanged. Test RED then GREEN; no scientific prompt/runtime/strategy change.
