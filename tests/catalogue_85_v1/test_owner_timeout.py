@@ -43,3 +43,13 @@ def test_manifest_rejects_stale_runtime_pin_before_any_launch(tmp_path):
  old=sha(runtime);runtime.write_text('new-runtime')
  with pytest.raises(ValueError,match='runtime definition changed'):
   validate(tmp_path,dict(runtime=str(runtime),runtime_sha256=old))
+
+
+def test_two_explicit_historical_timeouts_reject_any_additional_or_changed_hold():
+ from experiments.cloud_open_research_v1.contract import digest
+ a=dict(id='restart85-round-0001-open_critic',status='unknown',total=None,reserved=32000)
+ b=dict(a,id='relayfix85-round-0002-open_critic');cpu=[dict(id='inherited_unknown_preflight_CPU',reserved=320,actual=None,status='reserved')]
+ ack=dict(version='owner-two-timeout-holds-v1',user_authorized=True,failed_calls={x['id']:digest(x) for x in [a,b]},CPU_holds_sha256=digest(cpu),ceiling=85,dispatch_stop=83)
+ assert validate_rows(ack,[a,b],cpu)=={a['id'],b['id']}
+ with pytest.raises(ValueError):validate_rows(ack,[a,b,dict(a,id='new')],cpu)
+ with pytest.raises(ValueError):validate_rows(ack,[a,dict(b,reserved=1)],cpu)

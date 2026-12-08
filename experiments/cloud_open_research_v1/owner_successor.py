@@ -139,11 +139,15 @@ def prepare(previous,root,control,owner_instruction,*,allow_snapshot_failure=Fal
  previous=Path(previous).resolve();root=Path(root).resolve();control=Path(control).resolve()
  resources=known_resources(control,{'inherited_unknown_preflight_CPU':320})
  if resources['allowance']['last_percent']>=83:raise ValueError('No remaining83percent dispatch allowance')
- proof=clone_history(previous,root,allow_snapshot_failure=allow_snapshot_failure,timeout_exception=timeout_exception);old=read(previous/'definition.json');d=dict(old)
+ if timeout_exception and timeout_exception.get('version')=='owner-two-timeout-holds-v1':
+  from .worker_access_successor import clone_saved_progress
+  proof=clone_saved_progress(previous,root,timeout_exception)
+ else:proof=clone_history(previous,root,allow_snapshot_failure=allow_snapshot_failure,timeout_exception=timeout_exception)
+ old=read(previous/'definition.json');d=dict(old)
  if old.get('resource_window_started_at') or old['limits']['wall_seconds']!=1800:raise ValueError('Expected original30minute partial pilot')
  project=Path(__file__).resolve().parents[2]
  d.update(ResourcePolicy.catalogue85(resources['allowance'],owner_instruction).definition())
- d.update(output_root=str(root),role_call_prefix='relayfix85' if timeout_exception else 'restart85' if allow_snapshot_failure else 'ceiling85',resource_scope='Owner-authorized30minute continuation phase of same catalogue lab; original clock retained in lineage',owner_successor=dict(version='owner-ceiling85-v1',previous_root=str(previous),original_start_sha256=sha(previous/'START.json'),original_ledger_sha256=proof['previous_ledger_sha256'],user_authorized=True))
+ d.update(output_root=str(root),role_call_prefix='workerperm85' if timeout_exception and timeout_exception.get('version')=='owner-two-timeout-holds-v1' else 'relayfix85' if timeout_exception else 'restart85' if allow_snapshot_failure else 'ceiling85',resource_scope='Owner-authorized30minute continuation phase of same catalogue lab; original clock retained in lineage',owner_successor=dict(version='owner-ceiling85-v1',previous_root=str(previous),original_start_sha256=sha(previous/'START.json'),original_ledger_sha256=proof['previous_ledger_sha256'],user_authorized=True))
  d['quota_provenance']['inherited_resources']=resources
  if timeout_exception:
   records.seal(root/'research_records/owner_timeout_restart/EXCEPTION.json',timeout_exception)
@@ -175,9 +179,9 @@ def prepare(previous,root,control,owner_instruction,*,allow_snapshot_failure=Fal
   if any(after[t]!=proof['retained_rows'][t] for t in ['calls','open_jobs','open_programs']):raise ValueError('Original work rows changed')
   if after['cpu'][:len(proof['retained_rows']['cpu'])]!=proof['retained_rows']['cpu']:raise ValueError('Original CPU rows changed')
   db.commit()
- write(root/'state.json',dict(status='ready',round=1,phase='owner_successor_prepared',original_root=str(previous)),True)
+ write(root/'state.json',dict(status='ready',round=proof.get('next_round',1),phase='owner_successor_prepared',original_root=str(previous)),True)
  # Operator clock/cap update only; no scientific strategy or prior outcomes.
- message_id='owner-relayfix85-v1' if timeout_exception else 'owner-restart85-v2' if allow_snapshot_failure else 'owner-ceiling85'
+ message_id='owner-workerperm85-v1' if timeout_exception and timeout_exception.get('version')=='owner-two-timeout-holds-v1' else 'owner-relayfix85-v1' if timeout_exception else 'owner-restart85-v2' if allow_snapshot_failure else 'owner-ceiling85'
  write(root/('communication/messages/'+message_id+'.json'),dict(id=message_id,at=time.time(),target='all',request_report=False,kind='guidance',persistent=True,text='Owner authorized continuing this same catalogue lab from saved work under total weekly ceiling85percent, dispatch stop83percent, and a new30minute phase. Completed proposal calls are cached, not rerun. CPU ceiling and scientific objective are unchanged. Actual phase deadline/remaining_wall_seconds govern.'),True)
  records.seal(root/'research_records/owner_ceiling85/PREPARED.json',dict(at=time.time(),source_checkout=str(project),original_ledger_sha256=proof['previous_ledger_sha256'],original_clock=proof['original_start'],new_phase_starts_at_actual_admission=True,cached_roles=proof['cached_roles'],preflight_CPU_added=incremental,original_rows_retained=True,CPU_ceiling_unchanged=True))
  validate(root,d)
