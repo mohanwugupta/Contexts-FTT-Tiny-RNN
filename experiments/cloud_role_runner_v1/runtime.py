@@ -25,7 +25,7 @@ def resolve_cli(explicit=None):
  if len(found)!=1:raise ValueError('Installed npm CLI binary missing or ambiguous; pass exact --codex ELF path')
  return found.pop(),entry
 
-def prepare(out,image,codex=None,ca=None,socket=SOCKETS[0],synthetic=False):
+def prepare(out,image,codex=None,ca=None,socket=SOCKETS[0],synthetic=False,completion_observer=False):
  out=Path(out).absolute()
  if out.exists() or out.is_symlink() or any(p.is_symlink() for p in out.parents):raise ValueError('Fresh canonical runtime path required')
  if not IMAGE.fullmatch(image) or socket not in SOCKETS:raise ValueError('Explicit accepted image/socket required')
@@ -41,6 +41,9 @@ def prepare(out,image,codex=None,ca=None,socket=SOCKETS[0],synthetic=False):
   if policy.is_file():shutil.copyfile(policy,source/name);(source/name).chmod(0o644)
  if binary:shutil.copyfile(binary,source/'codex');(source/'codex').chmod(0o555)
  value=dict(version='linux-role-runtime-v1',prompt_transport='readonly-prompt-file-v1',TLS_verification=True,CA_metadata=ca_metadata,directory=str(out),source=str(source),image=image,socket=socket,synthetic=synthetic,codex_path=str(binary) if binary else None,codex_sha256=sha(binary) if binary else None,launcher_path=str(entry) if entry else None,launcher_sha256=sha(entry) if entry else None,source_hashes={p.name:sha(p) for p in source.iterdir()},proxy_environment_sha=proxy_environment_sha(),live_usage_verified=False,parent_agent_isolation_certified=False,new_agent_calls=0)
+ if completion_observer:
+  from .observer import VERSION
+  value['completion_observer']=VERSION
  value['preflight_contract']=CONTRACT
  value['prompt_advisory_bytes']=PROMPT_MAX_BYTES
  value['prompt_size_policy']='advisory-only-v1'
@@ -59,6 +62,10 @@ def validate_snapshot(runtime):
   path=source/name
   if Path(name).name!=name or path.is_symlink() or not path.is_file() or sha(path)!=identity:raise ValueError('Runtime source/binary changed')
  if runtime.get('codex_sha256') is not None and pins.get('codex')!=runtime.get('codex_sha256'):raise ValueError('Runtime CLI identities disagree')
+ observer=runtime.get('completion_observer')
+ if observer is not None:
+  from .observer import VERSION
+  if observer!=VERSION or 'observer.py' not in pins:raise ValueError('Unsupported pinned completion observer')
  return runtime
 
 

@@ -95,6 +95,12 @@ def harvest_output(job,receipt,auth):
    from .execution_trace import safe_snapshot
    receipt['execution_io']=safe_snapshot(json.loads(trace.read_text()));receipt['execution_io_status']='available'
   except (OSError,ValueError,TypeError):receipt['execution_io_status']='invalid'
+ boundary=output/'SERVICE_BOUNDARY.json'
+ if boundary.is_file() and not boundary.is_symlink():
+  try:
+   from .observer import safe_summary
+   receipt['service_boundary']=safe_summary(json.loads(boundary.read_text()));receipt['service_boundary_status']='available'
+  except (OSError,ValueError,TypeError):receipt['service_boundary_status']='invalid'
  process=None
  try:
   process=json.loads((output/'PROCESS.json').read_text())
@@ -222,6 +228,7 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
   if cancel_check and cancel_check():raise TimeoutError('Call cancelled during setup; no role start requested')
   clock.begin_execution();phase='execution';receipt['setup_wall_seconds']=clock.execution_started-start
   value=dict(mode=mode,proxy=ip,auth=base64.b64encode(auth).decode() if mode not in FIXTURE_MODES else '',no_proxy=os.environ.get('NO_PROXY',os.environ.get('no_proxy','')),cpu_seconds=min(cpu_limit or 60,60 if mode=='exec' else 10),wall_seconds=clock.execution_remaining(),execution_deadline_monotonic=clock.execution_deadline,prompt_bytes=len(prompt.encode()),prompt_sha256=sha(prompt_file))
+  if mode=='exec' and runtime.get('completion_observer'):value['completion_observer']=runtime['completion_observer']
   role_args=[*docker,'start','--attach','--interactive',role];role_began=time.monotonic()
   role_entry=dict(command=role_args,phase='execution',started_after_seconds=role_began-start,timeout=value['wall_seconds']);calls.append(role_entry);receipt['role_start_requested']=True
   proc=subprocess.Popen(role_args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
