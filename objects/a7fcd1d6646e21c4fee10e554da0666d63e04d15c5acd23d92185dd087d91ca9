@@ -1,0 +1,122 @@
+{
+  "round": 3,
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "open_initialization_srn_shared_v1",
+      "parent": "open-5b833c51dd9344e3911411b241f5acb2",
+      "cpu_seconds": 45,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000002-p02 completed 60 schedules across six settings and two seeds.",
+          "The pilot showed persistent preferential learning with substantial inactive transfer, but alternating absolute boundaries were smaller than controls.",
+          "Sweep aggregates contain reversed selectivity and inactive deterioration; their configuration-specific distribution is unknown."
+        ],
+        "changes": "Analyze all saved sweep configurations separately, preserving seed, condition and block identities; inspect the retained implementation and metadata.",
+        "rationale": "The immediate obstacle is unread saved evidence. These measurements can identify an informative setting without repeating training or selecting by endpoint accuracy.",
+        "predictions": [
+          {
+            "metric": "Zero-cue trajectory identity",
+            "effect": "All five conditions should coincide within seed and learning rate.",
+            "basis": "Identical targets, absent cues, matched initialization and sequence resets make condition labels computationally irrelevant."
+          },
+          {
+            "metric": "Cue-strength-by-learning-rate interaction",
+            "effect": "Strong cues may reduce transfer while also impairing learning; whether excess alternating boundaries persist is unknown.",
+            "basis": "Cue-conditioned nonlinear updates and ordinary shared learning remain competing accounts."
+          }
+        ],
+        "interpretation_criteria": "Retain all settings and failures. Compare mean(abs(each boundary)) with each matched control in blocks 2\u20135 and 6\u201310, keeping signed changes separate. Interpret signed active/inactive gains alongside starting CE and trajectories excluding sequence1. Select settings for their joint behavioral evidence and remaining headroom, not endpoint accuracy. Missing measurements remain unknown."
+      },
+      "reason": "Resolve the sweep's scientific outcome before allocating additional training.",
+      "outcomes": "Pending: configuration-specific behavioral contrasts, implementation audit and a justified choice of auxiliary assay settings.",
+      "request_json": "{\"files\":[\"RESEARCH_METADATA.json\",\"report.json\",\"diagnostics.json\"],\"source_symbols\":[\"run\",\"predict\"],\"include_helpers\":true,\"question\":\"Which sweep settings, if any, jointly show learning, persistent preferential active-context gains and excess absolute alternating boundaries relative to matched controls? Verify the implementation semantics needed to interpret these comparisons.\",\"competing_explanations\":[\"Cue-conditioned shared gradients produce differential learning\",\"Shared sequence learning, cue-dependent prediction offsets and unequal headroom explain the apparent specificity\"],\"discriminating_evidence\":\"Configuration- and seed-specific trajectories, signed active/inactive gains and starting CE, early/late absolute boundary contrasts, zero-cue equivalence, and implementation inspection. Gradient alignment and saturation remain auxiliary observations.\",\"saved_behavior_query\":{\"job_id\":\"open-5b833c51dd9344e3911411b241f5acb2\",\"selection\":{\"configurations\":[0,1,2,3,4,5],\"seeds\":[1,2],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"]},\"windows\":{\"early\":[2,5],\"late\":[6,10]},\"metrics\":[\"identity\",\"learning\",\"boundaries\",\"trajectories\"]},\"analysis_task\":\"Report every configuration and seed, including deterioration and learning failures. Verify initial hashes and zero-cue trajectory identity. Show absolute boundary means and signed directions against all three controls by window. Inspect active/inactive starting losses and signed gains per block, including reversals and remaining headroom. Distinguish total-exposure comparisons from context-exposure-matched comparisons. Inspect run/predict and helpers for pre-update sequence readouts, matched initialization, no-update probes, reset policy, modeled ten-second breaks, checkpoint selection and familiarization handling. Reconcile the evaluator's linear annotation with the supplied tanh implementation using actual instructions and source; do not invent a linearity requirement. State how prediction abstracts anticipation during visible execution and its limits. Recommend a small set of informative settings for a matched-checkpoint update assay, or explain why none has sufficient headroom.\"}"
+    },
+    {
+      "action": "develop",
+      "program": "open_paired_update_srn_v2",
+      "parent": null,
+      "cpu_seconds": 60,
+      "wall_seconds": 120,
+      "research_log": {
+        "prior_observations": [
+          "Pilot preferential learning persists late, but inactive transfer remains substantial.",
+          "Pilot active gains sometimes exceed inactive gains despite lower active starting loss, weakening a simple starting-loss ordering explanation.",
+          "Neither pilot boundary magnitudes nor observational gradient diagnostics identify a causal learning mechanism."
+        ],
+        "changes": "Add an optional auxiliary paired-update assay to the existing program while preserving its primary protocol and prediction behavior.",
+        "rationale": "From identical weights and optimizer state, reciprocal A-versus-B update branches can isolate the effect of training context from pre-existing prediction offsets. Preparing this narrow assay can proceed while saved sweep evidence determines execution settings.",
+        "predictions": [
+          {
+            "metric": "Reciprocal context-specific update advantage",
+            "effect": "Differential learning predicts greater A improvement after A updates than B updates, and greater B improvement after B updates than A updates.",
+            "basis": "Both branches start with identical probe losses and history, removing pre-existing offsets as an explanation of branch differences."
+          },
+          {
+            "metric": "Zero-cue branch contrast",
+            "effect": "A and B update branches should coincide.",
+            "basis": "Without cue input, their data and updates are identical."
+          }
+        ],
+        "interpretation_criteria": "This auxiliary assay does not replace primary schedules or establish separate representations. Preserve negative gains, branch instability and null contrasts. Reciprocal advantages support context-dependent update effects locally; similar branches favor shared learning at sampled histories. Negligible headroom or unstable updates leave interpretation inconclusive. Development alone supplies no empirical result."
+      },
+      "reason": "Prepare the smallest intervention that distinguishes update effects from existing cue-dependent loss offsets.",
+      "outcomes": "Pending: an anchored, bounded patch ready for an execution pilot after settings are selected.",
+      "request_json": "{\"source_program\":\"open_initialization_srn_shared_v1\",\"patch_task\":\"Add an optional auxiliary paired-update assay, within four anchored edits and 24000 total old/new characters. Preserve existing primary schedule, traces, report/segments/checkpoints, configuration defaults and predict behavior. When explicitly enabled, sample requested completed-block histories during ordinary primary training. Clone the same model weights, optimizer state and RNG state into A-update and B-update branches; apply an equal request-controlled number of ordinary sequence SGD updates with identical targets, clipping and learning rate, differing only in contextual cue. Include a no-update reference. Save pre/post four-class probabilities for A/B/NoContext, signed gains, branch-start parameter hashes, configuration/seed/condition/block identities and actual auxiliary update counts in a separate auxiliary_paired_updates.json. Never install branch weights, optimizer state or RNG changes into the primary trajectory; restore primary state and ensure enabling the assay leaves primary sequence predictions identical. Default assay off; expose block and update-count selectors directly in request. Label all branch exposure auxiliary, include its updates separately and in the total reported update count, obey existing budget checks and artifact bound, and record omitted assays honestly. Do not add penalties, new scoring or separate experts. Preserve exact base_source_sha256 and report deferred work. This development request does not authorize replacing unavailable measurements with claims.\"}"
+    }
+  ],
+  "results": [
+    {
+      "action": "analyze",
+      "review": {
+        "assessment": "A restricted descriptive result is supported: configuration 4, seed 1 jointly shows learning, persistent preferential active-context gains and excess absolute alternating boundaries in both orders and both windows. This is a candidate reproduction, not a robust configuration-level success: seed 2 fails the late boundary comparison in alternating_A. No configuration satisfies all three directional criteria across both seeds, both orders and both windows. Separate representations and a causal switching mechanism remain unresolved.",
+        "next_test": "See owned report for next action; PI retains experimental decisions",
+        "uncertainties": "A discriminating comparison that separates cue-conditioned learning from prediction offsets and unequal CE headroom.; Independent verification of complete pointwise zero-cue trajectory equivalence; reported summaries are equivalent.; A quantitative criterion for substantial transfer reduction and a quantitative human trajectory comparison.",
+        "analysis_owner_id": "analysis-5ad825a4258affaf1084c662",
+        "analysis_status": "concluded",
+        "verdict": "supported",
+        "report_sources": [
+          {
+            "source": "research_records/analysis_owner_v1/analysis-5ad825a4258affaf1084c662/turns/1.json",
+            "sha256": "81047912548f99b4deb4b85c9f03570d0b3f9b56ce75c75dabfad431f1d8f766"
+          },
+          {
+            "source": "research_records/analysis_owner_v1/analysis-5ad825a4258affaf1084c662/turns/2.json",
+            "sha256": "5b58e36fb3796de8ca24792e93c4789d4c08dc1bfa63afd5132a4d12df7c15b1"
+          },
+          {
+            "source": "research_records/analysis_owner_v1/analysis-5ad825a4258affaf1084c662/turns/3.json",
+            "sha256": "3cd2d9279cecc666605640bdd96aa9688a71b32b6d7f45032113b5601d1f03d0"
+          },
+          {
+            "source": "research_records/analysis_owner_v1/analysis-5ad825a4258affaf1084c662/turns/4.json",
+            "sha256": "c355d45ed0e4e246a08780d11b496cb4ff4861bc131bdba180410c553914c5a6"
+          }
+        ]
+      },
+      "review_reused": false,
+      "evidence_id": "08dec5af17f5a03aae666d23d7cb14ffdf365d641bdcf730ebb85bcabaf3164f",
+      "evidence_sha256": "723219527ff873d8628c882818393aa9c4aa4eb86d8477d9de413af0a9086377",
+      "evidence_complete": false,
+      "experiment_id": "exp-r000003-p00"
+    },
+    {
+      "action": "develop",
+      "program": "open_paired_update_srn_v2",
+      "source_sha256": "11a595304509f5950d4db90540cdf2d4c6c29457d457bf865f97b00db12baba8",
+      "audit": "Four anchored edits preserve the supplied base hash, architecture, defaults, primary schedule, prediction function and existing primary artifacts. Assay defaults off. Enable with auxiliary_paired_updates=true; auxiliary_blocks selects completed blocks and auxiliary_update_count selects equal updates per branch. Branch models receive copied parameters, optimizer state and identical RNG snapshots. Primary optimizer is untouched and primary RNG is restored in finally. Budget checks truncate only between complete A/B update pairs; partial and missing assays are recorded. Total reported updates include auxiliary updates with separate primary/auxiliary counts. Endpoint probabilities and signed gains include A/B/NoContext and a no-update reference. No tools or empirical tests were available in this author turn; execution, invariance and artifact-size validation remain unverified.",
+      "deferred_work": [
+        "Run a cheap matched on/off pilot and compare primary sequence probabilities, block probes, segments, checkpoint model parameters, optimizer state and RNG state exactly; update counts and auxiliary artifacts should differ.",
+        "Verify branch-start hashes match, A/B actual update counts remain equal, no-update probabilities remain unchanged, and host-recomputed signed gains agree with saved probabilities.",
+        "Exercise a constrained-budget pilot to verify partial equal-exposure branches and unavailable-history reporting without replaying failed or unknown jobs.",
+        "Use paired gain differences across blocks, seeds and configurations alongside primary human trajectories and controls; retain reversals, deterioration, loss-floor cases and inconclusive outcomes."
+      ],
+      "backlog_saved": true,
+      "experiment_id": "exp-r000003-p01"
+    }
+  ],
+  "errors": [],
+  "proposal_feedback": [],
+  "scientific_status": "development_only"
+}

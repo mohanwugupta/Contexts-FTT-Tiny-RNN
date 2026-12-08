@@ -1,0 +1,108 @@
+{
+  "experiment_assessments": [
+    {
+      "experiment_id": "exp-r000002-p00",
+      "comparison": "All 45 pilot boundaries, including both alternating orders and matched controls.",
+      "interpretation": "Alternating mean absolute boundary changes are smaller than every matched control in both practice windows. Negative signed changes count fully toward the primary absolute metric; their predominance is diagnostic rather than an acceptance criterion.",
+      "implications": "This setting does not reproduce excess alternating boundary magnitudes. Preserve this adverse result while investigating parameter sensitivity.",
+      "verdict": "contradicted"
+    },
+    {
+      "experiment_id": "exp-r000002-p02",
+      "comparison": "The prospective six-cell cue-strength-by-learning-rate sweep versus its completed execution.",
+      "interpretation": "All 60 schedules completed. Available aggregate statistics mix configurations and conditions, so they cannot establish zero-cue equivalence, parameter interactions, persistent selectivity or excess boundary magnitudes.",
+      "implications": "Retrieve configuration-specific saved evidence before selecting settings or drawing scientific conclusions. The selected endpoint checkpoint does not summarize the sweep.",
+      "verdict": "inconclusive"
+    }
+  ],
+  "plans": [
+    {
+      "action": "analyze",
+      "program": "open_initialization_srn_shared_v1",
+      "parent": "open-5b833c51dd9344e3911411b241f5acb2",
+      "cpu_seconds": 45,
+      "wall_seconds": 90,
+      "research_log": {
+        "prior_observations": [
+          "exp-r000002-p02 completed 60 schedules across six settings and two seeds.",
+          "The pilot showed persistent preferential learning with substantial inactive transfer, but alternating absolute boundaries were smaller than controls.",
+          "Sweep aggregates contain reversed selectivity and inactive deterioration; their configuration-specific distribution is unknown."
+        ],
+        "changes": "Analyze all saved sweep configurations separately, preserving seed, condition and block identities; inspect the retained implementation and metadata.",
+        "rationale": "The immediate obstacle is unread saved evidence. These measurements can identify an informative setting without repeating training or selecting by endpoint accuracy.",
+        "predictions": [
+          {
+            "metric": "Zero-cue trajectory identity",
+            "effect": "All five conditions should coincide within seed and learning rate.",
+            "basis": "Identical targets, absent cues, matched initialization and sequence resets make condition labels computationally irrelevant."
+          },
+          {
+            "metric": "Cue-strength-by-learning-rate interaction",
+            "effect": "Strong cues may reduce transfer while also impairing learning; whether excess alternating boundaries persist is unknown.",
+            "basis": "Cue-conditioned nonlinear updates and ordinary shared learning remain competing accounts."
+          }
+        ],
+        "interpretation_criteria": "Retain all settings and failures. Compare mean(abs(each boundary)) with each matched control in blocks 2\u20135 and 6\u201310, keeping signed changes separate. Interpret signed active/inactive gains alongside starting CE and trajectories excluding sequence1. Select settings for their joint behavioral evidence and remaining headroom, not endpoint accuracy. Missing measurements remain unknown."
+      },
+      "reason": "Resolve the sweep's scientific outcome before allocating additional training.",
+      "outcomes": "Pending: configuration-specific behavioral contrasts, implementation audit and a justified choice of auxiliary assay settings.",
+      "request_json": "{\"files\":[\"RESEARCH_METADATA.json\",\"report.json\",\"diagnostics.json\"],\"source_symbols\":[\"run\",\"predict\"],\"include_helpers\":true,\"question\":\"Which sweep settings, if any, jointly show learning, persistent preferential active-context gains and excess absolute alternating boundaries relative to matched controls? Verify the implementation semantics needed to interpret these comparisons.\",\"competing_explanations\":[\"Cue-conditioned shared gradients produce differential learning\",\"Shared sequence learning, cue-dependent prediction offsets and unequal headroom explain the apparent specificity\"],\"discriminating_evidence\":\"Configuration- and seed-specific trajectories, signed active/inactive gains and starting CE, early/late absolute boundary contrasts, zero-cue equivalence, and implementation inspection. Gradient alignment and saturation remain auxiliary observations.\",\"saved_behavior_query\":{\"job_id\":\"open-5b833c51dd9344e3911411b241f5acb2\",\"selection\":{\"configurations\":[0,1,2,3,4,5],\"seeds\":[1,2],\"conditions\":[\"alternating_A\",\"alternating_B\",\"A_only\",\"B_only\",\"NoContext\"]},\"windows\":{\"early\":[2,5],\"late\":[6,10]},\"metrics\":[\"identity\",\"learning\",\"boundaries\",\"trajectories\"]},\"analysis_task\":\"Report every configuration and seed, including deterioration and learning failures. Verify initial hashes and zero-cue trajectory identity. Show absolute boundary means and signed directions against all three controls by window. Inspect active/inactive starting losses and signed gains per block, including reversals and remaining headroom. Distinguish total-exposure comparisons from context-exposure-matched comparisons. Inspect run/predict and helpers for pre-update sequence readouts, matched initialization, no-update probes, reset policy, modeled ten-second breaks, checkpoint selection and familiarization handling. Reconcile the evaluator's linear annotation with the supplied tanh implementation using actual instructions and source; do not invent a linearity requirement. State how prediction abstracts anticipation during visible execution and its limits. Recommend a small set of informative settings for a matched-checkpoint update assay, or explain why none has sufficient headroom.\"}"
+    },
+    {
+      "action": "develop",
+      "program": "open_paired_update_srn_v2",
+      "parent": null,
+      "cpu_seconds": 60,
+      "wall_seconds": 120,
+      "research_log": {
+        "prior_observations": [
+          "Pilot preferential learning persists late, but inactive transfer remains substantial.",
+          "Pilot active gains sometimes exceed inactive gains despite lower active starting loss, weakening a simple starting-loss ordering explanation.",
+          "Neither pilot boundary magnitudes nor observational gradient diagnostics identify a causal learning mechanism."
+        ],
+        "changes": "Add an optional auxiliary paired-update assay to the existing program while preserving its primary protocol and prediction behavior.",
+        "rationale": "From identical weights and optimizer state, reciprocal A-versus-B update branches can isolate the effect of training context from pre-existing prediction offsets. Preparing this narrow assay can proceed while saved sweep evidence determines execution settings.",
+        "predictions": [
+          {
+            "metric": "Reciprocal context-specific update advantage",
+            "effect": "Differential learning predicts greater A improvement after A updates than B updates, and greater B improvement after B updates than A updates.",
+            "basis": "Both branches start with identical probe losses and history, removing pre-existing offsets as an explanation of branch differences."
+          },
+          {
+            "metric": "Zero-cue branch contrast",
+            "effect": "A and B update branches should coincide.",
+            "basis": "Without cue input, their data and updates are identical."
+          }
+        ],
+        "interpretation_criteria": "This auxiliary assay does not replace primary schedules or establish separate representations. Preserve negative gains, branch instability and null contrasts. Reciprocal advantages support context-dependent update effects locally; similar branches favor shared learning at sampled histories. Negligible headroom or unstable updates leave interpretation inconclusive. Development alone supplies no empirical result."
+      },
+      "reason": "Prepare the smallest intervention that distinguishes update effects from existing cue-dependent loss offsets.",
+      "outcomes": "Pending: an anchored, bounded patch ready for an execution pilot after settings are selected.",
+      "request_json": "{\"source_program\":\"open_initialization_srn_shared_v1\",\"patch_task\":\"Add an optional auxiliary paired-update assay, within four anchored edits and 24000 total old/new characters. Preserve existing primary schedule, traces, report/segments/checkpoints, configuration defaults and predict behavior. When explicitly enabled, sample requested completed-block histories during ordinary primary training. Clone the same model weights, optimizer state and RNG state into A-update and B-update branches; apply an equal request-controlled number of ordinary sequence SGD updates with identical targets, clipping and learning rate, differing only in contextual cue. Include a no-update reference. Save pre/post four-class probabilities for A/B/NoContext, signed gains, branch-start parameter hashes, configuration/seed/condition/block identities and actual auxiliary update counts in a separate auxiliary_paired_updates.json. Never install branch weights, optimizer state or RNG changes into the primary trajectory; restore primary state and ensure enabling the assay leaves primary sequence predictions identical. Default assay off; expose block and update-count selectors directly in request. Label all branch exposure auxiliary, include its updates separately and in the total reported update count, obey existing budget checks and artifact bound, and record omitted assays honestly. Do not add penalties, new scoring or separate experts. Preserve exact base_source_sha256 and report deferred work. This development request does not authorize replacing unavailable measurements with claims.\"}"
+    }
+  ],
+  "reason": "Continue toward the original behavioral objective. The pilot supports persistent partial specificity but fails the matched-control boundary comparison, so improving endpoint prediction would miss the target. First resolve the already completed interaction sweep, while preparing a small intervention that tests differential learning against shared learning and cue offsets. No causal switching mechanism or separate representation has been established.",
+  "stop": false,
+  "addressed_message_ids": [
+    "evtbl-dashboard-06aaf234b139",
+    "evtbl-answer0-5f7d1db1e6fe",
+    "evtbl-decision-support-0fe2724bb901"
+  ],
+  "analysis_dispositions": [
+    {
+      "disposition": "revise_claim",
+      "reason": "The report supports persistent descriptive preferential learning and substantial transfer. Its boundary interpretation must follow the absolute metric: negative signed changes do not invalidate the target. The adverse finding is that alternating absolute magnitudes fall below matched controls.",
+      "claim_change": "Accept persistent partial specificity at this one setting, diminishing with practice. Reject a claim of full behavioral reproduction here. A simple higher-starting-loss rule is insufficient, but broader shared-learning and optimization explanations remain viable. Source semantics and causal attribution remain unresolved.",
+      "next_action": "Inspect the completed sweep's saved evidence and prepare reciprocal matched-checkpoint update branches.",
+      "remaining_uncertainty": "Robustness across settings and seeds; implementation details; whether training context changes update benefits beyond existing prediction offsets; whether any tested setting reproduces the joint human pattern.",
+      "decision_key": "pilot_partial_specificity_without_excess_absolute_boundaries",
+      "outcome": "uncertainty_narrowed",
+      "followup_plan_indices": [
+        0,
+        1
+      ],
+      "resolves_action_ids": [],
+      "report_handle": "report-b3c180b9cfc2127ba8f2"
+    }
+  ]
+}
