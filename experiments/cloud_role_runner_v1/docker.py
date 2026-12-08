@@ -164,9 +164,8 @@ def launch(runtime,out,mode,schema,auth=b'{}',prompt='',timeout=300,cancel_check
  if mode=='exec' and runtime.get('prompt_transport')!='readonly-prompt-file-v1':raise ValueError('Readonly prompt-file role runtime required; prepare a new pinned runtime')
  cpu_limit=None if cpu_seconds is None else int(cpu_seconds)//4
  if cpu_limit is not None and cpu_limit<1:raise ValueError('CPU allocation too small')
- for name,h in runtime['source_hashes'].items():
-  if sha(Path(runtime['source'])/name)!=h:raise ValueError('Runtime source/binary changed')
- if runtime['socket'] not in SOCKETS or not IMAGE.fullmatch(runtime['image']):raise ValueError('Wrong daemon/image')
+ from .runtime import validate_snapshot
+ validate_snapshot(runtime)
  if runtime.get('proxy_environment_sha')!=proxy_environment_sha():raise ValueError('Managed proxy environment changed; prepare a new runtime for review')
  out.mkdir(parents=True,mode=0o700);out=out.resolve();job=out/'stage';job.mkdir(mode=0o755)
  capture_streams(out,b'',b'',auth)

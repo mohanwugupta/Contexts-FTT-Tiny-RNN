@@ -41,9 +41,25 @@ def main(argv=None):
   if name=='evidence-locate':a.add_argument('--field',required=True)
  a=sub.add_parser('question-replay');a.add_argument('--bundle',required=True);a.add_argument('--out',required=True)
  a=sub.add_parser('tool-help');a.add_argument('topic',nargs='?',default='index');a.add_argument('--run')
+ a=sub.add_parser('manage',help='Explicit clean-catalogue lifecycle or read-only health projection');a.add_argument('action',choices=['prepare','validate','launch','health']);a.add_argument('--spec');a.add_argument('--run');a.add_argument('--state');a.add_argument('--current',help='Owner-maintained current-run pointer, health only')
  args=p.parse_args(argv)
  try:
-  if args.command=='question-replay':
+  if args.command=='manage':
+   if args.current and args.action!='health':raise ValueError('--current is health-only')
+   from experiments.cloud_open_research_v1 import control
+   if args.action=='prepare':
+    if not args.spec:raise ValueError('--spec required')
+    value=control.prepare(args.spec)
+   elif args.action=='health' and args.current:
+    if not args.state or args.run:raise ValueError('--state required and --run cannot accompany --current')
+    value=control.health_current(args.current,args.state)
+   else:
+    if not args.run:raise ValueError('--run required')
+    if args.action=='health':
+     if not args.state:raise ValueError('--state required outside scientific run')
+     value=control.health(args.run,args.state)
+    else:value=getattr(control,args.action)(args.run)
+  elif args.command=='question-replay':
    from .question_benchmark import replay
    value=replay(args.bundle,args.out)
   elif args.command=='tool-help':

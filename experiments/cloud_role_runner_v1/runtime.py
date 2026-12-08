@@ -45,3 +45,27 @@ def prepare(out,image,codex=None,ca=None,socket=SOCKETS[0],synthetic=False):
  value['prompt_advisory_bytes']=PROMPT_MAX_BYTES
  value['prompt_size_policy']='advisory-only-v1'
  save(out/'RUNTIME.json',value);return value
+
+
+def validate_snapshot(runtime):
+ """One source/binary identity check shared by staging and run preparation."""
+ if runtime.get('socket') not in SOCKETS or not IMAGE.fullmatch(runtime.get('image','')):raise ValueError('Accepted immutable role runtime required')
+ source=Path(runtime['source'])
+ if source.is_symlink() or not source.is_dir():raise ValueError('Canonical runtime source required')
+ pins=runtime.get('source_hashes')
+ if not isinstance(pins,dict) or (not pins and not runtime.get('synthetic')):raise ValueError('Runtime source pins required')
+ if {p.name for p in source.iterdir()}!=set(pins):raise ValueError('Unpinned file/directory in runtime snapshot')
+ for name,identity in pins.items():
+  path=source/name
+  if Path(name).name!=name or path.is_symlink() or not path.is_file() or sha(path)!=identity:raise ValueError('Runtime source/binary changed')
+ if runtime.get('codex_sha256') is not None and pins.get('codex')!=runtime.get('codex_sha256'):raise ValueError('Runtime CLI identities disagree')
+ return runtime
+
+
+def load_pinned(path,expected_sha256=None):
+ path=Path(path).resolve()
+ if expected_sha256 is not None and sha(path)!=expected_sha256:raise ValueError('Pinned role runtime definition changed')
+ value=json.loads(path.read_text())
+ if value.get('version')!='linux-role-runtime-v1':raise ValueError('Versioned role runtime required')
+ if Path(value['directory']).resolve()!=path.parent:raise ValueError('Runtime directory identity differs from its manifest')
+ return validate_snapshot(value)

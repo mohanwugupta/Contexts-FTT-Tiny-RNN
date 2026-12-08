@@ -25,7 +25,7 @@ def known_resources(root,expected_holds=None):
   allowance=json.loads(db.execute("select value from meta where key='weekly_allowance'").fetchone()[0])
   actual=db.execute("select coalesce(sum(actual),0) from cpu where status='reconciled'").fetchone()[0]
   holds=[dict(r) for r in db.execute("select * from cpu where status!='reconciled' order by id")]
- expected_holds=expected_holds or {'inherited_unknown_preflight_CPU':80,'round-0116-open_critic-preflight':120}
+ if expected_holds is None:expected_holds={'inherited_unknown_preflight_CPU':80,'round-0116-open_critic-preflight':120}
  if {r['id']:r['reserved'] for r in holds}!=expected_holds or any(r['actual'] is not None for r in holds):raise ValueError('New/changed unknown CPU; do not propagate it')
  return dict(root=str(root),allowance=allowance,actual_CPU_seconds=actual,holds=holds,ledger_sha256=sha(root/'data/campaign.sqlite'))
 
